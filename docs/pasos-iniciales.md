@@ -1,0 +1,629 @@
+# Pasos iniciales — mod de accesibilidad para Kenshi
+
+> Documento de arranque. Fija los hechos verificados, la decisión de arquitectura,
+> el **contrato de instalación** (qué hace exactamente el `.bat`) y el orden de trabajo
+> de la Fase 0. Escrito el **1 de septiembre de 2026**, contra Kenshi **1.0.68**.
+>
+> Continúa la línea de *Fear & Hunger 1*, *Graveyard Keeper* y *The Unseen Banner*
+> (Battle Brothers, `D:\repos\battle brothers`), de donde se portan las convenciones.
+> La ficha de viabilidad previa es `D:\repos\prospections\prospect\kenshi.md`.
+
+---
+
+## 0. Qué es este proyecto y qué no es
+
+Un **mod de accesibilidad** para jugadores ciegos de Kenshi. Se distribuye aparte y
+se instala aparte.
+
+**El juego original no se toca.** Ni un archivo de `data/` reescrito, ni un `.exe`
+parcheado, ni un asset sustituido. Todo lo que el mod aporta vive en su propia
+carpeta bajo `mods/`, y las únicas dos líneas que se escriben fuera de ella son
+entradas de configuración documentadas por el propio juego y por RE_Kenshi
+(§3), reversibles y registradas en un manifiesto (§4.6).
+
+**Nombre: Walking Through the Black.** Decidido, no provisional. Como identificador
+técnico (carpeta de mod, `.dll`, `.mod`, manifiesto, clave de registro) se usa
+`WalkingThroughTheBlack`; para nombres de archivo cortos —copias de seguridad, prefijos
+de log— el slug **`wttb`**. Estas tres formas son las únicas: no inventar variantes.
+
+**Licencia: GPL-3.0, y no es opcional.** RE_Kenshi es GPLv3 y KenshiLib también, y
+su README dice explícitamente que «KenshiLib plugins must also be released under the
+GPLv3». Nuestro plugin enlaza contra KenshiLib: el repo entero nace GPL-3.0. Ventaja
+colateral: podemos **redistribuir RE_Kenshi dentro de nuestra release** (§4.4)
+siempre que acompañemos la oferta de fuentes.
+
+---
+
+## 1. Hechos verificados en esta máquina
+
+Comprobado el 1 sep 2026, no asumido:
+
+| Hecho | Valor |
+|---|---|
+| Ruta del juego | `C:\Program Files (x86)\Steam\steamapps\common\Kenshi` |
+| Steam AppID | **233860** (`appmanifest_233860.acf`, `installdir = Kenshi`, buildid 13871665) |
+| Versión | **1.0.68** (única cadena `1.0.6x` presente en `kenshi_x64.exe`) |
+| Ejecutable | `kenshi_x64.exe`, 36,7 MB, x64 |
+| Tamaño instalado | 11,47 GB en 15.516 archivos |
+| `data\mods.cfg` | **0 bytes** — ningún mod activo |
+| `mods\` | solo `readme.txt` — instalación limpia |
+| Workshop | `steamapps\workshop\content\233860` **no existe** |
+| `%LOCALAPPDATA%\kenshi` | **no existe** → el juego **nunca se ha ejecutado** aquí |
+| Layouts MyGUI | **52** archivos `.layout` en `data\gui\layout`, 305 KB en total |
+| `logs\` | vacío |
+
+`Plugins_x64.cfg` está virgen. Contenido literal actual:
+
+```
+# Defines plugins to load
+
+# Define plugin folder
+PluginFolder=.\
+
+# Define plugins
+Plugin=RenderSystem_Direct3D11_x64
+Plugin=Plugin_ParticleUniverse_x64
+Plugin=Plugin_Terrain_x64
+```
+
+Dos consecuencias prácticas:
+
+1. **El primer arranque del juego es un paso de trabajo, no un trámite.** Nunca se ha
+   abierto: no hay `settings.cfg`, ni carpeta de guardados en `AppData`, ni idea
+   empírica de cómo se comporta el *launcher*. Hay que arrancarlo **en limpio, antes
+   de instalar nada**, y anotar qué lee NVDA (ver la auditoría P0-1 en §8).
+2. **El menú principal del juego no tiene botón de Mods.** `Kenshi_MainMenu.layout`
+   solo declara `ContinueButton`, `NewGameButton`, `LoadGameButton`,
+   `ImportGameButton`, `OptionsButton`, `CreditsButton`, `ExitButton` y `VersionText`.
+   Los mods se eligen en el **launcher previo** (ventana nativa, no MyGUI, con pestaña
+   *Mods*), que es el que escribe `data\mods.cfg`. Ese launcher está **fuera** del
+   alcance de nuestro plugin: nuestro código aún no se ha cargado cuando aparece.
+   Por eso el instalador escribe `mods.cfg` él mismo (§4.5): para que el jugador ciego
+   no dependa de una pantalla que quizá no pueda leer.
+
+Ya presente en el repo: `plugin\Tolk.dll` y `plugin\nvdaControllerClient64.dll`,
+ambas **x64** (verificado en la cabecera PE, `machine=0x8664`). Es la bitness correcta:
+a diferencia de Battle Brothers, aquí las DLL se cargan **dentro** del proceso del
+juego, que es de 64 bits.
+
+### 1.1 Estado del toolchain en esta máquina
+
+| Pieza | Estado |
+|---|---|
+| Visual Studio Community **2026** (18.2.11415.280) | ✅ instalado, `C:\Program Files\Microsoft Visual Studio\18\Community` |
+| Visual Studio Build Tools 2026 | ✅ instalado |
+| Workload de C++ (MSVC 14.50) | ✅ instalado |
+| Toolsets disponibles | `v150`, `v160`, `v170`, `v180` |
+| **Toolset `v100` (VC++ 2010 x64)** | ❌ **NO instalado** — es el único requisito que falta |
+| Git 2.53 + **Git LFS 3.7.1** | ✅ instalados (LFS hace falta, ver P0-3) |
+| .NET SDK 8.0.424 | ✅ (solo lo necesitaría el Plan B) |
+
+Es decir: el IDE está listo y **falta exactamente una cosa**, el compilador de 2010.
+Detalle en P0-3 (§8).
+
+---
+
+## 2. Decisión de arquitectura: plugin nativo in-process
+
+La cadena de carga completa, de arranque a voz:
+
+```
+kenshi_x64.exe
+  └─ Ogre lee Plugins_x64.cfg
+       └─ RE_Kenshi.dll        (inyección + sistema de plugins)
+            └─ KenshiLib.dll   (estructuras del juego + hooks multiplugin)
+                 └─ WalkingThroughTheBlack.dll   ← nuestro código
+                      ├─ MyGUI  (leer el árbol de widgets)          } mismo proceso,
+                      ├─ hooks  (daño, diálogo, selección, ...)     } mismo hilo de UI
+                      └─ Tolk.dll vía LoadLibrary → NVDA / SAPI
+```
+
+Punto de entrada de un plugin, tal cual lo define el ejemplo *Hello World*:
+
+```cpp
+#include <Debug.h>
+
+__declspec(dllexport) void startPlugin()
+{
+    DebugLog("Hello world!");
+}
+```
+
+### 2.1 La consecuencia que decide el instalador: **no hace falta `play.bat`**
+
+Es la diferencia estructural con Battle Brothers, y conviene entenderla bien porque
+determina todo el §4.
+
+| | Battle Brothers | Fear & Hunger | **Kenshi** |
+|---|---|---|---|
+| ¿Dónde vive la voz? | Proceso aparte (.NET) | En el juego | **En el juego** |
+| ¿Por qué? | Coherent renderiza a textura; el juego es x86 y no hay vía nativa cómoda | El mod ya corre dentro | El plugin **es** código nativo x64 en proceso |
+| ¿`play.bat`? | **Sí**, obligatorio: hay que arrancar dos cosas | **No** | **No** |
+
+En Kenshi, `Tolk.dll` se carga con `LoadLibrary`/`GetProcAddress` desde nuestro propio
+`.dll`, que ya está dentro del juego. No hay segundo proceso que lanzar, no hay puente
+que sincronizar, no hay orden de arranque que respetar. **El jugador lanza Kenshi desde
+Steam como siempre.** Ese es el caso Fear & Hunger, y es el mejor de los dos mundos:
+menos piezas, menos que explicar, menos que fallar.
+
+Usar la API **en C** de Tolk (`Tolk_Load`, `Tolk_Output`, `Tolk_Unload`) y no la de C++
+no es un detalle: esquiva cualquier incompatibilidad de ABI entre nuestro binario
+compilado con el toolset de 2010 y la DLL de Tolk. Es la misma razón por la que la
+compañera de Battle Brothers usa P/Invoke.
+
+### 2.2 La condición exacta que reintroduciría el `play.bat`
+
+Un solo escenario lo trae de vuelta: que **Plan B** se active. Plan B es el fallback
+de la ficha de viabilidad — si cargar Tolk dentro del proceso resulta inviable
+(conflicto del toolset de 2010 con la CRT de Tolk, deadlock en el hilo de UI, o que
+NVDA no acepte el cliente desde ese proceso), el plugin escribe a un *named pipe* y
+una app compañera habla por Tolk desde fuera. Ahí sí hay dos procesos y sí hace falta
+lanzador.
+
+Por eso el instalador (§4.7) no decide esto por dogma: **genera `play.bat` si y solo
+si encuentra una compañera en la release, y no lo genera si no la hay.** Con el diseño
+in-process, no la hay, y no se genera. Si Plan B se activa, el instalador ya está
+preparado y no hay que rediseñarlo.
+
+**Esto se resuelve en el primer día de Fase 0** (P0-3, §8). Hasta entonces, ninguna
+línea del instalador debe dar por hecha una de las dos formas.
+
+---
+
+## 3. Cómo se instala realmente un plugin de RE_Kenshi
+
+Este es **el hecho que define el `.bat`**, y está verificado contra los READMEs de los
+ejemplos oficiales (`HelloWorld`, `KillButton`), no deducido.
+
+### 3.1 RE_Kenshi (la base, versión actual **v0.3.5**, 26 ago 2026)
+
+Instalación *loose* (copiar el contenido de `install\` del zip a la **raíz de Kenshi**):
+
+- `RE_Kenshi.dll`
+- `KenshiLib.dll`
+- `CompressToolsLib.dll`
+- la carpeta `RE_Kenshi\` completa (`locale`, `RVAs`, `game_speed_tutorial.png`)
+
+Y **una línea** en `Plugins_x64.cfg`, que su README manda poner **antes** de
+`Plugin=RenderSystem_Direct3D11_x64`:
+
+```
+Plugin=RE_Kenshi
+```
+
+Para volver a vanilla sin desinstalar nada: argumento `--norekenshi`.
+
+> ⚠️ **Verificar en P0-2 (§8):** el README describe el paquete *loose* como basado en
+> **1.0.65**, y da el soporte de **1.0.68 «via installer»** (el `.exe` NSIS del zip
+> estándar). Esta máquina tiene **1.0.68**. Si el *loose* no arranca aquí, el
+> instalador NSIS de RE_Kenshi es obligatorio y eso cambia el §4.4 de «copiamos
+> nosotros» a «encadenamos su instalador». Hay que probarlo **antes** de escribir
+> una línea del `.bat`.
+
+### 3.2 Nuestro plugin: es un mod de Kenshi normal y corriente
+
+Un plugin de KenshiLib **no** vive en una carpeta especial. Se instala como cualquier
+mod del juego:
+
+```
+[Kenshi]\mods\WalkingThroughTheBlack\
+    WalkingThroughTheBlack.mod        ← cabecera FCS vacía; hace que aparezca en la pestaña Mods
+    RE_Kenshi.json            ← manifiesto de RE_Kenshi: qué DLL cargar
+    WalkingThroughTheBlack.dll        ← nuestro código
+```
+
+`RE_Kenshi.json` es exactamente esto (el del ejemplo *Hello World*):
+
+```json
+{
+	"Plugins" : [ "HelloWorld.dll" ]
+}
+```
+
+El `.mod` de un mod **solo de código** es un binario de **46 bytes**: la cabecera FCS
+de un mod sin datos. Se genera una vez con el FCS (o se calca la del ejemplo) y se
+versiona en el repo tal cual; no cambia nunca.
+
+Que la superficie de instalación sea «una carpeta bajo `mods\`» tiene tres
+consecuencias buenas y una mala:
+
+- ✅ Una actualización de Steam **no** borra `mods\`.
+- ✅ Desinstalar es borrar una carpeta.
+- ✅ El propio juego ofrece activarlo/desactivarlo, sin desinstalar.
+- ❌ Pero **activarlo pasa por el launcher**, que es la pantalla que peor pinta tiene
+   para un lector. De ahí §4.5.
+
+### 3.3 `data\mods.cfg`: la lista de mods activos
+
+Texto plano, **un `Nombre.mod` por línea**, y el orden del archivo **es** el orden de
+carga. Es editable con el bloc de notas y el launcher refleja lo que diga. Ahora mismo
+está vacío (0 bytes).
+
+Nuestro mod es solo código y no aporta datos FCS, así que el orden le da igual:
+**se añade al final**.
+
+> Advertencia documentada por la comunidad: el launcher **reescribe** `mods.cfg` al
+> guardar la configuración, y descarta líneas en blanco o mods inexistentes. Nuestra
+> línea sobrevive porque apunta a un `.mod` que existe; pero si el jugador desactiva
+> el mod desde el launcher, el instalador **no** debe volver a activarlo a sus espaldas
+> en una reinstalación silenciosa. Reinstalar es una acción explícita: ahí sí.
+
+---
+
+## 4. Contrato de instalación — qué hace exactamente `install.bat`
+
+Objetivo: **un doble clic, cero decisiones, cero ratón dentro del juego, y reversible
+al 100 %.** El patrón es el de `install.bat` de The Unseen Banner (`.bat` mínimo que
+se auto-eleva y delega en PowerShell), porque ya está probado con jugadores reales.
+
+### 4.1 Forma: `.bat` fino + PowerShell
+
+`install.bat` no contiene lógica. Se auto-eleva (Kenshi vive en `Program Files`, así
+que **hace falta administrador** para escribir en `mods\` y en `Plugins_x64.cfg`) y
+llama a `installer\install.ps1`:
+
+```bat
+@echo off
+setlocal
+title Walking Through the Black - Installer
+
+rem --- Re-launch as administrator if we are not elevated. ---
+net session >nul 2>&1
+if %errorlevel% neq 0 (
+    echo Requesting administrator permission...
+    powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
+    exit /b
+)
+
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0installer\install.ps1"
+
+echo.
+echo Press any key to close this window . . .
+pause >nul
+```
+
+PowerShell **5.1** (el que trae Windows), sin `pwsh`: el jugador no instala nada.
+Toda la lógica vive en `installer\_lib.ps1` + `install.ps1` + `uninstall.ps1`,
+igual que en Battle Brothers.
+
+### 4.2 Localizar el juego
+
+Idéntico al de Battle Brothers, cambiando tres constantes:
+
+```powershell
+$Script:SteamAppId  = '233860'
+$Script:GameDirName = 'Kenshi'
+$Script:GameExeRel  = 'kenshi_x64.exe'
+```
+
+Orden de búsqueda: `HKCU:\Software\Valve\Steam` → `SteamPath`, luego
+`HKLM:\SOFTWARE\WOW6432Node\Valve\Steam` → `InstallPath`, luego todas las bibliotecas
+de `steamapps\libraryfolders.vdf` (para el segundo disco), y por último los valores
+por defecto. Se valida que exista `kenshi_x64.exe`. Si todo falla, se pide la ruta a
+mano, tres intentos, y si no **no se toca nada**.
+
+### 4.3 Comprobaciones previas (antes de escribir nada)
+
+Todo lo que pueda abortar la instalación se comprueba **con la carpeta del juego
+todavía intacta**:
+
+1. La release trae todas sus piezas (nuestro `.dll`, `.mod`, `RE_Kenshi.json`).
+2. Existe el juego y existen `data\` y `mods\`.
+3. **La versión del juego**. Si RE_Kenshi solo cubre 1.0.65/1.0.68, instalar sobre otra
+   es un cuelgue al arrancar. Aviso claro, y salida.
+4. Si hubiera compañera (Plan B), que su versión **coincida** con la del mod. Fue una
+   lección cara en Battle Brothers: mezclar mitades de releases distintas deja la mitad
+   vieja al mando de lo que se oye, sin ningún error visible.
+
+### 4.4 RE_Kenshi: lo instalamos nosotros
+
+Pedirle a un jugador ciego que se descargue un GPLv3 de GitHub, elija entre dos zips,
+lo extraiga y edite un `.cfg` a mano es exactamente el tipo de fricción que este mod
+existe para eliminar. **RE_Kenshi va dentro de la release**, con el mismo cuidado con
+el que The Unseen Banner empaqueta Modern Hooks y MSU:
+
+- Si **no hay** RE_Kenshi instalado → lo instalamos y lo anotamos en el manifiesto
+  como *nuestro*.
+- Si hay **la misma versión** → no se toca.
+- Si hay una versión **distinta** → **se respeta la del jugador** y se avisa. Puede
+  tener otros plugins que dependan de ella; pisársela los rompe todos. Se le dice qué
+  versión esperábamos y cómo forzar la actualización si el mod no carga.
+- En ningún caso el desinstalador quita un RE_Kenshi que no pusimos nosotros.
+
+*Pendiente de P0-2:* si el paquete *loose* no vale en 1.0.68, esto pasa a ser
+«ejecutar el instalador NSIS de RE_Kenshi en modo silencioso», y hay que verificar
+además que **ese** instalador sea accesible o que su modo silencioso funcione.
+
+### 4.5 Las dos ediciones de configuración
+
+Son los únicos dos archivos del juego que se modifican. Ambos son texto, ambos se
+respaldan, ambas ediciones son idempotentes, y de ambas se registra **quién** las hizo.
+
+**a) `Plugins_x64.cfg`** (solo si instalamos RE_Kenshi nosotros)
+
+- Copia de seguridad a `Plugins_x64.cfg.wttb.bak` **antes** del primer cambio,
+  si no existe ya.
+- Si ya hay una línea `Plugin=RE_Kenshi` (comentarios y espacios aparte) → **no se
+  toca nada**. Reinstalar dos veces no duplica la línea.
+- Si no la hay → se inserta **inmediatamente antes** de
+  `Plugin=RenderSystem_Direct3D11_x64`, como manda el README de RE_Kenshi.
+- Se preserva el resto del archivo byte a byte: sin reordenar, sin reformatear, sin
+  cambiar los finales de línea.
+- Se anota en el manifiesto `plugins_cfg_line_added=1` solo si la añadimos nosotros.
+
+**b) `data\mods.cfg`** (siempre)
+
+- Copia de seguridad a `mods.cfg.wttb.bak` la primera vez.
+- Si ya contiene `WalkingThroughTheBlack.mod` → nada.
+- Si no → se **añade al final** (ver §3.3: el orden nos da igual, y el final es el
+  sitio menos intrusivo).
+- Se preservan las líneas existentes en su orden: es la lista de mods del jugador y
+  el orden es semántico.
+
+Este segundo punto es la parte con más valor de accesibilidad de todo el instalador:
+**el jugador nunca tiene que entrar en la pestaña Mods del launcher.** Al terminar
+`install.bat`, el mod ya está activo. Lanza Kenshi desde Steam y oye.
+
+### 4.6 Manifiesto: la desinstalación es exacta, no aproximada
+
+En `%LOCALAPPDATA%\WalkingThroughTheBlack\install-manifest.txt`, **fuera** de la carpeta del
+juego y **fuera** de la descarga (que el jugador puede mover o borrar). Registra:
+
+```
+game=C:\Program Files (x86)\Steam\steamapps\common\Kenshi
+version=<versión del mod>
+dir=mods\WalkingThroughTheBlack
+rekenshi=installed-by-us | preexisting
+plugins_cfg_line_added=1 | 0
+mods_cfg_line_added=1 | 0
+```
+
+Regla, heredada de Battle Brothers: **el desinstalador quita exactamente lo que el
+manifiesto dice que pusimos, y nada más.** Sin manifiesto (Windows reinstalado,
+instalación manual) el fallback es conservador: borra solo `mods\WalkingThroughTheBlack\` y
+nuestra línea de `mods.cfg`, y deja RE_Kenshi y `Plugins_x64.cfg` intactos avisando
+de ello.
+
+### 4.7 `play.bat`: condicional, y hoy **no se genera**
+
+El instalador aplica esta regla y la dice en voz alta al terminar:
+
+- **Sin compañera en la release** (diseño in-process, el caso actual) → **no se escribe
+  `play.bat`**, y el mensaje final es literalmente *«enciende tu lector de pantalla y
+  lanza Kenshi desde Steam como siempre»*.
+- **Con compañera** (Plan B) → se escribe un `play-walking-black.bat` junto al
+  instalador, con la ruta ya resuelta, que arranca la compañera y luego el juego por
+  `steam://rungameid/233860` (la URL de Steam, no el `.exe`, para que el juego arranque
+  igual que desde la biblioteca: Steam en marcha, overlay, guardado en la nube).
+
+Que la decisión sea *«¿hay compañera?»* y no *«¿es Kenshi o es Battle Brothers?»*
+significa que el resultado de P0-3 no obliga a reescribir el instalador.
+
+### 4.8 Salida legible
+
+El instalador se ejecuta en una consola que el jugador está leyendo con NVDA:
+prefijos `[OK]` / `[WARNING]` / `[ERROR]`, una idea por línea, sin barras de progreso
+ni arte ASCII, y un mensaje final que diga **qué hacer ahora** en una frase. Si algo
+falla, decir explícitamente que **la carpeta del juego quedó como estaba**.
+
+---
+
+## 5. `uninstall.bat`
+
+Simétrico, misma estructura (`.bat` que eleva + `installer\uninstall.ps1`), y guiado
+por el manifiesto:
+
+1. Borra `mods\WalkingThroughTheBlack\` entera.
+2. Quita nuestra línea de `data\mods.cfg` — solo la nuestra.
+3. Si `plugins_cfg_line_added=1`, quita `Plugin=RE_Kenshi` de `Plugins_x64.cfg`.
+4. Si `rekenshi=installed-by-us`, borra las tres DLL y la carpeta `RE_Kenshi\`.
+5. Borra el `play.bat` generado, si lo hubo.
+6. Borra el manifiesto.
+7. Cierra con lo único que el jugador quiere oír: **los guardados no se han tocado.**
+
+Los `.bak` se dejan donde están. Ocupan nada y son la red de seguridad si algo salió
+mal.
+
+---
+
+## 6. Desarrollo: `dev_install.bat`
+
+En Battle Brothers se trabaja contra una **copia local** del juego dentro del repo,
+porque allí hacía falta un launcher modificado y una DLL de desarrollo de Coherent.
+**Aquí no hace falta**, y copiar 11,47 GB para nada sería absurdo:
+
+- El mod entero cabe en `mods\WalkingThroughTheBlack\`, que ninguna actualización de Steam toca.
+- Las dos ediciones de config son de una línea y reversibles.
+- No hay ejecutable que sustituir.
+
+Así que se trabaja **directamente contra la copia de Steam**, con la regla de siempre
+intacta:
+
+> **La carpeta del juego no se toca a mano NUNCA.** El único camino hacia ella son
+> `dev_install.bat` y `dev_uninstall.bat`.
+
+`dev_install.bat` compila (o toma el `.dll` ya compilado de `x64\Release\`), arma
+`mods\WalkingThroughTheBlack\` con el `.dll`, el `.mod` y el `RE_Kenshi.json`, y aplica las
+dos ediciones de config con la misma lógica idempotente que el instalador de release.
+Iterar = recompilar, `dev_install.bat`, arrancar el juego.
+
+Lo que **sí** conviene copiar al repo, a una carpeta `reference\` **gitignorada** (es
+material con copyright, igual que `decompiled/` en Battle Brothers):
+
+- `data\gui\layout\*.layout` — 52 archivos, 305 KB. Es el inventario completo de
+  pantallas y widgets nombrados, y se analiza sin abrir el juego. Es el equivalente
+  aquí de tener el DOM delante.
+- `data\gamedata.base` — 4,5 MB. La base de datos del FCS, materia prima del
+  *gazetteer* de la Fase 3.
+
+---
+
+## 7. Estructura del repo
+
+Ya existen `docs\`, `plugin\` (con `Tolk.dll` y `nvdaControllerClient64.dll`) y
+`releases\`. Falta `git init` — el repo **no** está bajo control de versiones todavía,
+y eso es lo primero de la lista de §8.
+
+```
+Kenshi accessible/
+├── install.bat / uninstall.bat         # entrada del jugador (§4, §5)
+├── dev_install.bat / dev_uninstall.bat # entrada del desarrollador (§6)
+├── build-release.bat                   # arma releases\<nombre>-<versión>\ + .zip
+├── src/                                # el plugin C++ (toolset v100, x64, Release)
+│   └── WalkingThroughTheBlack/
+├── mod/                                # lo que se copia a mods\WalkingThroughTheBlack\
+│   ├── WalkingThroughTheBlack.mod              # 46 bytes, cabecera FCS vacía
+│   └── RE_Kenshi.json
+├── plugin/                             # binarios de terceros, versionados
+│   ├── Tolk.dll, nvdaControllerClient64.dll   (x64, ya están)
+│   └── RE_Kenshi_v0.3.5/               # RE_Kenshi fijado (§4.4)
+├── deps/                               # KenshiLib_Examples_deps: includes + libs
+├── installer/                          # _lib.ps1, install.ps1, uninstall.ps1
+├── packaging/                          # build-release.ps1
+├── reference/                          # layouts + gamedata.base — GITIGNORADO
+├── docs/                               # este documento y los que vengan
+└── releases/                           # salida de build-release — GITIGNORADO
+```
+
+`docs\` en Battle Brothers está gitignorada (documentación interna). **Decidir** si
+aquí se hace lo mismo o se publica; este documento en concreto es útil para cualquiera
+que quiera reproducir el montaje, así que hay argumento para publicarlo.
+
+---
+
+## 8. Fase 0, en orden
+
+La regla es la de siempre: **nada está hecho hasta oírlo con NVDA dentro del juego.**
+Compilar sin errores no es verificar.
+
+**P0-0 · `git init`.** Hoy no es un repo. Primer commit con lo que ya hay.
+
+**P0-1 · Auditar el juego virgen.** Antes de instalar nada, arrancar Kenshi con NVDA
+en marcha y anotar, sin piedad: ¿lee algo el **launcher**? ¿y su pestaña *Mods*?
+¿y el menú principal? Esto (a) confirma que el juego funciona en esta máquina, (b)
+crea `%LOCALAPPDATA%\kenshi` y `settings.cfg` para saber qué genera, y (c) fija la
+**línea base** contra la que se mide todo lo demás. Sin este paso no se sabe qué está
+roto de fábrica y qué lo rompimos nosotros.
+
+**P0-2 · RE_Kenshi en 1.0.68.** Instalar **a mano** RE_Kenshi v0.3.5 y comprobar que
+el juego arranca y que su versión aparece en el menú principal. Probar **primero** el
+paquete *loose* (es el que permite que nuestro instalador copie archivos); si no
+arranca en 1.0.68, probar el `.exe` NSIS y **replantear el §4.4**. Este es el punto
+donde el proyecto se valida o se complica; nada del instalador se escribe antes de
+tener la respuesta.
+
+**P0-3 · El primer mod: decir nombre y versión.** El entregable es una sola frase —
+*«Walking Through the Black, version 0.1.0»*— dicha por NVDA al arrancar Kenshi. Parece
+poco y es el hito que más cosas cierra de golpe: prueba la cadena entera de §2
+(Ogre → RE_Kenshi → KenshiLib → nuestro DLL → Tolk → lector) de punta a punta, y con
+ella confirma el §2.1 y deja `play.bat` definitivamente fuera. Si no se oye, se activa
+Plan B (named pipe + compañera) y `play.bat` vuelve, ya previsto en §4.7. El detalle
+paso a paso está en [`primer-mod.md`](primer-mod.md).
+
+Sobre el toolchain, una corrección importante a la ficha de viabilidad, que lo
+señalaba como el riesgo nº 1: **no hay que compilar ni RE_Kenshi ni KenshiLib.**
+Existen versiones precompiladas, y el repo
+[`KenshiLib_Examples_deps`](https://github.com/BFrizzleFoShizzle/KenshiLib_Examples_deps)
+trae «all required KenshiLib includes + precompiled libs for KenshiLib/Ogre/Boost/Etc».
+Eso elimina de un plumazo compilar Boost 1.60 y el DirectX SDK de junio de 2010.
+Lo que **sí** es innegociable: el plugin **debe** compilarse con el compilador de
+**Visual C++ 2010 x64** (toolset `v100`), aunque se conduzca desde un Visual Studio
+moderno como IDE y **en Release** (Debug está roto, lo dicen los ejemplos).
+
+En esta máquina eso se traduce en **una sola instalación pendiente** (§1.1): VS 2026
+con C++ ya está, falta `v100`. La vía que la guía de
+[`weisspure/re_kenshi-working-solution`](https://github.com/weisspure/re_kenshi-working-solution)
+da por probada es instalar del ISO de **Visual Studio 2010** únicamente
+`Visual C++ → X64 Compilers and Tools`, y luego abrir la solución en el VS moderno
+eligiendo `v100` en *Platform Toolset*. Incógnita real: **VS 2026 (v18) puede haber
+dejado de ofrecer `v100`** en el desplegable — sus toolsets son v150-v180. Si es así,
+el plan de rescate es compilar por línea de órdenes con MSBuild apuntando al toolset
+de 2010, o instalar un VS más antiguo como IDE de compilación. Se sabrá en cuanto
+`v100` aparezca (o no) en el desplegable.
+
+Y una trampa concreta que la misma guía documenta: **Git LFS es obligatorio.**
+`KenshiLib.lib` viaja por LFS; sin `git lfs pull` lo que queda en disco es un puntero
+de texto de 0 KB y el enlazador falla con un error de «librería corrupta» que no dice
+nada de LFS. Aquí Git LFS 3.7.1 ya está instalado (§1.1).
+
+**P0-4 · Los dos canales de voz.** Portar el patrón antes de escribir el primer hook,
+no después (§9).
+
+**P0-5 · Escribir el instalador.** Con P0-2 y P0-3 resueltos, el §4 deja de tener
+condicionales y se puede implementar entero de una vez.
+
+**P0-6 · Inventario offline de la UI.** Parsear los 52 `.layout` a una tabla de
+pantallas → widgets nombrados. Es trabajo que **no depende de nada anterior** y se
+puede adelantar en cualquier hueco: sale de XML, sin tocar el binario. Es el mapa de
+la Fase 1.
+
+Al terminar P0-5 hay algo instalable que habla. Ese es el primer entregable.
+
+---
+
+## 9. Convenciones que se heredan (no reinventar)
+
+Salieron de bugs reales en Fear & Hunger 1, Graveyard Keeper y Battle Brothers:
+
+- **Dos canales de voz, nunca uno.** *Interrupt* (el último gana) para foco y
+  navegación; **cola FIFO** (no se descarta nada) para eventos del juego. Un interrupt
+  vacía la cola. Tratarlo todo igual fue el peor bug de F&H1.
+- **De-duplicar en la capa de voz**, no en cada hook (ventana de 0,15 s). Dos fuentes
+  independientes describirán el mismo evento en el mismo frame.
+- **La capa de voz nunca tira el proceso**, y aquí importa el doble: estamos *dentro*
+  del juego, un fallo nuestro es un crash del juego con la partida sin guardar. Todo
+  pasa por un `Speech` único; si Tolk falla, degrada a silencio.
+- **`clean()` central antes de hablar**, en un solo sitio, nunca en el hook.
+- **Leer el texto ya renderizado** (el `Caption` del widget MyGUI), no reconstruirlo
+  desde claves de localización. Ir a los datos del FCS solo cuando el dato no esté en
+  pantalla.
+- **Ningún string hablado se hardcodea en un hook**: va a `L10n`, inglés por defecto,
+  traducible.
+- **Hookear el punto de embudo**, no pantalla a pantalla. Candidatos aquí: la creación
+  de ventanas MyGUI y el sistema de mensajes/eventos del juego.
+- **Toda constante afinable va a config** (rangos, cadencias, volúmenes, teclas).
+
+Y las dos específicas de este stack, que dicen los propios autores del SDK:
+
+- **Usar el sistema de hooks de KenshiLib** (`KenshiLib::AddHook`), **nunca** MinHook
+  ni Detours de terceros: el suyo está diseñado para que varios plugins hookeen la
+  misma función sin pisarse.
+- **No tocar MyGUI desde hilos que no sean el de UI.** La mayoría de sus funciones no
+  son thread-safe y el resultado son cuelgues intermitentes. El ejemplo *Kill Button*
+  enseña el patrón correcto: hookear el constructor de `TitleScreen` para crear la UI
+  **sincrónicamente** en el hilo de UI del juego.
+
+Idioma: **documentación y commits en español**; lo que el mod **dice** al jugador, en
+**inglés por defecto**, traducible por `L10n`. Commits **en inglés**, sin trailers de
+co-autoría.
+
+---
+
+## 10. Riesgos y preguntas abiertas
+
+| # | Riesgo | Estado | Mitigación |
+|---|---|---|---|
+| 1 | RE_Kenshi *loose* podría no valer en 1.0.68 | **Abierto — bloquea §4.4** | P0-2. Si falla, encadenar el instalador NSIS |
+| 2 | Tolk in-process con el toolset v100 | **Abierto — decide §2.1 y el `play.bat`** | P0-3. Plan B (pipe + compañera) ya diseñado en §4.7 |
+| 3 | El launcher de Kenshi puede ser ilegible con NVDA | **Abierto** | P0-1. Ya mitigado en parte: el instalador escribe `mods.cfg` (§4.5) |
+| 4 | Toolchain: falta el toolset `v100` (VC++ 2010 x64) | **Abierto — bloquea P0-3** | Instalar solo `Visual C++ → X64 Compilers and Tools` del ISO de VS2010. Riesgo asociado: que **VS 2026 no ofrezca `v100`** (solo tiene v150-v180) → fallback a MSBuild por línea de órdenes o a un VS más antiguo |
+| 4b | Que RE_Kenshi/KenshiLib hubiera que compilarlos (riesgo nº 1 de la ficha) | **Descartado** | Hay binarios precompilados y `KenshiLib_Examples_deps` trae includes + libs; no hace falta Boost ni el DirectX SDK de 2010 |
+| 4c | `KenshiLib.lib` llega vacío si falta Git LFS (error de «librería corrupta» que no menciona LFS) | **Mitigado** | Git LFS 3.7.1 instalado; `git lfs pull` tras clonar los deps |
+| 5 | KenshiLib **cambió de sitio**: el repo bueno es `BFrizzleFoShizzle/KenshiLib`; `KenshiReclaimer/KenshiLib` (el que cita la ficha de viabilidad) dice «MOVED» | **Resuelto — anotado** | Apuntar a la nueva y **fijar versión** en `plugin/` |
+| 6 | Cobertura de la API por confirmar (stats completos, inventario ajeno, entidades cercanas) | Abierto, no bloquea Fase 0 | Se descubre en Fases 2-3; Kenshi-Online demuestra que se puede llegar |
+| 7 | Dependencia de un proyecto de un solo autor | Aceptado | Versión fijada y copia de las dependencias en `plugin/` y `deps/` |
+| 8 | «Verificar integridad» de Steam revertiría la línea de `Plugins_x64.cfg` | Aceptado | Documentarlo; reejecutar `install.bat` lo arregla |
+| 9 | GPL-3.0 obligatoria por enlazar con KenshiLib | Resuelto | El repo nace GPL-3.0 (§0) |
+| 10 | Escala del proyecto → fatiga | El riesgo real | Fases con entregables cerrados. P0-5 ya produce algo instalable que habla |
+
+---
+
+## Fuentes
+
+- [RE_Kenshi](https://github.com/BFrizzleFoShizzle/RE_Kenshi) — instalación, `Plugins_x64.cfg`, `--norekenshi`, [v0.3.5](https://github.com/BFrizzleFoShizzle/RE_Kenshi/releases/latest)
+- [KenshiLib](https://github.com/BFrizzleFoShizzle/KenshiLib) — API, hooks, GPLv3, toolchain ([repo antiguo](https://github.com/KenshiReclaimer/KenshiLib), marcado MOVED)
+- [KenshiLib_Examples](https://github.com/BFrizzleFoShizzle/KenshiLib_Examples) — `startPlugin()`, `RE_Kenshi.json`, instalación en `mods\`, MyGUI en el hilo de UI
+- [KenshiLib_Examples_deps](https://github.com/BFrizzleFoShizzle/KenshiLib_Examples_deps) — includes y libs precompiladas
+- [weisspure/re_kenshi-working-solution](https://github.com/weisspure/re_kenshi-working-solution) — guía de montaje detallada
+- [Kenshi Wiki — Mods](https://kenshi.fandom.com/wiki/Mods) y [Why load order matters](https://kenshi.fandom.com/wiki/Why_load_order_matters_and_other_FAQ_about_using_mods) — formato de `mods.cfg`
+- `D:\repos\battle brothers` — `install.bat`, `installer\_lib.ps1`, `installer\install.ps1`, `installer\uninstall.ps1`, `CLAUDE.md`

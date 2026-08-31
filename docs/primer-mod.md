@@ -1,0 +1,265 @@
+# P0-3 — El primer mod: decir el nombre y la versión
+
+> Entregable: al arrancar Kenshi, NVDA dice **«Walking Through the Black, version 0.1.0»**.
+> Nada más. Complemento de [`pasos-iniciales.md`](pasos-iniciales.md) §8.
+
+---
+
+## 1. Por qué este es el primer paso, y por qué no es un juguete
+
+Una frase parece poco entregable. Es, en realidad, el hito que más incógnitas cierra
+de una vez: recorre **la cadena entera** de `pasos-iniciales.md` §2, de punta a punta.
+
+| Si se oye la frase, queda probado que… | …y con ello se cierra |
+|---|---|
+| Ogre carga RE_Kenshi en Kenshi **1.0.68** | El riesgo nº 1 (P0-2) |
+| RE_Kenshi encuentra y carga **nuestro** DLL desde `mods\` | El §3.2: la forma de instalación |
+| El toolset `v100` produce un binario que el juego acepta | El riesgo nº 4 |
+| Tolk carga **dentro** del proceso del juego y habla | El §2.1: **no hace falta `play.bat`** |
+
+Ese último es el que decide la arquitectura del instalador. Hasta que se oiga la
+frase, el `.bat` no se puede escribir sin condicionales.
+
+Y no es andamiaje que se tira: **el anuncio se queda**. Es la única forma que tiene un
+jugador ciego de saber que el mod cargó, y de saber **qué versión** está oyendo cuando
+reporta un fallo. En Battle Brothers la compañera anuncia su versión al arrancar por
+exactamente esta razón.
+
+---
+
+## 2. Requisitos previos, en orden
+
+### 2.1 Lo único que falta en esta máquina: el toolset `v100`
+
+Estado verificado (`pasos-iniciales.md` §1.1): VS Community 2026 con el workload de
+C++ está instalado, con toolsets `v150`-`v180`. **Falta `v100`**, el compilador
+VC++ 2010 x64, que KenshiLib exige sin alternativa.
+
+La vía que la guía de [`weisspure`](https://github.com/weisspure/re_kenshi-working-solution)
+da por probada: del ISO de **Visual Studio 2010**, instalar **solo**
+`Visual C++ → X64 Compilers and Tools`. No hace falta el IDE de 2010 ni nada más.
+
+> **Incógnita a resolver aquí mismo:** que **VS 2026 (v18) siga ofreciendo `v100`** en
+> el desplegable *Platform Toolset*. Microsoft va retirando toolsets antiguos, y esta
+> combinación (VS 2026 + v100) no está probada por nadie que sepamos — la guía habla de
+> «Visual Studio 2019 or newer». Se sabe en cuanto se abre el desplegable.
+>
+> Si `v100` no aparece: (a) compilar por línea de órdenes con MSBuild apuntando al
+> toolset de 2010, o (b) instalar VS 2019 como IDE de compilación y dejar VS 2026 para
+> editar. Ninguna de las dos invalida el proyecto; solo cuestan una tarde.
+
+### 2.2 Dependencias, con la trampa de Git LFS
+
+```bash
+git clone https://github.com/BFrizzleFoShizzle/KenshiLib_Examples
+git clone https://github.com/BFrizzleFoShizzle/KenshiLib_Examples_deps
+cd KenshiLib_Examples_deps && git lfs pull
+```
+
+**`git lfs pull` no es opcional.** `KenshiLib.lib` viaja por LFS: sin él, en disco
+queda un puntero de texto de 0 KB y el enlazador falla con un error de «librería
+corrupta» que **no menciona LFS** por ningún lado. Git LFS 3.7.1 ya está instalado
+aquí. Comprobación de un vistazo: si al abrir `KenshiLib.lib` con el bloc de notas se
+lee `version https://git-lfs.github.com/spec/v1`, no está descargado.
+
+Después:
+
+- **Extraer Boost bien.** Deben existir *ambos*: `boost_1_60_0\boost\unordered_map.hpp`
+  y `boost_1_60_0\stage\lib\libboost_thread-vc100-mt-1_60.lib`. El `stage\lib` hace
+  falta para enlazar, no solo las cabeceras. Cuidado con el anidado accidental
+  `boost_1_60_0\boost\boost\...` que dejan algunos descompresores.
+- **Ejecutar el `.bat` de setup** que viene con los deps: fija `KENSHILIB_DIR` y
+  `BOOST_INCLUDE_PATH`. Sin él, VS enseña las variables pero no resuelve nada.
+  Cerrar y reabrir VS después. `BOOST_INCLUDE_PATH` apunta a la **raíz** de Boost,
+  no a la subcarpeta `boost`.
+
+### 2.3 RE_Kenshi instalado (P0-2)
+
+Este paso depende de P0-2, que va antes: RE_Kenshi v0.3.5 instalado a mano y el juego
+arrancando con su versión visible en el menú principal. Si el paquete *loose* no vale
+en 1.0.68, hay que resolverlo allí, no aquí.
+
+---
+
+## 3. Validar el ejemplo antes de escribir nada propio
+
+La guía de weisspure lo dice y conviene obedecer: **no empezar creando el proyecto
+propio.** Primero compilar `HelloWorld` de `KenshiLib_Examples`, instalarlo en
+`mods\HelloWorld\` y ver su mensaje en el log de RE_Kenshi. Eso separa «mi código está
+mal» de «mi entorno está mal», que es la distinción cara.
+
+Ajustes de proyecto que la guía marca como los que fallan (*Properties → Configuration
+Properties → General*):
+
+- **Configuration Type** = `Dynamic Library (.dll)`
+- **Platform Toolset** = `v100`
+- **Character Set** = `Use Unicode Character Set`
+- **Configuration** = `Release` · **Platform** = `x64` (Debug está roto en este stack)
+
+*VC++ Directories → Include Directories*:
+`$(KENSHILIB_DEPS_DIR);$(KENSHILIB_DIR)/Include;$(BOOST_INCLUDE_PATH);$(IncludePath)`
+
+*VC++ Directories → Library Directories*:
+`$(BOOST_ROOT)/stage/lib;$(KENSHILIB_DIR)/Libraries/;$(LibraryPath)`
+
+---
+
+## 4. El mod
+
+### 4.1 Qué se instala
+
+```
+[Kenshi]\mods\WalkingThroughTheBlack\
+    WalkingThroughTheBlack.mod    ← 46 bytes, cabecera FCS vacía
+    RE_Kenshi.json                ← {"Plugins":["WalkingThroughTheBlack.dll"]}
+    WalkingThroughTheBlack.dll    ← nuestro código
+    Tolk.dll                      ← de plugin\, x64
+    nvdaControllerClient64.dll    ← de plugin\, x64
+```
+
+Las dos DLL de voz van **dentro de nuestra carpeta de mod**, no en la raíz del juego.
+Ensuciar la raíz sería tocar el juego para nada, y además haría la desinstalación menos
+limpia. Tiene un coste, y es el §4.3.
+
+### 4.2 Estructura en el repo
+
+```
+src/WalkingThroughTheBlack/
+    WalkingThroughTheBlack.vcxproj
+    Plugin.cpp          ← startPlugin()
+    Speech.h / .cpp     ← carga de Tolk y la única función que habla
+    Version.h           ← WTTB_VERSION, fuente única de la versión
+mod/
+    WalkingThroughTheBlack.mod
+    RE_Kenshi.json
+```
+
+`Version.h` es **la** fuente de la versión. Todo lo demás (lo que se dice, el
+manifiesto de instalación, el nombre del zip de release) se deriva de ahí, y el script
+de release avisa si algo se desincroniza — el patrón de `build-release.ps1` de Battle
+Brothers, donde la versión vive en un solo sitio.
+
+### 4.3 Cargar Tolk: la parte con trampa
+
+Tolk se carga con `LoadLibrary`/`GetProcAddress` sobre su **API en C**
+(`Tolk_Load`, `Tolk_Output`, `Tolk_Unload`), nunca la de C++: así el ABI del toolset de
+2010 deja de importar.
+
+La trampa está un nivel más abajo. Internamente, `Tolk_Load()` hace
+`LoadLibrary("nvdaControllerClient64.dll")` **con el nombre pelado**. La búsqueda
+estándar de Windows mira primero la carpeta del ejecutable — que es la raíz de Kenshi,
+no la nuestra. Ahí no está, y Tolk se queda sin NVDA en silencio, sin error.
+
+Solución propuesta, en este orden:
+
+1. Obtener la ruta de **nuestro propio módulo** con `GetModuleHandleExW`
+   (`GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS` sobre una función nuestra) +
+   `GetModuleFileNameW`, y quedarnos con su carpeta. Nunca asumir el directorio de
+   trabajo: no controlamos cuál es.
+2. **Precargar** `nvdaControllerClient64.dll` por **ruta absoluta**. Cuando después
+   Tolk pida el nombre pelado, el cargador de Windows encuentra el módulo ya cargado
+   por su nombre base y devuelve el mismo handle.
+3. Cargar `Tolk.dll`, también por ruta absoluta.
+4. `Tolk_Load()`, y comprobar con `Tolk_DetectScreenReader()` qué lector hay.
+
+> **Verificar empíricamente el punto 2.** Es el comportamiento documentado del cargador
+> (un `LoadLibrary` sin ruta reutiliza un módulo ya cargado con ese nombre base), pero
+> no lo hemos probado en este proceso. Si no funciona, el plan B es
+> `SetDllDirectoryW(<nuestra carpeta>)` justo antes de `Tolk_Load()` y restaurarlo a
+> `NULL` inmediatamente después — funciona seguro, pero toca estado global del proceso
+> durante un instante, así que es la segunda opción, no la primera.
+
+Y la trampa ya pagada en Battle Brothers, que aquí aplica igual:
+`Tolk_DetectScreenReader` devuelve memoria **propiedad de Tolk**. Se lee copiándola,
+jamás se libera ni se deja que un envoltorio la libere. En C++ esto significa tratarla
+como `const wchar_t*` prestado.
+
+Todo esto vive detrás de un `Speech` único que **nunca lanza y nunca tira el proceso**:
+si algo de lo anterior falla, `Speech` degrada a silencio y lo registra en el log.
+Estamos dentro del juego; un fallo nuestro es un crash del juego con la partida sin
+guardar.
+
+### 4.4 Hablar dos veces, por dos razones distintas
+
+**Paso A — desde `startPlugin()`.** Lo mínimo que puede funcionar:
+
+```cpp
+#include <Debug.h>
+#include "Speech.h"
+#include "Version.h"
+
+__declspec(dllexport) void startPlugin()
+{
+    DebugLog("Walking Through the Black " WTTB_VERSION " loaded");
+    Speech::init();
+    Speech::say("Walking Through the Black, version " WTTB_VERSION);
+}
+```
+
+**`DebugLog` va siempre, y va primero.** Es la única señal disponible cuando no se oye
+nada, y es la que distingue «el DLL no cargó» de «el DLL cargó pero Tolk está mudo».
+Es texto en el log de RE_Kenshi: legible con lector, sin depender de la voz. Esa
+distinción es el 90 % de la depuración de este paso.
+
+**Paso B — si el paso A no se oye.** `startPlugin()` corre en la carga de plugins de
+Ogre, muy temprano: es plausible que el lector aún no esté listo o que la frase se
+pierda. Entonces se mueve el anuncio a un hook del constructor de `TitleScreen`, que es
+el patrón del ejemplo *Kill Button*, y se dice al aparecer el menú principal.
+
+El paso B no es solo un remedio: prueba de paso que **`KenshiLib::AddHook` funciona**,
+que es la pieza de la que dependen todas las fases siguientes. Si el paso A se oye,
+merece la pena hacer el B igualmente como P0-3b — pero después, no antes.
+
+### 4.5 La única cadena hardcodeada permitida
+
+La convención dice que **ningún string hablado se hardcodea**: va a `L10n` con inglés
+por defecto. Aquí `L10n` todavía no existe, y montarlo entero para una frase es la
+manera clásica de no terminar nunca el primer paso.
+
+Excepción explícita y acotada: **esta frase, y solo esta**, puede vivir en el código
+con un `TODO` que la mueva a `L10n` en cuanto `L10n` exista (P0-4). Ninguna otra
+después de ella.
+
+---
+
+## 5. `dev_install.bat`, versión mínima
+
+Para iterar sin tocar la carpeta del juego a mano. Lo mínimo que hace falta ahora:
+
+1. Verificar que existe `kenshi_x64.exe` en la ruta esperada; si no, salir sin tocar nada.
+2. Crear `mods\WalkingThroughTheBlack\`.
+3. Copiar el `.dll` de `src\x64\Release\`, el `.mod` y el `RE_Kenshi.json` de `mod\`,
+   y `Tolk.dll` + `nvdaControllerClient64.dll` de `plugin\`.
+4. Añadir `WalkingThroughTheBlack.mod` al final de `data\mods.cfg` si no está, con
+   copia previa a `mods.cfg.wttb.bak`.
+
+La línea de `Plugins_x64.cfg` la pone RE_Kenshi en P0-2; aquí no se toca.
+La versión completa del contrato, con manifiesto e idempotencia, es
+`pasos-iniciales.md` §4, y se escribe en P0-5 — no ahora.
+
+Iterar = recompilar en Release x64 → `dev_install.bat` → arrancar Kenshi.
+
+---
+
+## 6. Criterio de aceptación
+
+En orden; cada uno se comprueba antes de pasar al siguiente:
+
+1. `HelloWorld` compila con `v100` y su mensaje sale en el log de RE_Kenshi.
+2. `WalkingThroughTheBlack.dll` compila y `dev_install.bat` lo deja en `mods\`.
+3. El log de RE_Kenshi trae la línea `Walking Through the Black 0.1.0 loaded`.
+4. `Tolk_DetectScreenReader()` devuelve NVDA, y queda registrado en el log.
+5. **Con NVDA en marcha, al arrancar Kenshi se oye la frase.**
+6. Quitando el mod de `mods.cfg`, el juego arranca normal y **no** se oye nada.
+
+El 5 es el único que cuenta como «hecho». Los demás son diagnóstico para llegar hasta
+él. Y lo valida el usuario de oído: compilar sin errores no es verificar.
+
+---
+
+## 7. Fuera de alcance en este paso
+
+Nada de MyGUI, nada de leer widgets, nada de teclas, nada de eventos de juego, nada de
+`L10n`, nada del instalador de release. Todo eso tiene su sitio en el roadmap y
+adelantarlo aquí solo retrasa la respuesta a la única pregunta que este paso existe
+para contestar: **¿habla el juego?**
