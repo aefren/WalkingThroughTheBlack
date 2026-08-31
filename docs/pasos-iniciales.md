@@ -330,9 +330,32 @@ el que The Unseen Banner empaqueta Modern Hooks y MSU:
   versión esperábamos y cómo forzar la actualización si el mod no carga.
 - En ningún caso el desinstalador quita un RE_Kenshi que no pusimos nosotros.
 
-*Pendiente de P0-2:* si el paquete *loose* no vale en 1.0.68, esto pasa a ser
-«ejecutar el instalador NSIS de RE_Kenshi en modo silencioso», y hay que verificar
-además que **ese** instalador sea accesible o que su modo silencioso funcione.
+> **Resuelto el 1 sep 2026, y no como esperábamos.** El `Readme.txt` de la v0.3.5 lo
+> dice literalmente: «RE_Kenshi is based on Kenshi 1.0.65. **If installing to 1.0.68, a
+> downgraded version of Kenshi will automatically be created during RE_Kenshi's
+> installation**». Es decir, en 1.0.68 el instalador **parchea binariamente el juego
+> para bajarlo a 1.0.65** (entre sus licencias viene `courgette64`, la herramienta de
+> diff binario de Chrome: eso es exactamente lo que hace) y ocupa **~200 MB**.
+>
+> Consecuencia directa: **copiar los archivos nosotros ya no es una opción en 1.0.68**.
+> El downgrade no se reproduce copiando DLL. El §4.4 pasa de «los instalamos nosotros»
+> a **«encadenamos su instalador NSIS»**, con todo lo que eso arrastra:
+>
+> - Hay que verificar si admite modo silencioso (`/S`) **y** si permite fijar la ruta
+>   de destino; sin lo segundo, el silencioso no sirve.
+> - Si no lo admite, la release tendrá que **pedirle al jugador que ejecute el
+>   instalador de RE_Kenshi**, y entonces importa mucho si ese asistente es legible con
+>   NVDA. Eso se audita la primera vez que se ejecute.
+> - El instalador **no está firmado digitalmente** (verificado). Es normal en un
+>   proyecto de aficionado, pero hay que decirlo en el README del mod: el jugador verá
+>   el aviso de SmartScreen.
+> - Nuestro desinstalador **nunca** debe intentar deshacer el downgrade a mano. Para
+>   quitar RE_Kenshi se ejecuta su propio instalador en modo *uninstall*, que es lo que
+>   su `Readme.txt` indica.
+>
+> Lo bueno: `Compatibility` lista explícitamente **1.0.68 Steam**, así que la versión
+> de esta máquina está soportada, y `--norekenshi` permite volver a vanilla sin
+> desinstalar nada.
 
 ### 4.5 Las dos ediciones de configuración
 
@@ -603,7 +626,9 @@ co-autoría.
 
 | # | Riesgo | Estado | Mitigación |
 |---|---|---|---|
-| 1 | RE_Kenshi *loose* podría no valer en 1.0.68 | **Abierto — bloquea §4.4** | P0-2. Si falla, encadenar el instalador NSIS |
+| 1 | RE_Kenshi *loose* no vale en 1.0.68: su instalador **hace un downgrade binario** del juego a 1.0.65 (~200 MB) | **Resuelto — el §4.4 cambia** | Encadenar el instalador NSIS, nunca copiar archivos. Desinstalar solo con su propio *uninstall* |
+| 1b | El instalador de RE_Kenshi **no está firmado**; el jugador verá SmartScreen | Aceptado | Decirlo en el README del mod, con el SHA-256 de la descarga |
+| 1c | Que el instalador de RE_Kenshi no sea legible con NVDA ni admita `/S` con ruta | **Abierto** | Se audita al ejecutarlo por primera vez (P0-2) |
 | 2 | Tolk in-process con el toolset v100 | **Abierto — decide §2.1 y el `play.bat`** | P0-3. Plan B (pipe + compañera) ya diseñado en §4.7 |
 | 3 | El launcher de Kenshi puede ser ilegible con NVDA | **Abierto** | P0-1. Ya mitigado en parte: el instalador escribe `mods.cfg` (§4.5) |
 | 4 | Toolchain: falta el toolset `v100` (VC++ 2010 x64) | **Abierto — bloquea P0-3** | Instalar solo `Visual C++ → X64 Compilers and Tools` del ISO de VS2010. Riesgo asociado: que **VS 2026 no ofrezca `v100`** (solo tiene v150-v180) → fallback a MSBuild por línea de órdenes o a un VS más antiguo |

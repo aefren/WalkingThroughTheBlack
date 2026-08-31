@@ -75,9 +75,28 @@ Después:
 
 ### 2.3 RE_Kenshi instalado (P0-2)
 
-Este paso depende de P0-2, que va antes: RE_Kenshi v0.3.5 instalado a mano y el juego
-arrancando con su versión visible en el menú principal. Si el paquete *loose* no vale
-en 1.0.68, hay que resolverlo allí, no aquí.
+Este paso depende de P0-2, que va antes: RE_Kenshi v0.3.5 instalado y el juego
+arrancando con su versión visible en el menú principal. Sin él **nada carga nuestro
+DLL**; `dev-install.ps1` lo detecta y avisa en vez de dejar un silencio inexplicable.
+
+Descarga verificada el 1 sep 2026 en `plugin\RE_Kenshi_v0.3.5.zip` (gitignorada):
+
+```
+origen  https://github.com/BFrizzleFoShizzle/RE_Kenshi/releases/download/v0.3.5/RE_Kenshi_v0.3.5.zip
+bytes   11.862.588
+SHA-256 291BBE13F83AB849A5227400E715CAB574B088C688856457A4B69A9AFC089260
+```
+
+Contiene `RE_Kenshi_v0.3.5.exe` (instalador NSIS, **sin firmar**), `Readme.txt` y las
+licencias (GPLv3 + terceros).
+
+**Hay que usar el instalador, no copiar archivos**, y la razón está en su `Readme.txt`:
+en 1.0.68 «a downgraded version of Kenshi will automatically be created during
+RE_Kenshi's installation». Parchea el juego a 1.0.65 y ocupa ~200 MB. Ver
+`pasos-iniciales.md` §4.4.
+
+Al ejecutarlo, **anotar dos cosas** que necesita el instalador de release: si el
+asistente es legible con NVDA, y si admite `/S` con ruta de destino.
 
 ---
 
