@@ -601,10 +601,44 @@ no después (§9).
 **P0-5 · Escribir el instalador.** Con P0-2 y P0-3 resueltos, el §4 deja de tener
 condicionales y se puede implementar entero de una vez.
 
-**P0-6 · Inventario offline de la UI.** Parsear los 52 `.layout` a una tabla de
-pantallas → widgets nombrados. Es trabajo que **no depende de nada anterior** y se
-puede adelantar en cualquier hueco: sale de XML, sin tocar el binario. Es el mapa de
-la Fase 1.
+**P0-6 · Inventario offline de la UI. ✅ HECHO (1 sep 2026).**
+`tools\map-layouts.ps1` parsea los 52 `.layout` y escribe `reference\ui-map\`
+(gitignorado: es material derivado del juego). Sin ejecutar Kenshi y sin tocar el
+binario.
+
+| | |
+|---|---|
+| Pantallas | 52 — 21 ventanas, 22 plantillas, 9 paneles |
+| Widgets | 754 |
+| **Con nombre** | **679 (90 %)** — son las direcciones para pedírselos a MyGUI |
+| Interactivos | 251 |
+| **Anclas de runtime** | **157** |
+| Vocabulario de roles | **15 palabras**, cerrado |
+
+Tres cosas que este mapa deja resueltas y que antes eran niebla:
+
+1. **El trabajo tiene fondo.** 52 pantallas con tamaño conocido: `Kenshi_MainPanel`
+   (el HUD, 191 widgets, **89 anclas**) es el monstruo; `Kenshi_StatsWindow`, 17.
+   Contra el riesgo nº 10 —la fatiga— poder decir «18 de 52» vale más que cualquier
+   optimización.
+2. **Las 157 anclas dicen dónde mirar en runtime.** Es el resultado menos obvio y el
+   más útil. La ficha de personaje declara **cero** de las 23 habilidades, pero nombra
+   `AttributesPanel`, `Skills1Panel`…`Skills4Panel` y `StatisticsPanel`: esos son
+   exactamente los subárboles que habrá que recorrer.
+3. **El orden de lectura sale de los datos.** Los layouts traen `position_real`
+   (relativa al padre), así que acumulando por el árbol se calcula la posición absoluta
+   y de ahí una primera propuesta de orden arriba-abajo / izquierda-derecha, por
+   pantalla. Es el punto de partida del cursor de teclado, que es el trabajo de diseño
+   más difícil de la Fase 1. Se afina de oído.
+
+Límites, para que el informe no engañe a nadie: **34 widgets** usan `position` en
+píxeles en vez de `position_real` (casi todos en `ColourPanel` y `Fog_Editor`, restos
+del editor de niveles), y su orden **no es de fiar** — van marcados `[px?]`. Y el mapa
+no ve nada dinámico ni conoce semántica alguna: eso vive en C++.
+
+> **Sobre publicar el mapa:** se queda en `reference\`, fuera de git. Contiene 304
+> cadenas literales del juego. Y el mod tampoco debe **enviarlas** nunca: en runtime se
+> lee el `Caption` que MyGUI ya ha renderizado, que es la regla de siempre (§9).
 
 Al terminar P0-5 hay algo instalable que habla. Ese es el primer entregable.
 

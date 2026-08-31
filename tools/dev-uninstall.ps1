@@ -4,37 +4,9 @@
 # and our one line in mods.cfg. RE_Kenshi, Plugins_x64.cfg, saves and every
 # other mod are left untouched.
 
-$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\_kenshi.ps1"
 
-$ModName = 'WalkingThroughTheBlack'
-
-function Write-Ok  { param([string]$m) Write-Host "[OK] $m" }
-function Write-Err { param([string]$m) Write-Host "[ERROR] $m" }
-
-function Find-GameFolder {
-    $libraries = @()
-    $steam = $null
-    try { $steam = (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -Name SteamPath -EA Stop).SteamPath } catch {}
-    if (-not $steam) {
-        try { $steam = (Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Valve\Steam' -Name InstallPath -EA Stop).InstallPath } catch {}
-    }
-    if ($steam) {
-        $libraries += $steam
-        $vdf = Join-Path $steam 'steamapps\libraryfolders.vdf'
-        if (Test-Path -LiteralPath $vdf) {
-            foreach ($line in (Select-String -LiteralPath $vdf -Pattern '"path"\s+"([^"]+)"' -AllMatches)) {
-                foreach ($m in $line.Matches) { $libraries += ($m.Groups[1].Value -replace '\\\\', '\') }
-            }
-        }
-    }
-    $libraries += 'C:\Program Files (x86)\Steam'
-    foreach ($lib in ($libraries | Select-Object -Unique)) {
-        if (-not $lib) { continue }
-        $game = Join-Path $lib 'steamapps\common\Kenshi'
-        if (Test-Path -LiteralPath (Join-Path $game 'kenshi_x64.exe')) { return $game }
-    }
-    return $null
-}
+$ModName = $Script:ModName
 
 try {
     Write-Host "=== Walking Through the Black - dev uninstall ==="
