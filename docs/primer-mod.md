@@ -92,11 +92,22 @@ licencias (GPLv3 + terceros).
 
 **Hay que usar el instalador, no copiar archivos**, y la razón está en su `Readme.txt`:
 en 1.0.68 «a downgraded version of Kenshi will automatically be created during
-RE_Kenshi's installation». Parchea el juego a 1.0.65 y ocupa ~200 MB. Ver
-`pasos-iniciales.md` §4.4.
+RE_Kenshi's installation». Genera un `RE_Kenshi\Kenshi_x64.exe` de 1.0.65 **sin tocar
+el `kenshi_x64.exe` original**, que sigue siendo 1.0.68; el paquete *loose* no trae ese
+ejecutable generado. Ver `pasos-iniciales.md` §4.4.
 
 Al ejecutarlo, **anotar dos cosas** que necesita el instalador de release: si el
 asistente es legible con NVDA, y si admite `/S` con ruta de destino.
+
+Instalado y verificado el 1 sep 2026 con las opciones por defecto (sin compresión de
+heightmap, con accesos directos). Dejó `Plugin=RE_Kenshi` **antes** de
+`Plugin=RenderSystem_Direct3D11_x64`, tal como manda su README, las tres DLL en la raíz
+y la carpeta `RE_Kenshi\`.
+
+Nota lateral útil para el §4.1 del contrato: en esta máquina la carpeta de Steam es
+**escribible sin elevación** (Steam relaja las ACL), así que `mods\` y `data\mods.cfg`
+se tocan sin UAC. La auto-elevación del `.bat` se queda igualmente: no todas las
+instalaciones serán así.
 
 ---
 
@@ -260,19 +271,37 @@ Iterar = recompilar en Release x64 → `dev_install.bat` → arrancar Kenshi.
 
 ---
 
-## 6. Criterio de aceptación
+## 6. Criterio de aceptación — ✅ CUMPLIDO (1 sep 2026)
 
-En orden; cada uno se comprueba antes de pasar al siguiente:
+1. ~~`HelloWorld` compila con `v100`~~ — **no hizo falta**: al no enlazar KenshiLib, el
+   plugin se compiló con **v145** y RE_Kenshi lo cargó igual (§4.3 del contrato).
+2. ✅ `WalkingThroughTheBlack.dll` compila (0 warnings, `Level4` + *warnings as
+   errors*) y `dev_install.bat` lo deja en `mods\`.
+3. ✅ El log trae `Walking Through the Black 0.1.0 loaded.`
+4. ✅ `Tolk_DetectScreenReader()` devuelve **NVDA**.
+5. ✅ **Con NVDA en marcha, al arrancar Kenshi se oye la frase.** Verificado de oído
+   por el usuario.
+6. Pendiente: comprobar que quitando el mod de `mods.cfg` no se oye nada.
 
-1. `HelloWorld` compila con `v100` y su mensaje sale en el log de RE_Kenshi.
-2. `WalkingThroughTheBlack.dll` compila y `dev_install.bat` lo deja en `mods\`.
-3. El log de RE_Kenshi trae la línea `Walking Through the Black 0.1.0 loaded`.
-4. `Tolk_DetectScreenReader()` devuelve NVDA, y queda registrado en el log.
-5. **Con NVDA en marcha, al arrancar Kenshi se oye la frase.**
-6. Quitando el mod de `mods.cfg`, el juego arranca normal y **no** se oye nada.
+El 5 era el único que contaba como «hecho», y está hecho.
 
-El 5 es el único que cuenta como «hecho». Los demás son diagnóstico para llegar hasta
-él. Y lo valida el usuario de oído: compilar sin errores no es verificar.
+### Lo que costó, para no repetirlo
+
+**Primer arranque: silencio, pero la cadena ya funcionaba.** El log mostraba carga,
+Tolk y NVDA detectado — los tres en 31 ms. Lo que faltaba era saber qué devolvía
+`Tolk_Output`, que no se registraba. Sin ese dato no se distingue «Tolk se negó» de
+«Tolk habló y algo se lo tragó», y costó un arranque de prueba entero.
+**Regla: registrar el valor de retorno de toda llamada a la capa de voz, siempre.**
+
+**El diagnóstico real era el momento, no el mecanismo.** RE_Kenshi llama a
+`startPlugin` desde `Plugins::Postload()`, que recorre `ou->activeMods`: eso ocurre
+**después** del launcher, justo cuando el lector está anunciando la ventana del juego.
+La frase salía (`Tolk_Output` devolvía `true` ya en el primer intento) pero se perdía
+en ese hueco. Con un anuncio a t+3 s desde un hilo se oye limpio.
+
+**Anunciar tres veces fue instrumental, no el diseño.** Se dejó una sola vez en cuanto
+quedó claro cuál era el momento bueno; los reintentos solo se disparan si Tolk devuelve
+`false`. Que te repitan lo mismo tres veces es, en sí, un problema de accesibilidad.
 
 ---
 

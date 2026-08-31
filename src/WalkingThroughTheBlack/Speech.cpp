@@ -164,23 +164,28 @@ namespace Speech
         }
     }
 
-    void Say(const std::string& text, bool interrupt)
+    bool Say(const std::string& text, bool interrupt, const char* tag)
     {
         if (!g_ready || text.empty())
         {
-            return;
+            return false;
         }
         try
         {
             const std::wstring wide = Widen(text);
-            if (!wide.empty())
+            if (wide.empty())
             {
-                g_output(wide.c_str(), interrupt);
+                return false;
             }
+            const bool spoken = g_output(wide.c_str(), interrupt);
+            Log::Write(std::string("Speech: Tolk_Output[") + tag + "] returned " +
+                       (spoken ? "true" : "false") + ".");
+            return spoken;
         }
         catch (...)
         {
             // Silence beats a crash, always.
+            return false;
         }
     }
 

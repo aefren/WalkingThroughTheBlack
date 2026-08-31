@@ -75,11 +75,19 @@ Dos consecuencias prácticas:
 2. **El menú principal del juego no tiene botón de Mods.** `Kenshi_MainMenu.layout`
    solo declara `ContinueButton`, `NewGameButton`, `LoadGameButton`,
    `ImportGameButton`, `OptionsButton`, `CreditsButton`, `ExitButton` y `VersionText`.
-   Los mods se eligen en el **launcher previo** (ventana nativa, no MyGUI, con pestaña
-   *Mods*), que es el que escribe `data\mods.cfg`. Ese launcher está **fuera** del
-   alcance de nuestro plugin: nuestro código aún no se ha cargado cuando aparece.
-   Por eso el instalador escribe `mods.cfg` él mismo (§4.5): para que el jugador ciego
-   no dependa de una pantalla que quizá no pueda leer.
+   Los mods se eligen en el **launcher previo** (ventana nativa Win32, no MyGUI, con
+   pestañas *Video settings* / *Mods* / *Changelog*), que es el que escribe
+   `data\mods.cfg`. Ese launcher está **fuera** del alcance de nuestro plugin: nuestro
+   código aún no se ha cargado cuando aparece.
+
+   > ✅ **Verificado de oído el 1 sep 2026: el launcher SÍ es accesible con NVDA**, las
+   > tres pestañas incluidas. Y el instalador de RE_Kenshi también, al 100 %.
+   >
+   > Esto rebaja el riesgo nº 3 de «puede bloquear al jugador en el primer paso» a
+   > «no es un problema». Conviene ser honesto con la consecuencia: que el instalador
+   > escriba `mods.cfg` (§4.5) sigue siendo lo correcto —un paso menos, y ninguno de
+   > ellos con ratón— pero **ya no es imprescindible**, como se afirmó antes de
+   > comprobarlo. El jugador podría activarlo a mano perfectamente.
 
 Ya presente en el repo: `plugin\Tolk.dll` y `plugin\nvdaControllerClient64.dll`,
 ambas **x64** (verificado en la cabecera PE, `machine=0x8664`). Es la bitness correcta:
@@ -130,6 +138,12 @@ __declspec(dllexport) void startPlugin()
 ```
 
 ### 2.1 La consecuencia que decide el instalador: **no hace falta `play.bat`**
+
+> ✅ **CONFIRMADO de oído el 1 sep 2026.** La cadena entera funciona dentro del proceso
+> del juego: RE_Kenshi carga nuestro DLL desde `mods\`, Tolk carga con él, NVDA lo
+> detecta y habla. No hay app compañera y **no hay `play.bat`**. El jugador lanza
+> Kenshi desde Steam y punto. El Plan B del §2.2 queda archivado, no descartado: el
+> diseño condicional del §4.7 se mantiene por si algún día hiciera falta.
 
 Es la diferencia estructural con Battle Brothers, y conviene entenderla bien porque
 determina todo el §4.
@@ -333,13 +347,25 @@ el que The Unseen Banner empaqueta Modern Hooks y MSU:
 > **Resuelto el 1 sep 2026, y no como esperábamos.** El `Readme.txt` de la v0.3.5 lo
 > dice literalmente: «RE_Kenshi is based on Kenshi 1.0.65. **If installing to 1.0.68, a
 > downgraded version of Kenshi will automatically be created during RE_Kenshi's
-> installation**». Es decir, en 1.0.68 el instalador **parchea binariamente el juego
-> para bajarlo a 1.0.65** (entre sus licencias viene `courgette64`, la herramienta de
-> diff binario de Chrome: eso es exactamente lo que hace) y ocupa **~200 MB**.
+> installation**». Genera un ejecutable 1.0.65 mediante diff binario (entre sus
+> licencias viene `courgette64`, la herramienta de diff binario de Chrome).
 >
-> Consecuencia directa: **copiar los archivos nosotros ya no es una opción en 1.0.68**.
-> El downgrade no se reproduce copiando DLL. El §4.4 pasa de «los instalamos nosotros»
-> a **«encadenamos su instalador NSIS»**, con todo lo que eso arrastra:
+> **Y es aditivo, no destructivo** — verificado tras instalarlo el 1 sep 2026:
+>
+> | Archivo | Versión | Tamaño |
+> |---|---|---|
+> | `kenshi_x64.exe` (raíz) | **1.0.68**, intacto | 36.718.592 |
+> | `RE_Kenshi\Kenshi_x64.exe` (nuevo) | **1.0.65** | 36.713.984 |
+>
+> El binario original **no se toca**: el downgrade vive aparte, junto a
+> `RE_Kenshi\RVAs\Steam_1.0.65.br`, que son los offsets para esa build exacta. Eso hace
+> la instalación mucho más reversible de lo que parecía, y explica por qué
+> `--norekenshi` basta para volver a vanilla.
+>
+> Consecuencia que sí se mantiene: **copiar los archivos nosotros no es una opción en
+> 1.0.68**, porque el paquete *loose* no trae ese ejecutable generado. El §4.4 pasa de
+> «los instalamos nosotros» a **«encadenamos su instalador NSIS»**, con todo lo que eso
+> arrastra:
 >
 > - Hay que verificar si admite modo silencioso (`/S`) **y** si permite fijar la ruta
 >   de destino; sin lo segundo, el silencioso no sirve.
@@ -626,11 +652,12 @@ co-autoría.
 
 | # | Riesgo | Estado | Mitigación |
 |---|---|---|---|
-| 1 | RE_Kenshi *loose* no vale en 1.0.68: su instalador **hace un downgrade binario** del juego a 1.0.65 (~200 MB) | **Resuelto — el §4.4 cambia** | Encadenar el instalador NSIS, nunca copiar archivos. Desinstalar solo con su propio *uninstall* |
+| 1 | RE_Kenshi *loose* no vale en 1.0.68: su instalador genera un ejecutable 1.0.65 aparte (**aditivo**: el `kenshi_x64.exe` original queda intacto) | **Resuelto — el §4.4 cambia** | Encadenar el instalador NSIS, nunca copiar archivos. Desinstalar solo con su propio *uninstall* |
 | 1b | El instalador de RE_Kenshi **no está firmado**; el jugador verá SmartScreen | Aceptado | Decirlo en el README del mod, con el SHA-256 de la descarga |
-| 1c | Que el instalador de RE_Kenshi no sea legible con NVDA ni admita `/S` con ruta | **Abierto** | Se audita al ejecutarlo por primera vez (P0-2) |
-| 2 | Tolk in-process con el toolset v100 | **Abierto — decide §2.1 y el `play.bat`** | P0-3. Plan B (pipe + compañera) ya diseñado en §4.7 |
-| 3 | El launcher de Kenshi puede ser ilegible con NVDA | **Abierto** | P0-1. Ya mitigado en parte: el instalador escribe `mods.cfg` (§4.5) |
+| 1c | Que el instalador de RE_Kenshi no sea legible con NVDA | **Descartado** | Verificado de oído el 1 sep 2026: accesible al 100 %. El jugador puede ejecutarlo él mismo, así que `/S` con ruta deja de ser crítico |
+| 2 | Tolk in-process | **Descartado** | Verificado de oído el 1 sep 2026 con un plugin compilado en **v145**: `Tolk_Output` devuelve `true` y NVDA habla. Sin compañera y sin `play.bat` |
+| 2b | Momento del anuncio: `startPlugin` corre mientras el lector anuncia la ventana, y la frase se pierde aunque Tolk diga `true` | **Mitigado** | Anuncio desde un hilo a t+3 s, con reintentos solo si Tolk falla. Solución definitiva en P0-3b: hook de `TitleScreen` (necesita `v100`) |
+| 3 | El launcher de Kenshi puede ser ilegible con NVDA | **Descartado** | Verificado de oído el 1 sep 2026: legible, con sus tres pestañas. El instalador sigue escribiendo `mods.cfg` por comodidad, no por necesidad |
 | 4 | Toolchain: falta el toolset `v100` (VC++ 2010 x64) | **Abierto — bloquea P0-3** | Instalar solo `Visual C++ → X64 Compilers and Tools` del ISO de VS2010. Riesgo asociado: que **VS 2026 no ofrezca `v100`** (solo tiene v150-v180) → fallback a MSBuild por línea de órdenes o a un VS más antiguo |
 | 4b | Que RE_Kenshi/KenshiLib hubiera que compilarlos (riesgo nº 1 de la ficha) | **Descartado** | Hay binarios precompilados y `KenshiLib_Examples_deps` trae includes + libs; no hace falta Boost ni el DirectX SDK de 2010 |
 | 4c | `KenshiLib.lib` llega vacío si falta Git LFS (error de «librería corrupta» que no menciona LFS) | **Mitigado** | Git LFS 3.7.1 instalado; `git lfs pull` tras clonar los deps |

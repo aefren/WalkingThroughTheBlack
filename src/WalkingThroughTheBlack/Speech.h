@@ -19,10 +19,15 @@ namespace Speech
 
     // Speaks one line. `interrupt` cuts off whatever is being said.
     //
+    // Returns what Tolk reported, and logs it. That return value is the only
+    // thing separating "Tolk refused to speak" from "Tolk spoke and something
+    // swallowed it", and the first attempt at this went in without it -- which
+    // cost a whole test launch.
+    //
     // Note for later: this is NOT yet the two-channel model the other mods use
     // (interrupt for focus, FIFO queue for game events). One announcement does
     // not need it. It arrives in P0-4, before the first hook -- never after.
-    void Say(const std::string& text, bool interrupt = false);
+    bool Say(const std::string& text, bool interrupt = false, const char* tag = "");
 
     // Name of the detected screen reader, or empty if none.
     std::wstring ScreenReader();
