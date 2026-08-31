@@ -23,10 +23,15 @@ try {
         throw "Plugin not built. Expected: $dll`nBuild it first (Release|x64)."
     }
 
+    # KeepExisting marks the files a player edits. Overwriting somebody's settings
+    # on every reinstall is how a mod loses the trust of the person using it, and
+    # here the same rule stops a dev iteration from wiping the cfg being tested.
     $payload = @(
         @{ From = $dll;                                              To = "$ModName.dll" },
         @{ From = (Join-Path $Repo "mod\$ModName.mod");              To = "$ModName.mod" },
         @{ From = (Join-Path $Repo 'mod\RE_Kenshi.json');            To = 'RE_Kenshi.json' },
+        @{ From = (Join-Path $Repo "mod\$ModName.cfg");              To = "$ModName.cfg"; KeepExisting = $true },
+        @{ From = (Join-Path $Repo 'mod\lang\es.lang');              To = 'lang\es.lang' },
         @{ From = (Join-Path $Repo 'plugin\Tolk.dll');               To = 'Tolk.dll' },
         @{ From = (Join-Path $Repo 'plugin\nvdaControllerClient64.dll'); To = 'nvdaControllerClient64.dll' }
     )
@@ -46,10 +51,21 @@ try {
     if (-not (Test-Path -LiteralPath $target)) {
         New-Item -ItemType Directory -Path $target -Force | Out-Null
     }
+    $copied = 0
     foreach ($item in $payload) {
-        Copy-Item -LiteralPath $item.From -Destination (Join-Path $target $item.To) -Force
+        $to = Join-Path $target $item.To
+        if ($item.KeepExisting -and (Test-Path -LiteralPath $to)) {
+            Write-Step "Kept the $($item.To) already there; the shipped one was not copied over it."
+            continue
+        }
+        $parent = Split-Path $to -Parent
+        if (-not (Test-Path -LiteralPath $parent)) {
+            New-Item -ItemType Directory -Path $parent -Force | Out-Null
+        }
+        Copy-Item -LiteralPath $item.From -Destination $to -Force
+        $copied++
     }
-    Write-Ok "Installed $($payload.Count) files into mods\$ModName\."
+    Write-Ok "Installed $copied files into mods\$ModName\."
 
     # 2. Enable it. Kenshi's own Mods tab lives in a pre-game launcher that may
     #    not be readable with a screen reader, so we never make the player go

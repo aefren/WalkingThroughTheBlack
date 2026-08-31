@@ -14,6 +14,18 @@ namespace
     std::wstring g_path;
     bool g_ready = false;
 
+    // The log is written from at least three threads now -- the game thread that
+    // loads us, the announce thread and the speech thread -- and two half-lines
+    // interleaved is exactly the evidence that would be needed on the day it
+    // happens. Initialised in Init, which runs alone before any of them exist.
+    CRITICAL_SECTION g_lock;
+
+    struct Guard
+    {
+        Guard()  { EnterCriticalSection(&g_lock); }
+        ~Guard() { LeaveCriticalSection(&g_lock); }
+    };
+
     // Opened and closed per line rather than held open. Kenshi can crash, and a
     // handle we are holding open is a log that loses its last -- most
     // interesting -- lines. This runs a handful of times per session, so the
@@ -48,6 +60,7 @@ namespace Log
         try
         {
             g_path = folder + L"\\WalkingThroughTheBlack.log";
+            InitializeCriticalSection(&g_lock);
             g_ready = true;
         }
         catch (...)
@@ -56,7 +69,7 @@ namespace Log
             return;
         }
 
-        AppendLine("--- session start ---");
+        Write("--- session start ---");
     }
 
     void Write(const std::string& line)
@@ -67,6 +80,7 @@ namespace Log
         }
         try
         {
+            Guard guard;
             AppendLine(line);
         }
         catch (...)

@@ -7,4 +7,4 @@
 // Everything else derives from here: what the mod says out loud, the install
 // manifest, the release archive name. Nothing else may hardcode a version.
 #define WTTB_NAME    "Walking Through the Black"
-#define WTTB_VERSION "0.1.0"
+#define WTTB_VERSION "0.2.0"

@@ -1,0 +1,198 @@
+// Walking Through the Black - accessibility mod for Kenshi
+// Copyright (C) 2026 alfred <24488209+aefren@users.noreply.github.com>
+// Licensed under the GNU General Public License v3.0 or later. See LICENSE.
+
+#include "Text.h"
+
+#define WIN32_LEAN_AND_MEAN
+#include <Windows.h>
+
+#include <vector>
+
+namespace
+{
+    bool IsHexDigit(char c)
+    {
+        return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+    }
+
+    // MyGUI's own markup, and the only markup a caption can carry: '#' opens a
+    // six-digit colour tag (#RRGGBB) and '##' is an escaped literal '#'. See
+    // MyGUI::TextIterator. Anything else stays exactly as it was -- Kenshi's
+    // text is full of stray '#' characters in item and faction names, and a
+    // greedy stripper would eat the words after them.
+    //
+    // Whitespace is normalised in the same pass: tabs and the UTF-8 no-break
+    // space (C2 A0, which MyGUI emits and NVDA reads as nothing at all) become
+    // ordinary spaces, and every flavour of line break becomes '\n'.
+    std::string StripMarkup(const std::string& text)
+    {
+        std::string out;
+        out.reserve(text.size());
+
+        for (std::string::size_type i = 0; i < text.size(); )
+        {
+            const char c = text[i];
+
+            if (c == '#')
+            {
+                if (i + 1 < text.size() && text[i + 1] == '#')
+                {
+                    out.push_back('#');
+                    i += 2;
+                    continue;
+                }
+                if (i + 6 < text.size() &&
+                    IsHexDigit(text[i + 1]) && IsHexDigit(text[i + 2]) && IsHexDigit(text[i + 3]) &&
+                    IsHexDigit(text[i + 4]) && IsHexDigit(text[i + 5]) && IsHexDigit(text[i + 6]))
+                {
+                    i += 7;
+                    continue;
+                }
+                out.push_back('#');
+                ++i;
+                continue;
+            }
+
+            if (c == '\r')
+            {
+                out.push_back('\n');
+                if (i + 1 < text.size() && text[i + 1] == '\n')
+                {
+                    ++i;
+                }
+                ++i;
+                continue;
+            }
+
+            if (c == '\t' || c == '\v' || c == '\f')
+            {
+                out.push_back(' ');
+                ++i;
+                continue;
+            }
+
+            if (static_cast<unsigned char>(c) == 0xC2u &&
+                i + 1 < text.size() && static_cast<unsigned char>(text[i + 1]) == 0xA0u)
+            {
+                out.push_back(' ');
+                i += 2;
+                continue;
+            }
+
+            out.push_back(c);
+            ++i;
+        }
+
+        return out;
+    }
+
+    // Runs of spaces become one; spaces hugging a line break disappear; three or
+    // more line breaks become two, because a paragraph gap is worth hearing and
+    // six blank lines are not. Line breaks survive on purpose: readers pause at
+    // them, and a tooltip run together into one sentence is exhausting.
+    std::string CollapseWhitespace(const std::string& text)
+    {
+        std::string out;
+        out.reserve(text.size());
+
+        unsigned newlines = 0;
+        bool space = false;
+
+        for (std::string::size_type i = 0; i < text.size(); ++i)
+        {
+            const char c = text[i];
+
+            if (c == '\n')
+            {
+                space = false;
+                ++newlines;
+                continue;
+            }
+            if (c == ' ')
+            {
+                space = true;
+                continue;
+            }
+
+            if (newlines > 0)
+            {
+                // Not at the start: a caption that opens with blank lines
+                // must not make the reader pause before it has said anything.
+                if (!out.empty())
+                {
+                    out.append(newlines > 1 ? 2 : 1, '\n');
+                }
+                newlines = 0;
+                space = false;
+            }
+            else if (space && !out.empty())
+            {
+                out.push_back(' ');
+            }
+            space = false;
+
+            out.push_back(c);
+        }
+
+        return out;
+    }
+}
+
+namespace Text
+{
+    std::wstring ToWide(const std::string& utf8)
+    {
+        if (utf8.empty())
+        {
+            return std::wstring();
+        }
+        const int needed = MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(),
+                                               static_cast<int>(utf8.size()), NULL, 0);
+        if (needed <= 0)
+        {
+            return std::wstring();
+        }
+        std::vector<wchar_t> buffer(static_cast<size_t>(needed));
+        MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), static_cast<int>(utf8.size()),
+                            &buffer[0], needed);
+        return std::wstring(&buffer[0], static_cast<size_t>(needed));
+    }
+
+    std::string ToUtf8(const std::wstring& text)
+    {
+        if (text.empty())
+        {
+            return std::string();
+        }
+        const int needed = WideCharToMultiByte(CP_UTF8, 0, text.c_str(),
+                                               static_cast<int>(text.size()),
+                                               NULL, 0, NULL, NULL);
+        if (needed <= 0)
+        {
+            return std::string();
+        }
+        std::vector<char> buffer(static_cast<size_t>(needed));
+        WideCharToMultiByte(CP_UTF8, 0, text.c_str(), static_cast<int>(text.size()),
+                            &buffer[0], needed, NULL, NULL);
+        return std::string(&buffer[0], static_cast<size_t>(needed));
+    }
+
+    std::string Clean(const std::string& text)
+    {
+        if (text.empty())
+        {
+            return text;
+        }
+        try
+        {
+            return CollapseWhitespace(StripMarkup(text));
+        }
+        catch (...)
+        {
+            // Only bad_alloc can get here, and even then: ugly speech beats no
+            // speech. The original string is always safe to hand to the reader.
+            return text;
+        }
+    }
+}

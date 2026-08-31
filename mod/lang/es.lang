@@ -1,0 +1,12 @@
+# Walking Through the Black - traduccion al espanol.
+#
+# "clave = valor" por linea; las lineas que empiezan por # se ignoran.
+# El archivo va en UTF-8. Las claves que falten se dicen en ingles, asi que
+# una traduccion incompleta nunca deja al mod mudo.
+#
+# {0} y {1} se sustituyen por texto del juego o del propio mod. Se pueden
+# cambiar de sitio -- ese es justamente el motivo de que existan -- pero no
+# se pueden renombrar.
+
+# {0} = nombre del mod, {1} = version.
+plugin.loaded = {0}, versión {1}

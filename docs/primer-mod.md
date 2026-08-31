@@ -29,10 +29,20 @@ exactamente esta razón.
 
 ## 2. Requisitos previos, en orden
 
-### 2.1 Lo único que falta en esta máquina: el toolset `v100`
+### 2.1 El toolset `v100` — y por qué este paso salió adelante sin él
 
-Estado verificado (`pasos-iniciales.md` §1.1): VS Community 2026 con el workload de
-C++ está instalado, con toolsets `v150`-`v180`. **Falta `v100`**, el compilador
+> **Resuelto de otra manera (1 sep 2026).** Este apartado planteaba `v100` como el
+> único requisito que faltaba. Resultó ser a la vez peor y menos urgente de lo que
+> parecía: **no se puede instalar** —Microsoft ya no distribuye VS 2010 ni el SDK
+> 7.1— y **no hacía falta**, porque el plugin no enlaza nada de KenshiLib. El único
+> platform toolset de esta máquina es **`v145`** (ver la corrección en
+> `pasos-iniciales.md` §1.1), y con él el DLL exporta `?startPlugin@@YAXXZ` byte por
+> byte, que es todo lo que el cargador de RE_Kenshi mira. Sigue siendo obligatorio el
+> día que se toquen hooks, MyGUI o estructuras del juego: eso es la Fase 1, y es el
+> riesgo nº 4 del documento principal.
+
+Lo que decía el plan original: VS Community 2026 con el workload de
+C++ está instalado. **Falta `v100`**, el compilador
 VC++ 2010 x64, que KenshiLib exige sin alternativa.
 
 La vía que la guía de [`weisspure`](https://github.com/weisspure/re_kenshi-working-solution)
@@ -157,10 +167,18 @@ limpia. Tiene un coste, y es el §4.3.
 src/WalkingThroughTheBlack/
     WalkingThroughTheBlack.vcxproj
     Plugin.cpp          ← startPlugin()
-    Speech.h / .cpp     ← carga de Tolk y la única función que habla
+    Speech.h / .cpp     ← Tolk, los dos canales y el hilo de voz (P0-4)
+    Text.h / .cpp       ← clean() central + UTF-8 (P0-4)
+    L10n.h / .cpp       ← todo lo que el mod dice, traducible (P0-4)
+    Config.h / .cpp     ← lo afinable, en un .cfg (P0-4)
+    KeyValues.h / .cpp  ← el lector de "clave = valor" que usan los dos (P0-4)
+    Log.h / .cpp        ← el log propio, la única prueba cuando no se oye nada
+    Paths.h / .cpp      ← nuestra carpeta, nunca el directorio de trabajo
     Version.h           ← WTTB_VERSION, fuente única de la versión
 mod/
     WalkingThroughTheBlack.mod
+    WalkingThroughTheBlack.cfg   ← ajustes del jugador (P0-4)
+    lang/es.lang                 ← traducción de ejemplo (P0-4)
     RE_Kenshi.json
 ```
 
@@ -250,6 +268,11 @@ Excepción explícita y acotada: **esta frase, y solo esta**, puede vivir en el 
 con un `TODO` que la mueva a `L10n` en cuanto `L10n` exista (P0-4). Ninguna otra
 después de ella.
 
+> **Cerrado en P0-4 (1 sep 2026).** `L10n` existe y la excepción ha caducado: la frase
+> es la clave `plugin.loaded` (`"{0}, version {1}"`), y en el código no queda ningún
+> string hablado. La deuda duró exactamente lo que dijo que iba a durar, que es la
+> única razón por la que este tipo de excepción es aceptable.
+
 ---
 
 ## 5. `dev_install.bat`, versión mínima
@@ -258,10 +281,14 @@ Para iterar sin tocar la carpeta del juego a mano. Lo mínimo que hace falta aho
 
 1. Verificar que existe `kenshi_x64.exe` en la ruta esperada; si no, salir sin tocar nada.
 2. Crear `mods\WalkingThroughTheBlack\`.
-3. Copiar el `.dll` de `src\x64\Release\`, el `.mod` y el `RE_Kenshi.json` de `mod\`,
-   y `Tolk.dll` + `nvdaControllerClient64.dll` de `plugin\`.
+3. Copiar el `.dll` de `build\x64\Release\`, el `.mod`, el `.cfg`, `lang\es.lang` y el
+   `RE_Kenshi.json` de `mod\`, y `Tolk.dll` + `nvdaControllerClient64.dll` de `plugin\`.
 4. Añadir `WalkingThroughTheBlack.mod` al final de `data\mods.cfg` si no está, con
    copia previa a `mods.cfg.wttb.bak`.
+
+Con P0-4 apareció una regla más, y no es de desarrollo sino de respeto: el `.cfg` es
+**del jugador**. Si ya existe uno en la carpeta del juego, no se pisa — ni al
+reinstalar en release ni al iterar aquí. `dev-install.ps1` lo marca `KeepExisting`.
 
 La línea de `Plugins_x64.cfg` la pone RE_Kenshi en P0-2; aquí no se toca.
 La versión completa del contrato, con manifiesto e idempotencia, es
@@ -274,14 +301,17 @@ Iterar = recompilar en Release x64 → `dev_install.bat` → arrancar Kenshi.
 ## 6. Criterio de aceptación — ✅ CUMPLIDO (1 sep 2026)
 
 1. ~~`HelloWorld` compila con `v100`~~ — **no hizo falta**: al no enlazar KenshiLib, el
-   plugin se compiló con **v145** y RE_Kenshi lo cargó igual (§4.3 del contrato).
+   plugin se compiló con **v145** (el único toolset de esta máquina) y RE_Kenshi lo
+   cargó igual. Ver §2.1 aquí y `pasos-iniciales.md` §1.1.
 2. ✅ `WalkingThroughTheBlack.dll` compila (0 warnings, `Level4` + *warnings as
    errors*) y `dev_install.bat` lo deja en `mods\`.
 3. ✅ El log trae `Walking Through the Black 0.1.0 loaded.`
 4. ✅ `Tolk_DetectScreenReader()` devuelve **NVDA**.
 5. ✅ **Con NVDA en marcha, al arrancar Kenshi se oye la frase.** Verificado de oído
    por el usuario.
-6. Pendiente: comprobar que quitando el mod de `mods.cfg` no se oye nada.
+6. **Pendiente**: comprobar que quitando el mod de `mods.cfg` no se oye nada. Es la
+   prueba negativa, y sin ella lo único demostrado es que algo habla — no que hable
+   *por nosotros*. Cuesta un arranque; se hace con `dev_uninstall.bat`.
 
 El 5 era el único que contaba como «hecho», y está hecho.
 
@@ -300,8 +330,15 @@ La frase salía (`Tolk_Output` devolvía `true` ya en el primer intento) pero se
 en ese hueco. Con un anuncio a t+3 s desde un hilo se oye limpio.
 
 **Anunciar tres veces fue instrumental, no el diseño.** Se dejó una sola vez en cuanto
-quedó claro cuál era el momento bueno; los reintentos solo se disparan si Tolk devuelve
-`false`. Que te repitan lo mismo tres veces es, en sí, un problema de accesibilidad.
+quedó claro cuál era el momento bueno; los reintentos solo se disparaban si Tolk
+devolvía `false`. Que te repitan lo mismo tres veces es, en sí, un problema de
+accesibilidad.
+
+> **Y en P0-4 se cayeron también esos reintentos.** Nunca llegaron a dispararse: el
+> caso que cubrían («Tolk devuelve `false`») no ocurrió ni una vez, y con `Say()`
+> asíncrona el bucle era además inalcanzable —si `Speech::Init` falla, el plugin ya ha
+> vuelto—. La regla que sí sobrevive intacta es la otra: **registrar siempre lo que
+> devuelve Tolk**, ahora desde el hilo de voz y con la etiqueta del sitio que habló.
 
 ---
 
@@ -311,3 +348,7 @@ Nada de MyGUI, nada de leer widgets, nada de teclas, nada de eventos de juego, n
 `L10n`, nada del instalador de release. Todo eso tiene su sitio en el roadmap y
 adelantarlo aquí solo retrasa la respuesta a la única pregunta que este paso existe
 para contestar: **¿habla el juego?**
+
+Contestada que fue —sí—, `L10n` y la capa de voz completa entraron acto seguido en
+P0-4 (`pasos-iniciales.md` §8). Lo demás de esta lista sigue fuera: MyGUI, widgets,
+teclas y eventos son la Fase 1, y el instalador de release es P0-5.

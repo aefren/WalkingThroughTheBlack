@@ -101,13 +101,24 @@ juego, que es de 64 bits.
 | Visual Studio Community **2026** (18.2.11415.280) | ✅ instalado, `C:\Program Files\Microsoft Visual Studio\18\Community` |
 | Visual Studio Build Tools 2026 | ✅ instalado |
 | Workload de C++ (MSVC 14.50) | ✅ instalado |
-| Toolsets disponibles | `v150`, `v160`, `v170`, `v180` |
-| **Toolset `v100` (VC++ 2010 x64)** | ❌ **NO instalado** — es el único requisito que falta |
+| **Platform toolsets para x64** | **`v145` y ninguno más** (comprobado el 1 sep 2026) |
+| **Toolset `v100` (VC++ 2010 x64)** | ❌ no está, y **no se puede instalar**: Microsoft ya no distribuye VS 2010 |
 | Git 2.53 + **Git LFS 3.7.1** | ✅ instalados (LFS hace falta, ver P0-3) |
 | .NET SDK 8.0.424 | ✅ (solo lo necesitaría el Plan B) |
 
-Es decir: el IDE está listo y **falta exactamente una cosa**, el compilador de 2010.
-Detalle en P0-3 (§8).
+> **Corrección (1 sep 2026).** Este cuadro decía antes «toolsets disponibles: v150,
+> v160, v170, v180». Eso era leer mal la instalación: `v150`…`v180` son las carpetas
+> de *MSBuild* (`MSBuild\Microsoft\VC\v180\`), la versión del sistema de compilación,
+> no valores de *Platform Toolset*. El único que existe de verdad es el que aparece en
+> `v180\Platforms\x64\PlatformToolsets\`, y ahí hay exactamente una entrada: **`v145`**.
+> El commit del primer plugin también se equivocó, por el otro lado, al decir que «el
+> catálogo se queda en v140». Dato bueno: **v145, y solo v145**, que es justo el que
+> usa el `.vcxproj`.
+
+Es decir: el IDE está listo, el plugin compila hoy con `v145`, y `v100` es un problema
+sin solución conocida en esta máquina — no una instalación pendiente. Mientras el
+plugin no enlace nada de KenshiLib da igual (ver P0-3); el día que haga falta
+hookear, es el bloqueo de la Fase 1. Detalle en P0-3 (§8).
 
 ---
 
@@ -509,19 +520,24 @@ material con copyright, igual que `decompiled/` en Battle Brothers):
 
 ## 7. Estructura del repo
 
-Ya existen `docs\`, `plugin\` (con `Tolk.dll` y `nvdaControllerClient64.dll`) y
-`releases\`. Falta `git init` — el repo **no** está bajo control de versiones todavía,
-y eso es lo primero de la lista de §8.
+El repo está bajo git desde P0-0. Lo que **ya existe**: `docs\`, `plugin\`, `src\`,
+`mod\`, `tools\` (los scripts de desarrollo, con `_kenshi.ps1` compartido),
+`dev_install.bat` / `dev_uninstall.bat` y `reference\ui-map\`. Lo que **no existe
+todavía**: `install.bat`, `uninstall.bat`, `build-release.bat`, `installer\`,
+`packaging\` y `deps\` — todo eso es P0-5 y la Fase 1.
 
 ```
 Kenshi accessible/
 ├── install.bat / uninstall.bat         # entrada del jugador (§4, §5)
 ├── dev_install.bat / dev_uninstall.bat # entrada del desarrollador (§6)
 ├── build-release.bat                   # arma releases\<nombre>-<versión>\ + .zip
-├── src/                                # el plugin C++ (toolset v100, x64, Release)
-│   └── WalkingThroughTheBlack/
+├── src/                                # el plugin C++ (toolset v145 hoy, x64, Release)
+│   └── WalkingThroughTheBlack/     # Plugin, Speech, Text, L10n, Config, KeyValues, Log, Paths
+├── tools/                              # dev-install/uninstall, map-layouts, _kenshi.ps1
 ├── mod/                                # lo que se copia a mods\WalkingThroughTheBlack\
-│   ├── WalkingThroughTheBlack.mod              # 46 bytes, cabecera FCS vacía
+│   ├── WalkingThroughTheBlack.mod      # 46 bytes, cabecera FCS vacía
+│   ├── WalkingThroughTheBlack.cfg      # ajustes del jugador (P0-4)
+│   ├── lang/es.lang                    # traducción de ejemplo (P0-4)
 │   └── RE_Kenshi.json
 ├── plugin/                             # binarios de terceros, versionados
 │   ├── Tolk.dll, nvdaControllerClient64.dll   (x64, ya están)
@@ -534,9 +550,10 @@ Kenshi accessible/
 └── releases/                           # salida de build-release — GITIGNORADO
 ```
 
-`docs\` en Battle Brothers está gitignorada (documentación interna). **Decidir** si
-aquí se hace lo mismo o se publica; este documento en concreto es útil para cualquiera
-que quiera reproducir el montaje, así que hay argumento para publicarlo.
+`docs\` en Battle Brothers está gitignorada (documentación interna). Aquí **se
+publica**: no aparece en `.gitignore` y sus dos archivos viajan en el repo desde el
+primer commit. Este documento sirve a cualquiera que quiera reproducir el montaje, que
+es justo lo que faltaba cuando se montó este.
 
 ---
 
@@ -545,23 +562,34 @@ que quiera reproducir el montaje, así que hay argumento para publicarlo.
 La regla es la de siempre: **nada está hecho hasta oírlo con NVDA dentro del juego.**
 Compilar sin errores no es verificar.
 
-**P0-0 · `git init`.** Hoy no es un repo. Primer commit con lo que ya hay.
+**P0-0 · `git init`. ✅ HECHO.** Primer commit con lo que ya había.
 
-**P0-1 · Auditar el juego virgen.** Antes de instalar nada, arrancar Kenshi con NVDA
+**P0-1 · Auditar el juego virgen. ✅ HECHO (1 sep 2026).** El launcher es legible con
+NVDA, con sus tres pestañas, y el instalador de RE_Kenshi también. Eso retira el riesgo
+nº 3 y rebaja el valor de escribir `mods.cfg`: sigue siendo comodidad, ya no necesidad.
+El plan era: antes de instalar nada, arrancar Kenshi con NVDA
 en marcha y anotar, sin piedad: ¿lee algo el **launcher**? ¿y su pestaña *Mods*?
 ¿y el menú principal? Esto (a) confirma que el juego funciona en esta máquina, (b)
 crea `%LOCALAPPDATA%\kenshi` y `settings.cfg` para saber qué genera, y (c) fija la
 **línea base** contra la que se mide todo lo demás. Sin este paso no se sabe qué está
 roto de fábrica y qué lo rompimos nosotros.
 
-**P0-2 · RE_Kenshi en 1.0.68.** Instalar **a mano** RE_Kenshi v0.3.5 y comprobar que
+**P0-2 · RE_Kenshi en 1.0.68. ✅ HECHO (1 sep 2026).** v0.3.5 instalada con su propio
+NSIS; el paquete *loose* quedó descartado y el §4.4 reescrito en consecuencia. El plan
+era: instalar **a mano** RE_Kenshi v0.3.5 y comprobar que
 el juego arranca y que su versión aparece en el menú principal. Probar **primero** el
 paquete *loose* (es el que permite que nuestro instalador copie archivos); si no
 arranca en 1.0.68, probar el `.exe` NSIS y **replantear el §4.4**. Este es el punto
 donde el proyecto se valida o se complica; nada del instalador se escribe antes de
 tener la respuesta.
 
-**P0-3 · El primer mod: decir nombre y versión.** El entregable es una sola frase —
+**P0-3 · El primer mod: decir nombre y versión. ✅ HECHO (1 sep 2026).** Se oye. Con
+ello caen la app compañera y el `play.bat`, y el §2.1 queda confirmado. Queda **un cabo
+suelto**: comprobar que quitando el mod de `mods.cfg` no se oye nada (criterio 6 de
+[`primer-mod.md`](primer-mod.md) §6), y **P0-3b** — sustituir el retardo adivinado por un
+hook de `TitleScreen` — sigue esperando a `v100`.
+
+El entregable era una sola frase —
 *«Walking Through the Black, version 0.1.0»*— dicha por NVDA al arrancar Kenshi. Parece
 poco y es el hito que más cosas cierra de golpe: prueba la cadena entera de §2
 (Ogre → RE_Kenshi → KenshiLib → nuestro DLL → Tolk → lector) de punta a punta, y con
@@ -595,11 +623,48 @@ Y una trampa concreta que la misma guía documenta: **Git LFS es obligatorio.**
 de texto de 0 KB y el enlazador falla con un error de «librería corrupta» que no dice
 nada de LFS. Aquí Git LFS 3.7.1 ya está instalado (§1.1).
 
-**P0-4 · Los dos canales de voz.** Portar el patrón antes de escribir el primer hook,
-no después (§9).
+**P0-4 · La capa de voz. ✅ HECHO (1 sep 2026), verificado de oído.** El anuncio se
+oye pasando ya por los dos canales, la cola y `L10n`. Portado antes del primer hook,
+que era la condición: después ya no se porta, se parchea. Cinco piezas, y ninguna es
+opcional:
+
+| Pieza | Dónde | Qué resuelve |
+|---|---|---|
+| Dos canales | `Speech::Interrupt` / `Speech::Queued` | Foco y navegación se pisan; los eventos del juego hacen cola. Tratarlo todo igual fue el peor bug de F&H1 |
+| Cola FIFO propia, en un hilo | `Speech.cpp` | `Say()` no bloquea nunca: los hooks corren en los hilos de Kenshi y no pueden esperar a un lector de pantalla |
+| De-duplicación | ventana `dedupe_ms`, 150 ms | Dos hooks describiendo el mismo evento en el mismo frame es el caso normal |
+| `clean()` central | `Text::Clean` | Quita el marcado de color de MyGUI (`#RRGGBB`, `##`) y normaliza espacios. En un solo sitio, jamás en el hook |
+| `L10n` | `L10n::T` / `Format` | Ningún string hablado vive ya en un hook. Inglés por defecto, `lang\<code>.lang` para traducir |
+
+Y con ellas, `Config`: `WalkingThroughTheBlack.cfg` junto al DLL, texto plano, con
+`announce_delay_ms`, `dedupe_ms`, `speech_queue_max` y `language`. El retardo del
+anuncio era el primer número afinable del proyecto y ya no está escrito en el código.
+
+Lo que **no** se ha comprobado de oído todavía, para que nadie lo dé por hecho: la ruta
+de traducción (`language = es` y oír «versión») está probada en banco de pruebas, no en
+el juego; y la prueba negativa de P0-3 —quitar el mod y no oír nada— sigue pendiente,
+aplazada a propósito.
+
+Tres decisiones que conviene no re-descubrir:
+
+1. **Tolk se carga y se llama desde un único hilo, el de la voz.** `Tolk_Load` puede
+   crear una voz SAPI por COM, y un objeto COM creado en un hilo y usado desde otro es
+   un problema de *marshalling* esperando el peor momento posible.
+2. **`Say()` ya no devuelve lo que dijo Tolk**, porque no puede: encola y vuelve. Lo
+   que devuelve es si la frase fue aceptada. El valor de Tolk se sigue registrando
+   **siempre**, con su etiqueta, desde el hilo de voz — la regla no cambia, cambia
+   quién la cumple.
+3. **Se cayeron los reintentos del anuncio.** Existían para el caso «Tolk devolvió
+   `false`», que nunca ocurrió: el diagnóstico real fue el momento. Con `Say()`
+   asíncrona ese bucle era además inalcanzable, porque si `Speech::Init` falla el
+   plugin ya ha vuelto.
 
 **P0-5 · Escribir el instalador.** Con P0-2 y P0-3 resueltos, el §4 deja de tener
-condicionales y se puede implementar entero de una vez.
+condicionales y se puede implementar entero de una vez. Un requisito nuevo que trae
+P0-4: `WalkingThroughTheBlack.cfg` y `lang\` son archivos **del jugador**. El
+instalador no puede pisar un `.cfg` existente al reinstalar, y el desinstalador tiene
+que decidir explícitamente si se lo lleva o lo deja. `dev-install.ps1` ya marca el
+`.cfg` como `KeepExisting`; el de release necesita la misma regla en el manifiesto.
 
 **P0-6 · Inventario offline de la UI. ✅ HECHO (1 sep 2026).**
 `tools\map-layouts.ps1` parsea los 52 `.layout` y escribe `reference\ui-map\`
@@ -646,25 +711,31 @@ Al terminar P0-5 hay algo instalable que habla. Ese es el primer entregable.
 
 ## 9. Convenciones que se heredan (no reinventar)
 
-Salieron de bugs reales en Fear & Hunger 1, Graveyard Keeper y Battle Brothers:
+Salieron de bugs reales en Fear & Hunger 1, Graveyard Keeper y Battle Brothers. Las
+cinco primeras **ya están implementadas** desde P0-4; están aquí como doctrina, no
+como lista de tareas, y entre paréntesis va dónde vive cada una:
 
 - **Dos canales de voz, nunca uno.** *Interrupt* (el último gana) para foco y
   navegación; **cola FIFO** (no se descarta nada) para eventos del juego. Un interrupt
   vacía la cola. Tratarlo todo igual fue el peor bug de F&H1.
+  (`Speech::Interrupt` / `Speech::Queued`.)
 - **De-duplicar en la capa de voz**, no en cada hook (ventana de 0,15 s). Dos fuentes
-  independientes describirán el mismo evento en el mismo frame.
+  independientes describirán el mismo evento en el mismo frame. (`dedupe_ms`.)
 - **La capa de voz nunca tira el proceso**, y aquí importa el doble: estamos *dentro*
   del juego, un fallo nuestro es un crash del juego con la partida sin guardar. Todo
-  pasa por un `Speech` único; si Tolk falla, degrada a silencio.
+  pasa por un `Speech` único; si Tolk falla, degrada a silencio. (`Speech.cpp`, y
+  además fuera de los hilos del juego: `Say()` encola y vuelve, nunca bloquea.)
 - **`clean()` central antes de hablar**, en un solo sitio, nunca en el hook.
+  (`Text::Clean`, llamado desde `Speech::Say` y desde ningún otro sitio.)
 - **Leer el texto ya renderizado** (el `Caption` del widget MyGUI), no reconstruirlo
   desde claves de localización. Ir a los datos del FCS solo cuando el dato no esté en
   pantalla.
 - **Ningún string hablado se hardcodea en un hook**: va a `L10n`, inglés por defecto,
-  traducible.
+  traducible. (`L10n::T` / `L10n::Format`, con `lang\<code>.lang`.)
 - **Hookear el punto de embudo**, no pantalla a pantalla. Candidatos aquí: la creación
   de ventanas MyGUI y el sistema de mensajes/eventos del juego.
 - **Toda constante afinable va a config** (rangos, cadencias, volúmenes, teclas).
+  (`Config`, sobre `WalkingThroughTheBlack.cfg`.)
 
 Y las dos específicas de este stack, que dicen los propios autores del SDK:
 
@@ -690,9 +761,9 @@ co-autoría.
 | 1b | El instalador de RE_Kenshi **no está firmado**; el jugador verá SmartScreen | Aceptado | Decirlo en el README del mod, con el SHA-256 de la descarga |
 | 1c | Que el instalador de RE_Kenshi no sea legible con NVDA | **Descartado** | Verificado de oído el 1 sep 2026: accesible al 100 %. El jugador puede ejecutarlo él mismo, así que `/S` con ruta deja de ser crítico |
 | 2 | Tolk in-process | **Descartado** | Verificado de oído el 1 sep 2026 con un plugin compilado en **v145**: `Tolk_Output` devuelve `true` y NVDA habla. Sin compañera y sin `play.bat` |
-| 2b | Momento del anuncio: `startPlugin` corre mientras el lector anuncia la ventana, y la frase se pierde aunque Tolk diga `true` | **Mitigado** | Anuncio desde un hilo a t+3 s, con reintentos solo si Tolk falla. Solución definitiva en P0-3b: hook de `TitleScreen` (necesita `v100`) |
+| 2b | Momento del anuncio: `startPlugin` corre mientras el lector anuncia la ventana, y la frase se pierde aunque Tolk diga `true` | **Mitigado** | Anuncio desde un hilo a `announce_delay_ms` (3 s por defecto, ya configurable), una sola vez y por el canal en cola. Solución definitiva en P0-3b: hook de `TitleScreen` (necesita `v100`, ver riesgo nº 4) |
 | 3 | El launcher de Kenshi puede ser ilegible con NVDA | **Descartado** | Verificado de oído el 1 sep 2026: legible, con sus tres pestañas. El instalador sigue escribiendo `mods.cfg` por comodidad, no por necesidad |
-| 4 | Toolchain: falta el toolset `v100` (VC++ 2010 x64) | **Abierto — bloquea P0-3** | Instalar solo `Visual C++ → X64 Compilers and Tools` del ISO de VS2010. Riesgo asociado: que **VS 2026 no ofrezca `v100`** (solo tiene v150-v180) → fallback a MSBuild por línea de órdenes o a un VS más antiguo |
+| 4 | Toolchain: no hay toolset `v100` (VC++ 2010 x64) y **no se puede instalar** — Microsoft ya no distribuye VS 2010 ni el SDK 7.1 | **Abierto — no bloquea la Fase 0; bloquea la Fase 1** | La Fase 0 entera compila con `v145`, el único platform toolset de esta máquina, porque no enlaza nada de KenshiLib (§1.1). En cuanto haya que hookear, MyGUI o estructuras del juego, hace falta `v100` de verdad: conseguir el ISO por otra vía, o probar si un enlazado `v145` contra `KenshiLib.lib` aguanta. Es la decisión que abre la Fase 1 |
 | 4b | Que RE_Kenshi/KenshiLib hubiera que compilarlos (riesgo nº 1 de la ficha) | **Descartado** | Hay binarios precompilados y `KenshiLib_Examples_deps` trae includes + libs; no hace falta Boost ni el DirectX SDK de 2010 |
 | 4c | `KenshiLib.lib` llega vacío si falta Git LFS (error de «librería corrupta» que no menciona LFS) | **Mitigado** | Git LFS 3.7.1 instalado; `git lfs pull` tras clonar los deps |
 | 5 | KenshiLib **cambió de sitio**: el repo bueno es `BFrizzleFoShizzle/KenshiLib`; `KenshiReclaimer/KenshiLib` (el que cita la ficha de viabilidad) dice «MOVED» | **Resuelto — anotado** | Apuntar a la nueva y **fijar versión** en `plugin/` |

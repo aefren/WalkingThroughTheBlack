@@ -33,38 +33,50 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (1 sep 2026)
 
-**Fase 0 en curso. Todavía no hay código.** Lo que existe:
+**Fase 0 casi cerrada. El mod habla.** Hecho: P0-0 (git), P0-1 (auditoría del juego
+virgen), P0-2 (RE_Kenshi v0.3.5 sobre 1.0.68), P0-3 (el mod dice su nombre y versión,
+verificado de oído), P0-6 (inventario offline de la UI) y P0-4 (la capa de voz
+completa, también verificada de oído). **Falta P0-5**: el instalador de release.
+
+Lo que existe:
 
 - `docs/pasos-iniciales.md` — **el documento de referencia. Leerlo antes de planificar
   cualquier trabajo.** Hechos verificados de la máquina, decisión de arquitectura,
-  contrato de instalación y el orden de la Fase 0 (P0-0 … P0-6).
-- `docs/primer-mod.md` — el paso inmediato: P0-3, el mod que dice nombre y versión.
+  contrato de instalación y el orden de la Fase 0 (P0-0 … P0-6), con el estado de cada
+  ítem al día.
+- `docs/primer-mod.md` — la crónica de P0-3, con lo que costó y por qué.
+- `src/WalkingThroughTheBlack/` — el plugin: `Plugin`, `Speech`, `Text`, `L10n`,
+  `Config`, `KeyValues`, `Log`, `Paths`, `Version.h`.
+- `mod/` — lo que se copia a `mods\WalkingThroughTheBlack\`: `.mod`, `.cfg`,
+  `lang/es.lang`, `RE_Kenshi.json`.
+- `tools/` — `dev-install.ps1`, `dev-uninstall.ps1`, `map-layouts.ps1`, `_kenshi.ps1`,
+  con los `.bat` de la raíz como envoltorio que eleva.
 - `plugin/Tolk.dll` + `plugin/nvdaControllerClient64.dll`, **x64**.
 - `LICENSE` (GPL-3.0), `.gitignore`, este archivo.
 
-Lo que **no** existe todavía y no hay que dar por hecho: `src/`, `mod/`, `installer/`,
-`packaging/`, ni ningún `.bat`. Los comandos de la sección siguiente son el destino,
-no el presente.
+Lo que **no** existe todavía y no hay que dar por hecho: `install.bat`,
+`uninstall.bat`, `build-release.bat`, `installer/`, `packaging/`, `deps/`.
 
-Bloqueante inmediato: **falta el toolset `v100`** (compilador VC++ 2010 x64). VS
-Community 2026 con C++ ya está instalado, pero solo ofrece v150-v180. Ver
-`docs/primer-mod.md`.
+Bloqueante de la **Fase 1**, no de la 0: **no hay toolset `v100`** (VC++ 2010 x64) y
+**no se puede instalar** — Microsoft ya no distribuye VS 2010. El único platform
+toolset de esta máquina es **`v145`**, con el que todo lo de la Fase 0 compila porque
+no enlaza nada de KenshiLib. Hookear sí lo exige. Ver `docs/pasos-iniciales.md` §1.1 y
+el riesgo nº 4.
 
-## Comandos (destino; ninguno existe aún)
+## Comandos
 
 ```bash
-# Compilar el plugin (Release x64, toolset v100 — Debug está roto en este stack)
-msbuild src/WalkingThroughTheBlack.sln /p:Configuration=Release /p:Platform=x64
+# Compilar el plugin (Release x64 — Debug está roto en este stack)
+msbuild src/WalkingThroughTheBlack/WalkingThroughTheBlack.vcxproj /p:Configuration=Release /p:Platform=x64
 
 # Instalar en la copia de Steam para probar
 ./dev_install.bat
 
 # Retirarlo dejando el juego como vino
 ./dev_uninstall.bat
-
-# Armar la release distribuible en releases/
-./build-release.bat
 ```
+
+Todavía no existen (P0-5): `install.bat`, `uninstall.bat`, `build-release.bat`.
 
 No hay tests, y no los habrá en el sentido habitual: la verificación es auditiva
 (ver más abajo).
@@ -87,8 +99,9 @@ kenshi_x64.exe
 
 La diferencia estructural con Battle Brothers: **la voz vive dentro del proceso del
 juego**, así que **no hace falta app compañera ni `play.bat`**. El jugador lanza Kenshi
-desde Steam como siempre. Esto se confirma o se cae en P0-3; si se cae, el Plan B
-(named pipe + compañera .NET) está diseñado en `docs/pasos-iniciales.md` §2.2 y §4.7.
+desde Steam como siempre. **Confirmado de oído en P0-3** (1 sep 2026): el Plan B
+(named pipe + compañera .NET) queda archivado en `docs/pasos-iniciales.md` §2.2 y §4.7,
+no descartado, por si algún día hiciera falta.
 
 Un plugin se instala **como un mod normal de Kenshi**: `mods\WalkingThroughTheBlack\`
 con el `.dll`, un `RE_Kenshi.json` (`{"Plugins":["WalkingThroughTheBlack.dll"]}`) y un
@@ -97,25 +110,32 @@ con el `.dll`, un `RE_Kenshi.json` (`{"Plugins":["WalkingThroughTheBlack.dll"]}`
 
 ## Convenciones que vienen de sangre derramada
 
-Salieron de bugs reales en F&H1, Graveyard Keeper y Battle Brothers. No reinventarlas:
+Salieron de bugs reales en F&H1, Graveyard Keeper y Battle Brothers. No reinventarlas
+y, desde P0-4, **no reimplementarlas**: ya están, y entre paréntesis va dónde:
 
 - **Dos canales de voz, nunca uno.** *Interrupt* (el último gana) para foco y
   navegación; **cola FIFO** (no se descarta nada) para eventos de juego. Un interrupt
   vacía la cola. Tratarlo todo igual fue el peor bug de F&H1.
+  (`Speech::Interrupt` / `Speech::Queued`. `Say()` encola y vuelve: nunca bloquea al
+  hilo del juego, y el que habla es un hilo propio.)
 - **De-duplicar en la capa de voz**, no en cada hook (ventana de 0,15 s): dos fuentes
-  independientes describirán el mismo evento en el mismo frame.
+  independientes describirán el mismo evento en el mismo frame. (`dedupe_ms`.)
 - **La capa de voz nunca tira el proceso**, y aquí importa el doble: corremos *dentro*
   del juego, así que un fallo nuestro es un crash del juego con la partida sin guardar.
   Todo pasa por un `Speech` único; si Tolk falla, degrada a silencio.
 - **`clean()` central antes de hablar**, en un solo sitio, nunca en el hook.
+  (`Text::Clean`, llamado solo desde `Speech::Say`.)
 - **Leer el texto ya renderizado** (el `Caption` del widget MyGUI), no reconstruirlo
   desde claves de localización. Ir a los datos del FCS solo cuando el dato no esté en
   pantalla.
 - **Ningún string hablado se hardcodea en un hook**: va a `L10n`, inglés por defecto.
-  Saltárselo costó una auditoría entera en F&H1.
+  Saltárselo costó una auditoría entera en F&H1. (`L10n::T` / `L10n::Format`; las
+  traducciones son `lang\<código>.lang` junto al DLL.)
 - **Hookear el punto de embudo**, no pantalla a pantalla. Candidatos aquí: la creación
   de ventanas MyGUI y el sistema de mensajes/eventos del juego.
 - **Toda constante afinable va a config** (rangos, cadencias, volúmenes, teclas).
+  (`Config`, sobre `WalkingThroughTheBlack.cfg`. Es del jugador: no se pisa al
+  reinstalar.)
 
 Y las dos específicas de este stack, que dicen los propios autores del SDK:
 
@@ -125,6 +145,10 @@ Y las dos específicas de este stack, que dicen los propios autores del SDK:
   son thread-safe y el resultado son cuelgues intermitentes. El patrón correcto lo
   enseña el ejemplo *Kill Button*: hookear el constructor de `TitleScreen` y crear la
   UI **sincrónicamente** en el hilo de UI del juego.
+- **Tolk, al revés: se carga y se llama siempre desde el mismo hilo, el de la voz.**
+  `Tolk_Load` puede crear una voz SAPI por COM, y un objeto COM creado en un hilo y
+  usado desde otro falla en el peor momento posible. Un hook nunca llama a Tolk: llama
+  a `Speech::Say`, que encola.
 
 Y una de este proyecto:
 

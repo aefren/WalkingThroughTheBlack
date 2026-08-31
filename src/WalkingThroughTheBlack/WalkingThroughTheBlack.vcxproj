@@ -68,16 +68,24 @@
   </ItemDefinitionGroup>
 
   <ItemGroup>
+    <ClCompile Include="Config.cpp" />
+    <ClCompile Include="KeyValues.cpp" />
+    <ClCompile Include="L10n.cpp" />
     <ClCompile Include="Log.cpp" />
     <ClCompile Include="Paths.cpp" />
     <ClCompile Include="Plugin.cpp" />
     <ClCompile Include="Speech.cpp" />
+    <ClCompile Include="Text.cpp" />
   </ItemGroup>
 
   <ItemGroup>
+    <ClInclude Include="Config.h" />
+    <ClInclude Include="KeyValues.h" />
+    <ClInclude Include="L10n.h" />
     <ClInclude Include="Log.h" />
     <ClInclude Include="Paths.h" />
     <ClInclude Include="Speech.h" />
+    <ClInclude Include="Text.h" />
     <ClInclude Include="Version.h" />
   </ItemGroup>
 
