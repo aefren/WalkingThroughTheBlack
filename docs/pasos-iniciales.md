@@ -898,10 +898,7 @@ fallos. Es la pieza que convierte «se anuncia difficulty y para» en algo legib
 
 ### Lo siguiente, sin orden fijado
 
-- **Texto largo.** La descripción de raza y la de cada comienzo son un párrafo entero
-  en una sola frase hablada. Se puede interrumpir con cualquier tecla, pero no ojear ni
-  releer un trozo. Es la misma pieza que hará falta para el diálogo de la Fase 2, que
-  es el caso de verdad.
+- **Texto largo.** Discutido el 2 sep 2026 y **decidido a medias**: ver más abajo.
 - **`OPTIONS`, `LOAD GAME` e `IMPORT GAME`.** Las tres del menú inicial siguen sin
   registrar: al pulsarlas el cursor se queda navegando el menú de debajo, con `EXIT` a
   un Intro de distancia.
@@ -910,6 +907,44 @@ fallos. Es la pieza que convierte «se anuncia difficulty y para» en algo legib
 
 Descartado a propósito: saltar al siguiente control **por tipo** (siguiente botón,
 siguiente deslizador). Se propuso para las pestañas de aspecto y no compensa.
+
+### El texto largo — el planteamiento, para no rehacerlo
+
+**El problema.** La descripción de raza y la de cada comienzo llegan como **una sola
+frase hablada** de unos veinte segundos. Se puede cortar con cualquier tecla, porque el
+cursor habla por el canal *interrupt*. Lo que no se puede es **ojearla ni releer un
+trozo**: si se escapa la mitad, la única salida es oírla entera otra vez.
+
+Y no es un detalle de esa pantalla. Es la misma pieza que hará falta para los
+**diálogos** (§8c, P2-5), los créditos, las descripciones de objeto y los tutoriales.
+Lo que se decida aquí es lo que leerá las conversaciones, que es el caso de verdad.
+
+**Las tres formas que se plantearon:**
+
+1. **Entrar en el texto y recorrerlo por frases.** Intro sobre un texto largo lo «abre»;
+   dentro, arriba y abajo se mueven frase a frase y retroceso sale. **No inventa
+   teclas**: reutiliza el modelo que ya existe para los cuadros de edición, donde se
+   activa para escribir y se sale con Intro o tabulador. Al llegar se sigue diciendo
+   entero, que es lo que se quiere la primera vez; lo que se gana es poder volver.
+2. **Cortar y ofrecer el resto.** Leer la primera frase y decir «cuatro frases más,
+   Intro para leerlas». Más barato, pero la segunda pulsación devuelve la parrafada
+   entera: no se gana navegación, solo un aviso.
+3. **Partirlo en varios elementos al escanear.** Cada frase pasa a ser un elemento de la
+   lista. Funciona con las teclas actuales sin tocar nada, pero ensucia la lista: en una
+   pantalla de diez cosas, cinco serían trozos del mismo párrafo, y el «4 de 14» deja de
+   significar nada.
+
+**Recomendación: la primera.** Sin decidir por el usuario; queda para la sesión que lo
+implemente.
+
+**Los dos detalles que van con ella, decida lo que se decida:**
+
+- **Qué cuenta como «largo».** En caracteres, unos 200, y al `.cfg` como todo lo
+  afinable.
+- **Cómo se parte.** Cortar por punto seguido de mayúscula va bien para prosa, pero
+  Kenshi escribe `c.1,000` y `x64`; hace falta además partir por **saltos de línea** —
+  los créditos no tienen frases, tienen líneas— y un recurso final **por número de
+  palabras** cuando no hay ni lo uno ni lo otro.
 
 ---
 
