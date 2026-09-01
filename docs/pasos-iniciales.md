@@ -101,8 +101,8 @@ juego, que es de 64 bits.
 | Visual Studio Community **2026** (18.2.11415.280) | ✅ instalado, `C:\Program Files\Microsoft Visual Studio\18\Community` |
 | Visual Studio Build Tools 2026 | ✅ instalado |
 | Workload de C++ (MSVC 14.50) | ✅ instalado |
-| **Platform toolsets para x64** | **`v145` y ninguno más** (comprobado el 1 sep 2026) |
-| **Toolset `v100` (VC++ 2010 x64)** | ❌ no está, y **no se puede instalar**: Microsoft ya no distribuye VS 2010 |
+| **Platform toolsets para x64** | `v145` (VS 2026) y **`v100`** |
+| **Toolset `v100` (VC++ 2010 x64)** | ✅ **instalado** (1 sep 2026): `cl.exe` **16.00.40219.01 SP1**, x64 nativo, con Windows SDK **7.1** |
 | Git 2.53 + **Git LFS 3.7.1** | ✅ instalados (LFS hace falta, ver P0-3) |
 | .NET SDK 8.0.424 | ✅ (solo lo necesitaría el Plan B) |
 
@@ -115,10 +115,27 @@ juego, que es de 64 bits.
 > catálogo se queda en v140». Dato bueno: **v145, y solo v145**, que es justo el que
 > usa el `.vcxproj`.
 
-Es decir: el IDE está listo, el plugin compila hoy con `v145`, y `v100` es un problema
-sin solución conocida en esta máquina — no una instalación pendiente. Mientras el
-plugin no enlace nada de KenshiLib da igual (ver P0-3); el día que haga falta
-hookear, es el bloqueo de la Fase 1. Detalle en P0-3 (§8).
+Es decir: **el bloqueo de la Fase 1 está levantado.** El plugin compila con los dos
+toolsets, y `v100` compila también los ejemplos de KenshiLib, MyGUI y hooks incluidos.
+Por defecto el `.vcxproj` sigue en `v145` (`WttbToolset`); se cambia el día que se
+enlace `KenshiLib.lib`, que es cuando el ABI empieza a importar.
+
+### 1.2 Las cuatro trampas de `v100` en esta máquina
+
+Ninguna se anuncia con claridad, y las cuatro están ya resueltas en el `.vcxproj`
+(bloque condicionado a `WttbToolset == v100`) o en `src\compat\`:
+
+| Síntoma | Causa | Solución |
+|---|---|---|
+| `MSB8003: Could not find WindowsSDKDir`, y detrás una pared de `C1083` | Los `.props` de `v100` leen la ruta del SDK de la clave de registro de **v7.0A**, el SDK que venía con el IDE de 2010. Aquí solo está el **7.1** independiente | `WindowsSdkDir` se lee de la clave de v7.1 |
+| `CL.exe exited with code -1073741515` (`0xC0000135`), sin imprimir nada | `v100` usa por defecto el compilador **cruzado** `bin\x86_amd64`, y con solo *«X64 Compilers and Tools»* instalado `mspdb100.dll` existe únicamente en `bin\amd64`. Cualquier `cl.exe` de 32 bits muere buscándola | `ExecutablePath` pone primero `bin\amd64`, el nativo x64 |
+| `TRK0002: Failed to execute command... The handle is invalid` | El *FileTracker* del MSBuild moderno no sabe conducir estas herramientas | `TrackFileAccess=false`. Cuesta precisión en compilación incremental y nada más |
+| `fatal error C1083: Cannot open include file: 'ammintrin.h'` en cuanto algo llega a `<intrin.h>` — es decir, en cuanto se toca KenshiLib | Falta esa cabecera de `VC\include`, y solo esa: es el rastro conocido de instalar el SDK 7.1 sobre VC++ 2010 SP1. El parche oficial (KB2519277) **ya no se descarga**: su URL da 404 | `src\compat\vc10\ammintrin.h`, un sustituto vacío y documentado, **el último** en la ruta de includes para que una cabecera real siempre gane |
+
+Y una corrección a lo que decía este documento: **el MSBuild de VS 2026 sí resuelve
+`v100`**. No está en su catálogo (`v180\Platforms\x64\PlatformToolsets\` solo tiene
+`v145`), pero cae a la ubicación clásica `MSBuild\Microsoft.Cpp\v4.0\`, donde `v100`
+—y `v90`, y `Windows7.1SDK`— sí están registrados. No hace falta el MSBuild 4.8.
 
 ---
 
@@ -546,9 +563,35 @@ material con copyright, igual que `decompiled/` en Battle Brothers):
 
 ## 7. Estructura del repo
 
-El repo está bajo git desde P0-0, y desde P0-5 el árbol de abajo existe entero salvo
-`deps\` (KenshiLib_Examples_deps, que hará falta el día que se enlace KenshiLib) y
-`releases\`, que se genera.
+El repo está bajo git desde P0-0, y desde P0-5 el árbol de abajo existe entero.
+`deps\` y `releases\` están gitignorados: el primero se rehace clonando (ver abajo), el
+segundo lo genera `build-release.bat`.
+
+**`deps\` — las herramientas de la Fase 1**, dentro del proyecto y fuera de git porque
+son 500 MB de material de terceros que se reconstruye en un minuto:
+
+```bash
+git clone https://github.com/BFrizzleFoShizzle/KenshiLib_Examples.git      deps/KenshiLib_Examples
+git clone https://github.com/BFrizzleFoShizzle/KenshiLib_Examples_deps.git deps/KenshiLib_Examples_deps
+cd deps/KenshiLib_Examples_deps && tar -xf boost_1_60_0/boost.zip --directory boost_1_60_0/
+```
+
+Boost viaja **comprimido** dentro del repo de dependencias (`boost_1_60_0/boost.zip`,
+40 MB por LFS) y hay que extraerlo; el `Setup.bat` de ese repo hace eso y además
+**escribe cuatro variables de entorno de usuario** con `setx` (`KENSHILIB_DIR`,
+`KENSHILIB_DEPS_DIR`, `BOOST_INCLUDE_PATH`, `BOOST_ROOT`), se auto-eleva y espera una
+tecla. Aquí **no se ejecuta**: ensuciar el entorno de la máquina para compilar un
+proyecto es justo lo que un repo autocontenido evita. Las mismas variables se pasan a
+MSBuild como propiedades cuando se compilan los ejemplos:
+
+```bash
+msbuild deps/KenshiLib_Examples/KillButton/KillButton.vcxproj /p:Configuration=Release /p:Platform=x64 \
+  /p:KENSHILIB_DIR=<deps>/KenshiLib /p:KENSHILIB_DEPS_DIR=<deps> \
+  /p:BOOST_INCLUDE_PATH=<deps>/boost_1_60_0 /p:BOOST_ROOT=<deps>/boost_1_60_0 \
+  /p:TrackFileAccess=false
+```
+
+Nuestro `.vcxproj` no necesita nada de eso: resuelve sus rutas solo (§1.2).
 
 ```
 Kenshi accessible/
@@ -556,7 +599,8 @@ Kenshi accessible/
 ├── dev_install.bat / dev_uninstall.bat # entrada del desarrollador (§6)
 ├── build-release.bat                   # arma releases\<nombre>-<versión>\ + .zip
 ├── src/                                # el plugin C++ (toolset v145 hoy, x64, Release)
-│   └── WalkingThroughTheBlack/     # Plugin, Speech, Text, L10n, Config, KeyValues, Log, Paths
+│   ├── WalkingThroughTheBlack/     # Plugin, Speech, Text, L10n, Config, KeyValues, Log, Paths
+│   └── compat/vc10/                # el ammintrin.h que le falta a VC10 (§1.2)
 ├── tools/                              # dev-install/uninstall, map-layouts, _kenshi.ps1
 ├── mod/                                # lo que se copia a mods\WalkingThroughTheBlack\
 │   ├── WalkingThroughTheBlack.mod      # 46 bytes, cabecera FCS vacía
@@ -566,7 +610,7 @@ Kenshi accessible/
 ├── plugin/                             # binarios de terceros, versionados
 │   ├── Tolk.dll, nvdaControllerClient64.dll   (x64, ya están)
 │   └── RE_Kenshi_v0.3.5/               # RE_Kenshi fijado (§4.4)
-├── deps/                               # KenshiLib_Examples_deps: includes + libs
+├── deps/                               # KenshiLib_Examples + _deps — GITIGNORADO
 ├── installer/                          # _lib.ps1, install.ps1, uninstall.ps1
 ├── packaging/                          # build-release.ps1
 ├── reference/                          # layouts + gamedata.base — GITIGNORADO
@@ -830,9 +874,10 @@ co-autoría.
 | 2 | Tolk in-process | **Descartado** | Verificado de oído el 1 sep 2026 con un plugin compilado en **v145**: `Tolk_Output` devuelve `true` y NVDA habla. Sin compañera y sin `play.bat` |
 | 2b | Momento del anuncio: `startPlugin` corre mientras el lector anuncia la ventana, y la frase se pierde aunque Tolk diga `true` | **Mitigado** | Anuncio desde un hilo a `announce_delay_ms` (3 s por defecto, ya configurable), una sola vez y por el canal en cola. Solución definitiva en P0-3b: hook de `TitleScreen` (necesita `v100`, ver riesgo nº 4) |
 | 3 | El launcher de Kenshi puede ser ilegible con NVDA | **Descartado** | Verificado de oído el 1 sep 2026: legible, con sus tres pestañas. El instalador sigue escribiendo `mods.cfg` por comodidad, no por necesidad |
-| 4 | Toolchain: no hay toolset `v100` (VC++ 2010 x64) y **no se puede instalar** — Microsoft ya no distribuye VS 2010 ni el SDK 7.1 | **Abierto — no bloquea la Fase 0; bloquea la Fase 1** | La Fase 0 entera compila con `v145`, el único platform toolset de esta máquina, porque no enlaza nada de KenshiLib (§1.1). En cuanto haya que hookear, MyGUI o estructuras del juego, hace falta `v100` de verdad: conseguir el ISO por otra vía, o probar si un enlazado `v145` contra `KenshiLib.lib` aguanta. Es la decisión que abre la Fase 1 |
+| 4 | Toolchain: el toolset `v100` (VC++ 2010 x64), que KenshiLib exige sin alternativa | **Cerrado (1 sep 2026)** | Instalado y probado: compila los ejemplos de KenshiLib —`KillButton` incluido, que es MyGUI + hooks— y también nuestro plugin, a `/W4` con *warnings as errors*. Cuatro trampas en el camino, todas resueltas y documentadas en §1.2 |
+| 4d | La cabecera `ammintrin.h` falta en VC10 y el parche oficial de Microsoft (KB2519277) ya no se distribuye | **Mitigado, con deuda** | Sustituto vacío y documentado en `src\compat\vc10`, el último en la ruta de includes. Declara nada, que es lo correcto: son intrínsecos SSE4a de AMD que nadie usa, y si algún día alguien los usa el compilador lo dice por su nombre. No puede fallar en silencio |
 | 4b | Que RE_Kenshi/KenshiLib hubiera que compilarlos (riesgo nº 1 de la ficha) | **Descartado** | Hay binarios precompilados y `KenshiLib_Examples_deps` trae includes + libs; no hace falta Boost ni el DirectX SDK de 2010 |
-| 4c | `KenshiLib.lib` llega vacío si falta Git LFS (error de «librería corrupta» que no menciona LFS) | **Mitigado** | Git LFS 3.7.1 instalado; `git lfs pull` tras clonar los deps |
+| 4c | `KenshiLib.lib` llega vacío si falta Git LFS (error de «librería corrupta» que no menciona LFS) | **Descartado** | Git LFS 3.7.1 hizo su trabajo en el clonado: `KenshiLib.lib` son 3,9 MB reales, no un puntero de 0 KB |
 | 5 | KenshiLib **cambió de sitio**: el repo bueno es `BFrizzleFoShizzle/KenshiLib`; `KenshiReclaimer/KenshiLib` (el que cita la ficha de viabilidad) dice «MOVED» | **Resuelto — anotado** | Apuntar a la nueva y **fijar versión** en `plugin/` |
 | 6 | Cobertura de la API por confirmar (stats completos, inventario ajeno, entidades cercanas) | Abierto, no bloquea Fase 0 | Se descubre en Fases 2-3; Kenshi-Online demuestra que se puede llegar |
 | 7 | Dependencia de un proyecto de un solo autor | Aceptado | Versión fijada y copia de las dependencias en `plugin/` y `deps/` |

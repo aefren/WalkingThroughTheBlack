@@ -39,8 +39,21 @@ versión), P0-4 (la capa de voz completa), P0-5 (instalador, desinstalador y
 empaquetado) y P0-6 (inventario offline de la UI). Todo lo que se oye, verificado de
 oído.
 
-**Lo siguiente es la Fase 1**, y antes de empezarla hay que decidir lo de `v100`: sin
-él no hay hooks, sin hooks no hay MyGUI y sin MyGUI no se lee ni una pantalla.
+**Lo siguiente es la Fase 1, y su bloqueo está levantado.** `v100` está instalado
+(`cl.exe` 16.00.40219.01 SP1, x64, con Windows SDK 7.1) y probado: compila los ejemplos
+de KenshiLib —`KillButton` incluido, que es MyGUI + hooks— y también nuestro plugin,
+a `/W4` con *warnings as errors*, dependiendo solo de `KERNEL32.dll`.
+
+Tiene cuatro trampas, todas ya resueltas en el `.vcxproj` y en `src\compat\vc10\`, y
+todas explicadas en `docs/pasos-iniciales.md` §1.2. La que hay que recordar al leer
+código: **`std::to_string` en VC10 solo tiene tres sobrecargas**, así que un `DWORD` o
+un `size_t` son ambiguos. Por eso existe `Text::Number`, y por eso no se usa
+`std::to_string` en ningún sitio.
+
+Las dependencias viven en `deps\` (gitignorado). Se rehacen clonando dos repos y
+extrayendo Boost; **no** se ejecuta el `Setup.bat` de KenshiLib_Examples_deps, que
+escribe cuatro variables de entorno de usuario. Instrucciones exactas en
+`docs/pasos-iniciales.md` §7.
 
 Lo que existe:
 
@@ -76,6 +89,9 @@ el riesgo nº 4.
 ```bash
 # Compilar el plugin (Release x64 — Debug está roto en este stack)
 msbuild src/WalkingThroughTheBlack/WalkingThroughTheBlack.vcxproj /p:Configuration=Release /p:Platform=x64
+
+# Lo mismo con el toolset de 2010, obligatorio en cuanto se enlace KenshiLib
+msbuild src/WalkingThroughTheBlack/WalkingThroughTheBlack.vcxproj /p:Configuration=Release /p:Platform=x64 /p:WttbToolset=v100
 
 # Instalar en la copia de Steam para probar
 ./dev_install.bat

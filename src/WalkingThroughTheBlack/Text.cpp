@@ -178,6 +178,24 @@ namespace Text
         return std::string(&buffer[0], static_cast<size_t>(needed));
     }
 
+    std::string Number(unsigned long long value)
+    {
+        // Hand-rolled rather than std::ostringstream: this is called from the
+        // speech thread's logging path, and a stream carries locale machinery
+        // that would format a thousands separator on some machines and not on
+        // others. A log that reads differently per locale is a log that costs a
+        // round trip to interpret.
+        char buffer[21];
+        char* end = buffer + sizeof(buffer);
+        char* at = end;
+        do
+        {
+            *--at = static_cast<char>('0' + (value % 10));
+            value /= 10;
+        } while (value != 0);
+        return std::string(at, end);
+    }
+
     std::string Clean(const std::string& text)
     {
         if (text.empty())

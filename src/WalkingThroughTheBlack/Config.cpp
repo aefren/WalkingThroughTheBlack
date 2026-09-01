@@ -5,6 +5,7 @@
 #include "Config.h"
 #include "KeyValues.h"
 #include "Log.h"
+#include "Text.h"
 
 #include <cstdlib>
 
@@ -35,7 +36,7 @@ namespace
         if (end == found->second.c_str() || (end != NULL && *end != '\0'))
         {
             Log::Write(std::string("Config: ") + key + " is not a number ('" +
-                       found->second + "'); keeping " + std::to_string(target) + ".");
+                       found->second + "'); keeping " + Text::Number(target) + ".");
             return;
         }
 
@@ -51,7 +52,7 @@ namespace
         if (value != parsed)
         {
             Log::Write(std::string("Config: ") + key + "=" + found->second +
-                       " is out of range; using " + std::to_string(value) + ".");
+                       " is out of range; using " + Text::Number(value) + ".");
         }
         target = value;
     }
@@ -87,9 +88,9 @@ namespace Config
             ReadNumber(values, "speech_queue_max", 1, 1024, g_queueMax);
 
             Log::Write("Config: language=" + g_language +
-                       ", announce_delay_ms=" + std::to_string(g_announceDelayMs) +
-                       ", dedupe_ms=" + std::to_string(g_dedupeMs) +
-                       ", speech_queue_max=" + std::to_string(g_queueMax) + ".");
+                       ", announce_delay_ms=" + Text::Number(g_announceDelayMs) +
+                       ", dedupe_ms=" + Text::Number(g_dedupeMs) +
+                       ", speech_queue_max=" + Text::Number(g_queueMax) + ".");
         }
         catch (...)
         {

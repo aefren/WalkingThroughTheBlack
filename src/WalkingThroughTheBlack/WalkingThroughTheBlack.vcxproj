@@ -36,9 +36,38 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
 
   <PropertyGroup>
-    <OutDir>$(ProjectDir)..\..\build\$(Platform)\$(Configuration)\</OutDir>
-    <IntDir>$(ProjectDir)..\..\build\obj\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
+    <OutDir Condition="'$(OutDir)' == ''">$(ProjectDir)..\..\build\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir Condition="'$(IntDir)' == ''">$(ProjectDir)..\..\build\obj\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
     <TargetName>WalkingThroughTheBlack</TargetName>
+  </PropertyGroup>
+
+  <!-- Everything the 2010 toolset needs on a machine where it was installed
+       stand-alone, which is the only way it can be installed now: Microsoft
+       stopped distributing Visual Studio 2010. Three separate problems, none of
+       which announces itself clearly:
+
+       1. v100's own props read the Windows SDK path from the registry key of SDK
+          v7.0A, which ships with the VS 2010 IDE. Here only the stand-alone 7.1
+          SDK exists, so WindowsSdkDir comes out empty and every include and
+          library path built from it is wrong (MSB8003, then a wall of C1083).
+
+       2. v100 defaults to the x86-hosted cross compiler in bin\x86_amd64. With
+          only "X64 Compilers and Tools" installed, mspdb100.dll exists solely in
+          bin\amd64, so that cl.exe dies with 0xC0000135 (a DLL-not-found exit
+          code) before it can print a word. The native x64 tools go first.
+
+       3. ammintrin.h is missing from VC\include; see src\compat\vc10. That folder
+          goes LAST so a real header always wins over our stand-in. -->
+  <PropertyGroup Condition="'$(WttbToolset)' == 'v100'">
+    <WindowsSdkDir>$(Registry:HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Microsoft SDKs\Windows\v7.1@InstallationFolder)</WindowsSdkDir>
+    <ExecutablePath>$(VCInstallDir)bin\amd64;$(VCInstallDir)bin;$(WindowsSdkDir)bin\x64;$(WindowsSdkDir)bin;$(ExecutablePath)</ExecutablePath>
+    <IncludePath>$(VCInstallDir)include;$(WindowsSdkDir)include;$(IncludePath);$(ProjectDir)..\compat\vc10</IncludePath>
+    <LibraryPath>$(VCInstallDir)lib\amd64;$(WindowsSdkDir)lib\x64;$(LibraryPath)</LibraryPath>
+
+    <!-- MSBuild's FileTracker cannot drive these tools: it fails with
+         "TRK0002 ... The handle is invalid" before the compiler runs. Turning it
+         off costs incremental-build precision and nothing else. -->
+    <TrackFileAccess>false</TrackFileAccess>
   </PropertyGroup>
 
   <ItemDefinitionGroup>

@@ -81,7 +81,7 @@ namespace L10n
             }
 
             g_hasOverrides = !g_overrides.empty();
-            Log::Write("L10n: loaded " + std::to_string(g_overrides.size()) +
+            Log::Write("L10n: loaded " + Text::Number(g_overrides.size()) +
                        " strings for '" + languageCode + "'.");
         }
         catch (...)

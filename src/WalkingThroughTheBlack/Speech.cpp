@@ -111,7 +111,7 @@ namespace
         {
             // Not fatal: without it Tolk can still reach SAPI and other readers.
             Log::Write("Speech: could not pre-load nvdaControllerClient64.dll (error " +
-                       std::to_string(GetLastError()) + "); NVDA may be unavailable.");
+                       Text::Number(GetLastError()) + "); NVDA may be unavailable.");
         }
 
         const std::wstring tolkPath = g_folder + L"\\Tolk.dll";
@@ -119,7 +119,7 @@ namespace
         if (g_tolk == NULL)
         {
             Log::Write("Speech: could not load Tolk.dll (error " +
-                       std::to_string(GetLastError()) + "); no voice.");
+                       Text::Number(GetLastError()) + "); no voice.");
             return false;
         }
 
@@ -389,12 +389,12 @@ namespace Speech
             if (interrupted > 0)
             {
                 Log::Write(std::string("Speech: interrupt[") + tag + "] dropped " +
-                           std::to_string(interrupted) + " queued line(s).");
+                           Text::Number(interrupted) + " queued line(s).");
             }
             if (overflowed)
             {
                 Log::Write(std::string("Speech: queue full at ") +
-                           std::to_string(Config::QueueMax()) +
+                           Text::Number(Config::QueueMax()) +
                            "; dropped the oldest line(s).");
             }
             return accepted;

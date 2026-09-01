@@ -17,6 +17,15 @@ namespace Text
     std::wstring ToWide(const std::string& utf8);
     std::string  ToUtf8(const std::wstring& text);
 
+    // A number as text, for the log.
+    //
+    // Not decoration over std::to_string: the 2010 toolset only overloads it for
+    // long long, unsigned long long and long double, so passing a DWORD, an
+    // unsigned or a size_t is ambiguous there while compiling silently on a
+    // modern one. Everything widens to one type here, in one place, so that
+    // difference cannot come back the day the toolset changes.
+    std::string Number(unsigned long long value);
+
     // Turns a rendered MyGUI caption into something a screen reader can read
     // aloud: drops MyGUI's colour markup, normalises whitespace, trims.
     //
