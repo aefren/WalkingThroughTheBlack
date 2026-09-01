@@ -15,6 +15,21 @@ El idioma del proyecto es el **español** (docs y conversación). Los textos que
 **dice** al jugador son **inglés por defecto**, traducibles vía `L10n`. Los mensajes de
 commit, **en inglés**.
 
+**Hecho por ciegos y para ciegos, y eso ordena el trabajo.** Quien dirige el proyecto y
+quien verifica cada cambio es un jugador ciego. No es un dato sobre el público: es la
+restricción que decide el **orden** de las fases. Un desarrollador vidente puede
+construir algo y llegar hasta ello con el ratón para probarlo, así que puede ordenar el
+trabajo por valor o por esfuerzo. Aquí **no se puede alcanzar nada que el mod no haya
+hecho alcanzable antes**. En Kenshi una conversación se abre con clic derecho sobre un
+personaje, así que el diálogo no se puede probar —ni usar— mientras no funcionen
+percibir el entorno, desplazarse hasta un objetivo y darle una orden. La cadena es
+**percibir → desplazarse → apuntar → interactuar**, y ningún eslabón se salta ni se
+adelanta.
+
+Al planificar, la pregunta de cada paso no es «cuánto vale» sino: *con lo que ya existe,
+¿puede un jugador ciego llegar hasta lo que este paso mejora?* Si la respuesta es no, va
+después.
+
 **El juego original no se toca.** Todo lo que el mod aporta vive en
 `Kenshi\mods\WalkingThroughTheBlack\`. Las únicas dos escrituras fuera de esa carpeta
 son una línea en `Plugins_x64.cfg` y otra en `data\mods.cfg`, ambas con copia de

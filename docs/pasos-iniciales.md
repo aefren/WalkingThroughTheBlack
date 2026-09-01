@@ -913,6 +913,105 @@ siguiente deslizador). Se propuso para las pestañas de aspecto y no compensa.
 
 ---
 
+## 8c. Fase 2 — la partida, y por qué su orden no es negociable
+
+Tras pulsar CONFIRM el problema **cambia de naturaleza**. Toda la Fase 1 fue una sola
+cosa —recorrer el árbol de MyGUI— y por eso `Widgets` + `Cursor` sirvieron para todo.
+En la partida hay dos mitades distintas:
+
+- **El HUD sí tiene widgets.** `Kenshi_MainPanel`, 191 de ellos con 89 anclas: barras de
+  vida por parte del cuerpo, dinero, día y hora, pestaña de escuadra, órdenes, piso,
+  velocidad del juego. La maquinaria de la Fase 1 lo lee tal cual.
+- **El mundo no tiene ninguno.** El bandido que se acerca, la puerta, el cadáver, el
+  edificio: nada de eso es un widget. No hay árbol que recorrer, y el cursor actual no
+  sirve — no porque esté mal hecho, sino porque no hay nada sobre lo que ponerlo.
+
+### El orden lo dicta la accesibilidad, no el esfuerzo
+
+Este mod lo dirige y lo verifica un jugador ciego, así que **no se puede alcanzar nada
+que el mod no haya hecho alcanzable antes**. Esa restricción ordena la fase entera y
+descarta el orden «por valor por esfuerzo», que fue la primera propuesta y era errónea:
+proponía el diálogo primero por ser autocontenido y enganchable, ignorando que en Kenshi
+una conversación **se abre con clic derecho sobre un personaje**. Sin ratón, el diálogo
+no es el primer eslabón sino el último.
+
+La cadena es **percibir → desplazarse → apuntar → interactuar**, y cada paso solo se
+puede probar cuando el anterior existe.
+
+### Lo que ya da KenshiLib (verificado en las cabeceras, 2 sep 2026)
+
+Esto es lo que convierte la fase de «imposible» en «trabajo». Nada de esto hay que
+inventarlo:
+
+| Para qué | Dónde |
+|---|---|
+| **Enumerar el entorno, filtrado por tipo** | `GameWorld::getObjectsWithinSphere(out, pos, radio, itemType, max, skip)` |
+| Lo mismo, personajes con anillo cercano y lejano | `GameWorld::getCharactersWithinSphere(out, pos, radioLejos, radioCerca, always, maxFar, maxNear, skip)` |
+| Lo mismo dentro de una caja orientada («qué tengo delante») | `GameWorld::getObjectsWithinBox(...)` |
+| Qué es cada cosa hallada | `RootObjectBase`: `getName()`, `getDataType()` → `itemType`, `getPosition()`, `getMovementDirection()`, `getFaction()`, `getFloor()`, `isUnconcious()`, `getCurrentTownLocation()` |
+| **A dónde caminar para alcanzarla** | `RootObjectBase::getPositionForWaypoint(desde)` |
+| Amigo o enemigo | `PlayerInterface::isEnemy(Character*)` |
+| Elegir a quién mandas, sin ratón | `PlayerInterface::cycleCharacter(int)`, `cycleSquad()`, `selectPlayerCharacter(i, mod, track)` |
+| **Dar una orden sobre un objetivo** | `PlayerInterface::addOrderSelectedCharacters(dentroDe, TaskType, objetivo, shift, add, posición)` |
+| Ir a una posición | `PlayerInterface::newPlayerTaskSelectedCharacters(TaskType, objetivoH, dentroDe, posClic, add)` |
+| **Saber si una acción es posible sobre un objetivo** | `PlayerInterface::getPlayerTaskProbability(TaskType, objetivo, probabilidad&)` |
+| La lista de órdenes válidas, ya calculada por el juego | `ContextMenuGUI::show(const lektor<int>& ordersList, nombre, offset)`, con `contextMenuTarget` |
+| Llevar la cámara al objetivo | `PlayerInterface::focusCamera(pos)`, `startTrackCharacter(obj)` |
+| Congelar el mundo mientras se explora | `GameWorld::userPause(bool)`, `isPaused()`, `setGameSpeed(v, click)` |
+| Diálogo: leerlo y **contestarlo** | `DialogueWindow::setNPCText()`, `setResponses()`, `activateResponse(int)` |
+| El embudo del daño | `MedicalSystem::HealthPartStatus::applyDamage(const Damages&)` |
+| Etiquetas flotantes que el juego ya dibuja sobre objetos cercanos | `ScreenLabel`, `Kenshi_ItemDropLabel.layout` |
+
+`itemType` (`kenshi/Enums.h`) es el vocabulario del sonar: `CHARACTER`, `BUILDING`,
+`ITEM`, `WEAPON`, `ARMOUR`, `CONTAINER`, `TOWN`, `LOCATION`, `ROAD`… El sonar no
+adivina categorías: las pide.
+
+### Una consecuencia de diseño, antes de escribir código
+
+El cursor de la Fase 1 **se queda el foco de teclado de MyGUI mientras la pantalla está
+visible**. En un menú es correcto; dentro de la partida es intolerable, porque el
+jugador necesita el teclado para la cámara, las velocidades y los atajos del propio
+Kenshi. Dentro del juego el modelo tiene que ser otro:
+
+- El HUD **no se navega, se consulta**: teclas que responden «salud», «dinero y hora»,
+  «quién está seleccionado», sin robar el foco a nadie.
+- El cursor de widgets se enciende **solo** con una ventana abierta —inventario, mapa,
+  diálogo— y se apaga al cerrarla.
+- El mundo lleva un cursor **propio**, que no es de widgets sino de objetos.
+
+### El orden
+
+**P2-1 · Saber cómo estás.** Salud por miembro, hambre, estado, nombre, dinero y hora,
+bajo demanda. Son widgets del HUD y no dependen de nada. Es lo que te avisa de que te
+estás desangrando, y es lo único que se puede hacer el primer día sin nada más.
+
+**P2-2 · Saber dónde estás y qué hay.** El sonar sobre `getObjectsWithinSphere` y
+`getCharactersWithinSphere` alrededor del personaje seleccionado: qué es, a qué
+distancia, en qué rumbo, hostil o no, en qué piso. Con `userPause` para mirar sin que el
+mundo siga corriendo. Aquí entra también el bioma y la ciudad actual.
+
+**P2-3 · Elegir a quién mandas y desplazarte.** `cycleCharacter` para la escuadra;
+moverse hacia un objetivo del sonar con `getPositionForWaypoint` +
+`newPlayerTaskSelectedCharacters`. El primer momento en que el jugador **cambia** el
+mundo en vez de escucharlo.
+
+**P2-4 · Actuar sobre lo que se apunta.** Filtrar acciones con `getPlayerTaskProbability`
+o enganchar `ContextMenuGUI::show`, y emitir con `addOrderSelectedCharacters`. Recoger,
+abrir, atacar, hablar. Este es el escalón que separa *oír* el juego de *jugarlo*.
+
+**P2-5 · Diálogo.** Ahora sí es alcanzable, porque «hablar» es una de las acciones de
+P2-4. Enganchable y conducible con `activateResponse(int)`. Aquí también se resuelve el
+**texto largo**, que quedó pendiente de la Fase 1 y cuyo caso de verdad es este.
+
+**P2-6 · Las ventanas grandes.** Inventario, estadísticas, escuadra, mapa. MyGUI otra
+vez, pero con un problema nuevo: las rejillas de objetos se navegan en dos dimensiones,
+no en una.
+
+**P2-7 · Eventos.** Daño por `applyDamage`, el *message roller*, encuentros de facción.
+El canal en cola, que existe desde P0-4, por fin tiene tráfico.
+
+---
+
 ## 9. Convenciones que se heredan (no reinventar)
 
 Salieron de bugs reales en Fear & Hunger 1, Graveyard Keeper y Battle Brothers. Las
@@ -951,9 +1050,13 @@ Y las dos específicas de este stack, que dicen los propios autores del SDK:
   enseña el patrón correcto: hookear el constructor de `TitleScreen` para crear la UI
   **sincrónicamente** en el hilo de UI del juego.
 
-Idioma: **documentación y commits en español**; lo que el mod **dice** al jugador, en
-**inglés por defecto**, traducible por `L10n`. Commits **en inglés**, sin trailers de
-co-autoría.
+Y la que ordena las fases, escrita entera en §8c y en `CLAUDE.md`: **este mod lo dirige
+y lo verifica un jugador ciego, así que no se puede alcanzar nada que el mod no haya
+hecho alcanzable antes.** El orden del trabajo sale de la cadena percibir → desplazarse
+→ apuntar → interactuar, no del valor por esfuerzo.
+
+Idioma: **documentación en español**; lo que el mod **dice** al jugador, en **inglés por
+defecto**, traducible por `L10n`. Commits **en inglés**, sin trailers de co-autoría.
 
 ---
 
