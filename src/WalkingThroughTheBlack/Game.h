@@ -48,6 +48,12 @@
 #include <kenshi/gui/CharacterEditWindow.h>
 #include <kenshi/gui/OpenSaveFileDialog.h>
 #include <kenshi/gui/MessageBoxManager.h>
+#include <kenshi/gui/MainBarGUI.h>
+#include <kenshi/InputHandler.h>
+#include <kenshi/Globals.h>
+#include <kenshi/GameWorld.h>
+#include <kenshi/PlayerInterface.h>
+#include <kenshi/Character.h>
 
 #include <mygui/MyGUI_Gui.h>
 #include <mygui/MyGUI_Widget.h>

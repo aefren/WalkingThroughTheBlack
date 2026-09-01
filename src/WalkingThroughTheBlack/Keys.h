@@ -35,7 +35,14 @@ namespace Keys
         Increase,   // move a value/list one step right
         Back,       // close the current auxiliary screen
         Activate,   // press it
-        Repeat      // say where I am again
+        Repeat,     // say where I am again
+        CharacterStatus, // selected character's name and visible state
+        Health,          // hunger and health by body part
+        TimeMoney,       // day, time and money
+        PauseToggle,     // announce the resulting pause state
+        SpeedNormal,
+        SpeedFast,
+        SpeedFastest
     };
 
     // Reads the bindings from Config. Unknown key names are logged and skipped,
@@ -50,6 +57,10 @@ namespace Keys
     // way it does in every other program the player uses.
     Action Of(int keyCode, bool shift);
 
+    // In-game bindings live in a separate map. Space must remain Activate in
+    // pre-game menus and become PauseToggle only while the HUD is active.
+    Action GameplayOf(int keyCode, bool shift);
+
     // The action's name, for the log. Never NULL.
     const char* Name(Action action);
 
@@ -60,4 +71,9 @@ namespace Keys
     // player which key leaves it, and telling them a key they have rebound is
     // worse than telling them nothing.
     std::string KeyFor(Action action);
+
+    // Converts one unmodified key name to its DirectInput/MyGUI scan code.
+    // OIS and MyGUI deliberately use the same values. Used when the HUD removes
+    // a key from Kenshi's runtime command map without changing its settings.
+    bool Code(const std::string& name, int& keyCode);
 }

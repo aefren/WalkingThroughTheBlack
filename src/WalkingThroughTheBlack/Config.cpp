@@ -65,6 +65,19 @@ namespace
     std::string g_keyActivate = "return, numpadenter, space";
     std::string g_keyRepeat   = "numpad5, f1";
 
+    // Phase 2 HUD queries. S is also a camera key in Kenshi. H moves an editor
+    // gizmo, which is harmless in ordinary play but must not happen alongside
+    // a health query. Both therefore appear in the runtime block list along
+    // with the other five camera keys. Shift+T keeps plain T available.
+    std::string g_keyCharacterStatus = "s";
+    std::string g_keyHealth = "h";
+    std::string g_keyTimeMoney = "shift+t";
+    std::string g_keyPause = "space";
+    std::string g_keySpeedNormal = "f2";
+    std::string g_keySpeedFast = "f3";
+    std::string g_keySpeedFastest = "f4";
+    std::string g_blockedGameplayKeys = "q, w, e, a, s, d, h";
+
     // Clamps rather than rejects, and says so in the log. A player who typed
     // 999999 gets the maximum and an explanation, not silence and no clue.
     void ReadNumber(const KeyValues::Map& values, const char* key,
@@ -170,6 +183,14 @@ namespace Config
             ReadText(values, "key_back",     g_keyBack);
             ReadText(values, "key_activate", g_keyActivate);
             ReadText(values, "key_repeat",   g_keyRepeat);
+            ReadText(values, "key_character_status", g_keyCharacterStatus);
+            ReadText(values, "key_health",           g_keyHealth);
+            ReadText(values, "key_time_money",       g_keyTimeMoney);
+            ReadText(values, "key_pause",            g_keyPause);
+            ReadText(values, "key_speed_normal",     g_keySpeedNormal);
+            ReadText(values, "key_speed_fast",       g_keySpeedFast);
+            ReadText(values, "key_speed_fastest",    g_keySpeedFastest);
+            ReadText(values, "blocked_gameplay_keys", g_blockedGameplayKeys);
 
             Log::Write("Config: language=" + g_language +
                        ", announce_delay_ms=" + Text::Number(g_announceDelayMs) +
@@ -201,4 +222,12 @@ namespace Config
     const std::string& KeyBack()      { return g_keyBack; }
     const std::string& KeyActivate()  { return g_keyActivate; }
     const std::string& KeyRepeat()    { return g_keyRepeat; }
+    const std::string& KeyCharacterStatus() { return g_keyCharacterStatus; }
+    const std::string& KeyHealth()          { return g_keyHealth; }
+    const std::string& KeyTimeMoney()       { return g_keyTimeMoney; }
+    const std::string& KeyPause()           { return g_keyPause; }
+    const std::string& KeySpeedNormal()     { return g_keySpeedNormal; }
+    const std::string& KeySpeedFast()       { return g_keySpeedFast; }
+    const std::string& KeySpeedFastest()    { return g_keySpeedFastest; }
+    const std::string& BlockedGameplayKeys(){ return g_blockedGameplayKeys; }
 }

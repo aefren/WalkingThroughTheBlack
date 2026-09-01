@@ -48,7 +48,7 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (2 sep 2026)
 
-**Fase 0 cerrada, Fase 1 en marcha.** De la Fase 0: P0-0 (git), P0-1 (auditoría del
+**Fase 0 cerrada; Fases 1 y 2 en marcha.** De la Fase 0: P0-0 (git), P0-1 (auditoría del
 juego virgen), P0-2 (RE_Kenshi v0.3.5 sobre 1.0.68), P0-3 (el mod dice su nombre y
 versión), P0-3b (ese anuncio ya no va en un temporizador: lo dispara el hook de
 `TitleScreen`), P0-4 (la capa de voz completa), P0-5 (instalador, desinstalador y
@@ -57,7 +57,13 @@ empaquetado) y P0-6 (inventario offline de la UI).
 **P1-1 hecho y verificado de oído (2 sep 2026): todo el flujo previo a la partida se
 navega con teclado y se lee.** Menú principal, elección de comienzo, opciones
 avanzadas, creación de personaje, los diálogos de importar y exportar, y los cuadros
-de mensaje. Lo que hay **después** del botón CONFIRM —la partida— sigue sin tocar.
+de mensaje.
+
+**P2-1 hecho y verificado de oído (2 sep 2026): el estado esencial de la partida ya se
+consulta por teclado.** S dice nombre y estado; H, hambre y salud; Mayús+T, día, hora y
+dinero; Espacio anuncia pausa/reanudación; F2/F3/F4 anuncian las velocidades. Q, W, E,
+A, S y D quedan desligadas de la cámara en memoria, junto con H de su gizmo, sin tocar
+`controls.cfg`. Alt y Control anulan los atajos del HUD para que Alt+F4 no anuncie F4.
 
 El repo está en **GitHub, privado**: `aefren/WalkingThroughTheBlack`, rama `master`.
 

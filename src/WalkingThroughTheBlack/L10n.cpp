@@ -101,7 +101,22 @@ namespace
         { "control.next_gender",        "Next gender" },
         { "control.previous_character", "Previous character" },
         { "control.next_character",     "Next character" },
-        { "field.name",                 "Name" }
+        { "field.name",                 "Name" },
+
+        // The in-game HUD is queried without focus. Game-owned values are
+        // interpolated exactly as they are rendered; only this connective
+        // wording belongs to the mod.
+        { "hud.no_character",           "No player character selected" },
+        { "hud.character_name",         "{0}" },
+        { "hud.character_status",       "{0}. {1}" },
+        { "hud.health",                 "Hunger and health. {0}" },
+        { "hud.health_unavailable",     "Hunger and health are unavailable" },
+        { "hud.time_unavailable",       "Day, time and money are unavailable" },
+        { "game.paused",                "Paused" },
+        { "game.unpaused",              "Unpaused" },
+        { "game.speed_normal",          "Normal speed" },
+        { "game.speed_fast",            "Fast speed" },
+        { "game.speed_fastest",         "Fastest speed" }
     };
 
     KeyValues::Map g_overrides;

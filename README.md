@@ -21,8 +21,8 @@ inherits its speech and localization patterns.
 
 ## What it does today, honestly
 
-**It makes the complete new-game flow keyboard-navigable and spoken, from the
-main menu through the final Confirm button in character creation.**
+**It makes the complete new-game flow keyboard-navigable and spoken, and gives
+you spoken access to the essential status HUD once the campaign begins.**
 
 It reads the text Kenshi has already rendered, so game captions stay in the
 language you selected in Kenshi. It follows the main menu, the choice of
@@ -30,9 +30,10 @@ beginning, advanced new-game options, character creation, character import and
 export dialogs, and confirmation messages. Icon-only arrows are named and say
 the value they change; checkboxes, lists, tabs and sliders report their state.
 
-Gameplay after that final button is **not accessible yet**. This release gets a
-blind player to the threshold of a campaign; it does not yet make that campaign
-playable.
+The world itself is **not accessible yet**. You can inspect your selected
+character, health, hunger, time and money, and control pause and game speed, but
+there is not yet a sonar, keyboard movement or interaction with world objects.
+This is the first gameplay layer, not yet a playable campaign.
 
 ### Menu controls
 
@@ -58,6 +59,23 @@ steps back instead of one. Escape still does whatever Kenshi does with it.
 Activate an edit box to type in it. Enter finishes editing; Tab finishes it and
 continues to the next item. Every binding can be changed or given several keys
 in the settings file.
+
+### In-game controls
+
+- S: selected character name and current status.
+- H: hunger and health by body part.
+- Shift+T: day, time and money.
+- Space: pause or unpause, announcing the resulting state.
+- F2, F3 and F4: normal, fast and fastest game speed.
+
+Q, W, E, A, S and D are removed from Kenshi's camera controls while the in-game
+HUD is active, because this accessibility scheme reserves them for keyboard
+commands. H is also removed from its original editor-gizmo command. This only
+changes the live command map: the mod never rewrites Kenshi's controls file.
+
+HUD shortcuts are ignored while Alt or Control is held, so Windows shortcuts
+such as Alt+F4 do not also announce a game speed. All HUD bindings and the list
+of blocked keys are configurable in `WalkingThroughTheBlack.cfg`.
 
 ---
 

@@ -5,6 +5,7 @@
 #include "Hooks.h"
 #include "Cursor.h"
 #include "Game.h"
+#include "Hud.h"
 #include "L10n.h"
 #include "Log.h"
 #include "Version.h"
@@ -29,6 +30,8 @@ namespace
     OpenSaveFileDialog* (*g_openSaveFileCtor)(OpenSaveFileDialog*, MyGUI::Widget*) = 0;
 
     MessageBoxManager::Box* (*g_messageBoxCtor)(MessageBoxManager::Box*) = 0;
+    MainBarGUI* (*g_mainBarCtor)(MainBarGUI*) = 0;
+    void (*g_mainBarUpdate)(MainBarGUI*) = 0;
 
     bool NewGameVisible(void* context)
     {
@@ -209,6 +212,19 @@ namespace
         return box;
     }
 
+    MainBarGUI* MainBarHook(MainBarGUI* self)
+    {
+        MainBarGUI* mainbar = g_mainBarCtor(self);
+        Hud::Register(mainbar);
+        return mainbar;
+    }
+
+    void MainBarUpdateHook(MainBarGUI* self)
+    {
+        g_mainBarUpdate(self);
+        Hud::Update(self);
+    }
+
     template <typename Target, typename Hook, typename Original>
     bool Add(const Target& target, const Hook& hook, Original* original, const char* name)
     {
@@ -245,6 +261,10 @@ namespace Hooks
                 &g_openSaveFileCtor, "OpenSaveFileDialog");
             Add(&MessageBoxManager::Box::_CONSTRUCTOR, MessageBoxHook,
                 &g_messageBoxCtor, "MessageBoxManager::Box");
+            Add(&MainBarGUI::_CONSTRUCTOR, MainBarHook,
+                &g_mainBarCtor, "MainBarGUI");
+            Add(&MainBarGUI::_NV_update, MainBarUpdateHook,
+                &g_mainBarUpdate, "MainBarGUI::update");
 
             return true;
         }

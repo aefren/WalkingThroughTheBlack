@@ -72,3 +72,16 @@ control.next_gender = Género siguiente
 control.previous_character = Personaje anterior
 control.next_character = Personaje siguiente
 field.name = Nombre
+
+# Consultas del HUD durante la partida.
+hud.no_character = No hay ningún personaje del jugador seleccionado
+hud.character_name = {0}
+hud.character_status = {0}. {1}
+hud.health = Hambre y salud. {0}
+hud.health_unavailable = El hambre y la salud no están disponibles
+hud.time_unavailable = El día, la hora y el dinero no están disponibles
+game.paused = Pausa
+game.unpaused = Reanudado
+game.speed_normal = Velocidad normal
+game.speed_fast = Velocidad rápida
+game.speed_fastest = Velocidad máxima

@@ -81,4 +81,19 @@ namespace Config
     const std::string& KeyBack();
     const std::string& KeyActivate();
     const std::string& KeyRepeat();
+
+    // In-game HUD queries. Unlike the menu cursor, these are read from OIS so
+    // they work without stealing MyGUI's keyboard focus from Kenshi.
+    const std::string& KeyCharacterStatus();
+    const std::string& KeyHealth();
+    const std::string& KeyTimeMoney();
+    const std::string& KeyPause();
+    const std::string& KeySpeedNormal();
+    const std::string& KeySpeedFast();
+    const std::string& KeySpeedFastest();
+
+    // Keys removed from Kenshi's GLOBAL command map while the HUD exists.
+    // This is runtime-only: the player's own key configuration is never saved
+    // or rewritten by the mod.
+    const std::string& BlockedGameplayKeys();
 }

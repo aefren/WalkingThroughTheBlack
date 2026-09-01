@@ -129,8 +129,13 @@ namespace
     typedef std::map<int, std::string> FirstNames;
 
     Bindings g_bindings;
+    Bindings g_gameplayBindings;
     FirstNames g_firstName;
     bool g_ready = false;
+
+    // Kept outside MyGUI's 8-bit scan-code range. It is an internal binding
+    // discriminator only; the value is never handed to Kenshi or MyGUI.
+    const int kShiftBinding = 0x10000;
 
     std::string Lower(const std::string& text)
     {
@@ -176,7 +181,8 @@ namespace
     // Later bindings win over earlier ones for the same key, so a player who
     // moves "space" from activate to repeat gets what they asked for rather
     // than one key that tries to do two things.
-    void Bind(const std::string& list, Keys::Action action, const char* setting)
+    void Bind(Bindings& bindings, const std::string& list,
+              Keys::Action action, const char* setting, bool rememberName)
     {
         size_t at = 0;
         for (;;)
@@ -187,14 +193,23 @@ namespace
 
             if (!piece.empty())
             {
-                int code = 0;
-                if (Lookup(piece, code))
+                bool shift = false;
+                std::string keyName = piece;
+                const std::string shiftPrefix = "shift+";
+                if (keyName.compare(0, shiftPrefix.size(), shiftPrefix) == 0)
                 {
-                    g_bindings[code] = action;
+                    shift = true;
+                    keyName = Trim(keyName.substr(shiftPrefix.size()));
+                }
+
+                int code = 0;
+                if (Lookup(keyName, code))
+                {
+                    bindings[code | (shift ? kShiftBinding : 0)] = action;
                     // The first name in the list, kept as the player wrote it,
                     // because it is the one the mod will say out loud when a
                     // screen has to explain how to leave it.
-                    if (g_firstName.find(action) == g_firstName.end())
+                    if (rememberName && g_firstName.find(action) == g_firstName.end())
                     {
                         g_firstName[action] = piece;
                     }
@@ -228,20 +243,40 @@ namespace Keys
         try
         {
             g_bindings.clear();
+            g_gameplayBindings.clear();
             g_firstName.clear();
-            Bind(Config::KeyNext(),     Next,     "key_next");
-            Bind(Config::KeyPrevious(), Previous, "key_previous");
-            Bind(Config::KeyFirst(),    First,    "key_first");
-            Bind(Config::KeyLast(),     Last,     "key_last");
-            Bind(Config::KeySectionNext(),     SectionNext,     "key_section_next");
-            Bind(Config::KeySectionPrevious(), SectionPrevious, "key_section_previous");
-            Bind(Config::KeyDecrease(), Decrease, "key_decrease");
-            Bind(Config::KeyIncrease(), Increase, "key_increase");
-            Bind(Config::KeyBack(),     Back,     "key_back");
-            Bind(Config::KeyActivate(), Activate, "key_activate");
-            Bind(Config::KeyRepeat(),   Repeat,   "key_repeat");
+            Bind(g_bindings, Config::KeyNext(),     Next,     "key_next", true);
+            Bind(g_bindings, Config::KeyPrevious(), Previous, "key_previous", true);
+            Bind(g_bindings, Config::KeyFirst(),    First,    "key_first", true);
+            Bind(g_bindings, Config::KeyLast(),     Last,     "key_last", true);
+            Bind(g_bindings, Config::KeySectionNext(), SectionNext,
+                 "key_section_next", true);
+            Bind(g_bindings, Config::KeySectionPrevious(), SectionPrevious,
+                 "key_section_previous", true);
+            Bind(g_bindings, Config::KeyDecrease(), Decrease, "key_decrease", true);
+            Bind(g_bindings, Config::KeyIncrease(), Increase, "key_increase", true);
+            Bind(g_bindings, Config::KeyBack(),     Back,     "key_back", true);
+            Bind(g_bindings, Config::KeyActivate(), Activate, "key_activate", true);
+            Bind(g_bindings, Config::KeyRepeat(),   Repeat,   "key_repeat", true);
 
-            Log::Write("Keys: " + Text::Number(g_bindings.size()) + " keys bound.");
+            Bind(g_gameplayBindings, Config::KeyCharacterStatus(), CharacterStatus,
+                 "key_character_status", false);
+            Bind(g_gameplayBindings, Config::KeyHealth(), Health,
+                 "key_health", false);
+            Bind(g_gameplayBindings, Config::KeyTimeMoney(), TimeMoney,
+                 "key_time_money", false);
+            Bind(g_gameplayBindings, Config::KeyPause(), PauseToggle,
+                 "key_pause", false);
+            Bind(g_gameplayBindings, Config::KeySpeedNormal(), SpeedNormal,
+                 "key_speed_normal", false);
+            Bind(g_gameplayBindings, Config::KeySpeedFast(), SpeedFast,
+                 "key_speed_fast", false);
+            Bind(g_gameplayBindings, Config::KeySpeedFastest(), SpeedFastest,
+                 "key_speed_fastest", false);
+
+            Log::Write("Keys: " + Text::Number(g_bindings.size()) +
+                       " menu keys and " + Text::Number(g_gameplayBindings.size()) +
+                       " gameplay keys bound.");
         }
         catch (...)
         {
@@ -249,6 +284,7 @@ namespace Keys
             // else the mod says keeps working.
             Log::Write("Keys: could not read the bindings; the cursor will not respond.");
             g_bindings.clear();
+            g_gameplayBindings.clear();
             g_firstName.clear();
         }
     }
@@ -261,7 +297,15 @@ namespace Keys
 
     Action Of(int keyCode, bool shift)
     {
-        const Bindings::const_iterator found = g_bindings.find(keyCode);
+        Bindings::const_iterator found = g_bindings.end();
+        if (shift)
+        {
+            found = g_bindings.find(keyCode | kShiftBinding);
+        }
+        if (found == g_bindings.end())
+        {
+            found = g_bindings.find(keyCode);
+        }
         if (found == g_bindings.end())
         {
             return None;
@@ -272,6 +316,20 @@ namespace Keys
             return Previous;
         }
         return found->second;
+    }
+
+    Action GameplayOf(int keyCode, bool shift)
+    {
+        Bindings::const_iterator found = g_gameplayBindings.end();
+        if (shift)
+        {
+            found = g_gameplayBindings.find(keyCode | kShiftBinding);
+        }
+        if (found == g_gameplayBindings.end())
+        {
+            found = g_gameplayBindings.find(keyCode);
+        }
+        return found != g_gameplayBindings.end() ? found->second : None;
     }
 
     const char* Name(Action action)
@@ -289,7 +347,19 @@ namespace Keys
         case Back:     return "back";
         case Activate: return "activate";
         case Repeat:   return "repeat";
+        case CharacterStatus: return "character status";
+        case Health:          return "health";
+        case TimeMoney:       return "time and money";
+        case PauseToggle:     return "pause";
+        case SpeedNormal:     return "normal speed";
+        case SpeedFast:       return "fast speed";
+        case SpeedFastest:    return "fastest speed";
         default:       return "none";
         }
+    }
+
+    bool Code(const std::string& name, int& keyCode)
+    {
+        return Lookup(Lower(Trim(name)), keyCode);
     }
 }

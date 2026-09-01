@@ -3,7 +3,8 @@
 > Documento de arranque y de referencia. Fija los hechos verificados, la decisión de
 > arquitectura, el **contrato de instalación** (qué hace exactamente el `.bat`) y el
 > orden de trabajo. Escrito el **1 de septiembre de 2026** contra Kenshi **1.0.68**;
-> ampliado el **2 de septiembre** con la Fase 1 (§8b), que ya está en marcha.
+> ampliado el **2 de septiembre** con la Fase 1 (§8b) y la Fase 2 (§8c), cuyo
+> primer peldaño ya está verificado de oído.
 >
 > Continúa la línea de *Fear & Hunger 1*, *Graveyard Keeper* y *The Unseen Banner*
 > (Battle Brothers, `D:\repos\battle brothers`), de donde se portan las convenciones.
@@ -1016,9 +1017,30 @@ Kenshi. Dentro del juego el modelo tiene que ser otro:
 
 ### El orden
 
-**P2-1 · Saber cómo estás.** Salud por miembro, hambre, estado, nombre, dinero y hora,
-bajo demanda. Son widgets del HUD y no dependen de nada. Es lo que te avisa de que te
-estás desangrando, y es lo único que se puede hacer el primer día sin nada más.
+**P2-1 · Saber cómo estás — HECHO y verificado de oído (2 sep 2026).** Salud por
+miembro, hambre, estado, nombre, dinero y hora, bajo demanda. Son widgets del HUD y no
+dependen de nada. Es lo que te avisa de que te estás desangrando, y es lo único que se
+puede hacer el primer día sin nada más. También quedaron accesibles pausa y las tres
+velocidades, porque controlan si el mundo sigue corriendo mientras se consulta.
+
+La implementación engancha el constructor y `update` de `MainBarGUI`. No toma el foco
+de MyGUI: lee OIS por flanco de pulsación únicamente cuando la barra principal está
+visible, Kenshi está en primer plano y no hay un modal ni un campo de edición activo.
+Las teclas, todas configurables, son:
+
+- **S:** nombre y estado visible del personaje seleccionado.
+- **H:** hambre, sangre y salud por miembro desde `MedicalPanel`.
+- **Mayús+T:** día, hora y dinero tal como aparecen en la barra.
+- **Espacio:** deja actuar a Kenshi y anuncia un frame después el valor real de
+  `GameWorld::isPaused()`: pausa o reanudado.
+- **F2, F3 y F4:** velocidad normal, rápida y máxima. Kenshi conserva sus acciones.
+
+Al crearse el HUD, Q, W, E, A, S, D y H se retiran de `InputHandler::GLOBAL` **solo en
+memoria**. Las seis primeras eran la cámara, que aquí no aporta información al jugador;
+H movía el gizmo del editor. Ni `controls.cfg` ni ninguna preferencia del jugador se
+reescriben. Alt y Control invalidan una consulta: así Alt+F4 cierra el juego sin decir
+«velocidad máxima». NVDA confirmó S, H, Mayús+T, Espacio, F2, F3, F4 y la ausencia de
+ese falso anuncio con Alt+F4.
 
 **P2-2 · Saber dónde estás y qué hay.** El sonar sobre `getObjectsWithinSphere` y
 `getCharactersWithinSphere` alrededor del personaje seleccionado: qué es, a qué
