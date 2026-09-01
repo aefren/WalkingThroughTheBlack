@@ -309,9 +309,9 @@ Iterar = recompilar en Release x64 → `dev_install.bat` → arrancar Kenshi.
 4. ✅ `Tolk_DetectScreenReader()` devuelve **NVDA**.
 5. ✅ **Con NVDA en marcha, al arrancar Kenshi se oye la frase.** Verificado de oído
    por el usuario.
-6. **Pendiente**: comprobar que quitando el mod de `mods.cfg` no se oye nada. Es la
-   prueba negativa, y sin ella lo único demostrado es que algo habla — no que hable
-   *por nosotros*. Cuesta un arranque; se hace con `dev_uninstall.bat`.
+6. ✅ **Verificado el 1 sep 2026**: desinstalado el mod, Kenshi arranca y **no dice
+   nada**. Es la prueba negativa, y sin ella lo único demostrado era que algo habla, no
+   que hable *por nosotros*. Ahora los dos lados están cerrados.
 
 El 5 era el único que contaba como «hecho», y está hecho.
 

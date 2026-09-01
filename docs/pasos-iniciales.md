@@ -607,11 +607,11 @@ arranca en 1.0.68, probar el `.exe` NSIS y **replantear el §4.4**. Este es el p
 donde el proyecto se valida o se complica; nada del instalador se escribe antes de
 tener la respuesta.
 
-**P0-3 · El primer mod: decir nombre y versión. ✅ HECHO (1 sep 2026).** Se oye. Con
-ello caen la app compañera y el `play.bat`, y el §2.1 queda confirmado. Queda **un cabo
-suelto**: comprobar que quitando el mod de `mods.cfg` no se oye nada (criterio 6 de
-[`primer-mod.md`](primer-mod.md) §6), y **P0-3b** — sustituir el retardo adivinado por un
-hook de `TitleScreen` — sigue esperando a `v100`.
+**P0-3 · El primer mod: decir nombre y versión. ✅ HECHO (1 sep 2026).** Se oye, y
+—verificado después, al desinstalar— **sin el mod no se oye nada**, que es la otra mitad
+de la prueba. Con ello caen la app compañera y el `play.bat`, y el §2.1 queda
+confirmado. Sigue abierto **P0-3b**: sustituir el retardo adivinado por un hook de
+`TitleScreen`, que espera a `v100`.
 
 El entregable era una sola frase —
 *«Walking Through the Black, version 0.1.0»*— dicha por NVDA al arrancar Kenshi. Parece
@@ -666,8 +666,7 @@ anuncio era el primer número afinable del proyecto y ya no está escrito en el 
 
 Lo que **no** se ha comprobado de oído todavía, para que nadie lo dé por hecho: la ruta
 de traducción (`language = es` y oír «versión») está probada en banco de pruebas, no en
-el juego; y la prueba negativa de P0-3 —quitar el mod y no oír nada— sigue pendiente,
-aplazada a propósito.
+el juego.
 
 Tres decisiones que conviene no re-descubrir:
 
@@ -716,8 +715,11 @@ Cinco decisiones que el plan no tenía y conviene no re-discutir:
 Verificado en banco: viaje de ida y vuelta completo contra una carpeta de juego
 **falsa** —instalar, reinstalar (idempotente, y sin pisar un `.cfg` editado),
 desinstalar— más las rutas de negativa (versión no soportada, hash que no cuadra) y la
-cirugía de `Plugins_x64.cfg`. Y verificado de oído: el mod instalado por el instalador
-de release dice su versión al arrancar Kenshi.
+cirugía de `Plugins_x64.cfg`. Y verificado de oído por los dos lados: instalado, el mod
+dice su versión al arrancar Kenshi; desinstalado, Kenshi arranca en silencio y su
+carpeta queda como estaba —`mods\` con solo su `readme.txt`, `mods.cfg` vacío— con
+RE_Kenshi y su línea de `Plugins_x64.cfg` intactos, que es justo lo que el manifiesto
+manda cuando RE_Kenshi no era nuestro.
 
 Lo único que no se ha ejercitado aquí es la **auto-elevación de los `.bat`**, porque
 UAC no se automatiza; son ocho líneas calcadas del instalador de Battle Brothers, que
