@@ -1,8 +1,9 @@
 # Pasos iniciales — mod de accesibilidad para Kenshi
 
-> Documento de arranque. Fija los hechos verificados, la decisión de arquitectura,
-> el **contrato de instalación** (qué hace exactamente el `.bat`) y el orden de trabajo
-> de la Fase 0. Escrito el **1 de septiembre de 2026**, contra Kenshi **1.0.68**.
+> Documento de arranque y de referencia. Fija los hechos verificados, la decisión de
+> arquitectura, el **contrato de instalación** (qué hace exactamente el `.bat`) y el
+> orden de trabajo. Escrito el **1 de septiembre de 2026** contra Kenshi **1.0.68**;
+> ampliado el **2 de septiembre** con la Fase 1 (§8b), que ya está en marcha.
 >
 > Continúa la línea de *Fear & Hunger 1*, *Graveyard Keeper* y *The Unseen Banner*
 > (Battle Brothers, `D:\repos\battle brothers`), de donde se portan las convenciones.
@@ -115,10 +116,15 @@ juego, que es de 64 bits.
 > catálogo se queda en v140». Dato bueno: **v145, y solo v145**, que es justo el que
 > usa el `.vcxproj`.
 
-Es decir: **el bloqueo de la Fase 1 está levantado.** El plugin compila con los dos
-toolsets, y `v100` compila también los ejemplos de KenshiLib, MyGUI y hooks incluidos.
-Por defecto el `.vcxproj` sigue en `v145` (`WttbToolset`); se cambia el día que se
-enlace `KenshiLib.lib`, que es cuando el ABI empieza a importar.
+Es decir: **el bloqueo de la Fase 1 quedó levantado**, y la Fase 1 ya lo gastó. `v100`
+compila también los ejemplos de KenshiLib, MyGUI y hooks incluidos, que es la forma
+exacta de lo que había que hacer.
+
+En P1-1: el `.vcxproj` enlaza ya `KenshiLib.lib` y `MyGUIEngine_x64.lib`,
+así que **`v100` es el valor por defecto de `WttbToolset`** y `v145` deja de servir —
+no por capricho, sino porque a partir de ahí se comparte ABI con el juego. Con el
+toolset vino además el cambio de CRT, de estática a dinámica, por el heap y no por el
+ABI: ver §8b.
 
 ### 1.2 Las cuatro trampas de `v100` en esta máquina
 
@@ -598,8 +604,10 @@ Kenshi accessible/
 ├── install.bat / uninstall.bat         # entrada del jugador (§4, §5)
 ├── dev_install.bat / dev_uninstall.bat # entrada del desarrollador (§6)
 ├── build-release.bat                   # arma releases\<nombre>-<versión>\ + .zip
-├── src/                                # el plugin C++ (toolset v145 hoy, x64, Release)
-│   ├── WalkingThroughTheBlack/     # Plugin, Speech, Text, L10n, Config, KeyValues, Log, Paths
+├── src/                                # el plugin C++ (toolset v100, x64, Release)
+│   ├── WalkingThroughTheBlack/     # sin el juego: Plugin, Speech, Text, L10n, Config,
+│   │                               #   KeyValues, Log, Paths, Version
+│   │                               # con el juego: Game.h, Hooks, Widgets, Cursor, Keys
 │   └── compat/vc10/                # el ammintrin.h que le falta a VC10 (§1.2)
 ├── tools/                              # dev-install/uninstall, map-layouts, _kenshi.ps1
 ├── mod/                                # lo que se copia a mods\WalkingThroughTheBlack\
@@ -617,6 +625,9 @@ Kenshi accessible/
 ├── docs/                               # este documento y los que vengan
 └── releases/                           # salida de build-release — GITIGNORADO
 ```
+
+En la raíz viajan además `CLAUDE.md` y `AGENTS.md`, el mismo texto de orientación para
+dos asistentes distintos: se editan **a la vez**, y solo difieren en tres líneas.
 
 `docs\` en Battle Brothers está gitignorada (documentación interna). Aquí **se
 publica**: no aparece en `.gitignore` y sus dos archivos viajan en el repo desde el
@@ -654,8 +665,10 @@ tener la respuesta.
 **P0-3 · El primer mod: decir nombre y versión. ✅ HECHO (1 sep 2026).** Se oye, y
 —verificado después, al desinstalar— **sin el mod no se oye nada**, que es la otra mitad
 de la prueba. Con ello caen la app compañera y el `play.bat`, y el §2.1 queda
-confirmado. Sigue abierto **P0-3b**: sustituir el retardo adivinado por un hook de
-`TitleScreen`, que espera a `v100`.
+confirmado. **P0-3b cerrado el 2 sep 2026** (§8b): el saludo lo dispara el hook del
+constructor de `TitleScreen`, y va en la misma frase que el anuncio de la pantalla para
+que no compitan; el hilo con `announce_delay_ms` queda de respaldo por si el hook no se
+instala.
 
 El entregable era una sola frase —
 *«Walking Through the Black, version 0.1.0»*— dicha por NVDA al arrancar Kenshi. Parece
@@ -820,6 +833,86 @@ Al terminar P0-5 hay algo instalable que habla. Ese es el primer entregable.
 
 ---
 
+## 8b. Fase 1 — que las pantallas se lean
+
+**P1-1 · El flujo previo a la partida. ✅ HECHO (2 sep 2026), verificado de oído.**
+Del menú principal al botón CONFIRM que arranca una campaña: menú, elección de
+comienzo, opciones avanzadas, creación de personaje, los diálogos de importar y
+exportar, y los cuadros de mensaje. Lo que hay **después** de CONFIRM no está tocado.
+
+Cuatro piezas, con una responsabilidad cada una, y ninguna sabe de la siguiente:
+
+| Pieza | Qué hace | Qué NO sabe |
+|---|---|---|
+| `Hooks` | Engancha constructores y registra la raíz MyGUI de cada pantalla con una prioridad | Nada de widgets ni de teclas |
+| `Widgets` | Recorre el árbol: rol, etiqueta, valor, estado, orden de lectura, secciones | Qué pantalla es |
+| `Cursor` | Dónde está el jugador; se queda el foco de teclado; pulsa | Qué tecla lo pidió |
+| `Keys` | Tecla → intención, todo configurable | Qué hay en pantalla |
+
+Es lo que hace que una pantalla nueva cueste **unas líneas en `Hooks`** y nada más.
+Contra el riesgo nº 10 —la fatiga— eso vale más que cualquier optimización.
+
+### Lo que costó una sesión cada uno
+
+**El montón, no el ABI.** Enlazar `KenshiLib.lib` y `MyGUIEngine_x64.lib` obliga a
+`v100`, eso ya se sabía. Lo que no: obliga también a pasar la CRT de **estática a
+dinámica**. La CRT estática de VC++ 2010 crea su propio heap con `HeapCreate`, así que
+un `std::string` o un delegado de MyGUI reservado aquí y liberado dentro de
+`MyGUIEngine_x64.dll` se libera en el heap equivocado. Eso no falla en la llamada:
+falla después, en otro sitio, con la partida sin guardar. `kenshi_x64.exe`,
+`MyGUIEngine_x64.dll`, `KenshiLib.dll` y `RE_Kenshi.dll` importan las tres
+`msvcr100.dll` y `msvcp100.dll` —comprobado, no supuesto—, así que enlazar igual pone
+todos los módulos en el mismo heap y no añade ninguna dependencia que un jugador de
+Kenshi no tenga ya.
+
+**Kenshi lee el teclado dos veces.** MyGUI lo recibe por `injectKeyPress`; el juego lo
+recibe aparte, de OIS, por su `InputHandler`. El mod solo puede hablar por el primero.
+Escape se atiende por el segundo, así que atar «volver» a Escape disparaba las dos
+cosas: el mod cerraba las opciones avanzadas y Kenshi cerraba toda la pantalla de nueva
+partida detrás, y un paso atrás acababa en el menú principal. Por eso `key_back` es
+**retroceso**. Regla general: antes de atar una tecla, mirar si el juego ya la usa por
+su cuenta.
+
+**La estructura se mide de la geometría, nunca del contenido.** Una pantalla grande se
+lee panel a panel —el editor de personaje es el personaje a la izquierda y treinta
+deslizadores a la derecha, y ordenar por filas de píxeles entrelaza las dos columnas—,
+pero decidir *qué* panel merece ser sección **contando sus elementos** parecía
+equivalente y no lo era: Kenshi reconstruye las estadísticas de raza y los deslizadores
+para cada raza, así que un panel tenía nueve cosas con un Greenlander y seis con un
+Skeleton, cruzaba el umbral en un sentido y no en el otro, y las secciones se movían
+bajo un jugador que acababa de aprendérselas. Ahora un panel es sección si ocupa al
+menos el 30 % de la altura de la pantalla (`section_panel_percent`), y una pantalla
+solo se divide si tiene dos de esos. El layout no se mueve; el contenido sí.
+
+**MyGUI repite las teclas por su cuenta.** `InputManager` guarda la tecla pulsada y la
+vuelve a inyectar desde su propio manejador de frame hasta que llega la suelta. Alt+Tab
+no la entrega nunca —la ventana ya está en segundo plano—, así que el mod le leía la
+pantalla entera a una habitación vacía. El cursor ignora todo mientras Kenshi no está
+delante, y suelta la tecla retenida al salir.
+
+**El mod escribe lo que ve.** Al llegar a una pantalla vuelca al log la lista entera:
+tipo de widget, nombre del layout sin el prefijo de dirección, rol, etiqueta, valor y
+sección (`log_screens`). Lo que un jugador ciego puede contar es lo que **oye**; lo que
+nadie puede contar es el árbol de widgets de detrás, y ahí ha vivido cada uno de estos
+fallos. Es la pieza que convierte «se anuncia difficulty y para» en algo legible.
+
+### Lo siguiente, sin orden fijado
+
+- **Texto largo.** La descripción de raza y la de cada comienzo son un párrafo entero
+  en una sola frase hablada. Se puede interrumpir con cualquier tecla, pero no ojear ni
+  releer un trozo. Es la misma pieza que hará falta para el diálogo de la Fase 2, que
+  es el caso de verdad.
+- **`OPTIONS`, `LOAD GAME` e `IMPORT GAME`.** Las tres del menú inicial siguen sin
+  registrar: al pulsarlas el cursor se queda navegando el menú de debajo, con `EXIT` a
+  un Intro de distancia.
+- **Después de CONFIRM.** La partida. `Kenshi_MainPanel` son 191 widgets y 89 anclas
+  de runtime; es la Fase 2 entera.
+
+Descartado a propósito: saltar al siguiente control **por tipo** (siguiente botón,
+siguiente deslizador). Se propuso para las pestañas de aspecto y no compensa.
+
+---
+
 ## 9. Convenciones que se heredan (no reinventar)
 
 Salieron de bugs reales en Fear & Hunger 1, Graveyard Keeper y Battle Brothers. Las
@@ -872,7 +965,7 @@ co-autoría.
 | 1b | El instalador de RE_Kenshi **no está firmado**; el jugador verá SmartScreen | Aceptado | Decirlo en el README del mod, con el SHA-256 de la descarga |
 | 1c | Que el instalador de RE_Kenshi no sea legible con NVDA | **Descartado** | Verificado de oído el 1 sep 2026: accesible al 100 %. El jugador puede ejecutarlo él mismo, así que `/S` con ruta deja de ser crítico |
 | 2 | Tolk in-process | **Descartado** | Verificado de oído el 1 sep 2026 con un plugin compilado en **v145**: `Tolk_Output` devuelve `true` y NVDA habla. Sin compañera y sin `play.bat` |
-| 2b | Momento del anuncio: `startPlugin` corre mientras el lector anuncia la ventana, y la frase se pierde aunque Tolk diga `true` | **Mitigado** | Anuncio desde un hilo a `announce_delay_ms` (3 s por defecto, ya configurable), una sola vez y por el canal en cola. Solución definitiva en P0-3b: hook de `TitleScreen` (necesita `v100`, ver riesgo nº 4) |
+| 2b | Momento del anuncio: `startPlugin` corre mientras el lector anuncia la ventana, y la frase se pierde aunque Tolk diga `true` | **Cerrado (2 sep 2026)** | P0-3b hecho: lo dispara el hook del constructor de `TitleScreen`, en la misma frase que el anuncio de pantalla para que no compitan entre sí. El hilo con `announce_delay_ms` sobrevive como respaldo para el caso de que el hook no se instale — quien no oye nada no puede distinguir «no cargó» de «cargó y la voz está rota» |
 | 3 | El launcher de Kenshi puede ser ilegible con NVDA | **Descartado** | Verificado de oído el 1 sep 2026: legible, con sus tres pestañas. El instalador sigue escribiendo `mods.cfg` por comodidad, no por necesidad |
 | 4 | Toolchain: el toolset `v100` (VC++ 2010 x64), que KenshiLib exige sin alternativa | **Cerrado (1 sep 2026)** | Instalado y probado: compila los ejemplos de KenshiLib —`KillButton` incluido, que es MyGUI + hooks— y también nuestro plugin, a `/W4` con *warnings as errors*. Cuatro trampas en el camino, todas resueltas y documentadas en §1.2 |
 | 4d | La cabecera `ammintrin.h` falta en VC10 y el parche oficial de Microsoft (KB2519277) ya no se distribuye | **Mitigado, con deuda** | Sustituto vacío y documentado en `src\compat\vc10`, el último en la ruta de includes. Declara nada, que es lo correcto: son intrínsecos SSE4a de AMD que nadie usa, y si algún día alguien los usa el compilador lo dice por su nombre. No puede fallar en silencio |

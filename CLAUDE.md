@@ -31,23 +31,33 @@ GPLv3 y exige que sus plugins también lo sean.
 | Identificador técnico: carpeta de mod, `.dll`, `.mod`, manifiesto | `WalkingThroughTheBlack` |
 | Nombres cortos: `.bak`, prefijos de log | `wttb` |
 
-## Estado actual (1 sep 2026)
+## Estado actual (2 sep 2026)
 
-**Fase 0 cerrada. Hay algo instalable que habla.** P0-0 (git), P0-1 (auditoría del
+**Fase 0 cerrada, Fase 1 en marcha.** De la Fase 0: P0-0 (git), P0-1 (auditoría del
 juego virgen), P0-2 (RE_Kenshi v0.3.5 sobre 1.0.68), P0-3 (el mod dice su nombre y
-versión), P0-4 (la capa de voz completa), P0-5 (instalador, desinstalador y
-empaquetado) y P0-6 (inventario offline de la UI). Todo lo que se oye, verificado de
-oído.
+versión), P0-3b (ese anuncio ya no va en un temporizador: lo dispara el hook de
+`TitleScreen`), P0-4 (la capa de voz completa), P0-5 (instalador, desinstalador y
+empaquetado) y P0-6 (inventario offline de la UI).
 
-**Lo siguiente es la Fase 1, y su bloqueo está levantado.** `v100` está instalado
-(`cl.exe` 16.00.40219.01 SP1, x64, con Windows SDK 7.1) y probado: compila los ejemplos
-de KenshiLib —`KillButton` incluido, que es MyGUI + hooks— y también nuestro plugin,
-a `/W4` con *warnings as errors*, dependiendo solo de `KERNEL32.dll`.
+**P1-1 hecho y verificado de oído (2 sep 2026): todo el flujo previo a la partida se
+navega con teclado y se lee.** Menú principal, elección de comienzo, opciones
+avanzadas, creación de personaje, los diálogos de importar y exportar, y los cuadros
+de mensaje. Lo que hay **después** del botón CONFIRM —la partida— sigue sin tocar.
 
-Tiene cuatro trampas, todas ya resueltas en el `.vcxproj` y en `src\compat\vc10\`, y
-todas explicadas en `docs/pasos-iniciales.md` §1.2. La que hay que recordar al leer
-código: **`std::to_string` en VC10 solo tiene tres sobrecargas**, así que un `DWORD` o
-un `size_t` son ambiguos. Por eso existe `Text::Number`, y por eso no se usa
+El repo está en **GitHub, privado**: `aefren/WalkingThroughTheBlack`, rama `master`.
+
+`v100` es ya **el toolset por defecto**, no una opción: el plugin enlaza
+`KenshiLib.lib` y `MyGUIEngine_x64.lib`. Con él vino el cambio de CRT, de estática a
+`msvcr100`/`msvcp100`, y el motivo es el **montón**, no el ABI: la CRT estática de
+VC++ 2010 crea su propio heap con `HeapCreate`, así que un `std::string` o un delegado
+de MyGUI reservado aquí y liberado dentro de `MyGUIEngine_x64.dll` se libera en el
+heap equivocado — y eso no falla en la llamada, falla después, en otro sitio, con la
+partida sin guardar.
+
+Las cuatro trampas de `v100` están resueltas en el `.vcxproj` y en `src\compatc10\`,
+y explicadas en `docs/pasos-iniciales.md` §1.2. La que hay que recordar al leer código:
+**`std::to_string` en VC10 solo tiene tres sobrecargas**, así que un `DWORD` o un
+`size_t` son ambiguos. Por eso existe `Text::Number`, y por eso no se usa
 `std::to_string` en ningún sitio.
 
 Las dependencias viven en `deps\` (gitignorado). Se rehacen clonando dos repos y
@@ -59,11 +69,13 @@ Lo que existe:
 
 - `docs/pasos-iniciales.md` — **el documento de referencia. Leerlo antes de planificar
   cualquier trabajo.** Hechos verificados de la máquina, decisión de arquitectura,
-  contrato de instalación y el orden de la Fase 0 (P0-0 … P0-6), con el estado de cada
-  ítem al día.
+  contrato de instalación y el orden de trabajo, con el estado de cada ítem al día.
 - `docs/primer-mod.md` — la crónica de P0-3, con lo que costó y por qué.
-- `src/WalkingThroughTheBlack/` — el plugin: `Plugin`, `Speech`, `Text`, `L10n`,
-  `Config`, `KeyValues`, `Log`, `Paths`, `Version.h`.
+- `src/WalkingThroughTheBlack/` — el plugin. La capa que no toca el juego: `Plugin`,
+  `Speech`, `Text`, `L10n`, `Config`, `KeyValues`, `Log`, `Paths`, `Version.h`. La que
+  sí: `Game.h` (la única puerta a KenshiLib, MyGUI, Ogre y Boost), `Hooks` (los
+  constructores que engancha), `Widgets` (leer el árbol de MyGUI), `Cursor` (dónde
+  está el jugador) y `Keys` (qué significa cada tecla).
 - `mod/` — lo que se copia a `mods\WalkingThroughTheBlack\`: `.mod`, `.cfg`,
   `lang/es.lang`, `RE_Kenshi.json`.
 - `tools/` — `dev-install.ps1`, `dev-uninstall.ps1`, `map-layouts.ps1`, `_kenshi.ps1`,
@@ -73,25 +85,17 @@ Lo que existe:
 - `README.md` — el del jugador, en inglés.
 - `plugin/RE_Kenshi_v0.3.5/` — RE_Kenshi fijado, con sus licencias; viaja en la release.
 - `plugin/Tolk.dll` + `plugin/nvdaControllerClient64.dll`, **x64**.
-- `LICENSE` (GPL-3.0), `.gitignore`, este archivo.
+- `LICENSE` (GPL-3.0), `.gitignore`, este archivo y su gemelo `AGENTS.md`.
 
-Lo que **no** existe todavía: `deps/` (KenshiLib_Examples_deps, para el día que se
-enlace KenshiLib) y `CHANGELOG.md`.
-
-Bloqueante de la **Fase 1**, no de la 0: **no hay toolset `v100`** (VC++ 2010 x64) y
-**no se puede instalar** — Microsoft ya no distribuye VS 2010. El único platform
-toolset de esta máquina es **`v145`**, con el que todo lo de la Fase 0 compila porque
-no enlaza nada de KenshiLib. Hookear sí lo exige. Ver `docs/pasos-iniciales.md` §1.1 y
-el riesgo nº 4.
+Lo que **no** existe todavía: `CHANGELOG.md`.
 
 ## Comandos
 
 ```bash
-# Compilar el plugin (Release x64 — Debug está roto en este stack)
+# Compilar el plugin (Release x64 con v100 — Debug está roto en este stack).
+# v100 es el valor por defecto de WttbToolset y ya no es negociable: el plugin
+# enlaza KenshiLib.lib y MyGUIEngine_x64.lib, compiladas con el ABI de 2010.
 msbuild src/WalkingThroughTheBlack/WalkingThroughTheBlack.vcxproj /p:Configuration=Release /p:Platform=x64
-
-# Lo mismo con el toolset de 2010, obligatorio en cuanto se enlace KenshiLib
-msbuild src/WalkingThroughTheBlack/WalkingThroughTheBlack.vcxproj /p:Configuration=Release /p:Platform=x64 /p:WttbToolset=v100
 
 # Instalar en la copia de Steam para probar
 ./dev_install.bat
@@ -140,6 +144,27 @@ con el `.dll`, un `RE_Kenshi.json` (`{"Plugins":["WalkingThroughTheBlack.dll"]}`
 `.mod` de 46 bytes (cabecera FCS vacía). Punto de entrada:
 `__declspec(dllexport) void startPlugin()`.
 
+### Cómo lee una pantalla (desde P1-1)
+
+Kenshi no tiene teclado: ni foco, ni orden de tabulación, ni flechas, en ninguna
+pantalla. El mod trae el suyo, y son cuatro piezas con una responsabilidad cada una:
+
+- **`Hooks`** engancha *constructores* —`TitleScreen`, `CharacterEditWindow`,
+  `OpenSaveFileDialog`, `MessageBoxManager::Box`— y registra la raíz MyGUI de cada
+  pantalla con una prioridad. Es lo único que sabe de pantallas concretas, y una
+  pantalla nueva cuesta unas pocas líneas aquí.
+- **`Widgets`** recorre el árbol y devuelve qué hay, en orden de lectura y partido en
+  **secciones**. No sabe qué pantalla es.
+- **`Cursor`** guarda dónde está el jugador, se queda con el foco de teclado de MyGUI
+  mediante un widget invisible de un píxel, y pulsa con `_riseMouseButtonClick()`, que
+  es donde acaba un clic de verdad.
+- **`Keys`** traduce tecla a intención, con todo configurable.
+
+El cursor tiene **dos ejes**: las flechas se mueven dentro de un panel y Av Pág / Re
+Pág cambian de panel. El motivo está en el editor de personaje: es el personaje a la
+izquierda y treinta deslizadores de aspecto a la derecha, y ordenar por filas de
+píxeles entrelaza las dos columnas.
+
 ## Convenciones que vienen de sangre derramada
 
 Salieron de bugs reales en F&H1, Graveyard Keeper y Battle Brothers. No reinventarlas
@@ -182,7 +207,31 @@ Y las dos específicas de este stack, que dicen los propios autores del SDK:
   usado desde otro falla en el peor momento posible. Un hook nunca llama a Tolk: llama
   a `Speech::Say`, que encola.
 
-Y una de este proyecto:
+Y estas, que salieron de la Fase 1 de este proyecto y cada una costó una sesión:
+
+- **Kenshi lee el teclado dos veces, y el mod solo habla por una.** MyGUI lo recibe por
+  `injectKeyPress`; el juego lo recibe aparte, de OIS, por su `InputHandler`. Escape se
+  atiende por el segundo camino, así que atar «volver» a Escape disparaba las dos cosas:
+  el mod cerraba la ventana de opciones avanzadas y Kenshi cerraba toda la pantalla de
+  nueva partida detrás. Por eso volver es **retroceso**, no Escape. Antes de atar una
+  tecla, preguntarse si el juego ya la usa por su cuenta.
+- **La estructura de una pantalla se mide de la geometría, nunca del contenido.**
+  Contar elementos para decidir qué panel merece ser sección parecía equivalente y no
+  lo era: Kenshi reconstruye las estadísticas de raza y los deslizadores de aspecto
+  para cada raza, así que un panel tenía nueve cosas con un Greenlander y seis con un
+  Skeleton, cruzaba el umbral en un sentido y no en el otro, y las secciones se movían
+  bajo un jugador que acababa de aprendérselas. **La geometría del layout no se mueve.**
+- **El mod escribe en el log lo que ve, no solo lo que hace.** Al llegar a una pantalla
+  vuelca la lista entera: tipo de widget, nombre del layout, rol, etiqueta, valor y
+  sección. Lo que un jugador ciego puede contar es lo que **oye**; lo que nadie puede
+  contar es el árbol de widgets de detrás, y ahí ha vivido cada uno de estos fallos.
+- **Ningún puntero a widget se guarda sin red.** El cursor se registra en el
+  `IUnlinkWidget` de MyGUI y suelta lo prestado en cuanto un widget muere; la lista de
+  pantallas es un `std::list` porque registrar ocurre desde constructores del juego que
+  corren en mitad de nuestras propias llamadas —pulsar BEGIN construye el editor de
+  personaje mientras el código que lo pulsó sigue en la pila.
+
+Y una de siempre:
 
 - **La carpeta del juego no se toca a mano NUNCA.** El único camino hacia
   `C:\Program Files (x86)\Steam\steamapps\common\Kenshi` son `dev_install.bat` /
