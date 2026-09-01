@@ -17,12 +17,91 @@ namespace
         const char* english;
     };
 
-    // The English defaults. Today there is exactly one, because today the mod
-    // says exactly one thing; every line added in Phase 1 lands here first and
-    // reaches a hook only through T() or Format().
+    // The English defaults. Every word the mod ADDS is here; nothing that
+    // reaches the player's ears is written at a call site.
+    //
+    // Note what is NOT in this table: the name of a single Kenshi button. "New
+    // Game", "Options", "Exit" are the game's words, read from the caption
+    // MyGUI has already rendered, so a player running Kenshi in German hears
+    // German. Only the connective tissue is ours -- the word "button", the
+    // phrase that turns two numbers into a position.
     const Entry kEnglish[] =
     {
-        { "plugin.loaded", "{0}, version {1}" }
+        { "plugin.loaded",     "{0}, version {1}" },
+
+        // Screens, by the name the mod gives them. Kenshi's main menu has no
+        // title of its own on screen, so this one is ours to write.
+        { "screen.mainmenu",   "Main menu" },
+        { "screen.character",  "Character creation" },
+        { "screen.character_file", "Character file" },
+
+        // What kind of thing the cursor has landed on. The vocabulary is the
+        // same closed list the offline UI map uses.
+        { "role.button",       "button" },
+        { "role.edit",         "edit box" },
+        { "role.combo",        "combo box" },
+        { "role.list",         "list" },
+        { "role.table",        "table" },
+        { "role.tabbar",       "tab bar" },
+        { "role.tab",          "tab" },
+        { "role.grid",         "item grid" },
+        { "role.scrollarea",   "scroll area" },
+        { "role.scrollbar",    "scroll bar" },
+        { "role.slider",       "slider" },
+        { "role.menuitem",     "menu item" },
+        { "role.progress",     "progress bar" },
+
+        // Empty, and deliberately so. Plain text is the default kind of thing
+        // on a screen: naming it adds a word to every single line the player
+        // hears -- "CHOOSE YOUR BEGINNING, text, 1 of 14" -- and tells them
+        // nothing, because they can already tell text from a control by the
+        // absence of a role. Screen readers make the same choice. A translation
+        // that sets this to something non-empty gets it spoken again.
+        { "role.text",         "" },
+
+        { "role.image",        "image" },
+        { "role.window",       "window" },
+        { "role.panel",        "panel" },
+
+        // Where the cursor is, and what is in its way.
+        { "ui.position",       "{0} of {1}" },
+
+        // Which panel of the screen the cursor is standing in. Said on arrival,
+        // when the player jumps panel, and when they ask where they are --
+        // never on an ordinary step, which stays inside one panel anyway.
+        { "ui.section",        "section {0} of {1}" },
+        { "ui.unavailable",    "unavailable" },
+        { "ui.empty",          "Nothing to read on this screen" },
+        { "ui.editing",        "Editing {0}. Press Tab to finish" },
+
+        // Some Kenshi windows have no exit control at all -- advanced options
+        // is a Window skinned without a close button, closed by clicking the
+        // button that opened it. A sighted player can see that; this is how a
+        // blind player is told. {0} is the key currently bound to going back.
+        { "ui.back_hint",      "Press {0} to go back" },
+
+        { "ui.option_position", "option {0} of {1}" },
+        { "ui.no_selection",   "no selection" },
+
+        // State which MyGUI conveys visually and never puts in the caption.
+        { "state.checked",     "checked" },
+        { "state.unchecked",   "unchecked" },
+        { "state.selected",    "selected" },
+        { "state.not_selected", "not selected" },
+
+        // Icon-only controls in the new-game flow. The current value beside
+        // each arrow is still read from MyGUI and appended at runtime.
+        { "control.previous_beginning", "Previous beginning" },
+        { "control.next_beginning",     "Next beginning" },
+        { "control.previous_race",      "Previous race" },
+        { "control.next_race",          "Next race" },
+        { "control.previous_subrace",   "Previous subrace" },
+        { "control.next_subrace",       "Next subrace" },
+        { "control.previous_gender",    "Previous gender" },
+        { "control.next_gender",        "Next gender" },
+        { "control.previous_character", "Previous character" },
+        { "control.next_character",     "Next character" },
+        { "field.name",                 "Name" }
     };
 
     KeyValues::Map g_overrides;

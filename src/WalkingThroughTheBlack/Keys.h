@@ -1,0 +1,63 @@
+// Walking Through the Black - accessibility mod for Kenshi
+// Copyright (C) 2026 alfred <24488209+aefren@users.noreply.github.com>
+// Licensed under the GNU General Public License v3.0 or later. See LICENSE.
+#pragma once
+
+#include <string>
+
+// What the keyboard means to the mod, and nothing else.
+//
+// Kenshi's menus are built for a mouse: they have no keyboard focus, no tab
+// order, no arrow-key navigation. So the mod brings its own cursor, and this is
+// where the keys that drive it are decided.
+//
+// They are settings, not constants -- the standing rule of this series, and it
+// applies to keys more than to anything else. A blind player's keyboard is
+// already crowded with their screen reader's own layer, and whichever default
+// we pick will collide with somebody's. Every action takes a LIST of keys so
+// that a laptop without a numeric keypad and a full-size keyboard can both be
+// served by the same shipped defaults.
+//
+// Key names are MyGUI's own, lowercased ("arrowdown", "numpadenter", "return"),
+// with the obvious aliases accepted as well ("down", "enter", "esc").
+namespace Keys
+{
+    enum Action
+    {
+        None = 0,
+        Next,           // to the next thing in this section
+        Previous,       // to the previous one
+        First,          // to the top of this section
+        Last,           // to the bottom of it
+        SectionNext,    // to the next panel of the screen
+        SectionPrevious,// to the previous one
+        Decrease,   // move a value/list one step left
+        Increase,   // move a value/list one step right
+        Back,       // close the current auxiliary screen
+        Activate,   // press it
+        Repeat      // say where I am again
+    };
+
+    // Reads the bindings from Config. Unknown key names are logged and skipped,
+    // never fatal: a typo costs one key, not the whole cursor.
+    void Init();
+
+    // What the player asked for, or None. `keyCode` is a MyGUI::KeyCode value;
+    // the type is not in this header on purpose, so nothing that only needs to
+    // ask "what does this key mean" has to pull in the game's headers.
+    //
+    // Shift turns Next into Previous, which is what makes shift+tab behave the
+    // way it does in every other program the player uses.
+    Action Of(int keyCode, bool shift);
+
+    // The action's name, for the log. Never NULL.
+    const char* Name(Action action);
+
+    // The first key bound to `action`, spelled the way the config file spells
+    // it, or empty when nothing is bound.
+    //
+    // This is spoken, not logged: a window with no exit control has to tell the
+    // player which key leaves it, and telling them a key they have rebound is
+    // worse than telling them nothing.
+    std::string KeyFor(Action action);
+}

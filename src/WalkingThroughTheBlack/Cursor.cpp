@@ -1,0 +1,1056 @@
+// Walking Through the Black - accessibility mod for Kenshi
+// Copyright (C) 2026 alfred <24488209+aefren@users.noreply.github.com>
+// Licensed under the GNU General Public License v3.0 or later. See LICENSE.
+
+#include "Cursor.h"
+#include "Config.h"
+#include "Game.h"
+#include "Keys.h"
+#include "L10n.h"
+#include "Log.h"
+#include "Speech.h"
+#include "Text.h"
+#include "Widgets.h"
+
+#define WIN32_LEAN_AND_MEAN
+#include <Windows.h>
+
+#include <cctype>
+#include <list>
+#include <set>
+#include <string>
+#include <vector>
+
+namespace
+{
+    const char* const kCatcherName = "WalkingThroughTheBlack_Keys";
+
+    // Is Kenshi the window the player is actually looking at?
+    //
+    // MyGUI repeats a held key from its own frame handler, and it stops only
+    // when the matching release arrives. Alt+Tab never delivers that release --
+    // the game is in the background by then -- so MyGUI goes on pressing Tab
+    // forever, and since Tab moves the cursor, the mod reads out the whole
+    // screen to somebody who is now in another program.
+    //
+    // Two guards, because either one alone leaves a hole: this one stops us
+    // acting on anything while Kenshi is not in front, and the frame handler
+    // clears MyGUI's stuck key so the burst does not arrive all at once when
+    // the player comes back.
+    bool GameInForeground()
+    {
+        const HWND front = GetForegroundWindow();
+        if (front == NULL)
+        {
+            return false;
+        }
+        DWORD process = 0;
+        GetWindowThreadProcessId(front, &process);
+        return process == GetCurrentProcessId();
+    }
+
+    // Alt is never one of ours. Whatever Alt+key means it belongs to Windows or
+    // to Kenshi, and Alt+Tab in particular must not move the cursor on its way
+    // out of the window. MyGUI tracks shift and control but not alt, so this
+    // asks Windows directly.
+    bool AltHeld()
+    {
+        return (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
+    }
+
+    struct Screen
+    {
+        MyGUI::Widget* root;
+        std::string screenKey;
+        std::string titleSuffix;
+        int priority;
+        bool modalScreen;
+        MyGUI::Widget* backWidget;
+        Cursor::VisibilityTest visibilityTest;
+        void* visibilityContext;
+        std::string prologue;
+        unsigned serial;
+
+        Screen() : root(0), priority(0), modalScreen(false), backWidget(0),
+                   visibilityTest(0), visibilityContext(0), serial(0) { }
+    };
+
+    // A list rather than a vector, and the reason is a crash that has not
+    // happened yet. Registering a screen happens from a game constructor, and
+    // game constructors run in the middle of our own calls: pressing BEGIN
+    // builds the character editor, which registers, while the code that pressed
+    // it is still on the stack. A vector would move its contents out from under
+    // any Screen* held across that call. std::list does not move anything.
+    typedef std::list<Screen> Screens;
+
+    Screens g_screens;
+    unsigned g_serial = 0;
+
+    MyGUI::Widget* g_root = 0;
+    MyGUI::Widget* g_catcher = 0;
+    MyGUI::EditBox* g_editing = 0;
+    std::set<MyGUI::Widget*> g_wiredEdits;
+
+    Widgets::List g_items;
+    Widgets::Sections g_sections;
+    size_t g_index = 0;
+    size_t g_section = 0;
+
+    bool g_wired = false;
+    bool g_announced = false;
+    bool g_stoodDown = false;
+    bool g_hadFocus = true;   // what the last frame made of the foreground window
+    unsigned g_emptyFrames = 0;  // how long we have waited for a screen to fill
+
+    void Rescan();
+    void Announce(bool withScreenName, bool withSection = false);
+    void Move(size_t index);
+    void Step(int delta);
+    void StopEditing(bool announce);
+
+    std::string Join(const std::string& a, const std::string& b)
+    {
+        if (a.empty()) return b;
+        if (b.empty()) return a;
+        if (a == b) return a;
+        return a + ", " + b;
+    }
+
+    Screen* ScreenFor(MyGUI::Widget* root)
+    {
+        for (Screens::iterator it = g_screens.begin(); it != g_screens.end(); ++it)
+        {
+            if (it->root == root)
+            {
+                return &(*it);
+            }
+        }
+        return 0;
+    }
+
+    Screen* BestVisibleScreen()
+    {
+        Screen* best = 0;
+        for (Screens::iterator it = g_screens.begin(); it != g_screens.end(); ++it)
+        {
+            Screen& screen = *it;
+            if (screen.root == 0 || !screen.root->getInheritedVisible())
+            {
+                continue;
+            }
+            if (screen.visibilityTest != 0 &&
+                !screen.visibilityTest(screen.visibilityContext))
+            {
+                continue;
+            }
+            if (best == 0 || screen.priority > best->priority ||
+                (screen.priority == best->priority && screen.serial > best->serial))
+            {
+                best = &screen;
+            }
+        }
+        return best;
+    }
+
+    std::string ScreenName(Screen* screen)
+    {
+        if (screen == 0 || screen->root == 0)
+        {
+            return std::string();
+        }
+
+        std::string name;
+        if (!screen->titleSuffix.empty())
+        {
+            name = Widgets::CaptionBySuffix(screen->root, screen->titleSuffix.c_str());
+        }
+        if (name.empty())
+        {
+            name = Widgets::Caption(screen->root);
+        }
+        if (name.empty() && !screen->screenKey.empty())
+        {
+            name = L10n::T(screen->screenKey.c_str());
+        }
+        return name;
+    }
+
+    bool IsTextEntry(MyGUI::Widget* widget)
+    {
+        for (MyGUI::Widget* at = widget; at != 0; at = at->getParent())
+        {
+            const std::string& type = at->getTypeName();
+            if (type == "EditBox" || type == "Edit")
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void Speak(const std::string& text, const char* tag)
+    {
+        // Everything the cursor says describes where the player is NOW. Old
+        // focus is an obstacle, not an event worth preserving in the FIFO.
+        Speech::Say(text, Speech::Interrupt, tag);
+    }
+
+    std::string Describe(size_t index)
+    {
+        if (index >= g_items.size())
+        {
+            return L10n::T("ui.empty");
+        }
+
+        const Widgets::Item& item = g_items[index];
+        std::string text = Join(item.label, item.value);
+        text = Join(text, L10n::T(item.role));
+        text = Join(text, item.state);
+        if (!item.enabled)
+        {
+            text = Join(text, L10n::T("ui.unavailable"));
+        }
+        // Counted inside the panel, because that is the only count the player
+        // can act on: the arrows do not leave it. "2 of 6" in the race stats
+        // means something; "34 of 56" on a screen made of five panels means
+        // that the screen is big.
+        size_t within = index + 1;
+        size_t total = g_items.size();
+        if (item.section < g_sections.size())
+        {
+            const Widgets::Section& section = g_sections[item.section];
+            within = index - section.first + 1;
+            total = section.count;
+        }
+        text = Join(text, L10n::Format("ui.position",
+                                       Text::Number(within),
+                                       Text::Number(total)));
+        return text;
+    }
+
+    // The section always follows the item, never the other way round. A panel
+    // that Kenshi rebuilds keeps its widgets in the same places, so holding on
+    // to the widget and re-deriving which panel it is in survives a rebuild
+    // that holding on to an index would not.
+    void SyncSection()
+    {
+        g_section = (g_index < g_items.size()) ? g_items[g_index].section : 0;
+        if (g_section >= g_sections.size())
+        {
+            g_section = 0;
+        }
+    }
+
+    void Rescan()
+    {
+        MyGUI::Widget* previous = (g_index < g_items.size()) ? g_items[g_index].widget : 0;
+
+        Widgets::Scan(g_root, g_items, g_sections);
+
+        g_index = 0;
+        if (previous != 0)
+        {
+            for (size_t i = 0; i < g_items.size(); ++i)
+            {
+                if (g_items[i].widget == previous)
+                {
+                    g_index = i;
+                    break;
+                }
+            }
+        }
+        SyncSection();
+    }
+
+    // What the cursor says, in one sentence, built from the outside in:
+    // the screen, then the panel, then the thing under the cursor.
+    //
+    // `withScreenName` is arrival and "where am I". `withSection` is that plus
+    // every move that changes panel. A step inside a panel says neither: the
+    // player already knows where they are, and repeating it on every press is
+    // how a screen reader becomes something to be endured.
+    void Announce(bool withScreenName, bool withSection)
+    {
+        std::string text = Describe(g_index);
+        Screen* screen = ScreenFor(g_root);
+
+        const std::string here = g_index < g_items.size() ? g_items[g_index].label : std::string();
+        const std::string screenName = withScreenName ? ScreenName(screen) : std::string();
+
+        if (withSection || withScreenName)
+        {
+            std::string lead;
+            if (g_section < g_sections.size())
+            {
+                // The panel's own heading, unless it has already been said --
+                // because the cursor is standing on it, or because the screen
+                // is a single panel and its heading is also the screen's name.
+                // "CHOOSE YOUR BEGINNING. CHOOSE YOUR BEGINNING. Difficulty."
+                // is what happens without this.
+                const std::string& name = g_sections[g_section].name;
+                if (!name.empty() && name != here && name != screenName)
+                {
+                    lead = name;
+                }
+                // A screen that was never divided has no panel to report.
+                if (g_sections.size() > 1)
+                {
+                    lead = Join(lead, L10n::Format("ui.section",
+                                                   Text::Number(g_section + 1),
+                                                   Text::Number(g_sections.size())));
+                }
+            }
+            if (!lead.empty())
+            {
+                text = lead + ". " + text;
+            }
+        }
+
+        if (!screenName.empty() && screenName != here)
+        {
+            text = screenName + ". " + text;
+        }
+        // Kenshi's advanced options is a Window skinned without a close button
+        // (Kenshi_WindowC, not Kenshi_WindowCX), and nothing inside it accepts
+        // or cancels: a sighted player leaves by clicking the button that
+        // opened it, back on the screen underneath. There is no way to discover
+        // that by walking the widgets, because the way out is not on this
+        // screen. So the screen says it.
+        //
+        // Only with the screen name -- on arrival and when the player asks
+        // where they are -- never on every step.
+        if (withScreenName && screen != 0 && screen->backWidget != 0)
+        {
+            const std::string key = Keys::KeyFor(Keys::Back);
+            if (!key.empty())
+            {
+                text += ". " + L10n::Format("ui.back_hint", key);
+            }
+        }
+        if (screen != 0 && !screen->prologue.empty())
+        {
+            text = screen->prologue + ". " + text;
+            screen->prologue.clear();
+        }
+        Speak(text, "cursor");
+    }
+
+    // The bounds of the panel the cursor is standing in. Everything the arrows,
+    // Home and End do happens between these two.
+    bool SectionBounds(size_t& first, size_t& count)
+    {
+        if (g_section >= g_sections.size())
+        {
+            return false;
+        }
+        first = g_sections[g_section].first;
+        count = g_sections[g_section].count;
+        return count != 0 && first + count <= g_items.size();
+    }
+
+    void Move(size_t offset)
+    {
+        Rescan();
+        if (g_items.empty())
+        {
+            Speak(L10n::T("ui.empty"), "cursor-empty");
+            return;
+        }
+
+        size_t first = 0;
+        size_t count = 0;
+        if (!SectionBounds(first, count))
+        {
+            first = 0;
+            count = g_items.size();
+        }
+
+        g_index = first + (offset < count ? offset : count - 1);
+        Announce(false);
+    }
+
+    void Step(int delta)
+    {
+        Rescan();
+        if (g_items.empty())
+        {
+            Speak(L10n::T("ui.empty"), "cursor-empty");
+            return;
+        }
+
+        size_t first = 0;
+        size_t count = 0;
+        if (!SectionBounds(first, count))
+        {
+            first = 0;
+            count = g_items.size();
+        }
+
+        // Wraps inside the panel and never leaves it. That is the whole point
+        // of sections: a player exploring the race stats with the down arrow
+        // comes back round to the top of the race stats, and does not fall
+        // through into thirty appearance sliders they did not ask for.
+        const int span = static_cast<int>(count);
+        int next = static_cast<int>(g_index - first) + delta;
+        while (next < 0) next += span;
+        while (next >= span) next -= span;
+
+        g_index = first + static_cast<size_t>(next);
+        Announce(false);
+    }
+
+    void StepSection(int delta)
+    {
+        Rescan();
+        if (g_items.empty() || g_sections.empty())
+        {
+            Speak(L10n::T("ui.empty"), "cursor-empty");
+            return;
+        }
+
+        const int span = static_cast<int>(g_sections.size());
+        int next = static_cast<int>(g_section) + delta;
+        while (next < 0) next += span;
+        while (next >= span) next -= span;
+
+        g_section = static_cast<size_t>(next);
+        g_index = g_sections[g_section].first;
+        Announce(false, true);
+    }
+
+    void OnEditKey(MyGUI::Widget* sender, MyGUI::KeyCode key, MyGUI::Char /*character*/)
+    {
+        try
+        {
+            if (sender != g_editing || AltHeld() || !GameInForeground())
+            {
+                return;
+            }
+            MyGUI::InputManager* input = MyGUI::InputManager::getInstancePtr();
+            const bool shift = input != 0 && input->isShiftPressed();
+            const Keys::Action action = Keys::Of(key.getValue(), shift);
+
+            // Space is an Activate binding for buttons, but while an edit box
+            // owns focus it is text. Return and numpad Enter finish editing.
+            if (key == MyGUI::KeyCode::Return || key == MyGUI::KeyCode::NumpadEnter)
+            {
+                StopEditing(true);
+                return;
+            }
+
+            // While an edit box has the keyboard it is a text field first and a
+            // place on a screen second. Everything that means something to a
+            // person typing stays native, whatever it is bound to elsewhere:
+            // Home and End move the caret, backspace deletes, the left and
+            // right arrows walk the text. Only the keys that move between
+            // items -- and Return, above -- take the player back out.
+            switch (action)
+            {
+            case Keys::Next:     StopEditing(false); Step(1); break;
+            case Keys::Previous: StopEditing(false); Step(-1); break;
+            case Keys::Repeat:   Rescan(); Announce(false); break;
+            default: break; // characters, caret movement and deletion stay native
+            }
+        }
+        catch (...)
+        {
+            Log::Write("Cursor: failed while leaving an edit box.");
+            g_editing = 0;
+        }
+    }
+
+    void BeginEditing(const Widgets::Item& item)
+    {
+        if (item.widget == 0 || item.control != Widgets::ControlEdit)
+        {
+            return;
+        }
+
+        MyGUI::InputManager* input = MyGUI::InputManager::getInstancePtr();
+        if (input == 0)
+        {
+            return;
+        }
+
+        StopEditing(false);
+        g_editing = static_cast<MyGUI::EditBox*>(item.widget);
+        if (g_wiredEdits.insert(g_editing).second)
+        {
+            // Kept for the lifetime of the EditBox. Removing a delegate from
+            // inside its own callback deletes the object whose invoke() is on
+            // the stack; a dormant callback guarded by g_editing is safer.
+            g_editing->eventKeyButtonPressed += MyGUI::newDelegate(OnEditKey);
+        }
+        g_editing->setTextCursor(g_editing->getTextLength());
+        input->setKeyFocusWidget(g_editing);
+
+        const std::string name = !item.label.empty() ? item.label : item.value;
+        Speak(L10n::Format("ui.editing", name), "cursor-edit");
+    }
+
+    void StopEditing(bool announce)
+    {
+        if (g_editing == 0)
+        {
+            return;
+        }
+
+        g_editing = 0;
+
+        MyGUI::InputManager* input = MyGUI::InputManager::getInstancePtr();
+        if (input != 0 && g_catcher != 0)
+        {
+            input->setKeyFocusWidget(g_catcher);
+        }
+
+        if (announce && g_root != 0)
+        {
+            Rescan();
+            Announce(false);
+        }
+    }
+
+    void Adjust(int direction)
+    {
+        if (g_index >= g_items.size())
+        {
+            return;
+        }
+        if (!g_items[g_index].enabled)
+        {
+            Speak(Join(g_items[g_index].label, L10n::T("ui.unavailable")), "cursor-disabled");
+            return;
+        }
+
+        if (Widgets::Adjust(g_items[g_index], direction))
+        {
+            if (g_root == 0 || !g_root->getInheritedVisible())
+            {
+                return;
+            }
+            Rescan();
+        }
+        Announce(false);
+    }
+
+    void Activate()
+    {
+        if (g_index >= g_items.size())
+        {
+            return;
+        }
+
+        const Widgets::Item item = g_items[g_index];
+        if (!item.actionable)
+        {
+            Announce(false);
+            return;
+        }
+        if (!item.enabled)
+        {
+            Speak(Join(item.label, L10n::T("ui.unavailable")), "cursor-disabled");
+            return;
+        }
+        if (item.control == Widgets::ControlEdit)
+        {
+            BeginEditing(item);
+            return;
+        }
+
+        std::set<MyGUI::Widget*> before;
+        for (size_t i = 0; i < g_items.size(); ++i)
+        {
+            before.insert(g_items[i].widget);
+        }
+
+        Log::Write("Cursor: activating " +
+                   (item.label.empty() ? std::string("(unlabelled)") : item.label));
+
+        if (!Widgets::Activate(item))
+        {
+            Announce(false);
+            return;
+        }
+
+        // The action may have destroyed or hidden this screen. OnFrame selects
+        // its replacement; touching the old tree here would be a dangling
+        // pointer risk.
+        if (g_root == 0 || !g_root->getInheritedVisible())
+        {
+            return;
+        }
+
+        Rescan();
+
+        // Staying put is the default, and it took a bug to learn why.
+        //
+        // Pressing "next beginning" makes Kenshi tear down the whole
+        // description datapanel and build a new one, so every line under the
+        // arrows is a brand new widget. Following what appeared meant the
+        // cursor left the arrow the player was using and landed on the first
+        // rebuilt line -- "Difficulty" -- on every single press. The player was
+        // holding a control and kept being moved off it.
+        //
+        // So: if the thing that was pressed is still there, stay on it and say
+        // it again. Its value has just changed, and that value is what the
+        // player pressed the key to find out.
+        const bool survived = g_index < g_items.size() && g_items[g_index].widget == item.widget;
+        if (!survived)
+        {
+            // It is gone. Now following what appeared is the right move, the
+            // way a screen reader follows a dialog that has just opened.
+            for (size_t i = 0; i < g_items.size(); ++i)
+            {
+                if (before.find(g_items[i].widget) == before.end())
+                {
+                    g_index = i;
+                    break;
+                }
+            }
+            SyncSection();
+        }
+
+        // Whether the cursor moved panel decides how much gets said: landing
+        // somewhere new is worth naming, staying put is not.
+        Announce(false, !survived);
+    }
+
+    void Back()
+    {
+        Screen* screen = ScreenFor(g_root);
+        if (screen != 0 && screen->backWidget != 0 &&
+            screen->backWidget->getInheritedVisible() &&
+            screen->backWidget->getInheritedEnabled())
+        {
+            Log::Write("Cursor: returning from the current auxiliary screen.");
+            screen->backWidget->_riseMouseButtonClick();
+            return;
+        }
+        Announce(true);
+    }
+
+    void OnKey(MyGUI::Widget* /*sender*/, MyGUI::KeyCode key, MyGUI::Char /*character*/)
+    {
+        try
+        {
+            if (g_root == 0 || g_stoodDown || AltHeld() || !GameInForeground())
+            {
+                return;
+            }
+
+            MyGUI::InputManager* input = MyGUI::InputManager::getInstancePtr();
+            const bool shift = input != 0 && input->isShiftPressed();
+
+            switch (Keys::Of(key.getValue(), shift))
+            {
+            case Keys::Next:     Step(1); break;
+            case Keys::Previous: Step(-1); break;
+            case Keys::First:    Move(0); break;
+            case Keys::Last:     Move(static_cast<size_t>(-1)); break;
+            case Keys::SectionNext:     StepSection(1); break;
+            case Keys::SectionPrevious: StepSection(-1); break;
+            case Keys::Decrease: Adjust(-1); break;
+            case Keys::Increase: Adjust(1); break;
+            case Keys::Back:     Back(); break;
+            case Keys::Activate: Activate(); break;
+            case Keys::Repeat:   Rescan(); Announce(true, true); break;
+            default: break;
+            }
+        }
+        catch (...)
+        {
+            Log::Write("Cursor: failed while handling a key.");
+        }
+    }
+
+    void HoldFocus()
+    {
+        MyGUI::InputManager* input = MyGUI::InputManager::getInstancePtr();
+        if (input == 0 || g_catcher == 0 || g_editing != 0)
+        {
+            return;
+        }
+
+        MyGUI::Widget* focus = input->getKeyFocusWidget();
+        if (focus == g_catcher || IsTextEntry(focus))
+        {
+            return;
+        }
+        input->setKeyFocusWidget(g_catcher);
+    }
+
+    void ReleaseFocus()
+    {
+        MyGUI::InputManager* input = MyGUI::InputManager::getInstancePtr();
+        if (input != 0 && g_catcher != 0 && input->getKeyFocusWidget() == g_catcher)
+        {
+            input->resetKeyFocusWidget(g_catcher);
+        }
+    }
+
+    // BaseLayout prefixes every widget name with the layout instance's address,
+    // so a name arrives as "00000000123456780_NewGameButton". The address is
+    // different on every run and useless to anybody reading the log; the tail
+    // is the name the .layout file actually gives the widget, and the thing
+    // rules get written against.
+    std::string ShortName(const std::string& name)
+    {
+        const std::string::size_type underscore = name.find('_');
+        if (underscore == std::string::npos)
+        {
+            return name;
+        }
+        for (std::string::size_type i = 0; i < underscore; ++i)
+        {
+            if (!isxdigit(static_cast<unsigned char>(name[i])))
+            {
+                return name;
+            }
+        }
+        return name.substr(underscore + 1);
+    }
+
+    // The mod's black box, written once per arrival at a screen.
+    //
+    // What a blind player can report is what they heard. What nobody can report
+    // is the widget tree behind it, and that is where every one of these bugs
+    // has actually lived so far -- a value on the wrong widget, a row that did
+    // not pair, a button with no caption. This turns "it says difficulty and
+    // stops" into a list somebody can read.
+    void LogScreen(Screen* screen)
+    {
+        if (!Config::LogScreens() || screen == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            Log::Write("--- screen: " +
+                       (!ScreenName(screen).empty() ? ScreenName(screen) : std::string("(unnamed)")) +
+                       ", " + Text::Number(g_items.size()) + " items in " +
+                       Text::Number(g_sections.size()) + " sections ---");
+
+            size_t section = g_sections.size();
+            for (size_t i = 0; i < g_items.size(); ++i)
+            {
+                const Widgets::Item& item = g_items[i];
+                if (item.section != section)
+                {
+                    section = item.section;
+                    const std::string name = section < g_sections.size() ? g_sections[section].name : std::string();
+                    Log::Write("  [section " + Text::Number(section + 1) + "] " +
+                               (!name.empty() ? name : std::string("(no heading)")));
+                }
+                std::string line = "  " + Text::Number(i + 1) + ". ";
+                line += item.widget != 0 ? item.widget->getTypeName() : std::string("?");
+                line += " ";
+                line += item.widget != 0 ? ShortName(item.widget->getName()) : std::string();
+                line += " [";
+                line += item.role;
+                line += item.actionable ? " actionable" : "";
+                line += item.enabled ? "" : " disabled";
+                line += "] \"" + item.label + "\"";
+                if (!item.value.empty()) line += " = \"" + item.value + "\"";
+                if (!item.state.empty()) line += " (" + item.state + ")";
+                Log::Write(line);
+            }
+        }
+        catch (...)
+        {
+            Log::Write("Cursor: failed while writing the screen to the log.");
+        }
+    }
+
+    void SelectScreen(Screen* screen)
+    {
+        MyGUI::Widget* wanted = screen != 0 ? screen->root : 0;
+        if (wanted == g_root)
+        {
+            return;
+        }
+
+        StopEditing(false);
+        ReleaseFocus();
+        g_root = wanted;
+        g_items.clear();
+        g_index = 0;
+        g_announced = false;
+        g_stoodDown = false;
+        g_emptyFrames = 0;
+
+        if (screen != 0)
+        {
+            Log::Write("Cursor: now following " +
+                       (!screen->screenKey.empty() ? screen->screenKey : std::string("a rendered window")) + ".");
+        }
+    }
+
+    void OnFrame(float /*seconds*/)
+    {
+        try
+        {
+            // Alt+Tab leaves MyGUI holding a key it will never see released,
+            // and it repeats that key from its own frame handler until
+            // something clears it. injectKeyRelease is what clears it, and
+            // Kenshi is not going to send one for a window it no longer owns.
+            //
+            // Done once, on the way out, rather than every frame: the release
+            // reaches whichever widget has key focus, and firing that sixty
+            // times a second at somebody else's widget is not a thing to do.
+            const bool foreground = GameInForeground();
+            if (foreground != g_hadFocus)
+            {
+                g_hadFocus = foreground;
+                if (!foreground)
+                {
+                    MyGUI::InputManager* away = MyGUI::InputManager::getInstancePtr();
+                    if (away != 0)
+                    {
+                        away->injectKeyRelease(MyGUI::KeyCode::None);
+                    }
+                    Log::Write("Cursor: Kenshi lost the keyboard; letting go of any held key.");
+                }
+            }
+
+            Screen* screen = BestVisibleScreen();
+            SelectScreen(screen);
+            if (screen == 0 || g_root == 0)
+            {
+                return;
+            }
+
+            MyGUI::InputManager* input = MyGUI::InputManager::getInstancePtr();
+            const bool unknownModal = input != 0 && input->isModalAny() && !screen->modalScreen;
+            if (unknownModal != g_stoodDown)
+            {
+                g_stoodDown = unknownModal;
+                Log::Write(unknownModal ? "Cursor: an unregistered modal window is up; standing down."
+                                        : "Cursor: the modal window is gone; taking over again.");
+            }
+            if (unknownModal)
+            {
+                StopEditing(false);
+                ReleaseFocus();
+                return;
+            }
+
+            // A screen that comes up while the player is in another program is
+            // still worth announcing -- just not to an empty room. Leaving
+            // g_announced alone means they hear it the moment they come back.
+            if (!g_announced && foreground)
+            {
+                Rescan();
+
+                // Kenshi shows a screen before it finishes filling it. The
+                // character editor is visible, and empty, on the frame its
+                // constructor returns -- which is how a player who pressed
+                // BEGIN was told "nothing to read on this screen" about the
+                // busiest screen in the game. So the arrival waits for
+                // something to arrive.
+                //
+                // The wait is bounded: a screen that really is empty still says
+                // so, about a second later, rather than never.
+                const unsigned kPatienceFrames = 60;
+                if (g_items.empty() && g_emptyFrames < kPatienceFrames)
+                {
+                    ++g_emptyFrames;
+                }
+                else
+                {
+                    g_announced = true;
+                    LogScreen(screen);
+                    Announce(true);
+                }
+            }
+
+            HoldFocus();
+        }
+        catch (...)
+        {
+            Log::Write("Cursor: failed on a frame; standing down.");
+            StopEditing(false);
+            g_root = 0;
+        }
+    }
+
+    class Unlinker : public MyGUI::IUnlinkWidget
+    {
+    public:
+        virtual void _unlinkWidget(MyGUI::Widget* widget)
+        {
+            if (widget == 0)
+            {
+                return;
+            }
+            if (widget == g_catcher)
+            {
+                g_catcher = 0;
+            }
+            if (widget == g_editing)
+            {
+                // The delegate belongs to the widget and dies with it. Removing
+                // it while MyGUI is already unlinking the widget is less safe
+                // than simply dropping our borrowed pointer.
+                g_editing = 0;
+            }
+            g_wiredEdits.erase(widget);
+
+            for (Screens::iterator it = g_screens.begin(); it != g_screens.end(); )
+            {
+                if (it->backWidget == widget)
+                {
+                    it->backWidget = 0;
+                }
+                if (it->root == widget)
+                {
+                    if (g_root == widget)
+                    {
+                        g_root = 0;
+                        g_items.clear();
+                        g_index = 0;
+                        g_announced = false;
+                    }
+                    it = g_screens.erase(it);
+                    continue;
+                }
+                ++it;
+            }
+
+            for (size_t i = 0; i < g_items.size(); ++i)
+            {
+                if (g_items[i].widget == widget)
+                {
+                    g_items.clear();
+                    g_index = 0;
+                    return;
+                }
+            }
+        }
+    };
+
+    Unlinker g_unlinker;
+
+    bool EnsureCatcher()
+    {
+        if (g_catcher != 0)
+        {
+            return true;
+        }
+
+        MyGUI::Gui* gui = MyGUI::Gui::getInstancePtr();
+        if (gui == 0)
+        {
+            Log::Write("Cursor: MyGUI is not up yet; no keyboard cursor.");
+            return false;
+        }
+
+        g_catcher = gui->createWidgetT("Widget", "PanelEmpty",
+                                       MyGUI::IntCoord(0, 0, 1, 1),
+                                       MyGUI::Align::Default, "Main", kCatcherName);
+        if (g_catcher == 0)
+        {
+            Log::Write("Cursor: could not create the key catcher; no keyboard cursor.");
+            return false;
+        }
+
+        g_catcher->setNeedMouseFocus(false);
+        g_catcher->setNeedKeyFocus(true);
+        g_catcher->setVisible(true);
+        g_catcher->eventKeyButtonPressed += MyGUI::newDelegate(OnKey);
+        return true;
+    }
+
+    bool Wire()
+    {
+        if (g_wired)
+        {
+            return true;
+        }
+
+        MyGUI::Gui* gui = MyGUI::Gui::getInstancePtr();
+        MyGUI::WidgetManager* widgets = MyGUI::WidgetManager::getInstancePtr();
+        if (gui == 0 || widgets == 0)
+        {
+            return false;
+        }
+
+        gui->eventFrameStart += MyGUI::newDelegate(OnFrame);
+        widgets->registerUnlinker(&g_unlinker);
+        g_wired = true;
+        return true;
+    }
+}
+
+namespace Cursor
+{
+    void Register(MyGUI::Widget* root, const char* screenKey,
+                  const char* titleSuffix, int priority, bool modalScreen,
+                  MyGUI::Widget* backWidget, VisibilityTest visibilityTest,
+                  void* visibilityContext, const std::string& prologue)
+    {
+        try
+        {
+            if (root == 0)
+            {
+                Log::Write("Cursor: asked to register a screen with no root; ignoring.");
+                return;
+            }
+
+            Keys::Init();
+            if (!EnsureCatcher() || !Wire())
+            {
+                if (!prologue.empty())
+                {
+                    Speech::Say(prologue, Speech::Queued, "startup");
+                }
+                return;
+            }
+
+            Screen* existing = ScreenFor(root);
+            if (existing == 0)
+            {
+                Screen screen;
+                screen.root = root;
+                g_screens.push_back(screen);
+                existing = &g_screens.back();
+            }
+
+            existing->screenKey = screenKey != 0 ? screenKey : "";
+            existing->titleSuffix = titleSuffix != 0 ? titleSuffix : "";
+            existing->priority = priority;
+            existing->modalScreen = modalScreen;
+            existing->backWidget = backWidget;
+            existing->visibilityTest = visibilityTest;
+            existing->visibilityContext = visibilityContext;
+            existing->prologue = prologue;
+            existing->serial = ++g_serial;
+
+            Log::Write("Cursor: registered " +
+                       (!existing->screenKey.empty() ? existing->screenKey : std::string("a rendered window")) + ".");
+        }
+        catch (...)
+        {
+            Log::Write("Cursor: failed while registering a screen.");
+        }
+    }
+
+    void Detach()
+    {
+        try
+        {
+            StopEditing(false);
+            ReleaseFocus();
+        }
+        catch (...)
+        {
+        }
+
+        g_screens.clear();
+        g_root = 0;
+        g_items.clear();
+        g_index = 0;
+        g_announced = false;
+        g_stoodDown = false;
+    }
+}

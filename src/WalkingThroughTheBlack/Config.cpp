@@ -20,6 +20,51 @@ namespace
     unsigned g_dedupeMs = 150;
     unsigned g_queueMax = 64;
 
+    // On by default while the mod is still learning Kenshi's screens. It is the
+    // only way a fault a blind player hears becomes something anybody can read.
+    bool g_logScreens = true;
+
+    // Thirty per cent, calibrated on the character editor: its character panel
+    // fills two fifths of the screen and its appearance panel all of it, while
+    // the race description, the race stats and the confirm button beneath them
+    // are a quarter, a quarter and a tenth. The line falls in the gap between
+    // those two groups, with room on either side.
+    unsigned g_sectionPanelPercent = 30;
+
+    // Two ways to reach every action, on purpose. Arrows are what a player
+    // reaches for in a menu; tab is what they reach for when the arrows are
+    // already spoken for. "numpad5" for "say that again" is the convention this
+    // series has used since Fear & Hunger, with f1 next to it for keyboards
+    // that have no keypad.
+    std::string g_keyNext     = "arrowdown, tab";
+    std::string g_keyPrevious = "arrowup";
+    std::string g_keyFirst    = "home";
+    std::string g_keyLast     = "end";
+
+    // The arrows stay inside one panel of a screen; these move between panels.
+    // Kenshi's own menus do nothing with page up and page down, and the shape
+    // of the gesture is already familiar from every document a player reads.
+    std::string g_keySectionNext     = "pagedown";
+    std::string g_keySectionPrevious = "pageup";
+    std::string g_keyDecrease = "arrowleft";
+    std::string g_keyIncrease = "arrowright";
+
+    // Backspace and NOT escape, which is the obvious choice and the wrong one.
+    //
+    // Kenshi reads the keyboard twice: MyGUI gets it through injectKeyPress,
+    // and the game's own InputHandler gets it straight from OIS. The mod can
+    // only take the first one. Escape is handled on the second path, so binding
+    // "go back" to it fires both -- the mod closes the advanced options window
+    // and Kenshi closes the whole new-game screen behind it, and the player who
+    // wanted one step back lands on the main menu.
+    //
+    // Backspace means nothing to Kenshi outside a text field, so it does one
+    // thing. Inside a text field it deletes a character, which is why the edit
+    // handler leaves it alone.
+    std::string g_keyBack     = "backspace";
+    std::string g_keyActivate = "return, numpadenter, space";
+    std::string g_keyRepeat   = "numpad5, f1";
+
     // Clamps rather than rejects, and says so in the log. A player who typed
     // 999999 gets the maximum and an explanation, not silence and no clue.
     void ReadNumber(const KeyValues::Map& values, const char* key,
@@ -56,6 +101,30 @@ namespace
         }
         target = value;
     }
+
+    // Anything but "false", "no", "0" or "off" counts as on. A setting a player
+    // half-edited should fail towards saying more, not towards silence.
+    void ReadFlag(const KeyValues::Map& values, const char* key, bool& target)
+    {
+        const KeyValues::Map::const_iterator found = values.find(key);
+        if (found == values.end())
+        {
+            return;
+        }
+        const std::string& value = found->second;
+        target = !(value == "false" || value == "no" || value == "0" || value == "off");
+    }
+
+    // An empty value is a deliberate "unbind this", not a mistake, so it is
+    // kept. Only a missing line falls back to the default.
+    void ReadText(const KeyValues::Map& values, const char* key, std::string& target)
+    {
+        const KeyValues::Map::const_iterator found = values.find(key);
+        if (found != values.end())
+        {
+            target = found->second;
+        }
+    }
 }
 
 namespace Config
@@ -87,6 +156,21 @@ namespace Config
             ReadNumber(values, "dedupe_ms", 0, 5000, g_dedupeMs);
             ReadNumber(values, "speech_queue_max", 1, 1024, g_queueMax);
 
+            ReadFlag(values, "log_screens", g_logScreens);
+            ReadNumber(values, "section_panel_percent", 1, 100, g_sectionPanelPercent);
+
+            ReadText(values, "key_next",     g_keyNext);
+            ReadText(values, "key_previous", g_keyPrevious);
+            ReadText(values, "key_first",    g_keyFirst);
+            ReadText(values, "key_last",     g_keyLast);
+            ReadText(values, "key_section_next",     g_keySectionNext);
+            ReadText(values, "key_section_previous", g_keySectionPrevious);
+            ReadText(values, "key_decrease", g_keyDecrease);
+            ReadText(values, "key_increase", g_keyIncrease);
+            ReadText(values, "key_back",     g_keyBack);
+            ReadText(values, "key_activate", g_keyActivate);
+            ReadText(values, "key_repeat",   g_keyRepeat);
+
             Log::Write("Config: language=" + g_language +
                        ", announce_delay_ms=" + Text::Number(g_announceDelayMs) +
                        ", dedupe_ms=" + Text::Number(g_dedupeMs) +
@@ -102,4 +186,19 @@ namespace Config
     unsigned AnnounceDelayMs()        { return g_announceDelayMs; }
     unsigned DedupeMs()               { return g_dedupeMs; }
     unsigned QueueMax()               { return g_queueMax; }
+
+    bool LogScreens()                 { return g_logScreens; }
+    unsigned SectionPanelPercent()    { return g_sectionPanelPercent; }
+
+    const std::string& KeyNext()      { return g_keyNext; }
+    const std::string& KeyPrevious()  { return g_keyPrevious; }
+    const std::string& KeyFirst()     { return g_keyFirst; }
+    const std::string& KeyLast()      { return g_keyLast; }
+    const std::string& KeySectionNext()     { return g_keySectionNext; }
+    const std::string& KeySectionPrevious() { return g_keySectionPrevious; }
+    const std::string& KeyDecrease()  { return g_keyDecrease; }
+    const std::string& KeyIncrease()  { return g_keyIncrease; }
+    const std::string& KeyBack()      { return g_keyBack; }
+    const std::string& KeyActivate()  { return g_keyActivate; }
+    const std::string& KeyRepeat()    { return g_keyRepeat; }
 }

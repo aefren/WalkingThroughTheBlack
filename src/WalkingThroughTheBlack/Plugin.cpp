@@ -15,19 +15,26 @@
 // goes through the two-channel speech layer like everything that comes after
 // it will, and its words come from L10n rather than from this file.
 //
-// This translation unit deliberately links NOTHING from KenshiLib. RE_Kenshi's
-// entire contract with a plugin (see its Plugins.cpp) is:
+// What Phase 1 changed: the announcement is no longer this file's job at all.
+// It belongs to the moment the title screen appears, and that moment is now
+// something we can be told about instead of guessing at -- see Hooks. The timed
+// version below survives as the fallback for the one case that would otherwise
+// leave a blind player with no way to tell a broken install from a mute one:
+// the hook failing to install.
+//
+// RE_Kenshi's entire contract with a plugin (see its Plugins.cpp) is:
 //
 //     HMODULE plugin = LoadLibraryW(path);
 //     FARPROC start  = GetProcAddress(plugin, "?startPlugin@@YAXXZ");
 //     start();
 //
-// No C++ type crosses that boundary, so the v100 toolset -- mandatory for
-// linking KenshiLib.lib and the vc100 Boost libraries -- is not needed yet. It
-// becomes mandatory the moment we touch hooks, MyGUI or game structures.
+// No C++ type crosses that boundary. What does cross one now is everything
+// behind Hooks: KenshiLib, MyGUI, Kenshi's own structures. That is what makes
+// the v100 toolset mandatory from here on, and why the .vcxproj defaults to it.
 
 #include "Version.h"
 #include "Config.h"
+#include "Hooks.h"
 #include "L10n.h"
 #include "Log.h"
 #include "Paths.h"
@@ -51,14 +58,12 @@ namespace
     // and it had been queued rather than interrupting, so the reader dropped it
     // when the window announcement took over. Waiting is what fixed it.
     //
-    // A thread rather than a hook on the title screen, because a hook means
-    // KenshiLib and KenshiLib means the v100 toolset. Tolk is not MyGUI, so the
-    // UI-thread rule does not apply to it.
-    //
-    // TODO(P0-3b): once v100 is available, hook the TitleScreen constructor the
-    // way the Kill Button example does, and announce exactly when the main menu
-    // appears. That is deterministic; announce_delay_ms is an educated guess,
-    // which is precisely why it is a config value and not a literal.
+    // This ran unconditionally until Phase 1, and it now runs only when the
+    // TitleScreen hook could not be installed. Keeping it is not nostalgia: a
+    // player who hears nothing has no way of telling "the mod did not load"
+    // from "the mod loaded and the voice is broken", and that distinction is
+    // the whole reason the greeting exists. If the deterministic path is gone,
+    // the guessed one is better than silence.
     unsigned __stdcall AnnounceWhenReady(void*)
     {
         Sleep(Config::AnnounceDelayMs());
@@ -97,8 +102,18 @@ __declspec(dllexport) void startPlugin()
         return;
     }
 
-    // _beginthreadex rather than CreateThread: the CRT is linked statically and
-    // this thread uses it, so it needs its own CRT state.
+    // With the hooks in, everything the player hears is driven by the game:
+    // the greeting when the title screen is built, the screen when it appears,
+    // an item whenever the cursor moves. Nothing is on a timer any more.
+    if (Hooks::Install())
+    {
+        return;
+    }
+
+    Log::Write("No hooks; falling back to the timed announcement.");
+
+    // _beginthreadex rather than CreateThread: this thread uses the CRT, so it
+    // needs its own CRT state.
     const uintptr_t thread = _beginthreadex(NULL, 0, &AnnounceWhenReady, NULL, 0, NULL);
     if (thread == 0)
     {

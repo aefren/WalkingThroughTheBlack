@@ -21,14 +21,43 @@ inherits its speech and localization patterns.
 
 ## What it does today, honestly
 
-**It says its name and version when the game starts, and nothing else yet.**
+**It makes the complete new-game flow keyboard-navigable and spoken, from the
+main menu through the final Confirm button in character creation.**
 
-That one sentence is not a placeholder: it is how you know the mod loaded and
-which build you are running when you report something. Everything underneath it
-is built and working -- two speech channels, a queue, de-duplication, text
-cleanup, translations, settings -- but nothing yet reads Kenshi's screens.
+It reads the text Kenshi has already rendered, so game captions stay in the
+language you selected in Kenshi. It follows the main menu, the choice of
+beginning, advanced new-game options, character creation, character import and
+export dialogs, and confirmation messages. Icon-only arrows are named and say
+the value they change; checkboxes, lists, tabs and sliders report their state.
 
-If you are looking for a mod that reads the game, this is not it **yet**.
+Gameplay after that final button is **not accessible yet**. This release gets a
+blind player to the threshold of a campaign; it does not yet make that campaign
+playable.
+
+### Menu controls
+
+- Down arrow or Tab: next item. Up arrow or Shift+Tab: previous item.
+- Home and End: first and last item.
+- Page Down and Page Up: next and previous panel. The arrows stay inside the
+  panel you are in; these move between them.
+- Left and Right arrows: change a list, slider or similar value.
+- Enter, numpad Enter or Space: press the current control.
+- Backspace: close an auxiliary window and go back.
+- Numpad 5 or F1: repeat the screen, the panel and the current item.
+
+Big screens are read one panel at a time. Character creation is the character on
+the left and thirty appearance sliders on the right; read as one list those two
+columns arrive shuffled together, so the arrows walk one panel and Page Up and
+Page Down change which. Small screens are a single list and the arrows walk all
+of it.
+
+Going back is Backspace rather than Escape, which looks like the obvious choice
+and is not: Kenshi handles Escape itself, so binding it here would take you two
+steps back instead of one. Escape still does whatever Kenshi does with it.
+
+Activate an edit box to type in it. Enter finishes editing; Tab finishes it and
+continues to the next item. Every binding can be changed or given several keys
+in the settings file.
 
 ---
 
@@ -48,8 +77,8 @@ If you are looking for a mod that reads the game, this is not it **yet**.
    Kenshi lives under `Program Files`.
 3. Turn your screen reader on and start Kenshi from Steam.
 
-You should hear: *"Walking Through the Black, version 0.2.0"*, a few seconds
-after the game window appears.
+When the main menu appears, you should hear the mod name and version followed by
+the menu and the first item. The cursor is ready immediately after that.
 
 The installer also installs **RE_Kenshi**, which is what loads this mod, unless
 you already have it. You will see a **SmartScreen warning** when it runs:
@@ -78,9 +107,9 @@ After installing, this file is yours to edit:
 ```
 
 It is plain text, one `key = value` per line, and every setting is explained in
-place. The one most people want is `language`. English is built in; Spanish
-ships as `lang\es.lang`, and any other language is a copy of that file with the
-lines translated.
+place. It contains the language, speech timing and every menu key. English is
+built in; Spanish ships as `lang\es.lang`, and any other language is a copy of
+that file with the lines translated.
 
 **Reinstalling never overwrites this file**, and uninstalling keeps a copy of it
 in `%LOCALAPPDATA%\WalkingThroughTheBlack\`.

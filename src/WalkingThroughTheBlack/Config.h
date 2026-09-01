@@ -39,4 +39,46 @@ namespace Config
     // fire hundreds of events in a second is a mod that talks for two minutes
     // about what already happened.
     unsigned QueueMax();
+
+    // The keys that drive the keyboard cursor over Kenshi's menus. Each one is
+    // a comma-separated LIST, because there is no single right answer: a
+    // laptop has no numeric keypad, and every blind player's keyboard already
+    // carries their screen reader's own layer of shortcuts. Names are MyGUI's,
+    // lowercased; Keys parses them and reports anything it does not recognise.
+    // Write out everything the cursor can see on a screen, the first time it
+    // arrives there, one line per item.
+    //
+    // This is the mod's own black box. A blind player reporting "it skips the
+    // difficulty" cannot describe a widget tree, and the mod cannot be asked to
+    // reproduce it on somebody else's machine. The log can: it says what was
+    // found, what type it was, what it was going to be called and in what
+    // order. Kenshi has 52 screens and the log is how the other 51 get read
+    // without guessing.
+    bool LogScreens();
+
+    // How much of the screen's height a panel must fill before the cursor
+    // treats it as a place of its own, as a percentage.
+    //
+    // Measured from the layout and never from what is inside the panel. An
+    // earlier version counted items, which looked equivalent and was not:
+    // Kenshi rebuilds the race stats and the appearance sliders for every race,
+    // so panels crossed an item threshold in one direction for a Greenlander
+    // and the other for a Skeleton, and the sections moved under a player who
+    // had just learnt them. Geometry does not move.
+    //
+    // Lower it for more sections, raise it for fewer. A screen with fewer than
+    // two such panels is never divided at all.
+    unsigned SectionPanelPercent();
+
+    const std::string& KeyNext();
+    const std::string& KeyPrevious();
+    const std::string& KeyFirst();
+    const std::string& KeyLast();
+    const std::string& KeySectionNext();
+    const std::string& KeySectionPrevious();
+    const std::string& KeyDecrease();
+    const std::string& KeyIncrease();
+    const std::string& KeyBack();
+    const std::string& KeyActivate();
+    const std::string& KeyRepeat();
 }

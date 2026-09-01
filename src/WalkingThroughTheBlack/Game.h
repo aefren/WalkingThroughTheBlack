@@ -1,0 +1,71 @@
+// Walking Through the Black - accessibility mod for Kenshi
+// Copyright (C) 2026 alfred <24488209+aefren@users.noreply.github.com>
+// Licensed under the GNU General Public License v3.0 or later. See LICENSE.
+#pragma once
+
+// The ONE place that includes somebody else's headers: KenshiLib, Kenshi's own
+// reverse-engineered classes, MyGUI, and through them Ogre and Boost.
+//
+// It exists for two reasons, and the second one is the important one.
+//
+// 1. Warnings. This project compiles at /W4 with warnings as errors, which is
+//    worth keeping: we run inside the game's process and a silent conversion
+//    bug here is a crash in somebody's campaign. Third-party headers written in
+//    2010 do not survive /W4, so they come in through here with the level
+//    lowered and the usual suspects silenced. OUR code stays at /W4, because
+//    nothing below this line is ours.
+//
+// 2. Containment. Every header this pulls in belongs to the v100 world: the
+//    2010 ABI, MyGUI's exported classes, Boost 1.60. Keeping them behind one
+//    door means the rest of the mod compiles against nothing but the standard
+//    library, and a Kenshi update that moves a structure breaks a handful of
+//    translation units instead of all of them. That is also why our own headers
+//    forward-declare MyGUI::Widget rather than including this file.
+//
+// The include order matters once: <core/Functions.h> defines KLIB_EXPORT via
+// Defines.h, and everything else in KenshiLib assumes it.
+
+#pragma warning(push, 3)
+
+// 4091 __declspec(dllimport) ignored on a class with no variable declared --
+// BaseLayout is declared "__declspec(dllimport) class BaseLayout" and is then
+// entirely inline, which is exactly the combination the warning describes.
+// 4100 unreferenced formal parameter, 4127 conditional expression is constant,
+// 4244/4245/4267 conversions, 4251/4275 dll-interface on STL members, 4512
+// assignment operator could not be generated, 4640 static local in a
+// constructor is not thread safe (MyGUI's RTTI macro does exactly this), 4996
+// "deprecated" CRT calls. All of them come from headers we do not own and
+// cannot fix.
+#pragma warning(disable: 4091 4100 4127 4189 4239 4244 4245 4251 4267 4275     \
+                         4310 4324 4355 4365 4512 4610 4619 4623 4625 4626     \
+                         4640 4668 4701 4702 4800 4996)
+
+#include <core/Functions.h>
+
+#include <kenshi/gui/TitleScreen.h>
+#include <kenshi/gui/NewGameWindow.h>
+#include <kenshi/gui/NewGameOptionsWindow.h>
+#include <kenshi/gui/CharacterEditWindow.h>
+#include <kenshi/gui/OpenSaveFileDialog.h>
+#include <kenshi/gui/MessageBoxManager.h>
+
+#include <mygui/MyGUI_Gui.h>
+#include <mygui/MyGUI_Widget.h>
+#include <mygui/MyGUI_TextBox.h>
+#include <mygui/MyGUI_Button.h>
+#include <mygui/MyGUI_EditBox.h>
+#include <mygui/MyGUI_ComboBox.h>
+#include <mygui/MyGUI_ListBox.h>
+#include <mygui/MyGUI_ScrollBar.h>
+#include <mygui/MyGUI_Window.h>
+#include <mygui/MyGUI_InputManager.h>
+#include <mygui/MyGUI_WidgetManager.h>
+#include <mygui/MyGUI_IUnlinkWidget.h>
+#include <mygui/MyGUI_KeyCode.h>
+#include <mygui/MyGUI_Delegate.h>
+
+#include <kenshi/gui/MyGUI_Slider.h>
+#include <kenshi/gui/MyGUI_ListScrollBar.h>
+#include <kenshi/gui/MyGUI_MultiSlider.h>
+
+#pragma warning(pop)

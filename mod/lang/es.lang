@@ -10,3 +10,65 @@
 
 # {0} = nombre del mod, {1} = version.
 plugin.loaded = {0}, versión {1}
+
+# Nombres de pantalla. Solo estan aqui las que el juego no titula por si mismo:
+# lo que Kenshi si escribe en pantalla se lee tal cual, en el idioma en que el
+# jugador tenga el juego, y no se traduce aqui.
+screen.mainmenu = Menú principal
+screen.character = Creación de personaje
+screen.character_file = Archivo de personaje
+
+# Que clase de cosa es aquello sobre lo que esta el cursor.
+role.button = botón
+role.edit = cuadro de edición
+role.combo = lista desplegable
+role.list = lista
+role.table = tabla
+role.tabbar = barra de pestañas
+role.tab = pestaña
+role.grid = cuadrícula
+role.scrollarea = área desplazable
+role.scrollbar = barra de desplazamiento
+role.slider = control deslizante
+role.menuitem = elemento de menú
+role.progress = barra de progreso
+# role.text se deja vacio a proposito, igual que en ingles: el texto normal es
+# lo que mas hay en una pantalla, y decir "texto" en cada linea no aporta nada.
+# Descomentar esta linea si se prefiere oirlo.
+# role.text = texto
+role.image = imagen
+role.window = ventana
+role.panel = panel
+
+# Donde esta el cursor, y que le impide el paso.
+# {0} = posicion, {1} = total.
+ui.position = {0} de {1}
+# {0} = numero de panel, {1} = total de paneles de la pantalla.
+ui.section = sección {0} de {1}
+ui.unavailable = no disponible
+ui.empty = No hay nada que leer en esta pantalla
+ui.editing = Editando {0}. Pulsa tabulador para terminar
+# {0} = nombre de la tecla, tal y como este escrita en el archivo de opciones.
+ui.back_hint = Pulsa {0} para volver
+ui.option_position = opción {0} de {1}
+ui.no_selection = sin selección
+
+# Estados que MyGUI muestra visualmente, pero no escribe en el texto.
+state.checked = marcado
+state.unchecked = no marcado
+state.selected = seleccionado
+state.not_selected = no seleccionado
+
+# Controles de icono del flujo de nueva partida. El valor que hay junto a cada
+# flecha se sigue leyendo directamente de la pantalla.
+control.previous_beginning = Comienzo anterior
+control.next_beginning = Comienzo siguiente
+control.previous_race = Raza anterior
+control.next_race = Raza siguiente
+control.previous_subrace = Subraza anterior
+control.next_subrace = Subraza siguiente
+control.previous_gender = Género anterior
+control.next_gender = Género siguiente
+control.previous_character = Personaje anterior
+control.next_character = Personaje siguiente
+field.name = Nombre

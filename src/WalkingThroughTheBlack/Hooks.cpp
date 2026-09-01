@@ -1,0 +1,257 @@
+// Walking Through the Black - accessibility mod for Kenshi
+// Copyright (C) 2026 alfred <24488209+aefren@users.noreply.github.com>
+// Licensed under the GNU General Public License v3.0 or later. See LICENSE.
+
+#include "Hooks.h"
+#include "Cursor.h"
+#include "Game.h"
+#include "L10n.h"
+#include "Log.h"
+#include "Version.h"
+
+#include <string>
+
+namespace
+{
+    // Higher visible priorities sit on top of lower ones. The values leave
+    // room for later pre-game panels without changing the established order.
+    const int kTitlePriority = 10;
+    const int kNewGamePriority = 20;
+    const int kAdvancedPriority = 30;
+    const int kCharacterPriority = 40;
+    const int kFileDialogPriority = 50;
+    const int kMessagePriority = 100;
+
+    TitleScreen* (*g_titleScreenCtor)(TitleScreen*) = 0;
+    CharacterEditWindow* (*g_characterEditCtor)(
+        CharacterEditWindow*, const lektor<Character*>&, CharacterEditMode,
+        const Ogre::vector<GameDataReference>::type*) = 0;
+    OpenSaveFileDialog* (*g_openSaveFileCtor)(OpenSaveFileDialog*, MyGUI::Widget*) = 0;
+
+    MessageBoxManager::Box* (*g_messageBoxCtor)(MessageBoxManager::Box*) = 0;
+
+    bool NewGameVisible(void* context)
+    {
+        NewGameWindow* window = static_cast<NewGameWindow*>(context);
+        return window != 0 && window->getVisible();
+    }
+
+    bool AdvancedOptionsVisible(void* context)
+    {
+        NewGameOptionsWindow* window = static_cast<NewGameOptionsWindow*>(context);
+        return window != 0 && window->getVisible();
+    }
+
+    bool FileDialogVisible(void* context)
+    {
+        OpenSaveFileDialog* dialog = static_cast<OpenSaveFileDialog*>(context);
+        return dialog != 0 && dialog->getVisible();
+    }
+
+    bool EndsWith(const std::string& text, const char* suffix)
+    {
+        const std::string tail = suffix != 0 ? suffix : "";
+        return text.size() >= tail.size() &&
+               text.compare(text.size() - tail.size(), tail.size(), tail) == 0;
+    }
+
+    MyGUI::Widget* FindBySuffix(MyGUI::Widget* root, const char* suffix)
+    {
+        if (root == 0)
+        {
+            return 0;
+        }
+        if (EndsWith(root->getName(), suffix))
+        {
+            return root;
+        }
+        const size_t count = root->getChildCount();
+        for (size_t i = 0; i < count; ++i)
+        {
+            MyGUI::Widget* found = FindBySuffix(root->getChildAt(i), suffix);
+            if (found != 0)
+            {
+                return found;
+            }
+        }
+        return 0;
+    }
+
+    MyGUI::Widget* LayoutRoot(wraps::BaseLayout* layout, const char* owner)
+    {
+        if (layout == 0 || layout->mMainWidget == 0)
+        {
+            Log::Write(std::string("Hooks: ") + owner + " has no BaseLayout root.");
+            return 0;
+        }
+
+        MyGUI::Widget* root = layout->mMainWidget;
+        const std::string& name = root->getName();
+        if (!EndsWith(name, "Root"))
+        {
+            Log::Write(std::string("Hooks: ") + owner + " root is called '" + name +
+                       "', which is not what BaseLayout normally builds. Using it anyway.");
+        }
+        return root;
+    }
+
+    void RegisterTitleFlow(TitleScreen* screen)
+    {
+        MyGUI::Widget* titleRoot = LayoutRoot(screen, "the title screen");
+        if (titleRoot == 0)
+        {
+            titleRoot = screen->getWidget();
+        }
+
+        Cursor::Register(titleRoot, "screen.mainmenu", 0, kTitlePriority, false, 0,
+                         0, 0,
+                         L10n::Format("plugin.loaded", WTTB_NAME, WTTB_VERSION));
+
+        NewGameWindow* newGame = screen->newGameWindow;
+        if (newGame == 0)
+        {
+            Log::Write("Hooks: the title screen has no NewGameWindow.");
+            return;
+        }
+
+        MyGUI::Widget* newGameRoot = LayoutRoot(newGame, "the new-game screen");
+        if (newGameRoot == 0)
+        {
+            newGameRoot = newGame->getWidget();
+        }
+        Cursor::Register(newGameRoot, 0, "lbChooseBeginning", kNewGamePriority,
+                         true, 0, NewGameVisible, newGame, std::string());
+
+        NewGameOptionsWindow* advanced = newGame->newGameOptions;
+        if (advanced == 0)
+        {
+            Log::Write("Hooks: the new-game screen has no advanced-options window.");
+            return;
+        }
+
+        MyGUI::Widget* advancedRoot = LayoutRoot(advanced, "advanced options");
+        MyGUI::Widget* advancedButton = FindBySuffix(newGameRoot, "AdvancedButton");
+        Cursor::Register(advancedRoot, 0, 0, kAdvancedPriority, true,
+                         advancedButton, AdvancedOptionsVisible, advanced,
+                         std::string());
+    }
+
+    TitleScreen* TitleScreenHook(TitleScreen* self)
+    {
+        TitleScreen* screen = g_titleScreenCtor(self);
+        try
+        {
+            Log::Write("Hooks: the title screen was built.");
+            RegisterTitleFlow(screen);
+        }
+        catch (...)
+        {
+            Log::Write("Hooks: failed while registering the title-screen flow.");
+        }
+        return screen;
+    }
+
+    CharacterEditWindow* CharacterEditHook(
+        CharacterEditWindow* self, const lektor<Character*>& characters,
+        CharacterEditMode mode, const Ogre::vector<GameDataReference>::type* races)
+    {
+        CharacterEditWindow* editor = g_characterEditCtor(self, characters, mode, races);
+        try
+        {
+            if (mode == EDIT_NEWGAME)
+            {
+                Log::Write("Hooks: the new-game character editor was built.");
+                Cursor::Register(LayoutRoot(editor, "the character editor"),
+                                 "screen.character", 0, kCharacterPriority,
+                                 true, 0, 0, 0, std::string());
+            }
+        }
+        catch (...)
+        {
+            Log::Write("Hooks: failed while registering the character editor.");
+        }
+        return editor;
+    }
+
+    OpenSaveFileDialog* OpenSaveFileHook(OpenSaveFileDialog* self, MyGUI::Widget* parent)
+    {
+        OpenSaveFileDialog* dialog = g_openSaveFileCtor(self, parent);
+        try
+        {
+            MyGUI::Widget* root = LayoutRoot(dialog, "the character file dialog");
+            Cursor::Register(root, "screen.character_file", 0, kFileDialogPriority,
+                             true, FindBySuffix(root, "ButtonCancel"),
+                             FileDialogVisible, dialog, std::string());
+        }
+        catch (...)
+        {
+            Log::Write("Hooks: failed while registering a character file dialog.");
+        }
+        return dialog;
+    }
+
+    MessageBoxManager::Box* MessageBoxHook(MessageBoxManager::Box* self)
+    {
+        MessageBoxManager::Box* box = g_messageBoxCtor(self);
+        try
+        {
+            // Box inherits BaseLayout privately, but the SDK records that base
+            // at offset zero. The reinterpretation is therefore explicit and
+            // isolated here instead of leaking the reversed layout elsewhere.
+            wraps::BaseLayout* layout = reinterpret_cast<wraps::BaseLayout*>(box);
+            Cursor::Register(LayoutRoot(layout, "a message box"), 0, 0,
+                             kMessagePriority, true, 0, 0, 0, std::string());
+        }
+        catch (...)
+        {
+            Log::Write("Hooks: failed while registering a message box.");
+        }
+        return box;
+    }
+
+    template <typename Target, typename Hook, typename Original>
+    bool Add(const Target& target, const Hook& hook, Original* original, const char* name)
+    {
+        const KenshiLib::HookStatus status =
+            KenshiLib::AddHook(KenshiLib::GetRealAddress(target), hook, original);
+        if (status != KenshiLib::SUCCESS)
+        {
+            Log::Write(std::string("Hooks: KenshiLib refused the ") + name + " hook.");
+            return false;
+        }
+        Log::Write(std::string("Hooks: ") + name + " hooked.");
+        return true;
+    }
+}
+
+namespace Hooks
+{
+    bool Install()
+    {
+        try
+        {
+            const bool title = Add(&TitleScreen::_CONSTRUCTOR, TitleScreenHook,
+                                   &g_titleScreenCtor, "TitleScreen");
+            if (!title)
+            {
+                return false;
+            }
+
+            // These extend an already-working deterministic path. A failure is
+            // logged but does not ask Plugin to start the old greeting timer.
+            Add(&CharacterEditWindow::_CONSTRUCTOR, CharacterEditHook,
+                &g_characterEditCtor, "CharacterEditWindow");
+            Add(&OpenSaveFileDialog::_CONSTRUCTOR, OpenSaveFileHook,
+                &g_openSaveFileCtor, "OpenSaveFileDialog");
+            Add(&MessageBoxManager::Box::_CONSTRUCTOR, MessageBoxHook,
+                &g_messageBoxCtor, "MessageBoxManager::Box");
+
+            return true;
+        }
+        catch (...)
+        {
+            Log::Write("Hooks: failed while installing; the game runs with any hooks already accepted.");
+            return g_titleScreenCtor != 0;
+        }
+    }
+}
