@@ -378,11 +378,22 @@ el que The Unseen Banner empaqueta Modern Hooks y MSU:
 > «los instalamos nosotros» a **«encadenamos su instalador NSIS»**, con todo lo que eso
 > arrastra:
 >
-> - Hay que verificar si admite modo silencioso (`/S`) **y** si permite fijar la ruta
->   de destino; sin lo segundo, el silencioso no sirve.
-> - Si no lo admite, la release tendrá que **pedirle al jugador que ejecute el
->   instalador de RE_Kenshi**, y entonces importa mucho si ese asistente es legible con
->   NVDA. Eso se audita la primera vez que se ejecute.
+> - ✅ **`/S` funciona: instala en silencio y sale con código 0.** Se encadena así:
+>   `RE_Kenshi_v0.3.5.exe /S /D=<carpeta>`. Detalle que cuesta una tarde si se olvida:
+>   NSIS exige que `/D=` vaya **el último y sin comillas**, y PowerShell entrecomilla
+>   solo cualquier argumento con espacios — que es lo que tiene
+>   `C:\Program Files (x86)\...`. Por eso se pasa como **una sola cadena**, no como
+>   array.
+> - ⚠️ **Pero `/D=` no manda: el destino lo decide él.** Observado el 1 sep 2026 al
+>   apuntarlo a una carpeta de pruebas que no era un Kenshi de verdad: en vez de
+>   instalar allí o fallar, hizo su propia detección y **reinstaló sobre la copia real
+>   de Steam**, en silencio y con código 0. No es catastrófico —con una sola copia del
+>   juego, su detección y la nuestra dan la misma carpeta— pero significa que el destino
+>   **no está garantizado**, y que con dos copias instaladas puede acertar la que no es.
+>   De ahí la comprobación posterior del instalador: si `RE_Kenshi.dll` no aparece en la
+>   carpeta que el jugador eligió, se aborta y se le dice que lo ejecute a mano.
+> - El asistente es legible con NVDA (riesgo nº 1c), así que la vía manual sigue siendo
+>   viable, y es exactamente el plan B que el mensaje de error propone.
 > - El instalador **no está firmado digitalmente** (verificado). Es normal en un
 >   proyecto de aficionado, pero hay que decirlo en el README del mod: el jugador verá
 >   el aviso de SmartScreen.
@@ -473,13 +484,28 @@ falla, decir explícitamente que **la carpeta del juego quedó como estaba**.
 Simétrico, misma estructura (`.bat` que eleva + `installer\uninstall.ps1`), y guiado
 por el manifiesto:
 
+0. Guarda una copia del `.cfg` del jugador en `%LOCALAPPDATA%\WalkingThroughTheBlack\`
+   antes de borrar nada. Es lo único de esa carpeta que no se puede recuperar, y quien
+   afinó sus tiempos de oído no debería tener que volver a hacerlo por reinstalar.
 1. Borra `mods\WalkingThroughTheBlack\` entera.
 2. Quita nuestra línea de `data\mods.cfg` — solo la nuestra.
 3. Si `plugins_cfg_line_added=1`, quita `Plugin=RE_Kenshi` de `Plugins_x64.cfg`.
-4. Si `rekenshi=installed-by-us`, borra las tres DLL y la carpeta `RE_Kenshi\`.
-5. Borra el `play.bat` generado, si lo hubo.
-6. Borra el manifiesto.
-7. Cierra con lo único que el jugador quiere oír: **los guardados no se han tocado.**
+4. Si `rekenshi=installed-by-us`, **pregunta** y, si el jugador dice que sí, ejecuta el
+   **instalador de RE_Kenshi en su modo *uninstall*** — nunca borra sus archivos a mano.
+5. Borra el manifiesto.
+6. Cierra con lo único que el jugador quiere oír: **los guardados no se han tocado.**
+
+> **Corregido el 1 sep 2026.** Este apartado decía «borra las tres DLL y la carpeta
+> `RE_Kenshi\`», y contradecía al §4.4, escrito después: RE_Kenshi genera un ejecutable
+> 1.0.65 por *diff binario*, y desmontar eso archivo a archivo dentro de la carpeta de
+> juego de alguien es justo lo que no se improvisa. Su `Readme.txt` da el procedimiento
+> bueno —ejecutar su instalador y elegir *Uninstall*— y es el que se usa. También cae el
+> paso del `play.bat` generado: el §4.7 ya decidió que no se genera ninguno.
+
+Y una pregunta que el §4.4 no se hacía: **quitar RE_Kenshi no es obvio aunque lo
+pusiéramos nosotros.** El jugador puede haber instalado entretanto otros mods que
+dependan de él, y dejarlo no rompe nada. Por eso se pregunta en vez de decidir, con
+`-RemoveREKenshi` / `-KeepREKenshi` para quien no quiera que le pregunten.
 
 Los `.bak` se dejan donde están. Ocupan nada y son la red de seguridad si algo salió
 mal.
@@ -520,11 +546,9 @@ material con copyright, igual que `decompiled/` en Battle Brothers):
 
 ## 7. Estructura del repo
 
-El repo está bajo git desde P0-0. Lo que **ya existe**: `docs\`, `plugin\`, `src\`,
-`mod\`, `tools\` (los scripts de desarrollo, con `_kenshi.ps1` compartido),
-`dev_install.bat` / `dev_uninstall.bat` y `reference\ui-map\`. Lo que **no existe
-todavía**: `install.bat`, `uninstall.bat`, `build-release.bat`, `installer\`,
-`packaging\` y `deps\` — todo eso es P0-5 y la Fase 1.
+El repo está bajo git desde P0-0, y desde P0-5 el árbol de abajo existe entero salvo
+`deps\` (KenshiLib_Examples_deps, que hará falta el día que se enlace KenshiLib) y
+`releases\`, que se genera.
 
 ```
 Kenshi accessible/
@@ -659,12 +683,53 @@ Tres decisiones que conviene no re-descubrir:
    asíncrona ese bucle era además inalcanzable, porque si `Speech::Init` falla el
    plugin ya ha vuelto.
 
-**P0-5 · Escribir el instalador.** Con P0-2 y P0-3 resueltos, el §4 deja de tener
-condicionales y se puede implementar entero de una vez. Un requisito nuevo que trae
-P0-4: `WalkingThroughTheBlack.cfg` y `lang\` son archivos **del jugador**. El
-instalador no puede pisar un `.cfg` existente al reinstalar, y el desinstalador tiene
-que decidir explícitamente si se lo lleva o lo deja. `dev-install.ps1` ya marca el
-`.cfg` como `KeepExisting`; el de release necesita la misma regla en el manifiesto.
+**P0-5 · El instalador. ✅ HECHO (1 sep 2026), verificado de oído.** El §4 entero, sin
+condicionales, más `build-release.bat`. Con esto **la Fase 0 queda cerrada**: hay algo
+instalable que habla, que era el primer entregable del proyecto. Lo que hay:
+
+| Archivo | Qué es |
+|---|---|
+| `install.bat` / `uninstall.bat` | `.bat` finos que elevan y delegan; ninguna lógica |
+| `installer\_lib.ps1` | Localizar el juego, versiones, copias de seguridad, las dos ediciones de config, manifiesto |
+| `installer\install.ps1` | El §4 de punta a punta |
+| `installer\uninstall.ps1` | El §5, guiado por el manifiesto |
+| `packaging\build-release.ps1` | Arma `releases\WalkingThroughTheBlack-<versión>\` y su `.zip` |
+| `README.md` | El del jugador: qué hace hoy, cómo se instala, SmartScreen, dónde está el log |
+
+Cinco decisiones que el plan no tenía y conviene no re-discutir:
+
+1. **La versión se lee del binario.** `Version.h` define tres números, un
+   `Version.rc` los estampa en el DLL, y el instalador y el empaquetado los leen de
+   ahí. `build-release` compara con `Version.h` y **se niega** si el DLL está viejo:
+   una release que anuncia una versión que no corresponde a ningún árbol de fuentes es
+   el bug caro de Battle Brothers, y aquí no puede ocurrir.
+2. **El `.exe` de RE_Kenshi se verifica por SHA-256 antes de ejecutarlo.** Es software
+   de terceros, sin firmar, y lo lanzamos **elevados**: «es el archivo con el que
+   probamos» tiene que ser algo que se comprueba, no que se supone.
+3. **Se comprueba la versión de Kenshi antes de escribir nada.** 1.0.65 o 1.0.68; con
+   cualquier otra se sale y no se toca la carpeta.
+4. **El manifiesto se escribe en cuanto se decide lo de RE_Kenshi**, no al final. Si
+   algo falla después, el desinstalador todavía sabe que RE_Kenshi es nuestro.
+5. **`Plugins_x64.cfg` solo se toca si instalamos RE_Kenshi nosotros.** Si estaba y le
+   falta la línea, se avisa con la instrucción exacta y se deja en paz.
+
+Verificado en banco: viaje de ida y vuelta completo contra una carpeta de juego
+**falsa** —instalar, reinstalar (idempotente, y sin pisar un `.cfg` editado),
+desinstalar— más las rutas de negativa (versión no soportada, hash que no cuadra) y la
+cirugía de `Plugins_x64.cfg`. Y verificado de oído: el mod instalado por el instalador
+de release dice su versión al arrancar Kenshi.
+
+Lo único que no se ha ejercitado aquí es la **auto-elevación de los `.bat`**, porque
+UAC no se automatiza; son ocho líneas calcadas del instalador de Battle Brothers, que
+lleva versiones instalándose así.
+
+Y una lección que costó restaurar una instalación: **no se prueba un instalador de
+terceros contra una carpeta de mentira.** RE_Kenshi hizo su propia detección, se
+reinstaló sobre la copia real de Steam, y una desinstalación de prueba lanzada sin
+`-GameFolder` —sin manifiesto, cayó al modo conservador y buscó el juego— se llevó el
+mod del juego bueno. Todo restaurado, y de ahí salen dos cosas que ya están en el
+código: la comprobación posterior de dónde acabó RE_Kenshi, y el `-GameFolder` de
+ambos scripts.
 
 **P0-6 · Inventario offline de la UI. ✅ HECHO (1 sep 2026).**
 `tools\map-layouts.ps1` parsea los 52 `.layout` y escribe `reference\ui-map\`
@@ -771,6 +836,7 @@ co-autoría.
 | 7 | Dependencia de un proyecto de un solo autor | Aceptado | Versión fijada y copia de las dependencias en `plugin/` y `deps/` |
 | 8 | «Verificar integridad» de Steam revertiría la línea de `Plugins_x64.cfg` | Aceptado | Documentarlo; reejecutar `install.bat` lo arregla |
 | 9 | GPL-3.0 obligatoria por enlazar con KenshiLib | Resuelto | El repo nace GPL-3.0 (§0) |
+| 1d | La release **redistribuye** `Tolk.dll` y `nvdaControllerClient64.dll` sin acompañarlas de su texto de licencia (LGPL). RE_Kenshi sí viaja con las suyas en `rekenshi\Licenses\` | **Abierto — no bloquea, pero sí bloquea publicar** | Añadir a `plugin\licenses\` el `COPYING`/`LICENSE` de Tolk y del cliente de NVDA y copiarlos en `mod\` al empaquetar. Viene heredado de Battle Brothers, que tampoco los enviaba: se corrige aquí y se anota allí |
 | 10 | Escala del proyecto → fatiga | El riesgo real | Fases con entregables cerrados. P0-5 ya produce algo instalable que habla |
 
 ---

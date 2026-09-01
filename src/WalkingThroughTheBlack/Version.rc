@@ -1,0 +1,44 @@
+// Walking Through the Black - accessibility mod for Kenshi
+// Copyright (C) 2026 alfred <24488209+aefren@users.noreply.github.com>
+// Licensed under the GNU General Public License v3.0 or later. See LICENSE.
+//
+// The version resource. Its whole job is to let something outside the build
+// read the mod's version off the DLL itself: the installer records it in the
+// manifest, build-release.ps1 names the release folder with it, and a player
+// reporting a fault can find it in the file's Properties without our help.
+//
+// Every number and string here comes from Version.h. Nothing is written twice.
+
+#include "Version.h"
+#include <winver.h>
+
+VS_VERSION_INFO VERSIONINFO
+    FILEVERSION    WTTB_VERSION_MAJOR, WTTB_VERSION_MINOR, WTTB_VERSION_PATCH, 0
+    PRODUCTVERSION WTTB_VERSION_MAJOR, WTTB_VERSION_MINOR, WTTB_VERSION_PATCH, 0
+    FILEFLAGSMASK  VS_FFI_FILEFLAGSMASK
+    FILEFLAGS      0
+    FILEOS         VOS_NT_WINDOWS32
+    FILETYPE       VFT_DLL
+    FILESUBTYPE    VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        // 0409 = English (US), 04B0 = Unicode. English on purpose: this is what
+        // Windows shows, and the mod's own language is English by default.
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName",      "alfred"
+            VALUE "FileDescription",  WTTB_NAME " - Kenshi accessibility mod"
+            VALUE "FileVersion",      WTTB_VERSION
+            VALUE "InternalName",     "WalkingThroughTheBlack"
+            VALUE "LegalCopyright",   "Copyright (C) 2026 alfred. GPL-3.0-or-later."
+            VALUE "OriginalFilename", "WalkingThroughTheBlack.dll"
+            VALUE "ProductName",      WTTB_NAME
+            VALUE "ProductVersion",   WTTB_VERSION
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

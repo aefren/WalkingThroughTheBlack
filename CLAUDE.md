@@ -33,10 +33,14 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (1 sep 2026)
 
-**Fase 0 casi cerrada. El mod habla.** Hecho: P0-0 (git), P0-1 (auditoría del juego
-virgen), P0-2 (RE_Kenshi v0.3.5 sobre 1.0.68), P0-3 (el mod dice su nombre y versión,
-verificado de oído), P0-6 (inventario offline de la UI) y P0-4 (la capa de voz
-completa, también verificada de oído). **Falta P0-5**: el instalador de release.
+**Fase 0 cerrada. Hay algo instalable que habla.** P0-0 (git), P0-1 (auditoría del
+juego virgen), P0-2 (RE_Kenshi v0.3.5 sobre 1.0.68), P0-3 (el mod dice su nombre y
+versión), P0-4 (la capa de voz completa), P0-5 (instalador, desinstalador y
+empaquetado) y P0-6 (inventario offline de la UI). Todo lo que se oye, verificado de
+oído.
+
+**Lo siguiente es la Fase 1**, y antes de empezarla hay que decidir lo de `v100`: sin
+él no hay hooks, sin hooks no hay MyGUI y sin MyGUI no se lee ni una pantalla.
 
 Lo que existe:
 
@@ -51,11 +55,15 @@ Lo que existe:
   `lang/es.lang`, `RE_Kenshi.json`.
 - `tools/` — `dev-install.ps1`, `dev-uninstall.ps1`, `map-layouts.ps1`, `_kenshi.ps1`,
   con los `.bat` de la raíz como envoltorio que eleva.
+- `installer/` — `_lib.ps1`, `install.ps1`, `uninstall.ps1`: el contrato del §4 y §5.
+- `packaging/build-release.ps1` — arma `releases/` y el zip.
+- `README.md` — el del jugador, en inglés.
+- `plugin/RE_Kenshi_v0.3.5/` — RE_Kenshi fijado, con sus licencias; viaja en la release.
 - `plugin/Tolk.dll` + `plugin/nvdaControllerClient64.dll`, **x64**.
 - `LICENSE` (GPL-3.0), `.gitignore`, este archivo.
 
-Lo que **no** existe todavía y no hay que dar por hecho: `install.bat`,
-`uninstall.bat`, `build-release.bat`, `installer/`, `packaging/`, `deps/`.
+Lo que **no** existe todavía: `deps/` (KenshiLib_Examples_deps, para el día que se
+enlace KenshiLib) y `CHANGELOG.md`.
 
 Bloqueante de la **Fase 1**, no de la 0: **no hay toolset `v100`** (VC++ 2010 x64) y
 **no se puede instalar** — Microsoft ya no distribuye VS 2010. El único platform
@@ -74,9 +82,17 @@ msbuild src/WalkingThroughTheBlack/WalkingThroughTheBlack.vcxproj /p:Configurati
 
 # Retirarlo dejando el juego como vino
 ./dev_uninstall.bat
+
+# Armar la release distribuible en releases/ (lee la versión del DLL compilado)
+./build-release.bat
+
+# Lo que ejecuta el jugador; ambos elevan y delegan en installer\*.ps1
+./install.bat
+./uninstall.bat
 ```
 
-Todavía no existen (P0-5): `install.bat`, `uninstall.bat`, `build-release.bat`.
+Los dos scripts del instalador aceptan `-GameFolder <ruta>`, que es lo que permite
+probarlos contra una carpeta de juego falsa sin tocar la copia de Steam.
 
 No hay tests, y no los habrá en el sentido habitual: la verificación es auditiva
 (ver más abajo).
