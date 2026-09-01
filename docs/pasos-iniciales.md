@@ -1042,15 +1042,21 @@ reescriben. Alt y Control invalidan una consulta: así Alt+F4 cierra el juego si
 «velocidad máxima». NVDA confirmó S, H, Mayús+T, Espacio, F2, F3, F4 y la ausencia de
 ese falso anuncio con Alt+F4.
 
-**P2-2 · Saber dónde estás y qué hay.** El sonar sobre `getObjectsWithinSphere` y
-`getCharactersWithinSphere` alrededor del personaje seleccionado: qué es, a qué
-distancia, en qué rumbo, hostil o no, en qué piso. Con `userPause` para mirar sin que el
-mundo siga corriendo. Aquí entra también el bioma y la ciudad actual.
+**P2-2 · Saber dónde estás y qué hay — EN MARCHA y primer corte verificado de oído
+(2 sep 2026).** Alt+A abre una instantánea ordenada por distancia sobre
+`getObjectsWithinSphere` y `getCharactersWithinSphere`. La guía inicial anuncia el
+total, los hostiles y el reparto por tipos; cada fila dice nombre, posición de reloj,
+distancia, tipo y hostilidad. Arriba y Abajo recorren la lista, Inicio y Fin saltan a
+sus extremos y Escape la cierra. El juego queda pausado mientras se consulta —salvo
+que ya lo estuviera— y recupera después exactamente su pausa y control anteriores.
+Quedan por incorporar aquí el piso, el bioma y la ciudad actual.
 
-**P2-3 · Elegir a quién mandas y desplazarte.** `cycleCharacter` para la escuadra;
-moverse hacia un objetivo del sonar con `getPositionForWaypoint` +
-`newPlayerTaskSelectedCharacters`. El primer momento en que el jugador **cambia** el
-mundo en vez de escucharlo.
+**P2-3 · Elegir a quién mandas y desplazarte — EN MARCHA.** La primera mitad ya está
+verificada de oído: 1–9 seleccionan esos personajes y 0 el décimo, anunciando en cada
+pulsación el mismo nombre y estado que S. Kenshi conserva su comportamiento nativo:
+una segunda pulsación lleva la cámara al personaje. Falta moverse hacia un objetivo
+del sonar con `getPositionForWaypoint` + `newPlayerTaskSelectedCharacters`; ese será
+el primer momento en que el jugador **cambia** el mundo en vez de escucharlo.
 
 **P2-4 · Actuar sobre lo que se apunta.** Filtrar acciones con `getPlayerTaskProbability`
 o enganchar `ContextMenuGUI::show`, y emitir con `addOrderSelectedCharacters`. Recoger,

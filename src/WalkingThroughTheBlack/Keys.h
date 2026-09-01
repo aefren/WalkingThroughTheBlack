@@ -42,7 +42,8 @@ namespace Keys
         PauseToggle,     // announce the resulting pause state
         SpeedNormal,
         SpeedFast,
-        SpeedFastest
+        SpeedFastest,
+        Sonar
     };
 
     // Reads the bindings from Config. Unknown key names are logged and skipped,
@@ -59,7 +60,7 @@ namespace Keys
 
     // In-game bindings live in a separate map. Space must remain Activate in
     // pre-game menus and become PauseToggle only while the HUD is active.
-    Action GameplayOf(int keyCode, bool shift);
+    Action GameplayOf(int keyCode, bool shift, bool control, bool alt);
 
     // The action's name, for the log. Never NULL.
     const char* Name(Action action);

@@ -65,6 +65,12 @@ dinero; Espacio anuncia pausa/reanudación; F2/F3/F4 anuncian las velocidades. Q
 A, S y D quedan desligadas de la cámara en memoria, junto con H de su gizmo, sin tocar
 `controls.cfg`. Alt y Control anulan los atajos del HUD para que Alt+F4 no anuncie F4.
 
+**P2-2 en marcha y primer corte verificado de oído (2 sep 2026): Alt+A abre el sonar.**
+La guía resume total, hostiles y tipos; cada fila dice nombre, reloj, distancia, tipo y
+hostilidad. Flechas, Inicio/Fin y Escape recorren y cierran la instantánea pausada. En
+P2-3 ya está verificada la selección 1–0 con anuncio de estado y doble pulsación nativa
+para centrar la cámara; desplazamiento e interacción siguen pendientes.
+
 El repo está en **GitHub, privado**: `aefren/WalkingThroughTheBlack`, rama `master`.
 
 `v100` es ya **el toolset por defecto**, no una opción: el plugin enlaza

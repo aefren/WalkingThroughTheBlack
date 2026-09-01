@@ -9,6 +9,7 @@
 #include "L10n.h"
 #include "Log.h"
 #include "Speech.h"
+#include "Sonar.h"
 #include "Text.h"
 #include "Widgets.h"
 
@@ -23,6 +24,7 @@ namespace
     bool g_down[256] = { false };
     bool g_updateLogged = false;
     unsigned g_pausePending = 0;
+    unsigned g_characterStatusPending = 0;
 
     std::string Trim(const std::string& text)
     {
@@ -124,6 +126,24 @@ namespace
             }
         }
         return true;
+    }
+
+    int CharacterSlot(int code)
+    {
+        switch (static_cast<OIS::KeyCode>(code))
+        {
+        case OIS::KC_1: return 1;
+        case OIS::KC_2: return 2;
+        case OIS::KC_3: return 3;
+        case OIS::KC_4: return 4;
+        case OIS::KC_5: return 5;
+        case OIS::KC_6: return 6;
+        case OIS::KC_7: return 7;
+        case OIS::KC_8: return 8;
+        case OIS::KC_9: return 9;
+        case OIS::KC_0: return 10;
+        default: return 0;
+        }
     }
 
     void SpeakStatus(MainBarGUI* mainbar)
@@ -235,6 +255,7 @@ namespace
             Log::Write("HUD: speed: " + L10n::T("game.speed_fastest"));
             Speech::Say(L10n::T("game.speed_fastest"), Speech::Interrupt, "hud-speed");
             break;
+        case Keys::Sonar:           Sonar::Open(); break;
         default: break;
         }
     }
@@ -292,6 +313,8 @@ namespace Hud
             std::memset(g_down, 0, sizeof(g_down));
             g_updateLogged = false;
             g_pausePending = 0;
+            g_characterStatusPending = 0;
+            Sonar::Reset();
             Log::Write("HUD: main bar registered.");
         }
         catch (...)
@@ -309,12 +332,26 @@ namespace Hud
                 return;
             }
 
+            Sonar::Tick();
+
             if (g_pausePending > 0)
             {
                 --g_pausePending;
                 if (g_pausePending == 0)
                 {
                     SpeakPauseState();
+                }
+            }
+
+            if (g_characterStatusPending > 0)
+            {
+                --g_characterStatusPending;
+                if (g_characterStatusPending == 0)
+                {
+                    // Kenshi owns number-key selection and its second-press
+                    // camera focus. Waiting for its next HUD update means the
+                    // name and visible state both belong to the new character.
+                    SpeakStatus(mainbar);
                 }
             }
 
@@ -331,9 +368,10 @@ namespace Hud
 
             const bool shift = ::key->keyboard->isKeyDown(OIS::KC_LSHIFT) ||
                                ::key->keyboard->isKeyDown(OIS::KC_RSHIFT);
-            const bool commandModifier =
+            const bool control =
                 ::key->keyboard->isKeyDown(OIS::KC_LCONTROL) ||
-                ::key->keyboard->isKeyDown(OIS::KC_RCONTROL) ||
+                ::key->keyboard->isKeyDown(OIS::KC_RCONTROL);
+            const bool alt =
                 ::key->keyboard->isKeyDown(OIS::KC_LMENU) ||
                 ::key->keyboard->isKeyDown(OIS::KC_RMENU);
             const bool canQuery = CanQuery(mainbar);
@@ -343,11 +381,34 @@ namespace Hud
                     static_cast<OIS::KeyCode>(code));
                 if (down && !g_down[code])
                 {
-                    // Alt+F4 belongs to Windows, and Ctrl/Alt combinations may
-                    // belong to Kenshi or assistive software. They must never
-                    // leak through as their unmodified HUD shortcut.
-                    const Keys::Action action = commandModifier
-                        ? Keys::None : Keys::GameplayOf(code, shift);
+                    if (Sonar::IsOpen())
+                    {
+                        Sonar::HandleKey(code);
+                        g_down[code] = down;
+                        continue;
+                    }
+
+                    const int characterSlot = CharacterSlot(code);
+                    if (characterSlot != 0 && !shift && !control && !alt)
+                    {
+                        Log::Write("HUD: character slot " +
+                                   Text::Number(characterSlot) +
+                                   (canQuery
+                                        ? " selected; status queued."
+                                        : " ignored by the UI-state filter."));
+                        if (canQuery)
+                        {
+                            g_characterStatusPending = 1;
+                        }
+                        g_down[code] = down;
+                        continue;
+                    }
+
+                    // Modifier combinations only match explicit bindings.
+                    // Thus Alt+A opens the sonar while Alt+F4 never leaks into
+                    // the unmodified F4 speed announcement.
+                    const Keys::Action action =
+                        Keys::GameplayOf(code, shift, control, alt);
                     if (action != Keys::None)
                     {
                         Log::Write(std::string("HUD: key for ") + Keys::Name(action) +

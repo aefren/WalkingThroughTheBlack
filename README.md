@@ -21,8 +21,8 @@ inherits its speech and localization patterns.
 
 ## What it does today, honestly
 
-**It makes the complete new-game flow keyboard-navigable and spoken, and gives
-you spoken access to the essential status HUD once the campaign begins.**
+**It makes the complete new-game flow keyboard-navigable and spoken, gives you
+spoken access to the essential status HUD, and lists nearby world objects.**
 
 It reads the text Kenshi has already rendered, so game captions stay in the
 language you selected in Kenshi. It follows the main menu, the choice of
@@ -30,10 +30,10 @@ beginning, advanced new-game options, character creation, character import and
 export dialogs, and confirmation messages. Icon-only arrows are named and say
 the value they change; checkboxes, lists, tabs and sliders report their state.
 
-The world itself is **not accessible yet**. You can inspect your selected
-character, health, hunger, time and money, and control pause and game speed, but
-there is not yet a sonar, keyboard movement or interaction with world objects.
-This is the first gameplay layer, not yet a playable campaign.
+The world is **only partly accessible**. You can inspect your selected character,
+health, hunger, time and money, control pause and game speed, and open a spoken
+nearby-object list. Keyboard movement and interaction with world objects do not
+exist yet. This is the first gameplay layer, not yet a playable campaign.
 
 ### Menu controls
 
@@ -62,11 +62,15 @@ in the settings file.
 
 ### In-game controls
 
+- 1–9: select that squad character and announce name and status. 0 selects the
+  tenth. Press the same number twice to retain Kenshi's camera-focus behaviour.
 - S: selected character name and current status.
 - H: hunger and health by body part.
 - Shift+T: day, time and money.
 - Space: pause or unpause, announcing the resulting state.
 - F2, F3 and F4: normal, fast and fastest game speed.
+- Alt+A: open the nearby-object list. Up and Down move, Home and End jump to its
+  first and last entries, and Escape closes it.
 
 Q, W, E, A, S and D are removed from Kenshi's camera controls while the in-game
 HUD is active, because this accessibility scheme reserves them for keyboard

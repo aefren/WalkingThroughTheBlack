@@ -116,7 +116,47 @@ namespace
         { "game.unpaused",              "Unpaused" },
         { "game.speed_normal",          "Normal speed" },
         { "game.speed_fast",            "Fast speed" },
-        { "game.speed_fastest",         "Fastest speed" }
+        { "game.speed_fastest",         "Fastest speed" },
+
+        // The world sonar. Each row is a spoken table with the same five
+        // fields; the guide is item zero and summarises the frozen snapshot.
+        { "sonar.guide",               "Guide" },
+        { "sonar.total",               "{0} nearby items" },
+        { "sonar.hostile_count",       "{0} hostile" },
+        { "sonar.type_count",          "{0} {1}" },
+        { "sonar.append",              "{0}. {1}" },
+        { "sonar.clock",               "{0} o'clock" },
+        { "sonar.distance_one",        "{0} metre" },
+        { "sonar.distance_many",       "{0} metres" },
+        { "sonar.hostile",             "hostile" },
+        { "sonar.not_hostile",         "not hostile" },
+        { "sonar.unnamed",             "unnamed object" },
+        { "sonar.closed",              "Nearby objects closed" },
+        { "sonar.unavailable",         "Nearby objects are unavailable" },
+        { "sonar.type.character",      "character" },
+        { "sonar.type.building",       "building" },
+        { "sonar.type.item",           "item" },
+        { "sonar.type.weapon",         "weapon" },
+        { "sonar.type.crossbow",       "crossbow" },
+        { "sonar.type.armour",         "armour" },
+        { "sonar.type.container",      "container" },
+        { "sonar.type.town",           "town" },
+        { "sonar.type.location",       "location" },
+        { "sonar.type.road",           "road" },
+        { "sonar.type.nest",           "nest" },
+        { "sonar.type.object",         "object" },
+        { "sonar.types.characters",    "characters" },
+        { "sonar.types.buildings",     "buildings" },
+        { "sonar.types.items",         "items" },
+        { "sonar.types.weapons",       "weapons" },
+        { "sonar.types.crossbows",     "crossbows" },
+        { "sonar.types.armour",        "armour pieces" },
+        { "sonar.types.containers",    "containers" },
+        { "sonar.types.towns",         "towns" },
+        { "sonar.types.locations",     "locations" },
+        { "sonar.types.roads",         "roads" },
+        { "sonar.types.nests",         "nests" },
+        { "sonar.types.objects",       "objects" }
     };
 
     KeyValues::Map g_overrides;

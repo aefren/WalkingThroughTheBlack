@@ -93,7 +93,7 @@
        ourselves. All of it arrives through src\WalkingThroughTheBlack\Game.h. -->
   <PropertyGroup>
     <IncludePath>$(WttbDeps);$(WttbDeps)\KenshiLib\Include;$(WttbDeps)\boost_1_60_0;$(IncludePath)</IncludePath>
-    <LibraryPath>$(WttbDeps)\KenshiLib\Libraries;$(LibraryPath)</LibraryPath>
+    <LibraryPath>$(WttbDeps)\KenshiLib\Libraries;$(WttbDeps)\boost_1_60_0\stage\lib;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
 
   <ItemDefinitionGroup>
@@ -146,6 +146,7 @@
     <ClCompile Include="Paths.cpp" />
     <ClCompile Include="Plugin.cpp" />
     <ClCompile Include="Speech.cpp" />
+    <ClCompile Include="Sonar.cpp" />
     <ClCompile Include="Text.cpp" />
     <ClCompile Include="Widgets.cpp" />
   </ItemGroup>
@@ -162,6 +163,7 @@
     <ClInclude Include="Log.h" />
     <ClInclude Include="Paths.h" />
     <ClInclude Include="Speech.h" />
+    <ClInclude Include="Sonar.h" />
     <ClInclude Include="Text.h" />
     <ClInclude Include="Version.h" />
     <ClInclude Include="Widgets.h" />

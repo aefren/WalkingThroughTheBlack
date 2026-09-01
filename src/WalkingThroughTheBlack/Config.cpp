@@ -76,6 +76,10 @@ namespace
     std::string g_keySpeedNormal = "f2";
     std::string g_keySpeedFast = "f3";
     std::string g_keySpeedFastest = "f4";
+    std::string g_keySonar = "alt+a";
+    unsigned g_sonarRadiusMetres = 100;
+    unsigned g_sonarMaxResults = 200;
+    unsigned g_sonarUnitsPerMetre = 100;
     std::string g_blockedGameplayKeys = "q, w, e, a, s, d, h";
 
     // Clamps rather than rejects, and says so in the log. A player who typed
@@ -171,6 +175,10 @@ namespace Config
 
             ReadFlag(values, "log_screens", g_logScreens);
             ReadNumber(values, "section_panel_percent", 1, 100, g_sectionPanelPercent);
+            ReadNumber(values, "sonar_radius_metres", 1, 1000, g_sonarRadiusMetres);
+            ReadNumber(values, "sonar_max_results", 1, 1000, g_sonarMaxResults);
+            ReadNumber(values, "sonar_units_per_metre", 1, 1000,
+                       g_sonarUnitsPerMetre);
 
             ReadText(values, "key_next",     g_keyNext);
             ReadText(values, "key_previous", g_keyPrevious);
@@ -190,6 +198,7 @@ namespace Config
             ReadText(values, "key_speed_normal",     g_keySpeedNormal);
             ReadText(values, "key_speed_fast",       g_keySpeedFast);
             ReadText(values, "key_speed_fastest",    g_keySpeedFastest);
+            ReadText(values, "key_sonar",            g_keySonar);
             ReadText(values, "blocked_gameplay_keys", g_blockedGameplayKeys);
 
             Log::Write("Config: language=" + g_language +
@@ -229,5 +238,9 @@ namespace Config
     const std::string& KeySpeedNormal()     { return g_keySpeedNormal; }
     const std::string& KeySpeedFast()       { return g_keySpeedFast; }
     const std::string& KeySpeedFastest()    { return g_keySpeedFastest; }
+    unsigned SonarRadiusMetres()            { return g_sonarRadiusMetres; }
+    unsigned SonarMaxResults()              { return g_sonarMaxResults; }
+    unsigned SonarUnitsPerMetre()           { return g_sonarUnitsPerMetre; }
+    const std::string& KeySonar()            { return g_keySonar; }
     const std::string& BlockedGameplayKeys(){ return g_blockedGameplayKeys; }
 }

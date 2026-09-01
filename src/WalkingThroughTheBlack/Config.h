@@ -92,6 +92,14 @@ namespace Config
     const std::string& KeySpeedFast();
     const std::string& KeySpeedFastest();
 
+    // The world sonar. The coordinate-to-metre ratio is deliberately exposed:
+    // it is a reverse-engineered engine convention that must remain calibratable
+    // rather than masquerading as an immutable fact.
+    unsigned SonarRadiusMetres();
+    unsigned SonarMaxResults();
+    unsigned SonarUnitsPerMetre();
+    const std::string& KeySonar();
+
     // Keys removed from Kenshi's GLOBAL command map while the HUD exists.
     // This is runtime-only: the player's own key configuration is never saved
     // or rewritten by the mod.

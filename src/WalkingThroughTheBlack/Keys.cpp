@@ -136,6 +136,8 @@ namespace
     // Kept outside MyGUI's 8-bit scan-code range. It is an internal binding
     // discriminator only; the value is never handed to Kenshi or MyGUI.
     const int kShiftBinding = 0x10000;
+    const int kControlBinding = 0x20000;
+    const int kAltBinding = 0x40000;
 
     std::string Lower(const std::string& text)
     {
@@ -194,18 +196,48 @@ namespace
             if (!piece.empty())
             {
                 bool shift = false;
+                bool control = false;
+                bool alt = false;
                 std::string keyName = piece;
-                const std::string shiftPrefix = "shift+";
-                if (keyName.compare(0, shiftPrefix.size(), shiftPrefix) == 0)
+                for (;;)
                 {
-                    shift = true;
-                    keyName = Trim(keyName.substr(shiftPrefix.size()));
+                    const std::string shiftPrefix = "shift+";
+                    const std::string controlPrefix = "ctrl+";
+                    const std::string controlLongPrefix = "control+";
+                    const std::string altPrefix = "alt+";
+                    if (keyName.compare(0, shiftPrefix.size(), shiftPrefix) == 0)
+                    {
+                        shift = true;
+                        keyName = Trim(keyName.substr(shiftPrefix.size()));
+                    }
+                    else if (keyName.compare(0, controlPrefix.size(), controlPrefix) == 0)
+                    {
+                        control = true;
+                        keyName = Trim(keyName.substr(controlPrefix.size()));
+                    }
+                    else if (keyName.compare(0, controlLongPrefix.size(), controlLongPrefix) == 0)
+                    {
+                        control = true;
+                        keyName = Trim(keyName.substr(controlLongPrefix.size()));
+                    }
+                    else if (keyName.compare(0, altPrefix.size(), altPrefix) == 0)
+                    {
+                        alt = true;
+                        keyName = Trim(keyName.substr(altPrefix.size()));
+                    }
+                    else
+                    {
+                        break;
+                    }
                 }
 
                 int code = 0;
                 if (Lookup(keyName, code))
                 {
-                    bindings[code | (shift ? kShiftBinding : 0)] = action;
+                    bindings[code |
+                             (shift ? kShiftBinding : 0) |
+                             (control ? kControlBinding : 0) |
+                             (alt ? kAltBinding : 0)] = action;
                     // The first name in the list, kept as the player wrote it,
                     // because it is the one the mod will say out loud when a
                     // screen has to explain how to leave it.
@@ -273,6 +305,8 @@ namespace Keys
                  "key_speed_fast", false);
             Bind(g_gameplayBindings, Config::KeySpeedFastest(), SpeedFastest,
                  "key_speed_fastest", false);
+            Bind(g_gameplayBindings, Config::KeySonar(), Sonar,
+                 "key_sonar", false);
 
             Log::Write("Keys: " + Text::Number(g_bindings.size()) +
                        " menu keys and " + Text::Number(g_gameplayBindings.size()) +
@@ -318,14 +352,17 @@ namespace Keys
         return found->second;
     }
 
-    Action GameplayOf(int keyCode, bool shift)
+    Action GameplayOf(int keyCode, bool shift, bool control, bool alt)
     {
-        Bindings::const_iterator found = g_gameplayBindings.end();
-        if (shift)
-        {
-            found = g_gameplayBindings.find(keyCode | kShiftBinding);
-        }
-        if (found == g_gameplayBindings.end())
+        const int modifiers = (shift ? kShiftBinding : 0) |
+                              (control ? kControlBinding : 0) |
+                              (alt ? kAltBinding : 0);
+        Bindings::const_iterator found =
+            g_gameplayBindings.find(keyCode | modifiers);
+        // Preserve the established behaviour for Shift: an explicitly shifted
+        // binding wins, otherwise Shift+S still asks for status. Control and
+        // Alt never fall through, because Alt+F4 must not become plain F4.
+        if (found == g_gameplayBindings.end() && shift && !control && !alt)
         {
             found = g_gameplayBindings.find(keyCode);
         }
@@ -354,6 +391,7 @@ namespace Keys
         case SpeedNormal:     return "normal speed";
         case SpeedFast:       return "fast speed";
         case SpeedFastest:    return "fastest speed";
+        case Sonar:           return "sonar";
         default:       return "none";
         }
     }
