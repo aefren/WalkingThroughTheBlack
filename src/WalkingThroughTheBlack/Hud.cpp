@@ -5,6 +5,7 @@
 #include "Hud.h"
 #include "Config.h"
 #include "Game.h"
+#include "Journal.h"
 #include "Keys.h"
 #include "L10n.h"
 #include "Log.h"
@@ -256,6 +257,7 @@ namespace
             Speech::Say(L10n::T("game.speed_fastest"), Speech::Interrupt, "hud-speed");
             break;
         case Keys::Sonar:           Sonar::Open(); break;
+        case Keys::Journal:         Journal::Open(); break;
         default: break;
         }
     }
@@ -315,6 +317,7 @@ namespace Hud
             g_pausePending = 0;
             g_characterStatusPending = 0;
             Sonar::Reset();
+            Journal::Reset();
             Log::Write("HUD: main bar registered.");
         }
         catch (...)
@@ -333,6 +336,7 @@ namespace Hud
             }
 
             Sonar::Tick();
+            Journal::Tick();
 
             if (g_pausePending > 0)
             {
@@ -384,6 +388,16 @@ namespace Hud
                     if (Sonar::IsOpen())
                     {
                         Sonar::HandleKey(code, shift, control, alt);
+                        g_down[code] = down;
+                        continue;
+                    }
+
+                    // The message log owns the keyboard the same way, and for
+                    // the same reason: while it is up the arrows walk it and
+                    // nothing else may answer them.
+                    if (Journal::IsOpen())
+                    {
+                        Journal::HandleKey(code, shift, control, alt);
                         g_down[code] = down;
                         continue;
                     }

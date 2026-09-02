@@ -154,6 +154,24 @@ namespace Config
     // out loud.
     bool SonarProbeAllOrders();
 
+    // Kenshi's own message log, the DIALOGUE tab of the window M opens.
+    //
+    // Whether every line the game writes there is spoken as it arrives. On by
+    // default, because that log is where a blind player finds out that they
+    // arrived, that somebody spoke to them or that a squad was attacked --
+    // none of which the game says out loud otherwise. It is a setting because
+    // a busy town writes a lot of lines and the player is the only one who can
+    // say how many is too many.
+    bool JournalSpeak();
+
+    // How many of those lines are kept for the review list. The history is the
+    // mod's own copy: Kenshi renders the whole log into a single edit box, and
+    // reading a box like that back is a different piece of work.
+    unsigned JournalHistory();
+
+    // Opens the review list over that history, and closes it again.
+    const std::string& KeyJournal();
+
     // Keys removed from Kenshi's GLOBAL command map while the HUD exists.
     // This is runtime-only: the player's own key configuration is never saved
     // or rewritten by the mod.

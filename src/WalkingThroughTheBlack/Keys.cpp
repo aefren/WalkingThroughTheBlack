@@ -316,6 +316,8 @@ namespace Keys
                  "key_sonar_order", false);
             Bind(g_gameplayBindings, Config::KeySonarActions(), SonarActions,
                  "key_sonar_actions", false);
+            Bind(g_gameplayBindings, Config::KeyJournal(), Journal,
+                 "key_journal", false);
 
             Log::Write("Keys: " + Text::Number(g_bindings.size()) +
                        " menu keys and " + Text::Number(g_gameplayBindings.size()) +
@@ -403,6 +405,7 @@ namespace Keys
         case Sonar:           return "sonar";
         case SonarOrder:      return "sonar order";
         case SonarActions:    return "sonar actions";
+        case Journal:         return "message log";
         default:       return "none";
         }
     }

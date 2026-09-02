@@ -71,7 +71,7 @@ in the settings file.
 - F2, F3 and F4: normal, fast and fastest game speed.
 - Alt+A: open the nearby-object list. Up and Down move, Home and End jump to its
   first and last entries, Left and Right change what the list is a list of, and
-  Escape closes it.
+  Backspace closes it.
 
   It opens on your allies, and Left and Right cycle allies, buildings, items,
   resources, hostiles and neutral characters -- everybody who is neither yours
@@ -92,6 +92,17 @@ in the settings file.
   Each row after it names one thing, where it is on a clock face relative to the
   way you are facing, how far away it is, and how many floors up or down it is
   if it is not on yours.
+
+- Alt+D: open Kenshi's own message log -- the DIALOGUE tab of the window M
+  opens. Up and Down move through it, Home and End jump to its ends, and
+  Backspace or Alt+D again closes it. The game is paused while it is open.
+
+  You do not have to open it to hear it: every line the game writes there is
+  spoken as it happens, so a conversation, an arrival or an attack reaches you
+  without a window. The list is for going back over what went past. It holds
+  the last hundred lines of the game you are playing and starts empty each time
+  you load. `journal_speak`, `journal_history` and `key_journal` in the
+  settings file change all of this.
 
 Q, W, E, A, S and D are removed from Kenshi's camera controls while the in-game
 HUD is active, because this accessibility scheme reserves them for keyboard

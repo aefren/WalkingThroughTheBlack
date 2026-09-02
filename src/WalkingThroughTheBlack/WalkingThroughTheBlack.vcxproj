@@ -147,6 +147,7 @@
     <ClCompile Include="Cursor.cpp" />
     <ClCompile Include="Hooks.cpp" />
     <ClCompile Include="Hud.cpp" />
+    <ClCompile Include="Journal.cpp" />
     <ClCompile Include="KeyValues.cpp" />
     <ClCompile Include="Keys.cpp" />
     <ClCompile Include="L10n.cpp" />
@@ -165,6 +166,7 @@
     <ClInclude Include="Game.h" />
     <ClInclude Include="Hooks.h" />
     <ClInclude Include="Hud.h" />
+    <ClInclude Include="Journal.h" />
     <ClInclude Include="KeyValues.h" />
     <ClInclude Include="Keys.h" />
     <ClInclude Include="L10n.h" />

@@ -45,7 +45,8 @@ namespace Keys
         SpeedFastest,
         Sonar,
         SonarOrder,     // send the selection to the row the cursor is on
-        SonarActions    // ask the game what else can be done to that row
+        SonarActions,   // ask the game what else can be done to that row
+        Journal         // open the game's own message log, and close it again
     };
 
     // Reads the bindings from Config. Unknown key names are logged and skipped,

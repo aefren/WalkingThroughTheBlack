@@ -49,6 +49,7 @@
 #include <kenshi/gui/OpenSaveFileDialog.h>
 #include <kenshi/gui/MessageBoxManager.h>
 #include <kenshi/gui/MainBarGUI.h>
+#include <kenshi/gui/ManagementScreen.h>
 #include <kenshi/InputHandler.h>
 #include <kenshi/Globals.h>
 #include <kenshi/GameWorld.h>

@@ -6,6 +6,7 @@
 #include "Cursor.h"
 #include "Game.h"
 #include "Hud.h"
+#include "Journal.h"
 #include "L10n.h"
 #include "Log.h"
 #include "Version.h"
@@ -32,6 +33,8 @@ namespace
     MessageBoxManager::Box* (*g_messageBoxCtor)(MessageBoxManager::Box*) = 0;
     MainBarGUI* (*g_mainBarCtor)(MainBarGUI*) = 0;
     void (*g_mainBarUpdate)(MainBarGUI*) = 0;
+    void (*g_addMessage)(ManagementScreen*, const std::string&,
+                         const std::string&, MessageLogColor) = 0;
 
     bool NewGameVisible(void* context)
     {
@@ -225,6 +228,30 @@ namespace
         Hud::Update(self);
     }
 
+    // Kenshi's message log has exactly one door, and this is it: every line
+    // that ever reaches the DIALOGUE tab of the management window arrives
+    // here, with the speaker in the first parameter. Hooking it means the mod
+    // never has to open that window to read it.
+    //
+    // The game calls this from threads that are not the UI thread -- the
+    // shared_mutex beside the text box is the header saying so -- which is why
+    // the body does nothing but hand the line to Journal, and why Journal
+    // hands it to Speech, which queues and returns. Nothing here touches
+    // MyGUI. The original runs first so that a fault of ours can never cost
+    // the game its own log line.
+    void AddMessageHook(ManagementScreen* self, const std::string& owner,
+                        const std::string& message, MessageLogColor color)
+    {
+        g_addMessage(self, owner, message, color);
+        try
+        {
+            Journal::Record(owner, message, static_cast<int>(color));
+        }
+        catch (...)
+        {
+        }
+    }
+
     template <typename Target, typename Hook, typename Original>
     bool Add(const Target& target, const Hook& hook, Original* original, const char* name)
     {
@@ -265,6 +292,13 @@ namespace Hooks
                 &g_mainBarCtor, "MainBarGUI");
             Add(&MainBarGUI::_NV_update, MainBarUpdateHook,
                 &g_mainBarUpdate, "MainBarGUI::update");
+
+            // The lock has to exist before the first line can arrive, and the
+            // first line can arrive on another thread the moment the hook is
+            // accepted.
+            Journal::Init();
+            Add(&ManagementScreen::addMessage, AddMessageHook,
+                &g_addMessage, "ManagementScreen::addMessage");
 
             return true;
         }

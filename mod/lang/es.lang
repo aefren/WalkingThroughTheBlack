@@ -185,3 +185,12 @@ order.dismantle = Desmontar
 order.knockout = Noquear sin ruido
 order.kidnap = Secuestrar
 order.use = Usar
+
+# El registro de mensajes del juego, dicho según llega y repasable después.
+journal.line = {0}: {1}
+journal.append = {0}. {1}
+journal.count_one = Registro de mensajes, {0} mensaje
+journal.count_many = Registro de mensajes, {0} mensajes
+journal.empty = El registro de mensajes está vacío
+journal.closed = Registro de mensajes cerrado
+journal.unavailable = El registro de mensajes no está disponible

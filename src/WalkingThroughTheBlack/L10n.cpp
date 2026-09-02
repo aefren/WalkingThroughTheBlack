@@ -218,7 +218,19 @@ namespace
         { "order.dismantle",               "Dismantle" },
         { "order.knockout",                "Knock out quietly" },
         { "order.kidnap",                  "Kidnap" },
-        { "order.use",                     "Use" }
+        { "order.use",                     "Use" },
+
+        // Kenshi's own message log, said as it arrives and read back on
+        // request. The speaker goes first because in a crowd it is the thing
+        // that decides whether the rest matters, and the log is heard while
+        // the player is doing something else.
+        { "journal.line",              "{0}: {1}" },
+        { "journal.append",            "{0}. {1}" },
+        { "journal.count_one",         "Message log, {0} message" },
+        { "journal.count_many",        "Message log, {0} messages" },
+        { "journal.empty",             "The message log is empty" },
+        { "journal.closed",            "Message log closed" },
+        { "journal.unavailable",       "The message log is unavailable" }
     };
 
     KeyValues::Map g_overrides;

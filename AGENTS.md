@@ -174,13 +174,21 @@ que no se puede rodear: Kenshi resuelve el clic con un rayo, así que **el sonar
 cosas que el ratón no**, y por eso el explorador complementa la lista en vez de
 sustituirla.
 
-**P2-3b, el registro del juego, está investigado y sin escribir.** La pestaña DIALOGUE
-de la ventana de M es `ManagementScreen`, y tiene embudo:
-`addMessage(owner, message, MessageLogColor)`. Enganchado ahí se dice según ocurre, sin
-abrir nada. Dos avisos de su cabecera: hay un `shared_mutex`, o sea que llega desde
-hilos que no son el de UI y el hook **no puede tocar MyGUI** —`Speech::Say` solo encola,
-así que encaja—; y el historial entero es un solo `EditBox`, o sea que releerlo es el
-caso del **texto largo** pendiente de la Fase 1.
+**P2-3b hecho y verificado de oído (3 sep 2026): el registro del juego se oye según
+ocurre.** La pestaña DIALOGUE de la ventana de M es `ManagementScreen` y tiene
+embudo —`addMessage(owner, message, MessageLogColor)`—, así que el módulo `Journal` se
+engancha ahí y cada línea se dice sin abrir ninguna ventana, por el canal en cola: lo
+que el registro cuenta ya ocurrió —se oyó al barman hablar y Alt+D lo repitió después—. El hook llama primero al original y no toca MyGUI,
+porque el `shared_mutex` de la cabecera dice que esas líneas llegan desde hilos que no
+son el de UI; `Speech::Say` solo encola, así que encaja.
+
+Y se puede volver sobre ello: **Alt+D** abre las últimas líneas, la más reciente
+primero, con arriba y abajo para recorrerlas y retroceso para salir, y con el mundo en
+pausa mientras dura. El historial es **copia nuestra** —cien líneas por defecto,
+`journal_history`— y no una relectura del `EditBox`: el historial renderizado sigue
+siendo el caso del **texto largo** pendiente de la Fase 1, y este paso no lo necesitaba.
+La copia se borra al cargar partida, va bajo candado propio porque se escribe desde los
+hilos del juego, y se limpia al guardarse y no al hablarse.
 
 El repo está en **GitHub, privado**: `aefren/WalkingThroughTheBlack`, rama `master`.
 
@@ -214,8 +222,9 @@ Lo que existe:
   sí: `Game.h` (la única puerta a KenshiLib, MyGUI, Ogre y Boost), `Hooks` (los
   constructores que engancha), `Widgets` (leer el árbol de MyGUI), `Cursor` (dónde
   está el jugador), `Keys` (qué significa cada tecla), `Hud` (las consultas de la
-  partida, que se leen de OIS para no robarle el foco a Kenshi) y `Sonar` (el cursor
-  sobre el mundo, que no recorre widgets porque ahí fuera no hay ninguno).
+  partida, que se leen de OIS para no robarle el foco a Kenshi), `Sonar` (el cursor
+  sobre el mundo, que no recorre widgets porque ahí fuera no hay ninguno) y
+  `Journal` (el registro del juego, dicho según llega y repasable después).
 - `mod/` — lo que se copia a `mods\WalkingThroughTheBlack\`: `.mod`, `.cfg`,
   `lang/es.lang`, `RE_Kenshi.json`.
 - `tools/` — `dev-install.ps1`, `dev-uninstall.ps1`, `map-layouts.ps1`, `_kenshi.ps1`,

@@ -80,6 +80,18 @@ namespace
     std::string g_keySonarOrder = "return, numpadenter";
     std::string g_keySonarActions = "shift+return, shift+numpadenter";
     bool g_sonarProbeAllOrders = false;
+
+    // Alt+D for the dialogue log, next to Alt+A for the nearby-object list.
+    // Plain D is a camera key and is already taken out of Kenshi's command map,
+    // so the modified pair are the two things Alt does in this mod: look
+    // around you, and hear what you missed.
+    std::string g_keyJournal = "alt+d";
+    bool g_journalSpeak = true;
+
+    // A hundred lines is roughly an evening of a small squad in a quiet place
+    // and a few minutes of a fight in a busy one. Kept small on purpose: this
+    // is what you missed, not an archive.
+    unsigned g_journalHistory = 100;
     unsigned g_sonarRadiusMetres = 100;
     unsigned g_sonarMaxResults = 200;
     unsigned g_sonarUnitsPerMetre = 100;
@@ -216,6 +228,9 @@ namespace Config
             ReadText(values, "key_sonar_order",      g_keySonarOrder);
             ReadText(values, "key_sonar_actions",    g_keySonarActions);
             ReadFlag(values, "sonar_probe_all_orders", g_sonarProbeAllOrders);
+            ReadText(values, "key_journal",          g_keyJournal);
+            ReadFlag(values, "journal_speak", g_journalSpeak);
+            ReadNumber(values, "journal_history", 1, 1000, g_journalHistory);
             ReadText(values, "blocked_gameplay_keys", g_blockedGameplayKeys);
 
             Log::Write("Config: language=" + g_language +
@@ -268,5 +283,8 @@ namespace Config
     const std::string& KeySonarOrder()       { return g_keySonarOrder; }
     const std::string& KeySonarActions()     { return g_keySonarActions; }
     bool SonarProbeAllOrders()              { return g_sonarProbeAllOrders; }
+    const std::string& KeyJournal()          { return g_keyJournal; }
+    bool JournalSpeak()                     { return g_journalSpeak; }
+    unsigned JournalHistory()               { return g_journalHistory; }
     const std::string& BlockedGameplayKeys(){ return g_blockedGameplayKeys; }
 }

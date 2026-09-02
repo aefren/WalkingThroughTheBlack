@@ -1351,7 +1351,8 @@ Dos cosas más de este paso que conviene no reaprender:
    hay `IUnlinkWidget` que avise de una muerte, así que no se guarda nada que pueda
    morir.
 
-**P2-3b · El registro del juego, que es donde se sabrá si llegaste.** La pestaña
+**P2-3b · El registro del juego — HECHO y verificado de oído (3 sep 2026).** Se oyó al
+barman hablar sin abrir ninguna ventana, y Alt+D volvió a leer lo dicho. La pestaña
 DIALOGUE de la ventana de M —`Kenshi_OverviewWindow.layout`, clase `ManagementScreen`—
 guarda las conversaciones y los avisos del juego. La confirmación de una orden no está
 ahí, pero **la llegada sí puede estarlo**, y con ella todo lo que hoy le ocurre a un
@@ -1376,6 +1377,42 @@ sin enganchar constructor; `setVisible(bool, int tab)` abre la ventana directame
 una pestaña, y en el orden del `.layout` DIALOGUE es la 5 —inferencia del XML, a
 confirmar en ejecución con `getCurrentTab()`—. Los códigos de color del texto ya los
 quita `Text::Clean`.
+
+### Lo que se escribió (3 sep 2026)
+
+`Journal`, un módulo nuevo, y un hook más en `Hooks`. El hook llama **primero al
+original** —un fallo nuestro no le puede costar al juego su propia línea de registro— y
+después le pasa la línea a `Journal::Record`, que la limpia, la guarda y la encola. En
+ese camino no hay ni una llamada a MyGUI, que es lo que exige el `shared_mutex` de la
+cabecera.
+
+**Se dice según llega**, por el canal en cola: lo que el registro cuenta ya ocurrió, y lo
+que ocurrió no se descarta porque el jugador esté moviendo un cursor. `journal_speak` lo
+apaga para quien encuentre que una ciudad concurrida habla de más.
+
+**Y se puede volver sobre ello**, que era la otra mitad y que aquí sale barata por un
+rodeo: el mod **guarda su propia copia** de las últimas `journal_history` líneas (cien
+por defecto) en lugar de releer el `EditBox`. El caso del texto largo de la Fase 1 sigue
+pendiente y sin tocar; lo que este paso necesitaba no era ese texto, era lo que pasó.
+Alt+D abre la lista —la más reciente primero, que es a lo que se abre un registro—,
+arriba y abajo la recorren, inicio y fin van a los extremos, y retroceso o el propio
+Alt+D la cierran. Mientras está abierta el mundo queda en pausa y las líneas que llegan
+se guardan sin decirse: el repaso habla por el canal de interrupción y una línea nueva
+encima sería hablar sobre lo que el jugador acaba de pedir.
+
+Tres decisiones que conviene no reaprender:
+
+1. **La copia se borra al registrar la barra principal**, o sea al cargar una partida o
+   al volver al título. Una campaña no hereda las conversaciones de otra.
+2. **El candado es nuestro.** `Record` corre en los hilos del juego y la lista corre en
+   el de la UI, así que el historial va bajo una `CRITICAL_SECTION` creada en
+   `Journal::Init()`, que `Hooks::Install` llama **antes** de aceptar el hook.
+3. **Se limpia al guardar, no al hablar.** `Text::Clean` corre en `Compose` porque esta
+   línea también se almacena: dejarlo para `Speech::Say` habría dejado los códigos de
+   color de Kenshi dentro del historial el resto de la sesión.
+
+Verificado de oído el 3 sep 2026, que es lo único que lo da por hecho: el barman se oyó
+al hablar, sin ninguna ventana abierta, y Alt+D lo repitió después.
 
 Lo que **no** es alcanzable hoy es el *message roller*, los avisos que cruzan la
 pantalla: `MessageRoller` está solo declarado en `GameWorld.h`, sin definición en
