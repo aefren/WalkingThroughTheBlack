@@ -1346,12 +1346,115 @@ Lo que **no** es alcanzable hoy es el *message roller*, los avisos que cruzan la
 pantalla: `MessageRoller` está solo declarado en `GameWorld.h`, sin definición en
 KenshiLib. Eso sigue en P2-7 y habrá que llegar a ello por otro lado.
 
-**P2-4 · Actuar sobre lo que se apunta.** Filtrar acciones con `getPlayerTaskProbability`
-o enganchar `ContextMenuGUI::show`, y emitir con `addOrderSelectedCharacters`. Recoger,
-abrir, atacar, hablar. Este es el escalón que separa *oír* el juego de *jugarlo*.
+**P2-3c · El explorador del mundo — planteado, no escrito.** Un cursor que se mueve por
+el mundo como lo haría el ratón y va diciendo sobre qué está. No es un capricho de
+navegación: es la única forma de que **Kenshi conteste por sí mismo** las dos preguntas
+que hoy contesta el mod inventando.
 
-**P2-5 · Diálogo.** Ahora sí es alcanzable, porque «hablar» es una de las acciones de
-P2-4. Enganchable y conducible con `activateResponse(int)`. Aquí también se resuelve el
+**Qué compra, y por qué merece una fase.** Después de P2-3 el jugador ya manda, pero con
+dos costuras que están anotadas ahí arriba y que ninguna cantidad de trabajo sobre la
+lista arregla:
+
+1. **Los nombres de las órdenes son nuestros.** «Forzar la cerradura» lo escribimos
+   nosotros en `L10n`; Kenshi tiene su propia palabra y no la dibuja jamás sin un ratón
+   encima del objeto.
+2. **Qué órdenes existen es nuestra lectura.** La tabla de `Sonar.cpp` es corta a
+   propósito y se construye de `isDoor`, `hasInterior` y compañía. El juego tiene la
+   lista de verdad —`ContextMenu::orders`— y la calcula en `playerControl`, en el camino
+   del ratón.
+
+Con el puntero encima del objetivo las dos se resuelven solas y gratis: el juego llena
+su lista, monta `Kenshi_ContextMenu.layout` con un botón por orden y un `Value` de «100
+%» al lado, y ahí ya no hay nada que inventar — se lee lo renderizado con
+`Widgets::Scan`, que es lo que manda el §9 y lo que este paso no ha podido cumplir
+todavía. El código que leía ese menú **se escribió y funcionaba**; lo que faltaba era
+que la lista llegara llena.
+
+Y compra una tercera cosa que no es de órdenes: **apuntar de verdad**. El sonar es una
+lista ordenada por distancia, no un sitio al que mirar. Un cursor espacial es el eslabón
+*apuntar* de la cadena, y hasta ahora se ha ido salvando con una lista porque era lo que
+se podía.
+
+**No bloquea nada.** Dar órdenes ya funciona sin él (P2-3, verificado de oído el 3 sep).
+Esto es mejora, y por eso va detrás.
+
+### Lo que ya existe para construirlo, verificado en las cabeceras (3 sep 2026)
+
+La pieza que lo vuelve plausible y no una aventura es esta: **`InputHandler` expone el
+ratón entero como miembros públicos corrientes**, igual que el `controlEnabled` que el
+mod ya escribe desde P2-1.
+
+| Para qué | Dónde |
+|---|---|
+| **Mover el puntero** | `InputHandler::mPos`, `mPosAbs` (`Ogre::Vector2`), `mWheel` |
+| **Pulsar** | `mLeft`, `mRight`, `mLDown`, `mRDown`, `mLUp`, `mRUp`, y `swapMouseButtons` para respetar al zurdo |
+| **De mundo a pantalla** | `PlayerInterface::getCamera()` → `CameraClass::camera` (`Ogre::Camera*`) → `getViewMatrix()` y `getProjectionMatrix()` |
+| **De pantalla a mundo** | `Ogre::Camera::getCameraToViewportRay(x, y)` |
+| **¿Está en pantalla?** | `CameraClass::isVisible(pos)` y `isVisible(pos, radio)` |
+| **Traerlo a pantalla** | `CameraClass::focusCameraOnObject(objeto, offset, nearZoom)`, `followObject(hand)`, `teleport(pos)` |
+| **Hacia dónde girar para verlo** | `CameraClass::intersectScreenEdge(a, b, padding, out&)` |
+| **En qué piso está la cámara** | `CameraClass::currentFloor`, `PlayerInterface::getCurrentFloor()` / `setCurrentFloor(int)` |
+| Qué hay debajo del puntero, quizá | `PlayerInterface::selectedObject` (`hand`, 0x248), distinto de `selectedCharacter` — **por confirmar** |
+| Quién consume todo eso | `PlayerInterface::mouseScan()` y `playerControl(InputHandler&)`, privados: no se llaman, se alimentan |
+
+O sea que **no hace falta mover el cursor del sistema ni inyectar en OIS**. Se escriben
+los campos y se deja que el propio bucle de Kenshi haga el resto, que es el mismo trato
+que el mod ya tiene con `controlEnabled` y con `unbind`: tocar el estado en memoria y no
+la configuración del jugador.
+
+### Los límites que no se pueden programar
+
+Van aquí para que nadie los descubra a mitad de la implementación y crea que ha hecho
+algo mal:
+
+- **Kenshi resuelve el clic con un rayo desde el puntero.** Lo que esté detrás de una
+  pared no se puede apuntar aunque el sonar lo oiga perfectamente. **El sonar alcanza
+  cosas que el ratón no**, y por eso el explorador *complementa* la lista y no la
+  sustituye. Esa es la decisión de diseño de la que cuelga el resto.
+- **El objetivo tiene que estar encuadrado.** Habrá que mover la cámara antes, y mover
+  la cámara es una acción visible que un jugador ciego no pidió: hace falta decidir si
+  se anuncia, si se restaura después, y qué pasa si el objetivo no puede encuadrarse.
+- **Los interiores están ocultos hasta que entras**
+  (`PlayerInterface::getInteriorsVisible(Building*)`), y el rayo solo toca el piso
+  visible. Un cursor que recorre el mundo tendrá que decir en qué piso está mirando.
+- **La lista de órdenes del menú se calcula para la selección actual**, así que apuntar
+  y seleccionar interactúan: el menú que se lea será el de quien estuviera seleccionado.
+
+### Lo que queda por decidir, y que no conviene decidir de antemano
+
+- **Cómo se mueve.** ¿Por rumbo y distancia desde el personaje —que es el vocabulario
+  que el jugador ya tiene del sonar, con sus horas de reloj—, o barriendo la pantalla?
+  La primera opción reutiliza algo aprendido; la segunda se parece más a un ratón.
+- **Qué dice al enfocar.** El sonar ya sabe decir nombre, hora, distancia y pisos: el
+  explorador debería hablar el mismo idioma para no obligar a aprender dos.
+- **Si el sonar le entrega objetivos.** «Apunta a esta fila» sería el puente natural
+  entre los dos, y probablemente la primera cosa que hay que escribir.
+- **Si al final el menú contextual real sustituye a la tabla de `L10n`** o convive con
+  ella para lo que no esté a la vista.
+
+Nada de esto está probado: son cabeceras leídas, no oídas. La primera medición que hay
+que hacer, y es barata, es **escribir `mPos` y `mRDown` y ver si Kenshi reacciona**; si
+reacciona, el resto es trabajo, y si no, este apartado se reescribe entero y se habrá
+perdido una tarde en vez de una fase.
+
+**P2-4 · Ampliar lo que se puede mandar.** El escalón que separaba *oír* el juego de
+*jugarlo* lo subió P2-3: recoger, abrir, atacar y hablar ya se emiten con
+`addOrderSelectedCharacters`. Lo que queda aquí es todo lo que se le fue quedando fuera,
+y ninguna de las dos vías que este apartado proponía sirve —ambas medidas y anotadas
+arriba—, así que crece de otra manera:
+
+- **Encolar órdenes.** Kenshi lo da manteniendo mayúsculas al dar una orden —«to add
+  jobs, hold shift key when giving an order», lo dice su panel—, y aquí está sin
+  reclamar: es el `addDontClear` de `addOrderSelectedCharacters`. Un jugador vidente lo
+  tiene y uno ciego no.
+- **Más órdenes en la tabla**, según se vayan echando en falta de oído. Se mantiene
+  corta a propósito, no por falta de ganas.
+- **Y el sitio donde deja de hacer falta la tabla es P2-3c**, porque con el puntero
+  encima el juego entrega su propia lista y sus propias palabras.
+
+**P2-5 · Diálogo.** Ya es alcanzable: «hablar» funciona desde P2-3 —el log lo dice y la
+ficha del personaje pasó a `Goal: Talking`—, así que lo que falta es leer y conducir la
+conversación que se abre. Enganchable y conducible con `activateResponse(int)`. Aquí también se resuelve el
 **texto largo**, que quedó pendiente de la Fase 1 y cuyo caso de verdad es este.
 
 **P2-6 · Las ventanas grandes.** Inventario, estadísticas, escuadra, mapa. MyGUI otra

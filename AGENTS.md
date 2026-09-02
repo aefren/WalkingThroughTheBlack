@@ -160,6 +160,18 @@ porque `return` ya es «activar» para el cursor de la Fase 1; y la lista de ór
 guarda ni un puntero al juego —el objetivo va como `hand`, las órdenes como números—,
 porque ahí fuera no hay `IUnlinkWidget` que avise de una muerte.
 
+**P2-3c, el explorador del mundo, está planteado y sin escribir** (§8c). Un cursor que
+recorre el mundo como el ratón y dice sobre qué está. No bloquea nada —dar órdenes ya
+funciona— pero es la única forma de que Kenshi conteste por sí mismo las dos cosas que
+hoy inventa el mod: **cómo se llaman las órdenes** y **cuáles existen**, porque las dos
+las produce el juego solo cuando hay un puntero encima del objeto. Lo que lo vuelve
+plausible: `InputHandler` expone el ratón entero como miembros públicos —`mPos`,
+`mPosAbs`, `mRDown`, `mRight`—, así que no hay que mover el cursor del sistema ni
+inyectar en OIS, se escriben los campos como ya se escribe `controlEnabled`. El límite
+que no se puede rodear: Kenshi resuelve el clic con un rayo, así que **el sonar alcanza
+cosas que el ratón no**, y por eso el explorador complementa la lista en vez de
+sustituirla.
+
 **P2-3b, el registro del juego, está investigado y sin escribir.** La pestaña DIALOGUE
 de la ventana de M es `ManagementScreen`, y tiene embudo:
 `addMessage(owner, message, MessageLogColor)`. Enganchado ahí se dice según ocurre, sin
