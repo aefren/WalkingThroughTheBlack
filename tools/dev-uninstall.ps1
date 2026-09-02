@@ -1,8 +1,8 @@
 # Walking Through the Black - development uninstall.
 #
-# Removes exactly what dev-install.ps1 wrote, and nothing else: our mod folder
-# and our one line in mods.cfg. RE_Kenshi, Plugins_x64.cfg, saves and every
-# other mod are left untouched.
+# Removes exactly what dev-install.ps1 wrote, and nothing else: our mod folder,
+# our one line in mods.cfg and the RE_Kenshi setting it turned off. RE_Kenshi
+# itself, Plugins_x64.cfg, saves and every other mod are left untouched.
 
 . "$PSScriptRoot\_kenshi.ps1"
 
@@ -39,9 +39,12 @@ try {
         }
     }
 
+    # RE_Kenshi's settings window, back to how RE_Kenshi ships it.
+    Restore-REKenshiSettingsPopup $game
+
     Write-Host ""
     Write-Host "DONE. Kenshi is back to how it was; your saves are untouched."
-    Write-Host "The mods.cfg.wttb.bak backup was left in place on purpose."
+    Write-Host "The .wttb.bak backups were left in place on purpose."
 }
 catch {
     Write-Host ""

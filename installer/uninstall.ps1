@@ -76,7 +76,12 @@ try {
         Write-Step "Plugins_x64.cfg still enables RE_Kenshi; that line was not ours to remove."
     }
 
-    # 5. RE_Kenshi, only if we installed it, and never by deleting its files.
+    # 5. RE_Kenshi's settings window, only if we were the ones who silenced it.
+    if ($manifest -and $manifest['rekenshi_popup_disabled'] -eq '1') {
+        Restore-REKenshiSettingsPopup $game
+    }
+
+    # 6. RE_Kenshi, only if we installed it, and never by deleting its files.
     if ($manifest -and $manifest['rekenshi'] -eq 'installed-by-us') {
         $remove = $false
         if ($RemoveREKenshi) { $remove = $true }

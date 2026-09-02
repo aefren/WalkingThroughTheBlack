@@ -31,9 +31,11 @@ Al planificar, la pregunta de cada paso no es «cuánto vale» sino: *con lo que
 después.
 
 **El juego original no se toca.** Todo lo que el mod aporta vive en
-`Kenshi\mods\WalkingThroughTheBlack\`. Las únicas dos escrituras fuera de esa carpeta
-son una línea en `Plugins_x64.cfg` y otra en `data\mods.cfg`, ambas con copia de
-seguridad, idempotentes y registradas en un manifiesto.
+`Kenshi\mods\WalkingThroughTheBlack\`. Las únicas tres escrituras fuera de esa carpeta
+son una línea en `Plugins_x64.cfg`, otra en `data\mods.cfg` y el `OpenSettingOnStart`
+de `RE_Kenshi.ini` —la ventana de ajustes de RE_Kenshi solo se cierra con el ratón, así
+que para este jugador no se cierra—, las tres con copia de seguridad, idempotentes y
+registradas en un manifiesto.
 
 **Licencia: GPL-3.0**, y no es negociable: el plugin enlaza contra KenshiLib, que es
 GPLv3 y exige que sus plugins también lo sean.
@@ -218,7 +220,10 @@ Lo que existe:
   `lang/es.lang`, `RE_Kenshi.json`.
 - `tools/` — `dev-install.ps1`, `dev-uninstall.ps1`, `map-layouts.ps1`, `_kenshi.ps1`,
   con los `.bat` de la raíz como envoltorio que eleva.
-- `installer/` — `_lib.ps1`, `install.ps1`, `uninstall.ps1`: el contrato del §4 y §5.
+- `installer/` — `_lib.ps1`, `_rekenshi_ini.ps1`, `install.ps1`, `uninstall.ps1`: el
+  contrato del §4 y §5. El de `_rekenshi_ini.ps1` es el único archivo del juego que
+  editamos y no es del juego: los ajustes de RE_Kenshi. Copia única, compartida con
+  `tools/`, porque dos copias derivan y esto escribe en carpeta ajena.
 - `packaging/build-release.ps1` — arma `releases/` y el zip.
 - `README.md` — el del jugador, en inglés.
 - `plugin/RE_Kenshi_v0.3.5/` — RE_Kenshi fijado, con sus licencias; viaja en la release.

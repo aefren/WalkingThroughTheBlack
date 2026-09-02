@@ -5,8 +5,9 @@
 # game folder (see CLAUDE.md). Windows PowerShell 5.1; no pwsh required.
 #
 # Everything it writes lives in mods\WalkingThroughTheBlack\, except one line
-# appended to data\mods.cfg -- backed up first, and only if not already there.
-# The Plugins_x64.cfg line belongs to RE_Kenshi's own installer; not touched here.
+# appended to data\mods.cfg and one value in RE_Kenshi.ini -- both backed up
+# first, both left alone when they already say what we want. The Plugins_x64.cfg
+# line belongs to RE_Kenshi's own installer; not touched here.
 
 . "$PSScriptRoot\_kenshi.ps1"
 
@@ -91,7 +92,12 @@ try {
         Write-Ok "Enabled $line in mods.cfg."
     }
 
-    # 3. RE_Kenshi has to be there or nothing loads our DLL at all.
+    # 3. RE_Kenshi's settings window opens over the game at every launch and
+    #    closes only with a mouse, so here it does not close. Off via its own
+    #    setting; dev-uninstall.ps1 puts it back.
+    Set-REKenshiSettingsPopup -GameFolder $game -Enabled $false | Out-Null
+
+    # 4. RE_Kenshi has to be there or nothing loads our DLL at all.
     if (-not (Test-Path -LiteralPath (Join-Path $game 'RE_Kenshi.dll'))) {
         Write-Warn "RE_Kenshi.dll is not in the game folder: the plugin will NOT load."
         Write-Warn "Install RE_Kenshi first (task P0-2)."

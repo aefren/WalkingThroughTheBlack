@@ -132,6 +132,12 @@ run, and its licences are in the `rekenshi` folder.
 RE_Kenshi is based on Kenshi 1.0.65. On 1.0.68 its installer creates a separate
 downgraded executable; **your own `kenshi_x64.exe` is not modified**.
 
+One RE_Kenshi setting is changed: its settings window no longer opens on top of
+the game at every launch. That window can only be closed with a mouse, so with a
+screen reader it is a panel that never goes away. It is still reachable the
+normal way -- OPTIONS, then MODS, then RE_KENSHI SETTINGS -- and uninstalling
+turns it back on.
+
 ### If you would rather do it by hand
 
 Copy the contents of `mod\` into
@@ -180,9 +186,9 @@ If the log does not exist at all, the mod was never loaded: check that
 ## Uninstalling
 
 Run **`uninstall.bat`**. It removes exactly what the installer recorded and
-nothing else: our folder, our line in your mod list, and -- only if the
-installer put it there, and only after asking you -- RE_Kenshi, through
-RE_Kenshi's own uninstaller.
+nothing else: our folder, our line in your mod list, the RE_Kenshi setting we
+turned off, and -- only if the installer put it there, and only after asking
+you -- RE_Kenshi, through RE_Kenshi's own uninstaller.
 
 **Your saves are never touched.**
 

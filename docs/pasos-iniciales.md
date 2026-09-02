@@ -19,7 +19,7 @@ se instala aparte.
 
 **El juego original no se toca.** Ni un archivo de `data/` reescrito, ni un `.exe`
 parcheado, ni un asset sustituido. Todo lo que el mod aporta vive en su propia
-carpeta bajo `mods/`, y las únicas dos líneas que se escriben fuera de ella son
+carpeta bajo `mods/`, y las únicas tres cosas que se escriben fuera de ella son
 entradas de configuración documentadas por el propio juego y por RE_Kenshi
 (§3), reversibles y registradas en un manifiesto (§4.6).
 
@@ -341,7 +341,7 @@ pause >nul
 ```
 
 PowerShell **5.1** (el que trae Windows), sin `pwsh`: el jugador no instala nada.
-Toda la lógica vive en `installer\_lib.ps1` + `install.ps1` + `uninstall.ps1`,
+Toda la lógica vive en `installer\_lib.ps1` + `_rekenshi_ini.ps1` + `install.ps1` + `uninstall.ps1`,
 igual que en Battle Brothers.
 
 ### 4.2 Localizar el juego
@@ -438,10 +438,11 @@ el que The Unseen Banner empaqueta Modern Hooks y MSU:
 > de esta máquina está soportada, y `--norekenshi` permite volver a vanilla sin
 > desinstalar nada.
 
-### 4.5 Las dos ediciones de configuración
+### 4.5 Las tres ediciones de configuración
 
-Son los únicos dos archivos del juego que se modifican. Ambos son texto, ambos se
-respaldan, ambas ediciones son idempotentes, y de ambas se registra **quién** las hizo.
+Son los únicos tres archivos del juego que se modifican. Los tres son texto, los tres
+se respaldan, las tres ediciones son idempotentes, y de las tres se registra **quién**
+las hizo.
 
 **a) `Plugins_x64.cfg`** (solo si instalamos RE_Kenshi nosotros)
 
@@ -468,6 +469,35 @@ Este segundo punto es la parte con más valor de accesibilidad de todo el instal
 **el jugador nunca tiene que entrar en la pestaña Mods del launcher.** Al terminar
 `install.bat`, el mod ya está activo. Lanza Kenshi desde Steam y oye.
 
+**c) `RE_Kenshi.ini`** (añadido el 3 sep 2026)
+
+RE_Kenshi abre su ventana de ajustes encima del juego en cada arranque, y esa ventana
+**solo se cierra con el ratón**: ninguna tecla la cierra y ninguna tecla llega a lo que
+hay dentro. Para un vidente es un clic; para el jugador para el que existe este mod es
+un panel que no se va nunca. Por eso es accesibilidad y no comodidad, y por eso vale
+una tercera escritura fuera de `mods\`.
+
+RE_Kenshi tiene su propio interruptor —*Open RE_Kenshi settings on startup*, que añadió
+en su 0.2.6—, así que la ventana se apaga por su ajuste documentado y no rodeándolo.
+
+- El archivo es **JSON pese a la extensión**. Se reescribe **solo** el valor de
+  `OpenSettingOnStart`; todo lo demás queda byte a byte donde estaba. Medido: en el
+  `.ini` real cambia exactamente una línea.
+- Copia de seguridad a `RE_Kenshi.ini.wttb.bak` antes del primer cambio.
+- Si ya está en `false` → nada. Si la clave no está → se avisa y no se toca.
+- **Si el archivo no existe** —el caso normal justo después de instalar RE_Kenshi, que
+  lo escribe en su primer arranque— se crea uno de una sola clave. RE_Kenshi rellena el
+  resto con sus valores por omisión y los guarda: su log hace `Loading settings file`
+  y `Saving settings` seguidos en cada arranque.
+- Se anota `rekenshi_popup_disabled=1` solo si lo apagamos nosotros.
+
+Y una trampa de la que se sale escarmentado: RE_Kenshi **reescribe el `.ini` al
+arrancar**, así que la edición se hace con el juego cerrado. En caliente se la come.
+
+`CheckUpdates` se deja como está a propósito. Apagarlo quitaría el otro diálogo que
+RE_Kenshi puede dibujar, pero también dejaría al jugador sin aviso de versiones nuevas
+de la pieza de la que depende todo el mod.
+
 ### 4.6 Manifiesto: la desinstalación es exacta, no aproximada
 
 En `%LOCALAPPDATA%\WalkingThroughTheBlack\install-manifest.txt`, **fuera** de la carpeta del
@@ -480,6 +510,7 @@ dir=mods\WalkingThroughTheBlack
 rekenshi=installed-by-us | preexisting
 plugins_cfg_line_added=1 | 0
 mods_cfg_line_added=1 | 0
+rekenshi_popup_disabled=1 | 0
 ```
 
 Regla, heredada de Battle Brothers: **el desinstalador quita exactamente lo que el
@@ -523,10 +554,13 @@ por el manifiesto:
 1. Borra `mods\WalkingThroughTheBlack\` entera.
 2. Quita nuestra línea de `data\mods.cfg` — solo la nuestra.
 3. Si `plugins_cfg_line_added=1`, quita `Plugin=RE_Kenshi` de `Plugins_x64.cfg`.
-4. Si `rekenshi=installed-by-us`, **pregunta** y, si el jugador dice que sí, ejecuta el
+4. Si `rekenshi_popup_disabled=1`, devuelve `OpenSettingOnStart` a `true`. El
+   `RE_Kenshi.ini` que quizá creamos se borra **solo** si RE_Kenshi nunca llegó a
+   escribir en él: en cuanto tiene ajustes de verdad, ese archivo es del jugador.
+5. Si `rekenshi=installed-by-us`, **pregunta** y, si el jugador dice que sí, ejecuta el
    **instalador de RE_Kenshi en su modo *uninstall*** — nunca borra sus archivos a mano.
-5. Borra el manifiesto.
-6. Cierra con lo único que el jugador quiere oír: **los guardados no se han tocado.**
+6. Borra el manifiesto.
+7. Cierra con lo único que el jugador quiere oír: **los guardados no se han tocado.**
 
 > **Corregido el 1 sep 2026.** Este apartado decía «borra las tres DLL y la carpeta
 > `RE_Kenshi\`», y contradecía al §4.4, escrito después: RE_Kenshi genera un ejecutable
@@ -630,7 +664,7 @@ Kenshi accessible/
 │   ├── Tolk.dll, nvdaControllerClient64.dll   (x64, ya están)
 │   └── RE_Kenshi_v0.3.5/               # RE_Kenshi fijado (§4.4)
 ├── deps/                               # KenshiLib_Examples + _deps — GITIGNORADO
-├── installer/                          # _lib.ps1, install.ps1, uninstall.ps1
+├── installer/                          # _lib.ps1, _rekenshi_ini.ps1, install.ps1, uninstall.ps1
 ├── packaging/                          # build-release.ps1
 ├── reference/                          # layouts + gamedata.base — GITIGNORADO
 ├── docs/                               # este documento y los que vengan
@@ -757,7 +791,8 @@ instalable que habla, que era el primer entregable del proyecto. Lo que hay:
 | Archivo | Qué es |
 |---|---|
 | `install.bat` / `uninstall.bat` | `.bat` finos que elevan y delegan; ninguna lógica |
-| `installer\_lib.ps1` | Localizar el juego, versiones, copias de seguridad, las dos ediciones de config, manifiesto |
+| `installer\_lib.ps1` | Localizar el juego, versiones, copias de seguridad, las ediciones de config, manifiesto |
+| `installer\_rekenshi_ini.ps1` | La tercera edición: `OpenSettingOnStart` en `RE_Kenshi.ini`. Copia única, la usan también las herramientas de `tools\` |
 | `installer\install.ps1` | El §4 de punta a punta |
 | `installer\uninstall.ps1` | El §5, guiado por el manifiesto |
 | `packaging\build-release.ps1` | Arma `releases\WalkingThroughTheBlack-<versión>\` y su `.zip` |

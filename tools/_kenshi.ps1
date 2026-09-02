@@ -14,6 +14,18 @@ function Write-Warn { param([string]$m) Write-Host "[WARNING] $m" }
 function Write-Err  { param([string]$m) Write-Host "[ERROR] $m" }
 function Write-Step { param([string]$m) Write-Host "  $m" }
 
+# Same shape as the installer's: back a file up once, before the first edit,
+# and never again -- the backup is what the game came with, not what it looked
+# like last time a dev iteration ran.
+function Backup-Once {
+    param([string]$Path)
+    $backup = "$Path.wttb.bak"
+    if ((Test-Path -LiteralPath $Path) -and -not (Test-Path -LiteralPath $backup)) {
+        Copy-Item -LiteralPath $Path -Destination $backup -Force
+        Write-Ok ("Backed up " + (Split-Path $Path -Leaf) + " to " + (Split-Path $backup -Leaf) + ".")
+    }
+}
+
 # Locate the Steam copy of Kenshi by walking Steam's own library list, so a game
 # on a second disk is found too. Returns the folder, or $null.
 function Find-GameFolder {
@@ -57,3 +69,10 @@ function ConvertTo-Double {
     param([string]$Text)
     return [double]::Parse($Text, [Globalization.CultureInfo]::InvariantCulture)
 }
+
+# --- RE_Kenshi's own settings file -------------------------------------------
+# The installer's copy, not a second one: this edits a file whose author is not
+# us, and the dev tools and the release must do it identically or "verified by
+# ear" stops meaning anything.
+
+. "$PSScriptRoot\..\installer\_rekenshi_ini.ps1"

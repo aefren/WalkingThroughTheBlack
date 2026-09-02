@@ -4,7 +4,7 @@
 #
 #   WalkingThroughTheBlack-<version>\
 #     install.bat, uninstall.bat, README.md, LICENSE
-#     installer\   _lib.ps1, install.ps1, uninstall.ps1
+#     installer\   _lib.ps1, _rekenshi_ini.ps1, install.ps1, uninstall.ps1
 #     mod\         the DLL, the .mod, the .cfg, RE_Kenshi.json, the two voice
 #                  DLLs and lang\
 #     rekenshi\    the pinned RE_Kenshi installer, its readme and its licences

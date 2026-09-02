@@ -141,12 +141,13 @@ the game. Nothing of ours was written. Run RE_Kenshi's installer by hand from th
     # uninstaller still knows that RE_Kenshi is ours to take away -- and a
     # half-installed state nobody can undo cleanly is worse than either end of it.
     Write-Manifest @{
-        game                   = $game
-        version                = $version
-        dir                    = "mods\$Script:ModName"
-        rekenshi               = $rekenshiState
-        plugins_cfg_line_added = 0
-        mods_cfg_line_added    = 0
+        game                    = $game
+        version                 = $version
+        dir                     = "mods\$Script:ModName"
+        rekenshi                = $rekenshiState
+        plugins_cfg_line_added  = 0
+        mods_cfg_line_added     = 0
+        rekenshi_popup_disabled = 0
     }
 
     # --- 3. The mod ----------------------------------------------------------
@@ -172,7 +173,7 @@ the game. Nothing of ours was written. Run RE_Kenshi's installer by hand from th
     }
     Write-Ok "Installed $copied files into mods\$Script:ModName\."
 
-    # --- 4. The two config lines ---------------------------------------------
+    # --- 4. The config outside our folder ------------------------------------
 
     $pluginsLineAdded = $false
     if (-not (Test-PluginsCfgHasREKenshi $game)) {
@@ -191,13 +192,24 @@ the game. Nothing of ours was written. Run RE_Kenshi's installer by hand from th
     # there. When this finishes, the mod is already on.
     $modsLineAdded = Enable-ModInModsCfg $game
 
+    # The same decision one step further: RE_Kenshi puts its settings window
+    # over the game on every launch and that window closes only with a mouse,
+    # which for the player this mod is written for means it does not close.
+    # Turned off through RE_Kenshi's own setting, and turned back on by the
+    # uninstaller. Pointless when RE_Kenshi is not there at all.
+    $popupDisabled = $false
+    if ($rekenshiState -ne 'absent') {
+        $popupDisabled = Set-REKenshiSettingsPopup -GameFolder $game -Enabled $false
+    }
+
     Write-Manifest @{
-        game                   = $game
-        version                = $version
-        dir                    = "mods\$Script:ModName"
-        rekenshi               = $rekenshiState
-        plugins_cfg_line_added = [int][bool]$pluginsLineAdded
-        mods_cfg_line_added    = [int][bool]$modsLineAdded
+        game                    = $game
+        version                 = $version
+        dir                     = "mods\$Script:ModName"
+        rekenshi                = $rekenshiState
+        plugins_cfg_line_added  = [int][bool]$pluginsLineAdded
+        mods_cfg_line_added     = [int][bool]$modsLineAdded
+        rekenshi_popup_disabled = [int][bool]$popupDisabled
     }
     Write-Ok "Recorded what was installed, so uninstalling removes exactly this and nothing else."
 

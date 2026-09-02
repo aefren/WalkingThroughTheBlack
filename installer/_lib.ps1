@@ -4,9 +4,9 @@
 #
 # These two scripts, and tools\dev-install.ps1 in the repo, are the ONLY
 # sanctioned way of touching a Kenshi folder (see CLAUDE.md). Everything they
-# write lives in mods\WalkingThroughTheBlack\, except two documented config
-# lines -- both backed up first, both idempotent, both recorded in the manifest
-# so the uninstaller removes exactly what was added and nothing else.
+# write lives in mods\WalkingThroughTheBlack\, except three documented config
+# edits -- each backed up first, each idempotent, each recorded in the manifest
+# so the uninstaller undoes exactly what was done and nothing else.
 
 $ErrorActionPreference = 'Stop'
 
@@ -170,9 +170,10 @@ function Test-REKenshiInstallerHash {
 }
 
 # --- Config files ------------------------------------------------------------
-# Both edits below preserve every other line, its order and its bytes. These are
-# the player's files: mods.cfg is their mod list and its order is meaningful,
-# and Plugins_x64.cfg may carry things no mod of ours knows about.
+# Every edit below preserves every other line, its order and its bytes. These
+# are the player's files: mods.cfg is their mod list and its order is
+# meaningful, Plugins_x64.cfg may carry things no mod of ours knows about, and
+# RE_Kenshi.ini holds settings somebody may have spent an evening tuning.
 
 function Backup-Once {
     param([string]$Path)
@@ -289,7 +290,9 @@ function Write-Manifest {
     $dir = Split-Path $Script:ManifestPath -Parent
     if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
     $lines = @()
-    foreach ($key in @('game', 'version', 'dir', 'rekenshi', 'plugins_cfg_line_added', 'mods_cfg_line_added')) {
+    foreach ($key in @('game', 'version', 'dir', 'rekenshi',
+                       'plugins_cfg_line_added', 'mods_cfg_line_added',
+                       'rekenshi_popup_disabled')) {
         $lines += ("{0}={1}" -f $key, $Values[$key])
     }
     Set-Content -LiteralPath $Script:ManifestPath -Value $lines -Encoding UTF8
@@ -362,3 +365,7 @@ function Get-Payload {
     }
     return $payload
 }
+
+# --- RE_Kenshi's own settings file -------------------------------------------
+
+. "$PSScriptRoot\_rekenshi_ini.ps1"
