@@ -146,3 +146,42 @@ sonar.type.location = ubicación
 sonar.type.road = camino
 sonar.type.nest = nido
 sonar.type.object = objeto
+
+# Dar una orden desde la lista. Primero quien, luego adonde y luego que, porque
+# quien esta seleccionado es lo unico que no se ve y lo que cambia la orden.
+sonar.order_needs_row = Elige antes algo de la lista
+sonar.order_gone = {0} ya no está ahí
+sonar.order_move = {0} va hacia {1}
+sonar.order_action = {0} va hacia {1} y {2}
+sonar.order_action_anonymous = Yendo hacia {0} para {1}
+sonar.actions_open = {0}. {1} órdenes
+sonar.actions_none = No hay órdenes disponibles para {0}
+sonar.actions_closed = Órdenes de {0} cerradas
+sonar.actions_gone = Ese menú ya no está ahí
+sonar.chance = {0} por ciento
+
+# Las ordenes que la lista puede ofrecer. Es el unico sitio del mod donde una
+# palabra nuestra sustituye a una de Kenshi: el juego las tiene, pero no las
+# dibuja sin un raton encima del objeto, asi que no hay nada en pantalla que
+# leer.
+order.move = Ir hasta
+order.talk = Hablar
+order.pick_up = Recoger
+order.loot = Saquear
+order.shop = Comprar aquí
+order.attack = Atacar
+order.first_aid = Primeros auxilios
+order.carry = Cargar
+order.disarm = Quitarle las armas
+order.open_door = Abrir
+order.close_door = Cerrar
+order.lock_door = Echar la llave
+order.unlock_door = Quitar la llave
+order.pick_lock = Forzar la cerradura
+order.bash_door = Derribar
+order.enter = Entrar
+order.repair = Reparar
+order.dismantle = Desmontar
+order.knockout = Noquear sin ruido
+order.kidnap = Secuestrar
+order.use = Usar

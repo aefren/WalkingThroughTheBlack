@@ -1138,9 +1138,20 @@ aquí no existe el `IUnlinkWidget` que salva al cursor de la Fase 1, mientras qu
 trae su propio `isValid()` y es exactamente el tipo que pide
 `newPlayerTaskSelectedCharacters`.
 
-Queda pendiente en este paso, y nada de ello bloquea a P2-3: reescanear sin cerrar,
-cerrar también con retroceso como manda la convención de la Fase 1, y volcar la
-instantánea entera al log al abrirla.
+**Lo que quedaba pendiente de P2-2 se cerró decidiendo, no haciéndolo todo** (2 sep
+2026). De las tres cosas anotadas sobrevive una: **la lista se cierra con retroceso**,
+como manda la convención de la Fase 1, y Escape vuelve a ser de Kenshi. Eso no era una
+comodidad pendiente sino una infracción: la Fase 1 aprendió a base de una sesión perdida
+que Kenshi lee el teclado dos veces y que Escape se atiende por el camino que el mod no
+controla, y la lista lo tenía atado igual.
+
+El reescaneo sin cerrar y el volcado de la instantánea al log **se descartan**. El
+primero se lo come el propio P2-3: dar una orden cierra la lista, así que volver a mirar
+es abrirla otra vez, y una lista que se refresca sola bajo el cursor es justo lo que la
+Fase 1 prohibió cuando las secciones se movían bajo un jugador que acababa de
+aprendérselas. El segundo ya no hace falta: el log escribe cada fila aceptada y cada una
+descartada con su motivo, que era la información que se quería, y volcar además la lista
+entera al abrirla duplicaría en cada Alt+A el archivo que existe para poder leerse.
 
 **El log se renueva en cada arranque** (2 sep 2026). Antes crecía sin fin, y este
 archivo anota cada pantalla que el mod lee y cada línea que dice: en una tarde deja de
@@ -1150,13 +1161,190 @@ que es lo que hace falta para reportar un fallo. `Log::Init` renombra el anterio
 anterior a propósito: un log que se borra al reiniciar es un log que nunca sobrevive al
 cuelgue que tenía que explicar, y reiniciar es lo primero que se hace tras un cuelgue.
 
-**P2-3 · Elegir a quién mandas y desplazarte — EN MARCHA.** La primera mitad ya está
-verificada de oído: 1–9 seleccionan esos personajes y 0 el décimo, anunciando en cada
-pulsación el mismo nombre y estado que S. Kenshi conserva su comportamiento nativo:
-una segunda pulsación lleva la cámara al personaje. Falta moverse hacia un objetivo
-del sonar con `getPositionForWaypoint` + `newPlayerTaskSelectedCharacters` —el `hand`
-que ambos necesitan ya viaja en cada fila desde P2-2—; ese será el primer momento en
-que el jugador **cambia** el mundo en vez de escucharlo.
+**P2-3 · Elegir a quién mandas y desplazarte — HECHO y verificado de oído (3 sep
+2026).** Un objetivo que estaba a seis metros se oyó «justo a tu lado» después de
+ordenar ir hacia él, que es la primera vez en este proyecto que el mundo cambia porque
+un jugador ciego lo ha mandado. Y hablar funciona: el log dice
+`gave the order Talk to against Mercenary [task 12]` y la ficha del personaje pasó a
+`Goal: Talking`. La primera mitad estaba verificada desde antes: 1–9 seleccionan esos
+personajes y 0 el décimo, anunciando en cada pulsación el mismo nombre y estado que S,
+y Kenshi conserva su comportamiento nativo —una segunda pulsación lleva la cámara al
+personaje—. La segunda mitad es la que convierte la lista en un mando, y son **dos
+teclas sobre una fila del sonar, que son los dos clics que Kenshi le da a un ratón**:
+
+- **Intro** manda a los seleccionados hacia esa fila. Es el clic derecho.
+- **Mayús+Intro** dice qué más se puede hacer con ella y lee la lista de órdenes.
+
+Se planteó como «el clic derecho con mayúsculas» y **eso era un error de premisa**, que
+la propia pantalla del juego desmiente: en Kenshi, mantener mayúsculas al dar una orden
+**la añade a la cola de trabajos** —«to add jobs, hold shift key when giving an order»,
+lo dice el panel de órdenes—. No abre ningún menú. Así que Mayús+Intro no imita nada:
+es la tecla que le faltaba a este mod para preguntar, y encolar órdenes sigue libre,
+con el `addDontClear` de `addOrderSelectedCharacters` esperando a quien lo quiera.
+
+**Adónde caminar no se calcula aquí, se le pregunta al objetivo.**
+`RootObjectBase::getPositionForWaypoint(desde)` es como Kenshi responde a «alguien
+quiere llegar hasta ti»: una puerta contesta con su umbral y un edificio con su entrada,
+y ninguna de las dos cosas es el punto central que devuelve `getPosition`. La orden sale
+por `newPlayerTaskSelectedCharacters(MOVE_CUS_ORDERED, hand, NULL, destino, false)`, con
+el `hand` que cada fila guarda desde P2-2 y que es exactamente el tipo que esa llamada
+pide.
+
+**La orden se da en un mundo congelado, y eso es el diseño y no una limitación.** La
+lista pausa Kenshi para poder leerse, la orden entra en la cola mientras todo está
+quieto, y empieza a cumplirse en cuanto el mundo vuelve a correr: al cerrarse la lista,
+o más tarde si el jugador ya tenía pausado el juego por su cuenta. Por eso dar una orden
+**cierra la lista**: era el recado, y dejarla abierta sería dejar el mundo detenido con
+una orden esperando dentro.
+
+**Lo que se dice al ordenar lo dice el mod, y tiene que decirlo.** «X va hacia Y» no
+aparece en ningún sitio del juego —se comprobó dónde podría estar y no está—, así que la
+frase es nuestra: quién, adónde, y con qué acción cuando la orden viene del menú. Quién
+va primero porque es lo único que el jugador no puede ver y lo único que cambia lo que
+la orden hace.
+
+### El menú de Kenshi es un callejón sin salida, y esto es lo que costó averiguarlo
+
+El primer intento leía el menú contextual del propio juego. Era lo correcto según el
+§9 —leer lo ya renderizado, no reconstruirlo— y **no funciona**, así que queda escrito
+para que nadie gaste otra tarde en ello.
+
+`ContextMenu::showContextMenu(true, objetivo)` **sí monta el menú**: crea el widget, lo
+hace visible y le pone el nombre del objetivo. Lo que no hace es llenar
+`ContextMenu::orders`. Esa lista la llena el juego por el camino del ratón, dentro de
+`playerControl`, que es privado y necesita el puntero encima del objeto. El log del 3
+sep lo dice seis veces con distintos objetivos —un aliado, un libro, un yacimiento, una
+caja fuerte— y siempre igual:
+
+```
+Sonar: order menu state: menuGUI built, menuGUI2 absent, root visible,
+       the game lists 0 orders for "Ancient Safe".
+```
+
+Y **llenar esa lista nosotros tampoco es una opción**, que es la parte que importa:
+`lektor` es el vector propio de Kenshi y **no tiene `push_back`**. Es un contador, una
+capacidad y un puntero crudo que pertenece al asignador `nedpooling` de Ogre
+(`OGRE_MEMORY_ALLOCATOR 4`). Memoria reservada en nuestra DLL y liberada dentro de la
+del juego es exactamente el error de montón que este proyecto ya pagó una vez al elegir
+CRT dinámica, y no falla en la llamada: falla después, en otro sitio, con la partida sin
+guardar. Un menú de órdenes no vale eso.
+
+Se descartan con él dos cosas que ya estaban escritas y funcionaban: el
+`reinterpret_cast` a `wraps::BaseLayout` para alcanzar `ContextMenuGUI` —KenshiLib
+declara `ContextMenu` dos veces, en `PlayerInterface.h` y en `ContextMenu.h`, así que la
+cabecera que completa el tipo no puede incluirse junto a la que llega al menú— y la
+espera de tres fotogramas por los widgets. Ninguna de las dos era el problema.
+
+### `getPlayerTaskProbability` tampoco significa lo que su nombre dice
+
+Segundo callejón, y este se cerró con una medición en vez de con una suposición, que es
+la diferencia que importa. Se leyó como «¿es posible esta orden contra este objetivo?» y
+se usó para filtrar la lista. Resultado: lista vacía contra absolutamente todo, que es
+lo que el jugador oyó dos veces.
+
+El barrido de las 291 tareas contra seis objetivos distintos —un aliado, un tabernero,
+un mercenario, un libro, un yacimiento y una caja fuerte— devolvió **siempre las mismas
+dos**: la 228 `STEALTH_KNOCKOUT` y la 246 `KIDNAP_ORDER`. Que son, exactamente, las dos
+órdenes de Kenshi que le enseñan un porcentaje al jugador.
+
+Así que lo que responde es **«¿tiene esta tarea una probabilidad de éxito, y cuál es?»**.
+Un `false` significa «no hay número que enseñar», no «no se puede» — y filtrar por él era
+por tanto quedarse con las dos únicas órdenes que nadie había puesto en la tabla. El
+número **ya viene en tanto por ciento** (48,33 para noquear a un aliado, no 0,4833) y
+**puede venir negativo**, que es el juego diciendo que no hay ninguna posibilidad. Eso sí
+es información y ahora se usa: una orden con probabilidad negativa no se ofrece.
+
+### La ruta que sí: la lista sale de lo que el objetivo ES
+
+Lo que responde con fiabilidad qué se le puede hacer a algo es su propia naturaleza, y
+son los mismos accesos en los que ya se apoya el filtro de edificios de P2-2:
+`isDoor()`, `hasDoorLock()`, `hasInterior()`, `isAShop()`, `getUseableStuff()`,
+`canDismantle()`, `isDamaged()`; y en un personaje, `isDead()`, `isDown()`,
+`isUnconcious()`. La orden se emite con
+`addOrderSelectedCharacters(NULL, tarea, objetivo, false, false, destino)`, por número de
+tarea. Ni un widget, ni un puntero que sobreviva a un fotograma, ni una reserva de
+memoria en el montón del juego.
+
+La tabla se mantiene **corta a propósito**. Una orden ofrecida que no hace nada es peor
+que una orden que falta, porque desde aquí las dos suenan igual. Por eso un edificio con
+`getUseableStuff()` ofrece «Usar» y no adivina si es una cama, un horno o un banco de
+trabajo: Kenshi los separa por clase de C++ y entre estas DLL no hay RTTI que valga.
+
+El segundo oráculo también se midió, y también se cae: **`isOrderValidForSelection`
+respondió que sí a 290 de 290 tareas**. No filtra nada. Con eso quedan agotadas las dos
+preguntas que el juego sabe contestar sobre órdenes, y por eso la lista se construye del
+objetivo y no de una consulta. El barrido queda **apagado por defecto**: ya contestó
+para lo que estaba.
+
+Una lección de instrumento, que es de las que se repiten si no se anotan: el log
+escribió `228=18446744073709551498` porque `Text::Number` solo formatea sin signo y la
+probabilidad venía en −118. Un número que hay que descifrar no es un dato, y el log es
+el único ojo que este proyecto tiene. De ahí `Text::Signed`.
+
+**Intro funciona** (3 sep 2026): el log dice `Sonar: ordered a move to Zill` y
+`ordered a move to Mercenary`, así que la mitad de P2-3 que de verdad importaba —salir
+andando hacia algo que solo se ha oído— está emitida. Falta oír que el personaje llega.
+
+Lo que se pierde son **las palabras de Kenshi**. Los nombres de las órdenes pasan a
+`L10n` —«Ir hasta», «Hablar», «Forzar la cerradura»—, que es inventar texto donde el
+juego ya tiene el suyo. La convención del §9 lo permite en un solo caso, y este es ese
+caso: *ir a los datos cuando el dato no esté en pantalla*. Kenshi tiene esas palabras y
+**no las dibuja jamás sin un ratón encima del objeto**, así que no hay nada renderizado
+que leer. Queda anotado como deuda, no como decisión cómoda.
+
+**Cuáles de las 291 tareas se ofrecen es una lectura nuestra, y por eso se mide.** La
+mayoría del enum `TaskType` es la IA del juego hablando consigo misma —irse a casa,
+hacer guardia, vagar por una ciudad— y solo un puñado son órdenes de una persona. La
+tabla de candidatas va en el código con su clave de `L10n`, y junto a ella
+`sonar_probe_all_orders` barre **las 291** en cada apertura y escribe en el log cuáles
+aceptó el juego con qué probabilidad. Así la tabla se corrige contra el juego y no
+contra nosotros, que es como se corrigió el filtro de edificios en P2-2. Está encendido
+por defecto y no dice nada en voz alta.
+
+Y una precaución que no es paranoia: el log se abre y se cierra **por línea**, así que si
+alguna tarea tumbara el juego al preguntar por ella, la última línea escrita dice por
+dónde iba. Por eso el barrido anota además su avance cada 32 tareas.
+
+Dos cosas más de este paso que conviene no reaprender:
+
+1. **Las teclas del sonar van en el mapa de juego, no en el de menús.** `return` ya es
+   «activar» para el cursor de la Fase 1, y en el mapa de menús gana la última
+   asociación: ponerlas juntas le quitaría Intro a todas las pantallas anteriores a la
+   partida.
+2. **Nada de lo que la lista de órdenes guarda es un puntero al juego.** El objetivo se
+   guarda como `hand`, que trae su `isValid()`, y las órdenes como números. Ahí fuera no
+   hay `IUnlinkWidget` que avise de una muerte, así que no se guarda nada que pueda
+   morir.
+
+**P2-3b · El registro del juego, que es donde se sabrá si llegaste.** La pestaña
+DIALOGUE de la ventana de M —`Kenshi_OverviewWindow.layout`, clase `ManagementScreen`—
+guarda las conversaciones y los avisos del juego. La confirmación de una orden no está
+ahí, pero **la llegada sí puede estarlo**, y con ella todo lo que hoy le ocurre a un
+jugador ciego sin que se entere.
+
+Tiene embudo, que es lo que lo hace barato:
+`ManagementScreen::addMessage(owner, message, MessageLogColor)`. Toda línea que llega a
+ese registro pasa por ahí y trae quién habla en el primer parámetro, con
+`ML_NORMAL` / `ML_PLAYER` / `ML_SYSTEM` separando a un NPC, a los tuyos y al propio
+juego. Enganchado ahí, el registro **se dice según ocurre, sin abrir ninguna ventana**.
+
+Dos advertencias que vienen regaladas en la cabecera. Junto al cuadro de texto hay un
+`boost::shared_mutex messagesMutex` y un `messagesUpdated`: un mutex ahí significa que
+`addMessage` se llama desde hilos que no son el de UI, así que el hook **no puede tocar
+MyGUI** —y no lo necesita, porque `Speech::Say` solo encola y vuelve, que es la
+convención de P0-4 sin excepción—. Y el historial entero vive en un solo
+`MyGUI::EditBox`, así que **releerlo es el caso del texto largo** que quedó pendiente de
+la Fase 1 (§8b): oírlo según llega es barato, poder volver sobre él es el otro trabajo.
+
+Lo demás está servido: `ManagementScreen::getSingleton()` es estático, así que se llega
+sin enganchar constructor; `setVisible(bool, int tab)` abre la ventana directamente en
+una pestaña, y en el orden del `.layout` DIALOGUE es la 5 —inferencia del XML, a
+confirmar en ejecución con `getCurrentTab()`—. Los códigos de color del texto ya los
+quita `Text::Clean`.
+
+Lo que **no** es alcanzable hoy es el *message roller*, los avisos que cruzan la
+pantalla: `MessageRoller` está solo declarado en `GameWorld.h`, sin definición en
+KenshiLib. Eso sigue en P2-7 y habrá que llegar a ello por otro lado.
 
 **P2-4 · Actuar sobre lo que se apunta.** Filtrar acciones con `getPlayerTaskProbability`
 o enganchar `ContextMenuGUI::show`, y emitir con `addOrderSelectedCharacters`. Recoger,

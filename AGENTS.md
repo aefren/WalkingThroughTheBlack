@@ -110,13 +110,63 @@ cada edificio, que es el único nombre que no cambia, para el día que este juic
 hacerse sobre palabras en inglés.
 
 El rumbo va primero porque **todas las horas se miden desde él**; si el juego no lo da,
-se dice que no está disponible en vez de inventarlo. Faltan el reescaneo sin cerrar y el
-cierre con retroceso. Cada arranque del juego estrena log, y el anterior se guarda una
-vez como `.prev.log`.
+se dice que no está disponible en vez de inventarlo. Cada arranque del juego estrena
+log, y el anterior se guarda una vez como `.prev.log`.
 
-**P2-3 en marcha:** la selección 1–0 ya está verificada de oído, con anuncio de estado y
-la doble pulsación nativa que centra la cámara. Desplazarse hacia un objetivo del sonar
-e interactuar con él siguen pendientes.
+De lo que quedaba pendiente en P2-2 se hizo **el cierre con retroceso**, que no era
+comodidad sino infracción de la convención de la Fase 1: Escape lo atiende Kenshi por su
+cuenta y vuelve a ser suyo. El reescaneo sin cerrar y el volcado de la instantánea al
+log se **descartan** —dar una orden cierra la lista, así que volver a mirar es abrirla
+otra vez, y el log ya escribe cada fila aceptada y cada descartada con su motivo—.
+
+**P2-3 hecho y verificado de oído (3 sep 2026): desde una fila del sonar se manda.** Un
+objetivo a seis metros se oyó «justo a tu lado» tras ordenar ir hacia él, y hablar dejó
+al personaje en `Goal: Talking`. Son las dos teclas que equivalen a los dos clics de Kenshi:
+**Intro** manda a los seleccionados hacia esa fila —clic derecho— y **Mayús+Intro** abre
+el menú de órdenes del propio juego y lo lee —clic derecho con mayúsculas—, con arriba y
+abajo para moverse, Intro para tomar una y retroceso para salir.
+
+Adónde caminar se le pregunta al objetivo con `getPositionForWaypoint`, porque una
+puerta contesta con su umbral y no con su centro; la orden sale por
+`newPlayerTaskSelectedCharacters(MOVE_CUS_ORDERED, …)` con el `hand` que cada fila
+guarda desde P2-2. La orden se da en un mundo congelado y se cumple cuando vuelve a
+correr, así que ordenar **cierra la lista**. Lo que se dice al ordenar lo dice el mod:
+«X va hacia Y» no existe en ningún registro del juego.
+
+**El menú contextual de Kenshi es un callejón sin salida, y está medido** (3 sep 2026).
+`showContextMenu` monta el widget, lo hace visible y le pone el nombre —el log lo dice
+seis veces: `menuGUI built, root visible, the game lists 0 orders`—, pero **no llena
+`ContextMenu::orders`**: eso lo hace el juego por el camino del ratón, en
+`playerControl`, que es privado. Y llenarlo nosotros tampoco vale: `lektor` no tiene
+`push_back`, es un puntero crudo del asignador `nedpooling` de Ogre, y reservar aquí
+para que el juego libere allí es el error de montón que este proyecto ya pagó una vez.
+
+**Y `getPlayerTaskProbability` tampoco es lo que su nombre dice.** Medido el 3 sep:
+acepta exactamente dos de las 291 tareas contra cualquier objetivo —228
+`STEALTH_KNOCKOUT` y 246 `KIDNAP_ORDER`—, que son las dos únicas órdenes con porcentaje.
+Responde «¿tiene esto una probabilidad?», no «¿se puede?». El otro oráculo,
+`isOrderValidForSelection`, dijo que sí a 290 de 290: tampoco filtra.
+
+Así que **la lista sale de lo que el objetivo es** —`isDoor`, `hasDoorLock`,
+`hasInterior`, `isAShop`, `getUseableStuff`, `canDismantle`, `isDamaged`; `isDead`,
+`isDown`, `isUnconcious`— y se emite con `addOrderSelectedCharacters`. La probabilidad
+solo sirve para poner el porcentaje y para **retirar** una orden cuando viene negativa.
+El precio es que **los nombres los pone `L10n`**, no Kenshi: el juego los tiene y no los
+dibuja nunca sin un ratón encima, que es el único caso en que el §9 lo permite. La tabla
+es corta a propósito: una orden ofrecida que no hace nada es peor que una que falta.
+
+Dos trampas más: las teclas del sonar van en el mapa de juego y no en el de menús,
+porque `return` ya es «activar» para el cursor de la Fase 1; y la lista de órdenes no
+guarda ni un puntero al juego —el objetivo va como `hand`, las órdenes como números—,
+porque ahí fuera no hay `IUnlinkWidget` que avise de una muerte.
+
+**P2-3b, el registro del juego, está investigado y sin escribir.** La pestaña DIALOGUE
+de la ventana de M es `ManagementScreen`, y tiene embudo:
+`addMessage(owner, message, MessageLogColor)`. Enganchado ahí se dice según ocurre, sin
+abrir nada. Dos avisos de su cabecera: hay un `shared_mutex`, o sea que llega desde
+hilos que no son el de UI y el hook **no puede tocar MyGUI** —`Speech::Say` solo encola,
+así que encaja—; y el historial entero es un solo `EditBox`, o sea que releerlo es el
+caso del **texto largo** pendiente de la Fase 1.
 
 El repo está en **GitHub, privado**: `aefren/WalkingThroughTheBlack`, rama `master`.
 

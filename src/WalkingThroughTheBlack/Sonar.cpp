@@ -121,6 +121,23 @@ namespace
     bool g_savedControlValid = false;
     bool g_controlRestorePending = false;
 
+    // The key that closed the list, so gameplay input can stay off until it
+    // comes back up. Kenshi reads the keyboard on its own account as well as
+    // through us, and a key still held when control returns is a key Kenshi
+    // then acts on: the press that closed this list would go on to open
+    // Kenshi's own menu behind it.
+    int g_controlRestoreKey = 0;
+
+    // The orders that can be given to one target -- what a sighted player gets
+    // from a shifted right click -- while the sonar is reading them out. The
+    // list is worked out once, from the game, and then it is ours: no widget
+    // is held, which matters because out here there is no IUnlinkWidget to say
+    // when one dies. Only the target is held, and it is held as a hand.
+    bool g_actionsOpen = false;
+    size_t g_actionIndex = 0;
+    std::string g_actionTarget;
+    hand g_actionHandle;
+
     itemType CanonicalType(itemType type)
     {
         switch (type)
@@ -839,6 +856,486 @@ namespace
         Speech::Say(text, Speech::Interrupt, "sonar-cursor");
     }
 
+    // The row the cursor is on, or NULL when it is sitting on the guide.
+    const Entry* CurrentEntry()
+    {
+        if (g_index == 0 || g_index > g_entries.size())
+        {
+            return NULL;
+        }
+        return &g_entries[g_index - 1];
+    }
+
+    Character* SelectedCharacter()
+    {
+        if (::ou == NULL || ::ou->player == NULL)
+        {
+            return NULL;
+        }
+        return ::ou->player->selectedCharacter.getCharacter();
+    }
+
+    // Turns the row under the cursor into something the game can be handed, or
+    // NULL. The snapshot is frozen and the world is not: an object can be
+    // unloaded between the scan and the key press, and the hand every row
+    // carries is exactly the thing that knows.
+    RootObject* TargetOf(const Entry& entry)
+    {
+        if (!entry.handle.isValid())
+        {
+            return NULL;
+        }
+        return entry.handle.getRootObject();
+    }
+
+    // Sends whoever is selected towards the row the cursor is on.
+    //
+    // The order is given into a frozen world, and that is the design rather
+    // than a limitation: the list pauses Kenshi so it can be read, the order
+    // joins the queue while everything is still, and it starts being carried
+    // out the moment the world runs again -- as the list closes, or later when
+    // the player lifts a pause that was already theirs.
+    //
+    // Where to walk is asked of the target and never worked out here.
+    // getPositionForWaypoint is how Kenshi answers "somebody wants to reach
+    // you": a door answers with its threshold and a building with its door,
+    // neither of which is the point in the middle that getPosition returns.
+    bool Order()
+    {
+        const Entry* entry = CurrentEntry();
+        if (entry == NULL)
+        {
+            Speech::Say(L10n::T("sonar.order_needs_row"), Speech::Interrupt,
+                        "sonar-order");
+            return false;
+        }
+        Character* who = SelectedCharacter();
+        if (who == NULL)
+        {
+            Speech::Say(L10n::T("hud.no_character"), Speech::Interrupt,
+                        "sonar-no-character");
+            return false;
+        }
+        RootObject* target = TargetOf(*entry);
+        if (target == NULL)
+        {
+            Log::Write("Sonar: the target of the order is gone: " + entry->name + ".");
+            Speech::Say(L10n::Format("sonar.order_gone", entry->name),
+                        Speech::Interrupt, "sonar-order");
+            return false;
+        }
+
+        const Ogre::Vector3 origin = who->getPosition();
+        const Ogre::Vector3 waypoint = target->getPositionForWaypoint(origin);
+        ::ou->player->newPlayerTaskSelectedCharacters(
+            MOVE_CUS_ORDERED, entry->handle, NULL, waypoint, false);
+
+        const std::string text =
+            L10n::Format("sonar.order_move", who->getName(), entry->name);
+        Log::Write("Sonar: ordered a move to " + entry->name + " [" +
+                   entry->handle.toString() + "].");
+        Speech::Say(text, Speech::Interrupt, "sonar-order");
+        return true;
+    }
+
+    // The orders a player can give from this list, and the words for them.
+    //
+    // Kenshi's own context menu was the first route here and it is a dead end,
+    // which is worth writing down so nobody spends the evening again. The menu
+    // does come up: showContextMenu builds it, makes it visible and sets the
+    // target's name on it. What it does not do is fill ContextMenu::orders --
+    // the game fills that on the mouse path, in playerControl, which is
+    // private and needs a mouse over the object. The log of 3 Sep says it in
+    // one line, six times over: "menuGUI built, root visible, the game lists 0
+    // orders".
+    //
+    // Filling that list ourselves is not on either, and this is the reason:
+    // lektor is Kenshi's own vector and has no push_back -- it is a count, a
+    // capacity and a raw pointer that Ogre's nedpooling allocator owns. Memory
+    // reserved in our DLL and released inside the game's is the heap mistake
+    // this project already paid for once, and it does not fail at the call.
+    // It fails later, somewhere else, with the campaign unsaved.
+    //
+    // So the orders come from the API that was made for the question --
+    // getPlayerTaskProbability, "is this possible against that, and how
+    // likely" -- and the words come from L10n. Reading Kenshi's own wording
+    // would be better and is what the convention asks for; it is not on offer
+    // here, because Kenshi never renders these words without a mouse. That is
+    // the case the convention names as the exception, and this is it.
+    // One line of the order list.
+    struct ActionOption
+    {
+        TaskType task;
+        std::string label;
+        unsigned percent;
+        bool percentKnown;
+
+        ActionOption() : task(NULL_TASK), percent(0), percentKnown(false) { }
+    };
+
+    typedef std::vector<ActionOption> Actions;
+
+    Actions g_actions;
+
+    // The last chance the game reported, kept only so the log line that drops
+    // an order can say the number instead of just the verdict.
+    long long g_lastChance = 0;
+
+    // What getPlayerTaskProbability actually answers, measured on 3 Sep 2026
+    // and NOT what its name suggests.
+    //
+    // It was read here as "is this order possible against that target", and a
+    // sweep of all 291 tasks against an ally, a barman, a mercenary, a book, an
+    // iron deposit and a safe returned the same two every time: 228
+    // STEALTH_KNOCKOUT and 246 KIDNAP_ORDER. Those are precisely Kenshi's two
+    // orders that show the player a percentage.
+    //
+    // So it answers "does this task have a success chance, and what is it".
+    // False means "no number to show", not "impossible" -- which is why
+    // filtering on it produced an empty list for everything in the world. The
+    // number is already a percentage, and it can come back NEGATIVE, which is
+    // the game saying there is no chance at all. That is worth acting on.
+    enum Chance
+    {
+        ChanceNone,     // the game has no percentage for this
+        ChanceSome,     // it has one, and it is above zero
+        ChanceHopeless  // it has one, and it is zero or less
+    };
+
+    Chance AskChance(RootObject* target, TaskType task, unsigned& percent)
+    {
+        percent = 0;
+        if (::ou == NULL || ::ou->player == NULL)
+        {
+            return ChanceNone;
+        }
+        float probability = 0.0f;
+        if (!::ou->player->getPlayerTaskProbability(task, target, probability))
+        {
+            return ChanceNone;
+        }
+        g_lastChance = static_cast<long long>(probability);
+        if (probability <= 0.0f)
+        {
+            return ChanceHopeless;
+        }
+        // Already a percentage: the ally who could be knocked out came back as
+        // 48.33, not as 0.4833.
+        float scaled = probability;
+        if (scaled > 100.0f) scaled = 100.0f;
+        percent = static_cast<unsigned>(scaled + 0.5f);
+        return ChanceSome;
+    }
+
+    void AddOrder(RootObject* target, TaskType task, const char* key)
+    {
+        ActionOption option;
+        option.task = task;
+        option.label = L10n::T(key);
+        const Chance chance = AskChance(target, task, option.percent);
+        if (chance == ChanceHopeless)
+        {
+            // The game put a number on this one and the number says no. Better
+            // not to offer it at all than to offer it and have nothing happen,
+            // which from here is indistinguishable from the mod being broken.
+            Log::Write(std::string("Sonar:   dropped ") + key + ": chance " +
+                       Text::Signed(g_lastChance) + ".");
+            return;
+        }
+        option.percentKnown = chance == ChanceSome;
+        g_actions.push_back(option);
+    }
+
+    // What can be done to this, worked out from what it IS.
+    //
+    // The target's own nature is the only thing that answers this reliably, and
+    // the accessors are the ones P2-2's building filter already leans on. Kept
+    // deliberately small: an order that is offered and does nothing is worse
+    // than one that is missing, because from here the two sound the same.
+    void BuildActions(RootObject* target, const Entry& entry)
+    {
+        g_actions.clear();
+
+        // Always, and first: you can walk to anything the list can name.
+        AddOrder(target, MOVE_CUS_ORDERED, "order.move");
+
+        if (entry.type == CHARACTER)
+        {
+            Character* who = entry.handle.getCharacter();
+            const bool down = who != NULL &&
+                (who->isDead() || who->isDown() || who->isUnconcious());
+            if (who != NULL && !down)
+            {
+                AddOrder(target, PLAYER_TALK_TO, "order.talk");
+                AddOrder(target, FOCUSED_MELEE_ATTACK, "order.attack");
+                // These two are the pair the game computes a chance for, so
+                // they carry their odds and vanish when the odds are nil.
+                AddOrder(target, STEALTH_KNOCKOUT, "order.knockout");
+                AddOrder(target, KIDNAP_ORDER, "order.kidnap");
+            }
+            else if (who != NULL)
+            {
+                AddOrder(target, FIRST_AID_ORDER, "order.first_aid");
+                AddOrder(target, LIFT_PERSON, "order.carry");
+                AddOrder(target, LOOT_TARGET, "order.loot");
+                AddOrder(target, STRIP_TARGETS_WEAPONS, "order.disarm");
+            }
+            return;
+        }
+
+        if (entry.type == ITEM || entry.type == WEAPON ||
+            entry.type == ARMOUR || entry.type == CROSSBOW)
+        {
+            AddOrder(target, PICKUP, "order.pick_up");
+            return;
+        }
+
+        Building* building = entry.handle.getBuilding();
+        if (building == NULL)
+        {
+            return;
+        }
+
+        // One question per capability, and no guessing at what kind of usable
+        // thing it is. Kenshi separates a bed from a furnace by C++ class, and
+        // there is no RTTI across these DLL boundaries: offering "use" for all
+        // of them says less than Kenshi would, and says nothing false.
+        if (building->isDoor())
+        {
+            AddOrder(target, OPEN_DOOR, "order.open_door");
+            AddOrder(target, CLOSE_DOOR, "order.close_door");
+            if (building->hasDoorLock())
+            {
+                AddOrder(target, UNLOCK_DOOR_PLAYER_ORDER, "order.unlock_door");
+                AddOrder(target, LOCK_DOOR, "order.lock_door");
+                AddOrder(target, PICK_LOCK, "order.pick_lock");
+            }
+            AddOrder(target, BASH_DOOR, "order.bash_door");
+        }
+        if (building->hasInterior())
+        {
+            AddOrder(target, ENTER_BUILDING, "order.enter");
+        }
+        if (building->isAShop())
+        {
+            AddOrder(target, SHOPPING, "order.shop");
+        }
+        if (building->getUseableStuff() != NULL)
+        {
+            AddOrder(target, OPERATE_MACHINERY, "order.use");
+        }
+        if (building->canDismantle())
+        {
+            AddOrder(target, DISMANTLE, "order.dismantle");
+        }
+        if (building->isDamaged())
+        {
+            AddOrder(target, REPAIR, "order.repair");
+        }
+    }
+
+    // Asks the game about every task it has and writes down what came back.
+    //
+    // Off by default now, because it has answered the question it was added
+    // for. Two sweeps on 3 Sep 2026 settled both oracles this step had:
+    //
+    //   getPlayerTaskProbability  accepts exactly two of the 291 tasks against
+    //                             any target -- 228 STEALTH_KNOCKOUT and 246
+    //                             KIDNAP_ORDER -- because it reports a success
+    //                             chance and only those two have one.
+    //   isOrderValidForSelection  answered yes to 290 of 290. It filters
+    //                             nothing and cannot be used to build a list.
+    //
+    // Which is why the list is built from what the target IS. The setting stays
+    // because the next question about Kenshi's tasks will want it, and because
+    // a measurement that took one evening should not need reimplementing.
+    //
+    // The log is opened and closed per line, so if a task number ever brought
+    // the game down, the last line written names where it got to.
+    void ProbeAllOrders(RootObject* target, const std::string& name)
+    {
+        if (!Config::SonarProbeAllOrders() || ::ou == NULL || ::ou->player == NULL)
+        {
+            return;
+        }
+        std::string chances;
+        unsigned withChance = 0;
+        for (int task = 1; task < 291; ++task)
+        {
+            if ((task % 32) == 0)
+            {
+                Log::Write("Sonar: probe reached task " + Text::Number(task) + ".");
+            }
+            float probability = 0.0f;
+            if (!::ou->player->getPlayerTaskProbability(
+                    static_cast<TaskType>(task), target, probability))
+            {
+                continue;
+            }
+            ++withChance;
+            if (!chances.empty()) chances += ", ";
+            chances += Text::Number(task) + "=" +
+                       Text::Signed(static_cast<long long>(probability));
+        }
+        Log::Write("Sonar: probe of " + name + ": " + Text::Number(withChance) +
+                   " tasks carry a chance: " + chances);
+    }
+
+    std::string ActionRow(size_t index)
+    {
+        const ActionOption& option = g_actions[index];
+        std::string text = option.label;
+        if (option.percentKnown)
+        {
+            text = Append(text, L10n::Format("sonar.chance",
+                Text::Number(option.percent)));
+        }
+        // Its own count, not the sonar's: the list being walked here is the
+        // orders, and "two of six" has to be six orders and not six neighbours.
+        return Append(text, L10n::Format("ui.position",
+            Text::Number(index + 1), Text::Number(g_actions.size())));
+    }
+
+    void AnnounceAction()
+    {
+        if (g_actions.empty())
+        {
+            return;
+        }
+        if (g_actionIndex >= g_actions.size())
+        {
+            g_actionIndex = 0;
+        }
+        const std::string text = ActionRow(g_actionIndex);
+        Log::Write("Sonar: action " + text);
+        Speech::Say(text, Speech::Interrupt, "sonar-action");
+    }
+
+    void CloseActions()
+    {
+        g_actionsOpen = false;
+        g_actionIndex = 0;
+        g_actionTarget.clear();
+        g_actions.clear();
+        g_actionHandle.setNull();
+    }
+
+    // What else can be done to the row under the cursor: the shifted right
+    // click, without the mouse and without Kenshi's menu.
+    bool OpenActions()
+    {
+        const Entry* entry = CurrentEntry();
+        if (entry == NULL)
+        {
+            Speech::Say(L10n::T("sonar.order_needs_row"), Speech::Interrupt,
+                        "sonar-order");
+            return false;
+        }
+        RootObject* target = TargetOf(*entry);
+        if (target == NULL)
+        {
+            Log::Write("Sonar: the target of the order list is gone: " + entry->name + ".");
+            Speech::Say(L10n::Format("sonar.order_gone", entry->name),
+                        Speech::Interrupt, "sonar-order");
+            return false;
+        }
+
+        g_actionHandle = entry->handle;
+        g_actionTarget = entry->name;
+        g_actionIndex = 0;
+        BuildActions(target, *entry);
+        ProbeAllOrders(target, entry->name);
+
+        if (g_actions.empty())
+        {
+            Log::Write("Sonar: no orders are possible against " + entry->name + ".");
+            const std::string name = g_actionTarget;
+            CloseActions();
+            Speech::Say(L10n::Format("sonar.actions_none", name),
+                        Speech::Interrupt, "sonar-action");
+            return false;
+        }
+
+        g_actionsOpen = true;
+        Log::Write("Sonar: " + Text::Number(g_actions.size()) +
+                   " orders are possible against " + entry->name + ".");
+        for (size_t i = 0; i < g_actions.size(); ++i)
+        {
+            Log::Write("Sonar:   order " + Text::Number(i + 1) + ": " +
+                       ActionRow(i) + " [task " +
+                       Text::Number(static_cast<unsigned>(g_actions[i].task)) + "]");
+        }
+        Speech::Say(L10n::Format("sonar.actions_open", g_actionTarget,
+                                 Text::Number(g_actions.size())),
+                    Speech::Interrupt, "sonar-action");
+        AnnounceAction();
+        return true;
+    }
+
+    // Gives the order the cursor is on.
+    //
+    // addOrderSelectedCharacters is the one the roadmap named for this, and it
+    // takes the task by number, so nothing here depends on a widget being on
+    // screen or on a pointer surviving a frame.
+    void ActivateAction()
+    {
+        if (g_actions.empty() || g_actionIndex >= g_actions.size())
+        {
+            const std::string gone = L10n::T("sonar.actions_gone");
+            CloseActions();
+            Speech::Say(gone, Speech::Interrupt, "sonar-action");
+            return;
+        }
+        RootObject* target = g_actionHandle.isValid()
+            ? g_actionHandle.getRootObject() : NULL;
+        if (target == NULL || ::ou == NULL || ::ou->player == NULL)
+        {
+            const std::string name = g_actionTarget;
+            CloseActions();
+            Speech::Say(L10n::Format("sonar.order_gone", name),
+                        Speech::Interrupt, "sonar-order");
+            return;
+        }
+
+        const ActionOption option = g_actions[g_actionIndex];
+        Character* who = SelectedCharacter();
+        const std::string name = who != NULL ? who->getName() : std::string();
+        const std::string targetName = g_actionTarget;
+
+        const Ogre::Vector3 origin = who != NULL ? who->getPosition() : target->getPosition();
+        const Ogre::Vector3 waypoint = target->getPositionForWaypoint(origin);
+        ::ou->player->addOrderSelectedCharacters(
+            NULL, option.task, target, false, false, waypoint);
+
+        Log::Write("Sonar: gave the order " + option.label + " against " +
+                   targetName + " [task " +
+                   Text::Number(static_cast<unsigned>(option.task)) + "].");
+        CloseActions();
+
+        const std::string text = name.empty()
+            ? L10n::Format("sonar.order_action_anonymous", targetName, option.label)
+            : L10n::Format("sonar.order_action", name, targetName, option.label);
+        Speech::Say(text, Speech::Interrupt, "sonar-order");
+    }
+
+    void MoveAction(int step)
+    {
+        if (g_actions.empty())
+        {
+            const std::string gone = L10n::T("sonar.actions_gone");
+            CloseActions();
+            Speech::Say(gone, Speech::Interrupt, "sonar-action");
+            return;
+        }
+        const int span = static_cast<int>(g_actions.size());
+        int next = static_cast<int>(g_actionIndex) + step;
+        while (next < 0) next += span;
+        while (next >= span) next -= span;
+        g_actionIndex = static_cast<size_t>(next);
+        AnnounceAction();
+    }
+
+
     void RestoreControl()
     {
         if (g_savedControlValid && ::key != NULL)
@@ -862,18 +1359,23 @@ namespace
         RestoreControl();
         RestorePause();
         g_controlRestorePending = false;
+        g_controlRestoreKey = 0;
     }
 
-    void Close(bool announce, bool deferControl)
+    void Close(bool announce, int closingKey)
     {
         if (!g_open) return;
         g_open = false;
+        CloseActions();
         RestorePause();
-        if (deferControl)
+        if (closingKey != 0)
         {
-            // Kenshi reads Escape separately from the mod. Keep gameplay input
-            // disabled until the key comes back up, or the same press that
-            // closes this list can open Kenshi's own pause menu behind it.
+            // Kenshi reads the keyboard on its own account as well as through
+            // the mod. Gameplay input stays off until the key that closed this
+            // list comes back up, or the very same press goes on to do
+            // whatever Kenshi does with it, behind a list that is no longer
+            // there to explain it.
+            g_controlRestoreKey = closingKey;
             g_controlRestorePending = true;
         }
         else
@@ -907,10 +1409,12 @@ namespace Sonar
             {
                 return;
             }
-            if (!::key->keyboard->isKeyDown(OIS::KC_ESCAPE))
+            if (!::key->keyboard->isKeyDown(
+                    static_cast<OIS::KeyCode>(g_controlRestoreKey)))
             {
                 RestoreControl();
                 g_controlRestorePending = false;
+                g_controlRestoreKey = 0;
             }
         }
         catch (...)
@@ -970,17 +1474,64 @@ namespace Sonar
         }
     }
 
-    void HandleKey(int keyCode)
+    void HandleKey(int keyCode, bool shift, bool control, bool alt)
     {
         try
         {
             if (!g_open) return;
-            if (keyCode == MyGUI::KeyCode::Escape)
+
+            const Keys::Action verb =
+                Keys::GameplayOf(keyCode, shift, control, alt);
+            const Keys::Action action = Keys::Of(keyCode, shift);
+
+            // Kenshi's order menu, while it is up, owns the keyboard: it is a
+            // list inside a list, and the outer one must not move underneath
+            // it. Back closes the menu and leaves the sonar exactly where it
+            // was, which is the point of having two levels at all.
+            if (g_actionsOpen)
             {
-                Close(true, true);
+                if (action == Keys::Back)
+                {
+                    const std::string name = g_actionTarget;
+                    CloseActions();
+                    Speech::Say(L10n::Format("sonar.actions_closed", name),
+                                Speech::Interrupt, "sonar-action");
+                    return;
+                }
+                if (verb == Keys::SonarOrder)
+                {
+                    ActivateAction();
+                    // Taking an order is the end of the errand. The list closes
+                    // so the world can start moving again and carry it out.
+                    Close(false, keyCode);
+                    return;
+                }
+                if (action == Keys::Next)      { MoveAction(1);  return; }
+                if (action == Keys::Previous)  { MoveAction(-1); return; }
                 return;
             }
-            const Keys::Action action = Keys::Of(keyCode, false);
+
+            if (action == Keys::Back)
+            {
+                Close(true, keyCode);
+                return;
+            }
+            if (verb == Keys::SonarOrder)
+            {
+                if (Order())
+                {
+                    // Same reasoning as above: the order was the errand, and
+                    // leaving the list open would leave the world frozen with
+                    // an order waiting in it.
+                    Close(false, keyCode);
+                }
+                return;
+            }
+            if (verb == Keys::SonarActions)
+            {
+                OpenActions();
+                return;
+            }
             if (action == Keys::Increase || action == Keys::Decrease)
             {
                 // Left and right change what the list is a list of, and the
@@ -1034,7 +1585,7 @@ namespace Sonar
         catch (...)
         {
             Log::Write("Sonar: failed while moving the cursor; closing it safely.");
-            Close(false, false);
+            Close(false, 0);
         }
     }
 
@@ -1042,10 +1593,11 @@ namespace Sonar
     {
         if (g_open)
         {
-            Close(false, false);
+            Close(false, 0);
         }
         else
         {
+            CloseActions();
             RestoreAll();
         }
     }

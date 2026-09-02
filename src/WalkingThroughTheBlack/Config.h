@@ -135,6 +135,25 @@ namespace Config
 
     const std::string& KeySonar();
 
+    // Inside the nearby-object list: order the selected characters towards the
+    // row, and ask the game what else can be done to it.
+    //
+    // These are the sonar's two verbs and they mirror Kenshi's mouse exactly:
+    // the first is a right click on the thing, the second a shifted right
+    // click, which is the click that opens Kenshi's own menu of orders.
+    const std::string& KeySonarOrder();
+    const std::string& KeySonarActions();
+
+    // Whether opening that list also asks the game about every task it knows
+    // and writes the answers to the log.
+    //
+    // The list of orders a player can be offered is our reading of which of
+    // Kenshi's 291 internal tasks belong to a person rather than to the AI,
+    // and this is the only way to check that reading against the game instead
+    // of against ourselves. It costs one sweep per opening and says nothing
+    // out loud.
+    bool SonarProbeAllOrders();
+
     // Keys removed from Kenshi's GLOBAL command map while the HUD exists.
     // This is runtime-only: the player's own key configuration is never saved
     // or rewritten by the mod.

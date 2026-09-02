@@ -26,6 +26,13 @@ namespace Text
     // difference cannot come back the day the toolset changes.
     std::string Number(unsigned long long value);
 
+    // The same for a value that can be below zero. Needed because the game
+    // answers some questions with a negative: a success chance of -118 means
+    // "no chance at all", and through the unsigned formatter that came out as
+    // 18446744073709551498, which is not a number anybody can read in a bug
+    // report.
+    std::string Signed(long long value);
+
     // Turns a rendered MyGUI caption into something a screen reader can read
     // aloud: drops MyGUI's colour markup, normalises whitespace, trims.
     //

@@ -177,7 +177,48 @@ namespace
         { "sonar.type.location",       "location" },
         { "sonar.type.road",           "road" },
         { "sonar.type.nest",           "nest" },
-        { "sonar.type.object",         "object" }
+        { "sonar.type.object",         "object" },
+
+        // Giving an order from the list. The wording says who, where and what,
+        // in that order, because who is selected is the one thing the player
+        // cannot see and the one thing that changes what the order does.
+        { "sonar.order_needs_row",     "Choose something on the list first" },
+        { "sonar.order_gone",          "{0} is no longer there" },
+        { "sonar.order_move",          "{0} moves to {1}" },
+        { "sonar.order_action",        "{0} moves to {1} and {2}" },
+        { "sonar.order_action_anonymous", "Moving to {0} to {1}" },
+        { "sonar.actions_open",        "{0}. {1} orders" },
+        { "sonar.actions_none",        "No orders available for {0}" },
+        { "sonar.actions_closed",      "Orders for {0} closed" },
+        { "sonar.actions_gone",        "That list is no longer there" },
+        { "sonar.chance",              "{0} per cent" },
+
+        // The orders the list can offer, and the one place in the mod where
+        // wording of our own stands in for Kenshi's. Kenshi has these words
+        // and will not render them without a mouse over the object, so there
+        // is nothing on screen to read: this is the exception the convention
+        // names, not a shortcut past it.
+        { "order.move",                    "Go to" },
+        { "order.talk",                    "Talk to" },
+        { "order.pick_up",                 "Pick up" },
+        { "order.loot",                    "Loot" },
+        { "order.shop",                    "Shop here" },
+        { "order.attack",                  "Attack" },
+        { "order.first_aid",               "First aid" },
+        { "order.carry",                   "Carry" },
+        { "order.disarm",                  "Take their weapons" },
+        { "order.open_door",               "Open" },
+        { "order.close_door",              "Close" },
+        { "order.lock_door",               "Lock" },
+        { "order.unlock_door",             "Unlock" },
+        { "order.pick_lock",               "Pick the lock" },
+        { "order.bash_door",               "Break down" },
+        { "order.enter",                   "Go inside" },
+        { "order.repair",                  "Repair" },
+        { "order.dismantle",               "Dismantle" },
+        { "order.knockout",                "Knock out quietly" },
+        { "order.kidnap",                  "Kidnap" },
+        { "order.use",                     "Use" }
     };
 
     KeyValues::Map g_overrides;
@@ -301,6 +342,23 @@ namespace L10n
         catch (...)
         {
             return first + " " + second;
+        }
+    }
+
+    std::string Format(const char* key, const std::string& first,
+                       const std::string& second, const std::string& third)
+    {
+        try
+        {
+            std::string text = T(key);
+            Substitute(text, "{0}", first);
+            Substitute(text, "{1}", second);
+            Substitute(text, "{2}", third);
+            return text;
+        }
+        catch (...)
+        {
+            return first + " " + second + " " + third;
         }
     }
 }

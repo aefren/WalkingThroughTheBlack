@@ -196,6 +196,17 @@ namespace Text
         return std::string(at, end);
     }
 
+    std::string Signed(long long value)
+    {
+        if (value < 0)
+        {
+            // Negated as unsigned so the most negative value of the type does
+            // not overflow on the way.
+            return "-" + Number(static_cast<unsigned long long>(-(value + 1)) + 1);
+        }
+        return Number(static_cast<unsigned long long>(value));
+    }
+
     std::string Clean(const std::string& text)
     {
         if (text.empty())

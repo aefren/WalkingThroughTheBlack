@@ -13,7 +13,13 @@ namespace Sonar
     bool IsOpen();
     void Tick();
     void Open();
-    void HandleKey(int keyCode);
+
+    // One key press, with the modifiers that were down when it arrived. The
+    // modifiers matter because the list has two verbs on the same key: Enter
+    // sends the selected characters to the row, shifted Enter asks the game
+    // what else could be done to it -- the same pair of clicks Kenshi gives a
+    // sighted player on the object itself.
+    void HandleKey(int keyCode, bool shift, bool control, bool alt);
 
     // Releases any pause/input ownership without speaking. Called when Kenshi
     // replaces the in-game HUD, including game load and return to title.

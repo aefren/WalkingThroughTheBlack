@@ -43,7 +43,9 @@ namespace Keys
         SpeedNormal,
         SpeedFast,
         SpeedFastest,
-        Sonar
+        Sonar,
+        SonarOrder,     // send the selection to the row the cursor is on
+        SonarActions    // ask the game what else can be done to that row
     };
 
     // Reads the bindings from Config. Unknown key names are logged and skipped,

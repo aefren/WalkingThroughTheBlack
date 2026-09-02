@@ -77,6 +77,9 @@ namespace
     std::string g_keySpeedFast = "f3";
     std::string g_keySpeedFastest = "f4";
     std::string g_keySonar = "alt+a";
+    std::string g_keySonarOrder = "return, numpadenter";
+    std::string g_keySonarActions = "shift+return, shift+numpadenter";
+    bool g_sonarProbeAllOrders = false;
     unsigned g_sonarRadiusMetres = 100;
     unsigned g_sonarMaxResults = 200;
     unsigned g_sonarUnitsPerMetre = 100;
@@ -210,6 +213,9 @@ namespace Config
             ReadText(values, "key_speed_fast",       g_keySpeedFast);
             ReadText(values, "key_speed_fastest",    g_keySpeedFastest);
             ReadText(values, "key_sonar",            g_keySonar);
+            ReadText(values, "key_sonar_order",      g_keySonarOrder);
+            ReadText(values, "key_sonar_actions",    g_keySonarActions);
+            ReadFlag(values, "sonar_probe_all_orders", g_sonarProbeAllOrders);
             ReadText(values, "blocked_gameplay_keys", g_blockedGameplayKeys);
 
             Log::Write("Config: language=" + g_language +
@@ -259,5 +265,8 @@ namespace Config
     const std::string& SonarExcludedBuildings()
                                             { return g_sonarExcludedBuildings; }
     const std::string& KeySonar()            { return g_keySonar; }
+    const std::string& KeySonarOrder()       { return g_keySonarOrder; }
+    const std::string& KeySonarActions()     { return g_keySonarActions; }
+    bool SonarProbeAllOrders()              { return g_sonarProbeAllOrders; }
     const std::string& BlockedGameplayKeys(){ return g_blockedGameplayKeys; }
 }

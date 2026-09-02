@@ -33,4 +33,6 @@ namespace L10n
     // simply loses that word; it never throws and never truncates the sentence.
     std::string Format(const char* key, const std::string& first);
     std::string Format(const char* key, const std::string& first, const std::string& second);
+    std::string Format(const char* key, const std::string& first,
+                       const std::string& second, const std::string& third);
 }

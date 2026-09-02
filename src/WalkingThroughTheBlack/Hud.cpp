@@ -383,7 +383,7 @@ namespace Hud
                 {
                     if (Sonar::IsOpen())
                     {
-                        Sonar::HandleKey(code);
+                        Sonar::HandleKey(code, shift, control, alt);
                         g_down[code] = down;
                         continue;
                     }
@@ -409,6 +409,15 @@ namespace Hud
                     // the unmodified F4 speed announcement.
                     const Keys::Action action =
                         Keys::GameplayOf(code, shift, control, alt);
+                    // The sonar's own two verbs are bound here so that Enter
+                    // stays free for the pre-game cursor, but they mean
+                    // nothing with no list open and should not say so on every
+                    // press of Enter for the rest of the campaign.
+                    if (action == Keys::SonarOrder || action == Keys::SonarActions)
+                    {
+                        g_down[code] = down;
+                        continue;
+                    }
                     if (action != Keys::None)
                     {
                         Log::Write(std::string("HUD: key for ") + Keys::Name(action) +

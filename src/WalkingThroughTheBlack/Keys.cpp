@@ -307,6 +307,15 @@ namespace Keys
                  "key_speed_fastest", false);
             Bind(g_gameplayBindings, Config::KeySonar(), Sonar,
                  "key_sonar", false);
+            // The sonar's own two verbs go in the gameplay map rather than the
+            // menu one, and that placement is the whole point: Return is
+            // already "activate" for the pre-game cursor, and the later
+            // binding of a key wins, so putting these beside it would take
+            // Enter away from every screen before the game starts.
+            Bind(g_gameplayBindings, Config::KeySonarOrder(), SonarOrder,
+                 "key_sonar_order", false);
+            Bind(g_gameplayBindings, Config::KeySonarActions(), SonarActions,
+                 "key_sonar_actions", false);
 
             Log::Write("Keys: " + Text::Number(g_bindings.size()) +
                        " menu keys and " + Text::Number(g_gameplayBindings.size()) +
@@ -392,6 +401,8 @@ namespace Keys
         case SpeedFast:       return "fast speed";
         case SpeedFastest:    return "fastest speed";
         case Sonar:           return "sonar";
+        case SonarOrder:      return "sonar order";
+        case SonarActions:    return "sonar actions";
         default:       return "none";
         }
     }
