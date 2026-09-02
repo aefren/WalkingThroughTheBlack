@@ -53,8 +53,12 @@
 #include <kenshi/Globals.h>
 #include <kenshi/GameWorld.h>
 #include <kenshi/PlayerInterface.h>
+#include <kenshi/Building/Building.h>
 #include <kenshi/Character.h>
 #include <kenshi/CharMovement.h>
+#include <kenshi/GameData.h>
+#include <kenshi/Town.h>
+#include <kenshi/ZoneManager.h>
 
 #include <mygui/MyGUI_Gui.h>
 #include <mygui/MyGUI_Widget.h>

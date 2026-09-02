@@ -80,6 +80,10 @@ namespace
     unsigned g_sonarRadiusMetres = 100;
     unsigned g_sonarMaxResults = 200;
     unsigned g_sonarUnitsPerMetre = 100;
+    unsigned g_sonarNorthOffsetDegrees = 0;
+    bool g_sonarBuildingsInteractableOnly = true;
+    std::string g_sonarResourceNames = "resource";
+    std::string g_sonarExcludedBuildings = "(invisible), 16851-gamedata.base";
     std::string g_blockedGameplayKeys = "q, w, e, a, s, d, h";
 
     // Clamps rather than rejects, and says so in the log. A player who typed
@@ -179,6 +183,13 @@ namespace Config
             ReadNumber(values, "sonar_max_results", 1, 1000, g_sonarMaxResults);
             ReadNumber(values, "sonar_units_per_metre", 1, 1000,
                        g_sonarUnitsPerMetre);
+            ReadNumber(values, "sonar_north_offset_degrees", 0, 359,
+                       g_sonarNorthOffsetDegrees);
+            ReadFlag(values, "sonar_buildings_interactable_only",
+                     g_sonarBuildingsInteractableOnly);
+            ReadText(values, "sonar_resource_names", g_sonarResourceNames);
+            ReadText(values, "sonar_excluded_buildings",
+                     g_sonarExcludedBuildings);
 
             ReadText(values, "key_next",     g_keyNext);
             ReadText(values, "key_previous", g_keyPrevious);
@@ -241,6 +252,12 @@ namespace Config
     unsigned SonarRadiusMetres()            { return g_sonarRadiusMetres; }
     unsigned SonarMaxResults()              { return g_sonarMaxResults; }
     unsigned SonarUnitsPerMetre()           { return g_sonarUnitsPerMetre; }
+    unsigned SonarNorthOffsetDegrees()      { return g_sonarNorthOffsetDegrees; }
+    bool SonarBuildingsInteractableOnly()
+                                            { return g_sonarBuildingsInteractableOnly; }
+    const std::string& SonarResourceNames() { return g_sonarResourceNames; }
+    const std::string& SonarExcludedBuildings()
+                                            { return g_sonarExcludedBuildings; }
     const std::string& KeySonar()            { return g_keySonar; }
     const std::string& BlockedGameplayKeys(){ return g_blockedGameplayKeys; }
 }

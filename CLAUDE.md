@@ -48,7 +48,7 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (2 sep 2026)
 
-**Fase 0 cerrada, Fase 1 en marcha.** De la Fase 0: P0-0 (git), P0-1 (auditoría del
+**Fase 0 cerrada; Fases 1 y 2 en marcha.** De la Fase 0: P0-0 (git), P0-1 (auditoría del
 juego virgen), P0-2 (RE_Kenshi v0.3.5 sobre 1.0.68), P0-3 (el mod dice su nombre y
 versión), P0-3b (ese anuncio ya no va en un temporizador: lo dispara el hook de
 `TitleScreen`), P0-4 (la capa de voz completa), P0-5 (instalador, desinstalador y
@@ -57,7 +57,66 @@ empaquetado) y P0-6 (inventario offline de la UI).
 **P1-1 hecho y verificado de oído (2 sep 2026): todo el flujo previo a la partida se
 navega con teclado y se lee.** Menú principal, elección de comienzo, opciones
 avanzadas, creación de personaje, los diálogos de importar y exportar, y los cuadros
-de mensaje. Lo que hay **después** del botón CONFIRM —la partida— sigue sin tocar.
+de mensaje.
+
+**P2-1 hecho y verificado de oído (2 sep 2026): el estado esencial de la partida ya se
+consulta por teclado.** S dice nombre y estado; H, hambre y salud; Mayús+T, día, hora y
+dinero; Espacio anuncia pausa/reanudación; F2/F3/F4 anuncian las velocidades. Q, W, E,
+A, S y D quedan desligadas de la cámara en memoria, junto con H de su gizmo, sin tocar
+`controls.cfg`. Alt y Control anulan los atajos del HUD para que Alt+F4 no anuncie F4.
+
+**P2-2 completo y filtrado, pendiente de verificar de oído (2 sep 2026): Alt+A dice
+dónde estás y qué hay.** La lista abre siempre en **aliados**, e izquierda y derecha
+recorren aliados → edificios → objetos → recursos → hostiles → neutrales: primero las
+cosas, después las personas, para que cada clase quede junto a la suya. La guía cuenta la lista —que es
+también como la lista dice cuál de las cuatro es— y después dice dónde estás: rumbo en
+rosa de ocho vientos, ciudad, región del bioma y piso si no es el bajo. Cada fila dice
+nombre, reloj, distancia y pisos de diferencia si los hay, y guarda el `hand` del
+objeto, que es lo que P2-3 y P2-4 entregarán al juego.
+
+El filtro no es comodidad. Kenshi archiva cada lámpara, alfombra, barril y estantería
+como `BUILDING`, así que un barrido sin filtrar llenaba las 200 filas con mobiliario a
+tres metros y no llegaba nunca a los personajes: el log del 2 sep lo probó, con «0
+hostiles» dicho sobre una burbuja del tamaño de una habitación mientras se anunciaban
+cien metros de radio. Ahora cada filtro le hace al juego una pregunta de un solo tipo y
+el tope se aplica dentro de una categoría, no entre todas. Los aliados, además, se piden
+por su nombre —`getAllPlayerCharacters`— y no se cortan por radio.
+
+Y los **edificios llevan un segundo juicio**, porque el tipo no basta: Kenshi archiva un
+cartel colgado y una puerta bajo el mismo `BUILDING`. Entra lo que se puede usar
+(`getUseableStuff`), lo que es puerta (`isDoor`), lo que se puede entrar (`hasInterior`)
+y las tiendas (`isAShop`); los carteles se caen siempre. El barrido pide diez veces el
+tope antes de juzgar, porque el corte del motor llega antes que nuestra opinión, y el
+mod escribe en el log lo aceptado y lo descartado con su motivo.
+`sonar_buildings_interactable_only` lo apaga.
+
+Y hay un tercer juicio, que costó dos intentos: Kenshi **planta marcadores invisibles**
+para que sus propios personajes sepan dónde sentarse, dormir o hacer guardia. Son
+edificios, dicen que se pueden usar, dicen que son visibles y que están físicamente ahí
+—`isPhysical()` no los caza, se probó— y donde dicen que hay algo no hay nada: un
+barrido del Hub encontró **58**. Nada en el juego los separa del mobiliario de verdad,
+así que se excluyen **por identidad**, con una lista en el `.cfg`
+(`sonar_excluded_buildings`) que se compara contra el nombre **y** contra el `stringID`
+del FCS. Las dos formas, porque fallan distinto: el nombre se lee pero se traduce, el id
+no se lee pero no cambia nunca.
+
+Los **yacimientos van en lista propia**: en un sitio de minería son a lo que has ido, y
+en cualquier otro son casi todo lo que hay —un barrido en el Hub dio 96 nodos de cobre y
+hierro entre 196 edificios—. Kenshi archiva un nodo de cobre igual que un banco de
+trabajo y no hay bandera que los separe, así que se distinguen **por el nombre**, y por
+eso los fragmentos a buscar están en el `.cfg` (`sonar_resource_names`) y no en el
+código: un nombre cambia con el idioma. El log anota además el `stringID` del FCS de
+cada edificio, que es el único nombre que no cambia, para el día que este juicio deje de
+hacerse sobre palabras en inglés.
+
+El rumbo va primero porque **todas las horas se miden desde él**; si el juego no lo da,
+se dice que no está disponible en vez de inventarlo. Faltan el reescaneo sin cerrar y el
+cierre con retroceso. Cada arranque del juego estrena log, y el anterior se guarda una
+vez como `.prev.log`.
+
+**P2-3 en marcha:** la selección 1–0 ya está verificada de oído, con anuncio de estado y
+la doble pulsación nativa que centra la cámara. Desplazarse hacia un objetivo del sonar
+e interactuar con él siguen pendientes.
 
 El repo está en **GitHub, privado**: `aefren/WalkingThroughTheBlack`, rama `master`.
 
@@ -90,7 +149,9 @@ Lo que existe:
   `Speech`, `Text`, `L10n`, `Config`, `KeyValues`, `Log`, `Paths`, `Version.h`. La que
   sí: `Game.h` (la única puerta a KenshiLib, MyGUI, Ogre y Boost), `Hooks` (los
   constructores que engancha), `Widgets` (leer el árbol de MyGUI), `Cursor` (dónde
-  está el jugador) y `Keys` (qué significa cada tecla).
+  está el jugador), `Keys` (qué significa cada tecla), `Hud` (las consultas de la
+  partida, que se leen de OIS para no robarle el foco a Kenshi) y `Sonar` (el cursor
+  sobre el mundo, que no recorre widgets porque ahí fuera no hay ninguno).
 - `mod/` — lo que se copia a `mods\WalkingThroughTheBlack\`: `.mod`, `.cfg`,
   `lang/es.lang`, `RE_Kenshi.json`.
 - `tools/` — `dev-install.ps1`, `dev-uninstall.ps1`, `map-layouts.ps1`, `_kenshi.ps1`,

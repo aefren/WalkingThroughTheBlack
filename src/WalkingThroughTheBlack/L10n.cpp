@@ -118,18 +118,51 @@ namespace
         { "game.speed_fast",            "Fast speed" },
         { "game.speed_fastest",         "Fastest speed" },
 
-        // The world sonar. Each row is a spoken table with the same five
-        // fields; the guide is item zero and summarises the frozen snapshot.
-        { "sonar.guide",               "Guide" },
-        { "sonar.total",               "{0} nearby items" },
-        { "sonar.hostile_count",       "{0} hostile" },
-        { "sonar.type_count",          "{0} {1}" },
+        // The world sonar. The guide is item zero, and it counts the list --
+        // which is also how the list says which of the four filters it is,
+        // since "three allies" needs no label on top of it.
+        { "sonar.count.ally",          "{0} ally" },
+        { "sonar.count.allies",        "{0} allies" },
+        { "sonar.count.building",      "{0} building" },
+        { "sonar.count.buildings",     "{0} buildings" },
+        { "sonar.count.item",          "{0} item" },
+        { "sonar.count.items",         "{0} items" },
+        { "sonar.count.resource",      "{0} resource" },
+        { "sonar.count.resources",     "{0} resources" },
+        { "sonar.count.hostile",       "{0} hostile" },
+        { "sonar.count.hostiles",      "{0} hostiles" },
+        { "sonar.count.neutral",       "{0} neutral character" },
+        { "sonar.count.neutrals",      "{0} neutral characters" },
+
+        // Where the player is. Said before the totals, because every clock
+        // position on the list is measured from the heading and there is no
+        // other way to learn it without eyes. The eight points are spelt out
+        // rather than abbreviated: a reader says "N" as a letter.
+        { "sonar.facing",              "Facing {0}" },
+        { "sonar.facing_unknown",      "Heading unavailable" },
+        { "sonar.in_town",             "In {0}" },
+        { "sonar.region",              "Region {0}" },
+        { "sonar.floor",               "Floor {0}" },
+        { "sonar.floor_below_ground",  "Basement level {0}" },
+        { "compass.north",             "north" },
+        { "compass.northeast",         "north-east" },
+        { "compass.east",              "east" },
+        { "compass.southeast",         "south-east" },
+        { "compass.south",             "south" },
+        { "compass.southwest",         "south-west" },
+        { "compass.west",              "west" },
+        { "compass.northwest",         "north-west" },
+
+        // How far up or down a row is. Ground level is silent.
+        { "sonar.floors_up_one",       "{0} floor up" },
+        { "sonar.floors_up_many",      "{0} floors up" },
+        { "sonar.floors_down_one",     "{0} floor down" },
+        { "sonar.floors_down_many",    "{0} floors down" },
         { "sonar.append",              "{0}. {1}" },
         { "sonar.clock",               "{0} o'clock" },
+        { "sonar.distance_none",       "right beside you" },
         { "sonar.distance_one",        "{0} metre" },
         { "sonar.distance_many",       "{0} metres" },
-        { "sonar.hostile",             "hostile" },
-        { "sonar.not_hostile",         "not hostile" },
         { "sonar.unnamed",             "unnamed object" },
         { "sonar.closed",              "Nearby objects closed" },
         { "sonar.unavailable",         "Nearby objects are unavailable" },
@@ -144,19 +177,7 @@ namespace
         { "sonar.type.location",       "location" },
         { "sonar.type.road",           "road" },
         { "sonar.type.nest",           "nest" },
-        { "sonar.type.object",         "object" },
-        { "sonar.types.characters",    "characters" },
-        { "sonar.types.buildings",     "buildings" },
-        { "sonar.types.items",         "items" },
-        { "sonar.types.weapons",       "weapons" },
-        { "sonar.types.crossbows",     "crossbows" },
-        { "sonar.types.armour",        "armour pieces" },
-        { "sonar.types.containers",    "containers" },
-        { "sonar.types.towns",         "towns" },
-        { "sonar.types.locations",     "locations" },
-        { "sonar.types.roads",         "roads" },
-        { "sonar.types.nests",         "nests" },
-        { "sonar.types.objects",       "objects" }
+        { "sonar.type.object",         "object" }
     };
 
     KeyValues::Map g_overrides;

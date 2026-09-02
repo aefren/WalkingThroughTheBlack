@@ -139,6 +139,15 @@ Ninguna se anuncia con claridad, y las cuatro están ya resueltas en el `.vcxpro
 | `TRK0002: Failed to execute command... The handle is invalid` | El *FileTracker* del MSBuild moderno no sabe conducir estas herramientas | `TrackFileAccess=false`. Cuesta precisión en compilación incremental y nada más |
 | `fatal error C1083: Cannot open include file: 'ammintrin.h'` en cuanto algo llega a `<intrin.h>` — es decir, en cuanto se toca KenshiLib | Falta esa cabecera de `VC\include`, y solo esa: es el rastro conocido de instalar el SDK 7.1 sobre VC++ 2010 SP1. El parche oficial (KB2519277) **ya no se descarga**: su URL da 404 | `src\compat\vc10\ammintrin.h`, un sustituto vacío y documentado, **el último** en la ruta de includes para que una cabecera real siempre gane |
 
+Y una quinta que no es de `v100` sino del reparto de cabeceras de KenshiLib, aparecida
+al llegar el sonar a `ZoneManager.h` (P2-2, 2 sep 2026): las cabeceras de Ogre se
+incluyen entre ellas **por nombre pelado**, como se compila Ogre. `ZoneManager.h` pide
+`ogre\Math\Simple\OgreAabb.h`, que pide `Array\OgreArrayConfig.h`, que pide
+`"OgreConfig.h"` y solo lo encuentra si la carpeta `ogre` está ella misma en la ruta de
+includes. Ninguno de los ejemplos del SDK llega tan lejos, así que a ninguno le hizo
+falta. Solución: `$(WttbDeps)\KenshiLib\Include\ogre` en `IncludePath`, detrás de
+`Include` para que no tape nada.
+
 Y una corrección a lo que decía este documento: **el MSBuild de VS 2026 sí resuelve
 `v100`**. No está en su catálogo (`v180\Platforms\x64\PlatformToolsets\` solo tiene
 `v145`), pero cae a la ubicación clásica `MSBuild\Microsoft.Cpp\v4.0\`, donde `v100`
@@ -608,7 +617,8 @@ Kenshi accessible/
 ├── src/                                # el plugin C++ (toolset v100, x64, Release)
 │   ├── WalkingThroughTheBlack/     # sin el juego: Plugin, Speech, Text, L10n, Config,
 │   │                               #   KeyValues, Log, Paths, Version
-│   │                               # con el juego: Game.h, Hooks, Widgets, Cursor, Keys
+│   │                               # con el juego: Game.h, Hooks, Widgets, Cursor,
+│   │                               #   Keys, Hud, Sonar
 │   └── compat/vc10/                # el ammintrin.h que le falta a VC10 (§1.2)
 ├── tools/                              # dev-install/uninstall, map-layouts, _kenshi.ps1
 ├── mod/                                # lo que se copia a mods\WalkingThroughTheBlack\
@@ -1042,21 +1052,111 @@ reescriben. Alt y Control invalidan una consulta: así Alt+F4 cierra el juego si
 «velocidad máxima». NVDA confirmó S, H, Mayús+T, Espacio, F2, F3, F4 y la ausencia de
 ese falso anuncio con Alt+F4.
 
-**P2-2 · Saber dónde estás y qué hay — EN MARCHA y primer corte verificado de oído
-(2 sep 2026).** Alt+A abre una instantánea ordenada por distancia sobre
-`getObjectsWithinSphere` y `getCharactersWithinSphere`. La guía inicial anuncia el
-total, los hostiles y el reparto por tipos; cada fila dice nombre, posición de reloj,
-distancia, tipo y hostilidad. Arriba y Abajo recorren la lista, Inicio y Fin saltan a
-sus extremos y Escape la cierra. El juego queda pausado mientras se consulta —salvo
-que ya lo estuviera— y recupera después exactamente su pausa y control anteriores.
-Quedan por incorporar aquí el piso, el bioma y la ciudad actual.
+**P2-2 · Saber dónde estás y qué hay — COMPLETO y filtrado, pendiente de verificación
+de oído (2 sep 2026).** Alt+A abre una instantánea ordenada por distancia sobre
+`getObjectsWithinSphere`, `getCharactersWithinSphere` y `getAllPlayerCharacters`. La
+lista abre siempre en **aliados** e **izquierda y derecha** la cambian: aliados →
+edificios → objetos → hostiles → neutrales. Los neutrales son todo el que no es tuyo ni
+te ataca —tenderos, aldeanos, caminantes—, y son la lista que hace falta para P2-5:
+hablar con alguien empieza por encontrarlo. El orden los deja pegados a hostiles por un
+lado y a aliados por el otro al dar la vuelta, así que las tres listas de personas
+quedan juntas en el ciclo y las dos de cosas en medio. La guía cuenta la lista —«tres aliados», «ningún
+hostil»—, que es también como dice cuál de las cuatro es, y después dice **dónde
+estás**: rumbo en la rosa de ocho vientos, ciudad, región del bioma y piso cuando no es
+el bajo. Cada fila dice nombre, posición de reloj, distancia y **a cuántos pisos** está
+cuando no es el tuyo. Arriba y Abajo recorren la lista, Inicio y Fin saltan a sus
+extremos y Escape la cierra. El juego queda pausado mientras se consulta —salvo que ya
+lo estuviera— y recupera después exactamente su pausa y control anteriores.
+
+**Por qué el filtro es una corrección y no una comodidad.** Kenshi archiva cada lámpara,
+alfombra, barril, estantería y cartel como `BUILDING`. El log del 2 sep lo dejó por
+escrito: la guía anunciaba «200 elementos cercanos, 0 hostiles, 173 edificios, 12
+personajes» y las 34 filas recorridas eran todas mobiliario a tres metros o menos. Con
+el tope de 200 y el orden por distancia, la lista **se acababa a tres metros**, así que
+los doce personajes podían quedar fuera y aquel «0 hostiles» no hablaba de los cien
+metros que el jugador creía haber pedido, sino de una habitación. Filtrando, cada
+barrido le pregunta al juego por un solo tipo —que es justo lo que `itemType` en
+`getObjectsWithinSphere` sirve para hacer— y el tope se aplica **dentro** de una
+categoría en vez de entre todas. Los aliados no se barren: se piden por su nombre a
+`PlayerInterface::getAllPlayerCharacters()`, y son la única lista que el radio no corta,
+porque un compañero a trescientos metros es precisamente lo que se quiere saber.
+
+**Y los edificios necesitan tres juicios más, porque el tipo no basta.** Kenshi archiva
+una puerta, una alfombra, un cartel colgado, un yacimiento de cobre y un marcador
+invisible bajo el mismo `BUILDING`. El tipo no distingue nada de eso; el propio edificio
+sí, y el juego lo sabe:
+
+1. **Sirve para algo:** `getUseableStuff()` (camas, almacenes, bancos, torretas,
+   máquinas), `isDoor()`, `hasInterior()` o `isAShop()`. Los carteles (`isSign()`) se
+   caen aunque respondan que sí a otra cosa, porque un cartel es justamente el edificio
+   cuyo propósito entero es que alguien lo lea con los ojos.
+2. **No es un yacimiento:** los nodos de mineral van a su propia lista (§ el filtro de
+   recursos). Un barrido del Hub dio 96 de ellos entre 196 edificios, y en un sitio de
+   minería son a lo que has ido, así que ni se ocultan ni se mezclan.
+3. **Existe de verdad:** Kenshi planta marcadores invisibles para que sus personajes
+   sepan dónde sentarse, dormir o hacer guardia —`Sitting spot (invisible)` y familia—.
+   Son edificios, dicen que se pueden usar porque un personaje de verdad los usa, y son
+   el único edificio al que un jugador ciego no puede ser enviado jamás, porque **ahí no
+   hay nada**.
+
+El tercero costó dos intentos y **una lección sobre qué cuenta como prueba**. El primero
+fue `isPhysical()`, y el log siguiente pareció darle la razón porque no aparecía
+ninguno; pero esa partida estaba en otro sitio, así que era una **ausencia, no una
+prueba**. Al volver al Hub salieron 58. `isPhysical()` dice que sí, y `getVisible()`
+también. Lo que funciona es excluirlos **por identidad**, con `sonar_excluded_buildings`
+en el `.cfg`, comparada contra el nombre **y** contra el `stringID` del FCS: las dos
+formas a propósito, porque fallan distinto —el nombre se lee pero se traduce, el id no
+se lee pero no cambia nunca—. Y `getVisible()` **no** se usa para descartar, aunque lo
+parezca: Kenshi oculta el interior de un edificio hasta que entras, así que rechazar lo
+invisible habría borrado en silencio cada banco de trabajo y cada almacén bajo techo.
+Solo se anota en el log, y el log demostró que habría sido un desastre.
+
+Dos detalles que no son adorno. El barrido pide al juego **diez veces** el tope antes de
+juzgar, porque el corte del motor se aplica antes de que podamos opinar y quedarse en
+doscientos significaría descartar la puerta a cincuenta metros para conservar una
+alfombra a tres. Y el mod **escribe en el log lo que decidió**, contado por nombre y con
+el `stringID` al lado: `kept 58 x Sitting spot (invisible) [16851-gamedata.base]
+(usable)`. Ese recuento es lo único que convirtió «veo invisibles» en una línea de
+configuración, y de ahí salieron los tres juicios de arriba.
+
+El rumbo va **primero** porque todas las horas de la lista se miden desde él, y un
+jugador ciego no tiene ninguna otra forma de saber hacia dónde mira. Kenshi no documenta
+ningún eje del mundo, así que el sonar llama norte a +Z y este a +X, que es la misma
+lateralidad que ya usaban los relojes y que se verificó de oído; el rumbo es coherente
+consigo mismo sea cual sea la verdad —girar a la derecha lo sube, y lo que esté a las 3
+está a un cuarto de vuelta a su derecha— y `sonar_north_offset_degrees` gira las ocho
+etiquetas de golpe el día que alguien pueda confirmar dónde cae el norte de verdad. Si
+el juego no da rumbo, se dice que no está disponible: no se inventa uno. La ciudad se
+lee con `getKnownName()`, no con `getName()`, para no revelar lo que el jugador todavía
+no ha descubierto. Lo que no tiene piso propio —una ciudad, un camino, una ubicación del
+mapa— responde cero, así que desde un piso alto se oyen como si estuvieran abajo: es la
+lectura honesta de lo que el juego sabe, porque son cosas de exterior.
+
+Cada fila guarda además el **`hand`** del objeto, que es lo que P2-3 y P2-4 entregarán
+al juego. No un `RootObject*`: el mundo puede descargar un objeto con la lista abierta y
+aquí no existe el `IUnlinkWidget` que salva al cursor de la Fase 1, mientras que `hand`
+trae su propio `isValid()` y es exactamente el tipo que pide
+`newPlayerTaskSelectedCharacters`.
+
+Queda pendiente en este paso, y nada de ello bloquea a P2-3: reescanear sin cerrar,
+cerrar también con retroceso como manda la convención de la Fase 1, y volcar la
+instantánea entera al log al abrirla.
+
+**El log se renueva en cada arranque** (2 sep 2026). Antes crecía sin fin, y este
+archivo anota cada pantalla que el mod lee y cada línea que dice: en una tarde deja de
+poder leerlo la persona para la que está escrito, y sobre todo deja de poder citarse,
+que es lo que hace falta para reportar un fallo. `Log::Init` renombra el anterior a
+`WalkingThroughTheBlack.prev.log` y empieza uno limpio. Se conserva **una** ejecución
+anterior a propósito: un log que se borra al reiniciar es un log que nunca sobrevive al
+cuelgue que tenía que explicar, y reiniciar es lo primero que se hace tras un cuelgue.
 
 **P2-3 · Elegir a quién mandas y desplazarte — EN MARCHA.** La primera mitad ya está
 verificada de oído: 1–9 seleccionan esos personajes y 0 el décimo, anunciando en cada
 pulsación el mismo nombre y estado que S. Kenshi conserva su comportamiento nativo:
 una segunda pulsación lleva la cámara al personaje. Falta moverse hacia un objetivo
-del sonar con `getPositionForWaypoint` + `newPlayerTaskSelectedCharacters`; ese será
-el primer momento en que el jugador **cambia** el mundo en vez de escucharlo.
+del sonar con `getPositionForWaypoint` + `newPlayerTaskSelectedCharacters` —el `hand`
+que ambos necesitan ya viaja en cada fila desde P2-2—; ese será el primer momento en
+que el jugador **cambia** el mundo en vez de escucharlo.
 
 **P2-4 · Actuar sobre lo que se apunta.** Filtrar acciones con `getPlayerTaskProbability`
 o enganchar `ContextMenuGUI::show`, y emitir con `addOrderSelectedCharacters`. Recoger,

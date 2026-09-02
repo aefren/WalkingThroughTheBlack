@@ -70,7 +70,28 @@ in the settings file.
 - Space: pause or unpause, announcing the resulting state.
 - F2, F3 and F4: normal, fast and fastest game speed.
 - Alt+A: open the nearby-object list. Up and Down move, Home and End jump to its
-  first and last entries, and Escape closes it.
+  first and last entries, Left and Right change what the list is a list of, and
+  Escape closes it.
+
+  It opens on your allies, and Left and Right cycle allies, buildings, items,
+  resources, hostiles and neutral characters -- everybody who is neither yours
+  nor hostile, which is where shopkeepers and townsfolk are. The things come
+  first and the people last, so each kind sits next to its own.
+
+  Ore deposits have a list of their own rather than sharing the buildings one:
+  in a mining spot they are what you came for, and anywhere else there are
+  enough of them to bury everything else.
+
+  The buildings list holds what you can actually do something with: doors and
+  gates, beds, storage, machines, shop counters, and anything you can go inside.
+  Kenshi files carpets, ceiling lamps and signs as buildings too, and those are
+  left out. `sonar_buildings_interactable_only` in the settings file turns that
+  judgement off if you would rather hear everything. Its first entry counts the list, which is how it tells you which of
+  the four you are in, and then says where you are: the way you are facing, the
+  town and region around you, and the floor when you are not on the ground one.
+  Each row after it names one thing, where it is on a clock face relative to the
+  way you are facing, how far away it is, and how many floors up or down it is
+  if it is not on yours.
 
 Q, W, E, A, S and D are removed from Kenshi's camera controls while the in-game
 HUD is active, because this accessibility scheme reserves them for keyboard

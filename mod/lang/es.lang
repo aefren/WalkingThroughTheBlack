@@ -86,18 +86,51 @@ game.speed_normal = Velocidad normal
 game.speed_fast = Velocidad rápida
 game.speed_fastest = Velocidad máxima
 
-# Lista de objetos cercanos. La guía es la primera entrada; cada fila conserva
-# el mismo orden: nombre, posición de reloj, distancia, tipo y hostilidad.
-sonar.guide = Guía
-sonar.total = {0} elementos cercanos
-sonar.hostile_count = {0} hostiles
-sonar.type_count = {0} {1}
+# Lista de objetos cercanos. La guía es la primera entrada y cuenta la lista,
+# que es también como la lista dice cuál de los cuatro filtros es: "tres
+# aliados" no necesita ninguna etiqueta encima. Izquierda y derecha cambian de
+# filtro. Cada fila dice nombre, posición de reloj, distancia y, si hace falta,
+# pisos de diferencia.
+sonar.count.ally = {0} aliado
+sonar.count.allies = {0} aliados
+sonar.count.building = {0} edificio
+sonar.count.buildings = {0} edificios
+sonar.count.item = {0} objeto
+sonar.count.items = {0} objetos
+sonar.count.resource = {0} recurso
+sonar.count.resources = {0} recursos
+sonar.count.hostile = {0} hostil
+sonar.count.hostiles = {0} hostiles
+sonar.count.neutral = {0} personaje neutral
+sonar.count.neutrals = {0} personajes neutrales
+
+# Donde esta el jugador. Se dice antes de los totales porque todas las
+# posiciones de reloj de la lista se miden desde el rumbo.
+sonar.facing = Mirando al {0}
+sonar.facing_unknown = Rumbo no disponible
+sonar.in_town = En {0}
+sonar.region = Región {0}
+sonar.floor = Piso {0}
+sonar.floor_below_ground = Sótano {0}
+compass.north = norte
+compass.northeast = noreste
+compass.east = este
+compass.southeast = sureste
+compass.south = sur
+compass.southwest = suroeste
+compass.west = oeste
+compass.northwest = noroeste
+
+# A cuantos pisos por encima o por debajo esta una fila. El mismo piso calla.
+sonar.floors_up_one = {0} piso más arriba
+sonar.floors_up_many = {0} pisos más arriba
+sonar.floors_down_one = {0} piso más abajo
+sonar.floors_down_many = {0} pisos más abajo
 sonar.append = {0}. {1}
 sonar.clock = las {0}
+sonar.distance_none = justo a tu lado
 sonar.distance_one = {0} metro
 sonar.distance_many = {0} metros
-sonar.hostile = hostil
-sonar.not_hostile = no hostil
 sonar.unnamed = objeto sin nombre
 sonar.closed = Lista de objetos cercanos cerrada
 sonar.unavailable = La lista de objetos cercanos no está disponible
@@ -113,15 +146,3 @@ sonar.type.location = ubicación
 sonar.type.road = camino
 sonar.type.nest = nido
 sonar.type.object = objeto
-sonar.types.characters = personajes
-sonar.types.buildings = edificios
-sonar.types.items = objetos
-sonar.types.weapons = armas
-sonar.types.crossbows = ballestas
-sonar.types.armour = piezas de armadura
-sonar.types.containers = contenedores
-sonar.types.towns = ciudades
-sonar.types.locations = ubicaciones
-sonar.types.roads = caminos
-sonar.types.nests = nidos
-sonar.types.objects = objetos

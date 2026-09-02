@@ -98,6 +98,41 @@ namespace Config
     unsigned SonarRadiusMetres();
     unsigned SonarMaxResults();
     unsigned SonarUnitsPerMetre();
+
+    // Rotation applied to the spoken heading, in degrees. Kenshi's recovered
+    // API names no world axis, so the sonar calls +Z north and +X east -- the
+    // handedness its clock positions already use. The heading is internally
+    // consistent either way; this setting exists so that the day somebody can
+    // confirm where true north is, the eight labels move onto it without a new
+    // DLL. Same reasoning as SonarUnitsPerMetre, same kind of unknown.
+    unsigned SonarNorthOffsetDegrees();
+
+    // Whether the buildings list drops everything the player cannot do
+    // anything with. Kenshi files carpets, ceiling lamps, signs and wall
+    // fittings as buildings exactly like it files doors, beds, shop counters
+    // and machines, so an unjudged list is mostly scenery. On by default; the
+    // setting exists because the judgement is ours and the player may disagree
+    // with it about some particular thing.
+    bool SonarBuildingsInteractableOnly();
+
+    // Name fragments that mark a building as an ore deposit, comma separated
+    // and matched without case. Kenshi files a copper node exactly as it files
+    // a workbench and no flag tells them apart, so the name is what is left --
+    // and a name is language-shaped, which is precisely why this is a setting
+    // and not a constant.
+    const std::string& SonarResourceNames();
+
+    // Buildings the list must never offer, by name fragment or by FCS id,
+    // comma separated and matched without case.
+    //
+    // Kenshi plants invisible markers so its characters know where to sit,
+    // sleep and stand guard. They are buildings, they are usable, they report
+    // that they are physically there and visible, and there is nothing at the
+    // place they name. No flag tells them apart, so they are excluded by
+    // identity -- and by both kinds of identity, because a name is readable but
+    // translated and an id is permanent but unreadable.
+    const std::string& SonarExcludedBuildings();
+
     const std::string& KeySonar();
 
     // Keys removed from Kenshi's GLOBAL command map while the HUD exists.

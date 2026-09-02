@@ -90,9 +90,17 @@
 
   <!-- KenshiLib, MyGUI, Ogre and Boost. Boost is on the list because Kenshi's
        own headers reach Ogre and Ogre 1.x reaches Boost; we never include it
-       ourselves. All of it arrives through src\WalkingThroughTheBlack\Game.h. -->
+       ourselves. All of it arrives through src\WalkingThroughTheBlack\Game.h.
+
+       KenshiLib\Include\ogre is on the list for one reason: Ogre's own headers
+       include each other the way Ogre is built, by bare name. Reaching
+       ZoneManager.h (which is how the sonar asks what biome the player is
+       standing in) pulls Math\Simple\OgreAabb.h, which pulls
+       Array\OgreArrayConfig.h, which asks for "OgreConfig.h" and finds it only
+       when the ogre folder is itself on the path. None of the SDK's own
+       examples reach that far, so none of them needed this. -->
   <PropertyGroup>
-    <IncludePath>$(WttbDeps);$(WttbDeps)\KenshiLib\Include;$(WttbDeps)\boost_1_60_0;$(IncludePath)</IncludePath>
+    <IncludePath>$(WttbDeps);$(WttbDeps)\KenshiLib\Include;$(WttbDeps)\KenshiLib\Include\ogre;$(WttbDeps)\boost_1_60_0;$(IncludePath)</IncludePath>
     <LibraryPath>$(WttbDeps)\KenshiLib\Libraries;$(WttbDeps)\boost_1_60_0\stage\lib;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
 
