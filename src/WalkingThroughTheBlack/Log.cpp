@@ -26,6 +26,29 @@ namespace
         ~Guard() { LeaveCriticalSection(&g_lock); }
     };
 
+    // One run, one log. Kenshi is played for hours at a time and this file
+    // records every screen the mod reads and every line it speaks, so a log
+    // that only ever grew would end up unreadable by the person it is written
+    // for -- and unquotable, which is worse, because reporting a fault means
+    // pasting a piece of it somewhere.
+    //
+    // The run before this one is kept, once, as .prev.log. A log that erases
+    // itself when the game restarts is a log that never survives the crash it
+    // was written to explain, and restarting after a crash is the first thing
+    // anybody does.
+    void StartFresh(const std::wstring& folder)
+    {
+        const std::wstring previous =
+            folder + L"\\WalkingThroughTheBlack.prev.log";
+        // Neither call is checked on purpose: there may be no log yet, and a
+        // previous one that cannot be moved -- open in an editor, read-only --
+        // must cost the rotation and nothing else. The worst case is two runs
+        // logged into one file, which is exactly what happened before this
+        // existed.
+        DeleteFileW(previous.c_str());
+        MoveFileW(g_path.c_str(), previous.c_str());
+    }
+
     // Opened and closed per line rather than held open. Kenshi can crash, and a
     // handle we are holding open is a log that loses its last -- most
     // interesting -- lines. This runs a handful of times per session, so the
@@ -60,6 +83,7 @@ namespace Log
         try
         {
             g_path = folder + L"\\WalkingThroughTheBlack.log";
+            StartFresh(folder);
             InitializeCriticalSection(&g_lock);
             g_ready = true;
         }
