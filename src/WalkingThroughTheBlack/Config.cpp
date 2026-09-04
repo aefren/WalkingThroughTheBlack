@@ -76,6 +76,7 @@ namespace
     std::string g_keySpeedNormal = "f2";
     std::string g_keySpeedFast = "f3";
     std::string g_keySpeedFastest = "f4";
+    std::string g_keyStopMovement = "r";
     std::string g_keySonar = "alt+a";
     std::string g_keySonarOrder = "return, numpadenter";
     std::string g_keySonarActions = "shift+return, shift+numpadenter";
@@ -92,9 +93,103 @@ namespace
     // and a few minutes of a fight in a busy one. Kept small on purpose: this
     // is what you missed, not an archive.
     unsigned g_journalHistory = 100;
+    // One metre and ten. A step has to be able to land ON something rather
+    // than stride over it, and a person or a barrel is about a metre wide.
+    // Both numbers finally mean what they say: until the scale was measured,
+    // one "metre" here was ten of them.
+    unsigned g_explorerStepMetres = 1;
+    // Ten and not four, because four was four at the old scale and forty
+    // metres at the true one. One metre a press is what the comment above
+    // always meant and never was; ten is what crossing ground needs.
+    unsigned g_explorerLongStepMetres = 10;
+    unsigned g_explorerViewMax = 8;
+
+    // Three metres: a barrel is struck about half a metre before the cursor, a
+    // standing person a metre or two above the ground it is standing on, and a
+    // wall in front of the point is further away than either.
+    unsigned g_explorerFocusToleranceMetres = 3;
+    bool g_explorerMousePointer = true;
+    // Three metres across, not one.
+    //
+    // One was the cautious first guess and the 4 September run showed why
+    // it is the wrong tool: two hundred and ten sweeps of the cursor, two
+    // hundred of them finding nothing, and the nearest person in that whole
+    // area twenty-two metres off. With a one-metre box and a one-metre step
+    // the cursor has to land almost exactly on somebody, which makes this a
+    // way to CONFIRM what you are already on rather than a way to find
+    // anything. Three metres forgives the aim, and because every entry now
+    // carries its own distance, sweeping towards somebody reads three, two,
+    // one -- which is a bearing to follow rather than a claim to doubt.
+    unsigned g_explorerNearbyRadiusMetres = 3;
+    unsigned g_explorerNearbyHeightMetres = 2;
+    unsigned g_explorerNearbyMax = 3;
+    unsigned g_movementArrivalMetres = 2;
+    unsigned g_movementFailureSeconds = 5;
+
+    // Alt and E for explore, beside alt and A for what is around you and alt
+    // and D for what you missed. Plain E is a camera key and is already out of
+    // Kenshi's command map.
+    std::string g_keyExplorer = "alt+e";
+
+    // Alt and the arrows: one family, one modifier, and a mapping that holds
+    // without looking -- the arrows look around.
+    //
+    // Q and E would have been the better mnemonic, since they are Kenshi's own
+    // rotation keys and the mod already takes them out of the game's command
+    // map. Half of that pair is not available: Alt+E is the world explorer,
+    // which is the most established door the mod has, and a key cannot both
+    // open the explorer and turn the camera while it is shut.
+    std::string g_keyCameraTurnLeft = "alt+arrowleft";
+    std::string g_keyCameraTurnRight = "alt+arrowright";
+    std::string g_keyCameraAngleUp = "alt+arrowup";
+    std::string g_keyCameraAngleDown = "alt+arrowdown";
+
+    // Not Alt+Home and Alt+End, which was the first proposal and the wrong
+    // one twice over: Home and End are extremes rather than an axis, and
+    // inside the explorer the unmodified Home puts the cursor back on the
+    // character, so a zoom one modifier away from it is a slip that throws
+    // away the position the player was working on. Plus and minus say more
+    // and less, and both spellings are bound because the keypad has its own.
+    std::string g_keyCameraZoomIn = "alt+add, alt+equals";
+    std::string g_keyCameraZoomOut = "alt+subtract, alt+minus";
+
+    std::string g_keyCameraReport = "alt+z";
+    std::string g_keyCameraPreset1 = "alt+1";
+    std::string g_keyCameraPreset2 = "alt+2";
+    std::string g_keyCameraPreset3 = "alt+3";
+
+    // Overhead to see, oblique to play, low to find out what is in the way.
+    std::string g_cameraPresets = "overhead 40, oblique 20, low 8";
+
+    // Fifteen degrees is a third of a compass point, so three fine steps land
+    // back on a wind and the fine step never strands the heading somewhere the
+    // coarse step cannot recover from.
+    unsigned g_cameraFineYawDegrees = 15;
+    unsigned g_cameraFinePitchDegrees = 5;
+    unsigned g_cameraZoomMinMetres = 5;
+    // Two hundred, because Kenshi stops the camera at about two thousand
+    // world units and that is what two thousand turns out to be worth.
+    unsigned g_cameraZoomMaxMetres = 200;
+
     unsigned g_sonarRadiusMetres = 100;
     unsigned g_sonarMaxResults = 200;
-    unsigned g_sonarUnitsPerMetre = 100;
+    // TEN, measured, where this said a hundred for four months.
+    //
+    // The scale was a guess from the start -- the recovered API documents no
+    // unit -- and everything the mod says about distance rests on it. The
+    // anchor that settled it is Character::getRadius, the one length in a
+    // scan whose real size is known: it answers FOUR units for a human, and
+    // a person is about four tenths of a metre through the shoulders.
+    //
+    // Three independent readings from the same 4 September scan agree. A
+    // neighbour the list called "one metre" stood seventy-five units off,
+    // which is seven and a half. Somebody the list put half a metre above
+    // the player was fifty-nine units up -- two storeys, and the town is
+    // ruins with people on the roofs. And the goats and slavemongers filling
+    // the list at a supposed eighty-six metres were eight thousand six
+    // hundred units away: the next settlement over, pulled in because a
+    // hundred-metre radius was quietly asking for a kilometre.
+    unsigned g_sonarUnitsPerMetre = 10;
     unsigned g_sonarNorthOffsetDegrees = 0;
     bool g_sonarBuildingsInteractableOnly = true;
     std::string g_sonarResourceNames = "resource";
@@ -224,6 +319,7 @@ namespace Config
             ReadText(values, "key_speed_normal",     g_keySpeedNormal);
             ReadText(values, "key_speed_fast",       g_keySpeedFast);
             ReadText(values, "key_speed_fastest",    g_keySpeedFastest);
+            ReadText(values, "key_stop_movement",    g_keyStopMovement);
             ReadText(values, "key_sonar",            g_keySonar);
             ReadText(values, "key_sonar_order",      g_keySonarOrder);
             ReadText(values, "key_sonar_actions",    g_keySonarActions);
@@ -231,6 +327,44 @@ namespace Config
             ReadText(values, "key_journal",          g_keyJournal);
             ReadFlag(values, "journal_speak", g_journalSpeak);
             ReadNumber(values, "journal_history", 1, 1000, g_journalHistory);
+            ReadNumber(values, "explorer_step_metres", 1, 500,
+                       g_explorerStepMetres);
+            ReadNumber(values, "explorer_long_step_metres", 1, 1000,
+                       g_explorerLongStepMetres);
+            ReadNumber(values, "explorer_view_max", 1, 100, g_explorerViewMax);
+            ReadNumber(values, "explorer_focus_tolerance_metres", 1, 50,
+                       g_explorerFocusToleranceMetres);
+            ReadFlag(values, "explorer_mouse_pointer", g_explorerMousePointer);
+            ReadNumber(values, "explorer_nearby_radius_metres", 0, 20,
+                       g_explorerNearbyRadiusMetres);
+            ReadNumber(values, "explorer_nearby_height_metres", 0, 20,
+                       g_explorerNearbyHeightMetres);
+            ReadNumber(values, "explorer_nearby_max", 0, 20,
+                       g_explorerNearbyMax);
+            ReadNumber(values, "movement_arrival_metres", 1, 20,
+                       g_movementArrivalMetres);
+            ReadNumber(values, "movement_failure_seconds", 1, 60,
+                       g_movementFailureSeconds);
+            ReadText(values, "key_explorer", g_keyExplorer);
+            ReadText(values, "key_camera_turn_left",  g_keyCameraTurnLeft);
+            ReadText(values, "key_camera_turn_right", g_keyCameraTurnRight);
+            ReadText(values, "key_camera_angle_up",   g_keyCameraAngleUp);
+            ReadText(values, "key_camera_angle_down", g_keyCameraAngleDown);
+            ReadText(values, "key_camera_zoom_in",    g_keyCameraZoomIn);
+            ReadText(values, "key_camera_zoom_out",   g_keyCameraZoomOut);
+            ReadText(values, "key_camera_report",     g_keyCameraReport);
+            ReadText(values, "key_camera_preset_1",   g_keyCameraPreset1);
+            ReadText(values, "key_camera_preset_2",   g_keyCameraPreset2);
+            ReadText(values, "key_camera_preset_3",   g_keyCameraPreset3);
+            ReadText(values, "camera_presets",        g_cameraPresets);
+            ReadNumber(values, "camera_fine_yaw_degrees", 1, 45,
+                       g_cameraFineYawDegrees);
+            ReadNumber(values, "camera_fine_pitch_degrees", 1, 45,
+                       g_cameraFinePitchDegrees);
+            ReadNumber(values, "camera_zoom_min_metres", 1, 500,
+                       g_cameraZoomMinMetres);
+            ReadNumber(values, "camera_zoom_max_metres", 1, 1000,
+                       g_cameraZoomMaxMetres);
             ReadText(values, "blocked_gameplay_keys", g_blockedGameplayKeys);
 
             Log::Write("Config: language=" + g_language +
@@ -270,6 +404,7 @@ namespace Config
     const std::string& KeySpeedNormal()     { return g_keySpeedNormal; }
     const std::string& KeySpeedFast()       { return g_keySpeedFast; }
     const std::string& KeySpeedFastest()    { return g_keySpeedFastest; }
+    const std::string& KeyStopMovement()    { return g_keyStopMovement; }
     unsigned SonarRadiusMetres()            { return g_sonarRadiusMetres; }
     unsigned SonarMaxResults()              { return g_sonarMaxResults; }
     unsigned SonarUnitsPerMetre()           { return g_sonarUnitsPerMetre; }
@@ -286,5 +421,32 @@ namespace Config
     const std::string& KeyJournal()          { return g_keyJournal; }
     bool JournalSpeak()                     { return g_journalSpeak; }
     unsigned JournalHistory()               { return g_journalHistory; }
+    unsigned ExplorerStepMetres()           { return g_explorerStepMetres; }
+    unsigned ExplorerLongStepMetres()       { return g_explorerLongStepMetres; }
+    unsigned ExplorerViewMax()              { return g_explorerViewMax; }
+    unsigned ExplorerFocusToleranceMetres()
+                                            { return g_explorerFocusToleranceMetres; }
+    bool ExplorerMousePointer()             { return g_explorerMousePointer; }
+    unsigned ExplorerNearbyRadiusMetres()   { return g_explorerNearbyRadiusMetres; }
+    unsigned ExplorerNearbyHeightMetres()   { return g_explorerNearbyHeightMetres; }
+    unsigned ExplorerNearbyMax()            { return g_explorerNearbyMax; }
+    unsigned MovementArrivalMetres()        { return g_movementArrivalMetres; }
+    unsigned MovementFailureSeconds()       { return g_movementFailureSeconds; }
+    const std::string& KeyExplorer()         { return g_keyExplorer; }
+    const std::string& KeyCameraTurnLeft()   { return g_keyCameraTurnLeft; }
+    const std::string& KeyCameraTurnRight()  { return g_keyCameraTurnRight; }
+    const std::string& KeyCameraAngleUp()    { return g_keyCameraAngleUp; }
+    const std::string& KeyCameraAngleDown()  { return g_keyCameraAngleDown; }
+    const std::string& KeyCameraZoomIn()     { return g_keyCameraZoomIn; }
+    const std::string& KeyCameraZoomOut()    { return g_keyCameraZoomOut; }
+    const std::string& KeyCameraReport()     { return g_keyCameraReport; }
+    const std::string& KeyCameraPreset1()    { return g_keyCameraPreset1; }
+    const std::string& KeyCameraPreset2()    { return g_keyCameraPreset2; }
+    const std::string& KeyCameraPreset3()    { return g_keyCameraPreset3; }
+    const std::string& CameraPresets()       { return g_cameraPresets; }
+    unsigned CameraFineYawDegrees()          { return g_cameraFineYawDegrees; }
+    unsigned CameraFinePitchDegrees()        { return g_cameraFinePitchDegrees; }
+    unsigned CameraZoomMinMetres()           { return g_cameraZoomMinMetres; }
+    unsigned CameraZoomMaxMetres()           { return g_cameraZoomMaxMetres; }
     const std::string& BlockedGameplayKeys(){ return g_blockedGameplayKeys; }
 }

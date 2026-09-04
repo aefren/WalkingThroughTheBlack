@@ -89,8 +89,8 @@ game.speed_fastest = Velocidad máxima
 # Lista de objetos cercanos. La guía es la primera entrada y cuenta la lista,
 # que es también como la lista dice cuál de los cuatro filtros es: "tres
 # aliados" no necesita ninguna etiqueta encima. Izquierda y derecha cambian de
-# filtro. Cada fila dice nombre, posición de reloj, distancia y, si hace falta,
-# pisos de diferencia.
+# filtro. Cada fila dice nombre, posición de reloj, distancia y, si no está en tu
+# mismo piso, cuantos pisos de diferencia hay y en cual esta.
 sonar.count.ally = {0} aliado
 sonar.count.allies = {0} aliados
 sonar.count.building = {0} edificio
@@ -106,12 +106,17 @@ sonar.count.neutrals = {0} personajes neutrales
 
 # Donde esta el jugador. Se dice antes de los totales porque todas las
 # posiciones de reloj de la lista se miden desde el rumbo.
-sonar.facing = Mirando al {0}
-sonar.facing_unknown = Rumbo no disponible
+sonar.facing = Cámara orientada hacia {0}
+sonar.facing_unknown = Rumbo de la cámara no disponible
 sonar.in_town = En {0}
 sonar.region = Región {0}
 sonar.floor = Piso {0}
 sonar.floor_below_ground = Sótano {0}
+sonar.floor_ground = Planta baja
+sonar.height_above_one = {0} metro por encima
+sonar.height_above_many = {0} metros por encima
+sonar.height_below_one = {0} metro por debajo
+sonar.height_below_many = {0} metros por debajo
 compass.north = norte
 compass.northeast = noreste
 compass.east = este
@@ -185,6 +190,52 @@ order.dismantle = Desmontar
 order.knockout = Noquear sin ruido
 order.kidnap = Secuestrar
 order.use = Usar
+
+# El explorador del mundo. Toma prestadas del sonar las palabras de reloj,
+# distancia y piso a proposito: son un solo vocabulario, y el jugador no tiene
+# por que aprender dos.
+explorer.open = Explorador del mundo
+explorer.closed = Explorador del mundo cerrado
+explorer.unavailable = El explorador del mundo no está disponible
+explorer.empty = Terreno despejado, nivel {0}
+explorer.unknown = No se sabe qué hay aquí
+explorer.recentred = De vuelta a {0}
+explorer.floor_ground = Planta baja
+explorer.view_one = {0} cosa a la vista. {1}
+explorer.view_many = {0} cosas a la vista. {1}
+explorer.view_empty = No hay nada a la vista
+explorer.view_unavailable = No se puede leer la cámara
+explorer.order_point = {0} sale hacia {1}
+
+# Lo que hay en la caja alrededor del cursor, lo tape lo que lo tape. Va en
+# clausula aparte: el rayo dice lo que HAY en el punto porque lo ha tocado,
+# esto dice lo que hay CERCA, que es una afirmacion mas debil.
+explorer.nearby = Cerca: {0}
+explorer.nearby_join = {0}, {1}
+explorer.nearby_more = y {0} más
+
+# La camara. Los rumbos son los ocho mismos vientos con los que el sonar mide
+# sus horas, que es justo el motivo de darle teclas a la camara. Las
+# elevaciones van con nombre y no en grados: los grados son exactos y no
+# significan nada de oido.
+camera.facing = Cámara mirando al {0}
+camera.facing_unknown = El rumbo de la cámara no está disponible
+camera.angle = Cámara {0}
+camera.elevation.level = a nivel
+camera.elevation.low = rasante
+camera.elevation.oblique = oblicua
+camera.elevation.high = picada
+camera.elevation.overhead = cenital
+camera.zoom_one = Cámara a {0} metro
+camera.zoom_many = Cámara a {0} metros
+camera.unavailable = No se puede acceder a la cámara
+camera.preset_unset = Esa tecla no tiene ajuste de cámara
+
+# Resultado de una orden de movimiento, incluso con las listas ya cerradas.
+movement.unreachable = No hay una ruta accesible hasta {0}
+movement.arrived = {0} llegó a {1}
+movement.blocked = La ruta de {0} hasta {1} está bloqueada
+movement.cancelled = Movimiento cancelado
 
 # El registro de mensajes del juego, dicho según llega y repasable después.
 journal.line = {0}: {1}

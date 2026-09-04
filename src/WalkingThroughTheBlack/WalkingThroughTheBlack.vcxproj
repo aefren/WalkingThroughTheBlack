@@ -143,8 +143,11 @@
   </ItemDefinitionGroup>
 
   <ItemGroup>
+    <ClCompile Include="Bearings.cpp" />
+    <ClCompile Include="Camera.cpp" />
     <ClCompile Include="Config.cpp" />
     <ClCompile Include="Cursor.cpp" />
+    <ClCompile Include="Explorer.cpp" />
     <ClCompile Include="Hooks.cpp" />
     <ClCompile Include="Hud.cpp" />
     <ClCompile Include="Journal.cpp" />
@@ -152,17 +155,22 @@
     <ClCompile Include="Keys.cpp" />
     <ClCompile Include="L10n.cpp" />
     <ClCompile Include="Log.cpp" />
+    <ClCompile Include="Navigation.cpp" />
     <ClCompile Include="Paths.cpp" />
     <ClCompile Include="Plugin.cpp" />
     <ClCompile Include="Speech.cpp" />
     <ClCompile Include="Sonar.cpp" />
     <ClCompile Include="Text.cpp" />
     <ClCompile Include="Widgets.cpp" />
+    <ClCompile Include="World.cpp" />
   </ItemGroup>
 
   <ItemGroup>
+    <ClInclude Include="Bearings.h" />
+    <ClInclude Include="Camera.h" />
     <ClInclude Include="Config.h" />
     <ClInclude Include="Cursor.h" />
+    <ClInclude Include="Explorer.h" />
     <ClInclude Include="Game.h" />
     <ClInclude Include="Hooks.h" />
     <ClInclude Include="Hud.h" />
@@ -171,12 +179,14 @@
     <ClInclude Include="Keys.h" />
     <ClInclude Include="L10n.h" />
     <ClInclude Include="Log.h" />
+    <ClInclude Include="Navigation.h" />
     <ClInclude Include="Paths.h" />
     <ClInclude Include="Speech.h" />
     <ClInclude Include="Sonar.h" />
     <ClInclude Include="Text.h" />
     <ClInclude Include="Version.h" />
     <ClInclude Include="Widgets.h" />
+    <ClInclude Include="World.h" />
   </ItemGroup>
 
   <ItemGroup>

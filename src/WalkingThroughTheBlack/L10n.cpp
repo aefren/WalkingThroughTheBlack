@@ -138,12 +138,20 @@ namespace
         // position on the list is measured from the heading and there is no
         // other way to learn it without eyes. The eight points are spelt out
         // rather than abbreviated: a reader says "N" as a letter.
-        { "sonar.facing",              "Facing {0}" },
-        { "sonar.facing_unknown",      "Heading unavailable" },
+        { "sonar.facing",              "Camera facing {0}" },
+        { "sonar.facing_unknown",      "Camera heading unavailable" },
         { "sonar.in_town",             "In {0}" },
         { "sonar.region",              "Region {0}" },
         { "sonar.floor",               "Floor {0}" },
         { "sonar.floor_below_ground",  "Basement level {0}" },
+        // Only a row says this one. The guide line stays silent at ground
+        // level; a row that has already said "two floors down" has to name
+        // where down IS.
+        { "sonar.floor_ground",        "Ground floor" },
+        { "sonar.height_above_one",    "{0} metre above" },
+        { "sonar.height_above_many",   "{0} metres above" },
+        { "sonar.height_below_one",    "{0} metre below" },
+        { "sonar.height_below_many",   "{0} metres below" },
         { "compass.north",             "north" },
         { "compass.northeast",         "north-east" },
         { "compass.east",              "east" },
@@ -219,6 +227,67 @@ namespace
         { "order.knockout",                "Knock out quietly" },
         { "order.kidnap",                  "Kidnap" },
         { "order.use",                     "Use" },
+
+        // The world explorer. It borrows the sonar's clock, distance and
+        // floor wording on purpose -- the two are one vocabulary, and a player
+        // should not have to learn a second one to use the cursor -- so what
+        // is new here is only what the list never had to say.
+        { "explorer.open",             "World explorer" },
+        { "explorer.closed",           "World explorer closed" },
+        { "explorer.unavailable",      "The world explorer is unavailable" },
+        { "explorer.empty",            "Open ground, level {0}" },
+        // Distinct from explorer.empty on purpose: this is not a claim that
+        // nothing is there, only that the picking ray could not say either
+        // way this time. Saying "open ground" for that would be a guess
+        // wearing a fact's clothes.
+        { "explorer.unknown",          "Can't tell what's here" },
+        { "explorer.recentred",        "Back to {0}" },
+        { "explorer.floor_ground",     "Ground floor" },
+        { "explorer.view_one",         "{0} thing in view. {1}" },
+        { "explorer.view_many",        "{0} things in view. {1}" },
+        { "explorer.view_empty",       "Nothing in view" },
+        { "explorer.view_unavailable", "The camera cannot be read" },
+        { "explorer.order_point",      "{0} sets off towards {1}" },
+
+        // Said as its own clause, never folded into the line above it. The
+        // ray states what IS at the cursor because it touched it; this states
+        // what is near the cursor, which is a weaker claim from a query that
+        // ignores line of sight -- and the discarded proximity search proved
+        // what happens when the two are spoken in the same breath.
+        { "explorer.nearby",           "Nearby: {0}" },
+        { "explorer.nearby_join",      "{0}, {1}" },
+        // One phrase for both counts on purpose: it never has to agree with
+        // the number, and it never has to pluralise a noun that belongs to
+        // Kenshi and not to us.
+        { "explorer.nearby_more",      "and {0} more" },
+
+        // The camera. It borrows the compass points it is turned through, so
+        // the heading it announces and the heading the sonar measures its
+        // clock from are said in the same eight words -- which is the whole
+        // reason the camera was given keys.
+        //
+        // The elevations are named and not numeric because degrees are exact
+        // and mean nothing out loud, and because these five are the rungs the
+        // elevation keys climb rather than an arbitrary angle.
+        { "camera.facing",             "Camera facing {0}" },
+        { "camera.facing_unknown",     "The camera heading is unavailable" },
+        { "camera.angle",              "Camera {0}" },
+        { "camera.elevation.level",    "level" },
+        { "camera.elevation.low",      "low" },
+        { "camera.elevation.oblique",  "oblique" },
+        { "camera.elevation.high",     "high" },
+        { "camera.elevation.overhead", "overhead" },
+        { "camera.zoom_one",           "Camera {0} metre out" },
+        { "camera.zoom_many",          "Camera {0} metres out" },
+        { "camera.unavailable",        "The camera cannot be reached" },
+        { "camera.preset_unset",       "No camera preset on that key" },
+
+        // Movement feedback remains available after either world list closes.
+        // These are events, so they use the queued speech channel.
+        { "movement.unreachable",      "No reachable route to {0}" },
+        { "movement.arrived",          "{0} arrived at {1}" },
+        { "movement.blocked",          "{0}'s route to {1} is blocked" },
+        { "movement.cancelled",        "Movement cancelled" },
 
         // Kenshi's own message log, said as it arrives and read back on
         // request. The speaker goes first because in a crowd it is the thing

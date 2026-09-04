@@ -31,9 +31,10 @@ export dialogs, and confirmation messages. Icon-only arrows are named and say
 the value they change; checkboxes, lists, tabs and sliders report their state.
 
 The world is **only partly accessible**. You can inspect your selected character,
-health, hunger, time and money, control pause and game speed, and open a spoken
-nearby-object list. Keyboard movement and interaction with world objects do not
-exist yet. This is the first gameplay layer, not yet a playable campaign.
+health, hunger, time and money, control pause and game speed, hear what is around
+you, walk to objects or arbitrary ground, and choose a deliberately small set of
+contextual orders. This is still an early gameplay layer, not yet a playable
+campaign.
 
 ### Menu controls
 
@@ -64,7 +65,7 @@ in the settings file.
 
 - 1–9: select that squad character and announce name and status. 0 selects the
   tenth. Press the same number twice to retain Kenshi's camera-focus behaviour.
-- S: selected character name and current status.
+- S: selected character name, current status and goal.
 - H: hunger and health by body part.
 - Shift+T: day, time and money.
 - Space: pause or unpause, announcing the resulting state.
@@ -87,11 +88,39 @@ in the settings file.
   Kenshi files carpets, ceiling lamps and signs as buildings too, and those are
   left out. `sonar_buildings_interactable_only` in the settings file turns that
   judgement off if you would rather hear everything. Its first entry counts the list, which is how it tells you which of
-  the four you are in, and then says where you are: the way you are facing, the
+  the four you are in, and then says where you are: the way the camera is facing, the
   town and region around you, and the floor when you are not on the ground one.
   Each row after it names one thing, where it is on a clock face relative to the
-  way you are facing, how far away it is, and how many floors up or down it is
+  camera heading, how far away it is, and how many floors up or down it is
   if it is not on yours.
+
+- Enter, on a row of that list: send whoever is selected walking to it.
+  Shift+Enter asks what else can be done to it and reads back the orders that
+  are possible.
+
+- R: cancel the selected characters' movement and confirm it aloud. Movement
+  orders are checked for a route before they are accepted; arrival or a blocked
+  route is announced after the list closes.
+
+- Alt+E: open the world explorer, a cursor you push across the world with the
+  camera on it. The arrows follow the screen -- up goes where the camera faces,
+  down goes back, and left and right follow its sides. A normal step is one
+  metre, small enough to land on the thing you are looking for rather than
+  stride over it; shift takes a four-metre step. It names the object hit by Kenshi's
+  real 3D picking ray, the same one a mouse click uses, and only when that hit
+  lands on the spot you are pointing at; when the ray finds nothing, or stops at
+  a wall in between, it gives the ground's elevation level instead. If the ray
+  itself does not answer in time it tries again rather than guess, and only
+  says it cannot tell after a few more attempts. Either answer includes clock
+  position and distance in the same words the list uses. No object is ever
+  inferred merely because it is nearby.
+
+  Home brings the cursor back to your character. End says what the camera can
+  see from there. Page Up and Page Down change the floor you are looking at.
+  Enter always sends whoever is selected to that exact ground position, even
+  when an object was named, which the list cannot do at all.
+  Backspace, or Alt+E again, closes it and gives the camera back exactly as it
+  was. The game is paused while it is open.
 
 - Alt+D: open Kenshi's own message log -- the DIALOGUE tab of the window M
   opens. Up and Down move through it, Home and End jump to its ends, and

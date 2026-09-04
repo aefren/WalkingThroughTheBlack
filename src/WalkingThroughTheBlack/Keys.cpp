@@ -305,6 +305,8 @@ namespace Keys
                  "key_speed_fast", false);
             Bind(g_gameplayBindings, Config::KeySpeedFastest(), SpeedFastest,
                  "key_speed_fastest", false);
+            Bind(g_gameplayBindings, Config::KeyStopMovement(), StopMovement,
+                 "key_stop_movement", false);
             Bind(g_gameplayBindings, Config::KeySonar(), Sonar,
                  "key_sonar", false);
             // The sonar's own two verbs go in the gameplay map rather than the
@@ -318,6 +320,36 @@ namespace Keys
                  "key_sonar_actions", false);
             Bind(g_gameplayBindings, Config::KeyJournal(), Journal,
                  "key_journal", false);
+            // The explorer shares the sonar's two verbs -- Enter orders, and
+            // the arrows come from the menu map -- so only its own key is
+            // bound here. One list of bindings, two places that read it.
+            Bind(g_gameplayBindings, Config::KeyExplorer(), Explorer,
+                 "key_explorer", false);
+
+            // The camera keys. Bound here and nowhere else, and read before
+            // any of the world lists get their turn, because the camera is
+            // not a thing you open: it is the frame the other things are
+            // spoken in.
+            Bind(g_gameplayBindings, Config::KeyCameraTurnLeft(), CameraTurnLeft,
+                 "key_camera_turn_left", false);
+            Bind(g_gameplayBindings, Config::KeyCameraTurnRight(), CameraTurnRight,
+                 "key_camera_turn_right", false);
+            Bind(g_gameplayBindings, Config::KeyCameraAngleUp(), CameraAngleUp,
+                 "key_camera_angle_up", false);
+            Bind(g_gameplayBindings, Config::KeyCameraAngleDown(), CameraAngleDown,
+                 "key_camera_angle_down", false);
+            Bind(g_gameplayBindings, Config::KeyCameraZoomIn(), CameraZoomIn,
+                 "key_camera_zoom_in", false);
+            Bind(g_gameplayBindings, Config::KeyCameraZoomOut(), CameraZoomOut,
+                 "key_camera_zoom_out", false);
+            Bind(g_gameplayBindings, Config::KeyCameraReport(), CameraReport,
+                 "key_camera_report", false);
+            Bind(g_gameplayBindings, Config::KeyCameraPreset1(), CameraPreset1,
+                 "key_camera_preset_1", false);
+            Bind(g_gameplayBindings, Config::KeyCameraPreset2(), CameraPreset2,
+                 "key_camera_preset_2", false);
+            Bind(g_gameplayBindings, Config::KeyCameraPreset3(), CameraPreset3,
+                 "key_camera_preset_3", false);
 
             Log::Write("Keys: " + Text::Number(g_bindings.size()) +
                        " menu keys and " + Text::Number(g_gameplayBindings.size()) +
@@ -370,12 +402,20 @@ namespace Keys
                               (alt ? kAltBinding : 0);
         Bindings::const_iterator found =
             g_gameplayBindings.find(keyCode | modifiers);
-        // Preserve the established behaviour for Shift: an explicitly shifted
-        // binding wins, otherwise Shift+S still asks for status. Control and
-        // Alt never fall through, because Alt+F4 must not become plain F4.
-        if (found == g_gameplayBindings.end() && shift && !control && !alt)
+        // Shift alone falls through: an explicitly shifted binding wins,
+        // otherwise Shift+S still asks for status. Control and Alt never fall
+        // through, because Alt+F4 must not become plain F4 -- and note that
+        // only SHIFT is dropped here, so Shift+Alt+F4 becomes Alt+F4, which is
+        // bound to nothing, rather than becoming plain F4.
+        //
+        // Dropping shift while the other two are kept is what lets the camera
+        // keys read Shift as "a fine step" instead of as a different verb,
+        // without every one of them needing two lines in the config file.
+        if (found == g_gameplayBindings.end() && shift)
         {
-            found = g_gameplayBindings.find(keyCode);
+            found = g_gameplayBindings.find(
+                keyCode | (control ? kControlBinding : 0) |
+                (alt ? kAltBinding : 0));
         }
         return found != g_gameplayBindings.end() ? found->second : None;
     }
@@ -402,10 +442,22 @@ namespace Keys
         case SpeedNormal:     return "normal speed";
         case SpeedFast:       return "fast speed";
         case SpeedFastest:    return "fastest speed";
+        case StopMovement:    return "stop movement";
         case Sonar:           return "sonar";
         case SonarOrder:      return "sonar order";
         case SonarActions:    return "sonar actions";
         case Journal:         return "message log";
+        case Explorer:        return "world explorer";
+        case CameraTurnLeft:  return "turn the camera left";
+        case CameraTurnRight: return "turn the camera right";
+        case CameraAngleUp:   return "raise the camera angle";
+        case CameraAngleDown: return "lower the camera angle";
+        case CameraZoomIn:    return "camera closer";
+        case CameraZoomOut:   return "camera further out";
+        case CameraReport:    return "camera heading and angle";
+        case CameraPreset1:   return "camera preset 1";
+        case CameraPreset2:   return "camera preset 2";
+        case CameraPreset3:   return "camera preset 3";
         default:       return "none";
         }
     }

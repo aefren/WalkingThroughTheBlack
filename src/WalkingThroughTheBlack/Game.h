@@ -50,6 +50,9 @@
 #include <kenshi/gui/MessageBoxManager.h>
 #include <kenshi/gui/MainBarGUI.h>
 #include <kenshi/gui/ManagementScreen.h>
+#include <kenshi/CameraClass.h>
+#include <kenshi/KingOfRenderThread.h>
+#include <kenshi/Renderer.h>
 #include <kenshi/InputHandler.h>
 #include <kenshi/Globals.h>
 #include <kenshi/GameWorld.h>
@@ -57,6 +60,7 @@
 #include <kenshi/Building/Building.h>
 #include <kenshi/Character.h>
 #include <kenshi/CharMovement.h>
+#include <kenshi/AI/AITaskSystem.h>
 #include <kenshi/GameData.h>
 #include <kenshi/Town.h>
 #include <kenshi/ZoneManager.h>
@@ -74,6 +78,7 @@
 #include <mygui/MyGUI_WidgetManager.h>
 #include <mygui/MyGUI_IUnlinkWidget.h>
 #include <mygui/MyGUI_KeyCode.h>
+#include <mygui/MyGUI_RenderManager.h>
 #include <mygui/MyGUI_Delegate.h>
 
 #include <kenshi/gui/MyGUI_Slider.h>

@@ -43,10 +43,28 @@ namespace Keys
         SpeedNormal,
         SpeedFast,
         SpeedFastest,
+        StopMovement,   // cancel movement through Kenshi and confirm it
         Sonar,
         SonarOrder,     // send the selection to the row the cursor is on
         SonarActions,   // ask the game what else can be done to that row
-        Journal         // open the game's own message log, and close it again
+        Explorer,       // the cursor pushed across the world, camera and all
+        Journal,        // open the game's own message log, and close it again
+
+        // The camera, which until now was a parameter of everything the mod
+        // says and had no keys at all. These live beside the doors Alt opens
+        // rather than inside any of them, because the heading they set is what
+        // every clock position in the mod is measured from -- with the sonar
+        // and the explorer shut as much as with either of them open.
+        CameraTurnLeft,   // one compass point anticlockwise, or a fine step
+        CameraTurnRight,
+        CameraAngleUp,    // one named elevation towards straight down
+        CameraAngleDown,
+        CameraZoomIn,
+        CameraZoomOut,
+        CameraReport,     // heading, elevation and zoom, all measured
+        CameraPreset1,    // an elevation and a distance, named in the config
+        CameraPreset2,
+        CameraPreset3
     };
 
     // Reads the bindings from Config. Unknown key names are logged and skipped,

@@ -92,6 +92,12 @@ namespace Config
     const std::string& KeySpeedFast();
     const std::string& KeySpeedFastest();
 
+    // Cancel the selected characters' current movement and confirm it aloud.
+    // R is Kenshi's own default; the mod calls the same public operation so a
+    // rebound accessibility key remains truthful rather than merely narrating
+    // a command the game may not have received.
+    const std::string& KeyStopMovement();
+
     // The world sonar. The coordinate-to-metre ratio is deliberately exposed:
     // it is a reverse-engineered engine convention that must remain calibratable
     // rather than masquerading as an immutable fact.
@@ -171,6 +177,123 @@ namespace Config
 
     // Opens the review list over that history, and closes it again.
     const std::string& KeyJournal();
+
+    // The world explorer: a cursor pushed across the world with the camera on
+    // it, and Kenshi's own mouse pointer riding along.
+    //
+    // The two step sizes are what an arrow key is worth, plain and with shift.
+    // They are metres, and they are settings for the ordinary reason plus one
+    // of this module's own: how far a step should be depends on whether the
+    // player is picking their way through a room or crossing a town, and no
+    // default is right for both.
+    unsigned ExplorerStepMetres();
+    unsigned ExplorerLongStepMetres();
+
+    // How many of the things in view get named before the list stops. The
+    // count is always said in full; this is how much of it is read out.
+    unsigned ExplorerViewMax();
+
+    // How far from the cursor Kenshi's picking ray is allowed to land and
+    // still be called "what is at the cursor", in metres.
+    //
+    // The ray is aimed at the cursor, so a hit that belongs to the cursor lands
+    // on it: a barrel is struck on its near face, a person on the chest. A hit
+    // that stops well short is a wall between the camera and the point, and
+    // naming that would repeat the Camp-Bed-over-empty-ground lie by another
+    // route. A setting because the right slack depends on how big the things
+    // around you are, and because it is the dial to turn if the explorer ever
+    // goes quiet over something that is plainly there.
+    unsigned ExplorerFocusToleranceMetres();
+
+    // Whether the explorer moves Kenshi's own mouse pointer onto the cursor.
+    //
+    // This is what naming an object rests on, and it is not optional in the
+    // way it sounds. The physics ray that names things is fired at a screen
+    // coordinate, but measurement showed that argument is not what steers it
+    // -- an identical hit came back whether the argument was in pixels or in
+    // screen fractions. What the ray actually follows is Kenshi's own live
+    // pointer, which this setting is what writes. With it off the explorer
+    // does not attempt a guess: it speaks terrain only, exactly as it did
+    // before the ray existed. It writes the pointer position and NEVER a
+    // button, says nothing out loud either way, and also buys the native
+    // mouse scan kept beside the ray in the log for comparison.
+    bool ExplorerMousePointer();
+
+    // Navigation feedback. Arrival is measured horizontally; a failed or
+    // motionless path gets this many seconds before it is reported blocked.
+    unsigned MovementArrivalMetres();
+    unsigned MovementFailureSeconds();
+
+    // The box the explorer names things in, around its cursor, in metres:
+    // half-width on the flat, half-height up and down, and how many get named.
+    //
+    // This is deliberately a BOX and not the sphere the game's own query takes,
+    // because the two dimensions answer different questions. A metre across is
+    // "what is standing on this spot". The vertical reach is what finds the
+    // person on the beam, the walkway or the raised deck above it, and two
+    // metres of it is roughly a person's height.
+    //
+    // It exists because a ray cannot do this and never will: it stops at the
+    // first solid thing between the camera and the point, so a fallen beam
+    // across a shack hides everybody behind it. A volume query asks the game
+    // what is in a space and does not care what is in the way.
+    //
+    // The claim it makes is weaker than the ray's on purpose, and the wording
+    // keeps them apart. The ray says what IS at the cursor, because it touched
+    // it. This says what is NEAR the cursor. Collapsing the two is what made
+    // the discarded proximity search announce a Camp Bed over empty ground.
+    unsigned ExplorerNearbyRadiusMetres();
+    unsigned ExplorerNearbyHeightMetres();
+    unsigned ExplorerNearbyMax();
+
+    const std::string& KeyExplorer();
+
+    // The camera, which is not scenery here: its heading is what every clock
+    // position the mod speaks is measured from, and its position is where the
+    // explorer's picking ray is fired from. It had no keys until now, which
+    // meant the mod's own frame of reference was set by whatever last moved
+    // the camera and could be neither read nor changed.
+    //
+    // Alt, because these have to work with the sonar and the explorer shut as
+    // well as open, and the unmodified keys inside those lists are spoken for.
+    // Shift on any of them is a fine step.
+    const std::string& KeyCameraTurnLeft();
+    const std::string& KeyCameraTurnRight();
+    const std::string& KeyCameraAngleUp();
+    const std::string& KeyCameraAngleDown();
+    const std::string& KeyCameraZoomIn();
+    const std::string& KeyCameraZoomOut();
+
+    // Says the heading, the elevation and the zoom, all of them measured from
+    // the camera rather than remembered from what was last asked for. This is
+    // the key that turns the mod's frame of reference from something inherited
+    // into something a player can check.
+    const std::string& KeyCameraReport();
+
+    const std::string& KeyCameraPreset1();
+    const std::string& KeyCameraPreset2();
+    const std::string& KeyCameraPreset3();
+
+    // What those three keys are, as an elevation name -- level, low, oblique,
+    // high or overhead -- and a distance in metres.
+    //
+    // In the file rather than in the code because a preset is a question about
+    // how this player plays, and because the two that matter are two different
+    // INSTRUMENTS rather than two tastes: overhead has nothing between the
+    // camera and the ground, so the explorer's ray is reliable and the mod can
+    // stand behind "open ground"; low stops the ray at whatever stands at head
+    // height, which is the question "what is in my way".
+    const std::string& CameraPresets();
+
+    // What Shift is worth on the two angles, in degrees. The unshifted step is
+    // a whole compass point and a whole named elevation on purpose; these are
+    // for the times that is too coarse.
+    unsigned CameraFineYawDegrees();
+    unsigned CameraFinePitchDegrees();
+
+    // How near and how far the camera is allowed to be put, in metres.
+    unsigned CameraZoomMinMetres();
+    unsigned CameraZoomMaxMetres();
 
     // Keys removed from Kenshi's GLOBAL command map while the HUD exists.
     // This is runtime-only: the player's own key configuration is never saved

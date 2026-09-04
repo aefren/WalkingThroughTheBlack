@@ -1418,8 +1418,9 @@ Lo que **no** es alcanzable hoy es el *message roller*, los avisos que cruzan la
 pantalla: `MessageRoller` está solo declarado en `GameWorld.h`, sin definición en
 KenshiLib. Eso sigue en P2-7 y habrá que llegar a ello por otro lado.
 
-**P2-3c · El explorador del mundo — planteado, no escrito.** Un cursor que se mueve por
-el mundo como lo haría el ratón y va diciendo sobre qué está. No es un capricho de
+**P2-3c · El explorador del mundo — ESCRITO, pendiente de verificar de oído
+(3 sep 2026).** Un cursor que se mueve por el mundo como lo haría el ratón y va
+diciendo sobre qué está. No es un capricho de
 navegación: es la única forma de que **Kenshi conteste por sí mismo** las dos preguntas
 que hoy contesta el mod inventando.
 
@@ -1466,13 +1467,15 @@ mod ya escribe desde P2-1.
 | **Traerlo a pantalla** | `CameraClass::focusCameraOnObject(objeto, offset, nearZoom)`, `followObject(hand)`, `teleport(pos)` |
 | **Hacia dónde girar para verlo** | `CameraClass::intersectScreenEdge(a, b, padding, out&)` |
 | **En qué piso está la cámara** | `CameraClass::currentFloor`, `PlayerInterface::getCurrentFloor()` / `setCurrentFloor(int)` |
-| Qué hay debajo del puntero, quizá | `PlayerInterface::selectedObject` (`hand`, 0x248), distinto de `selectedCharacter` — **por confirmar** |
-| Quién consume todo eso | `PlayerInterface::mouseScan()` y `playerControl(InputHandler&)`, privados: no se llaman, se alimentan |
+| Qué hay debajo del puntero | `UtilityT::mouseTrace(physHit&, const Ogre::Vector2& mouse, unsigned group)` — la intersección física del motor, y la fuente real del explorador |
+| Lo que devuelve | `physHit` (en `CharMovement.h`): `hit`, `position`, `normal`, `distance`, `hitObject` (`hand`), `_group`, `_traceWasAborted` |
+| Qué hay debajo del puntero, **no** | `PlayerInterface::selectedObject` (`hand`, 0x248): medido vacío en todos los casos por este camino |
+| Quién consume todo eso | `PlayerInterface::mouseScan()` y `playerControl(InputHandler&)`; el explorador repite `mouseScan()` sin pulsar botones, ya solo como comparación |
 
-O sea que **no hace falta mover el cursor del sistema ni inyectar en OIS**. Se escriben
-los campos y se deja que el propio bucle de Kenshi haga el resto, que es el mismo trato
-que el mod ya tiene con `controlEnabled` y con `unbind`: tocar el estado en memoria y no
-la configuración del jugador.
+O sea que **no hace falta mover el cursor del sistema ni inyectar en OIS**. Se escribe
+el estado en memoria y se vuelve a llamar al lector nativo del ratón; es el mismo trato
+que el mod ya tiene con `controlEnabled` y con `unbind`: tocar el estado vivo y no la
+configuración del jugador.
 
 ### Los límites que no se pueden programar
 
@@ -1492,22 +1495,247 @@ algo mal:
 - **La lista de órdenes del menú se calcula para la selección actual**, así que apuntar
   y seleccionar interactúan: el menú que se lea será el de quien estuviera seleccionado.
 
-### Lo que queda por decidir, y que no conviene decidir de antemano
+### Lo que se decidió al escribirlo (3 sep 2026)
 
-- **Cómo se mueve.** ¿Por rumbo y distancia desde el personaje —que es el vocabulario
-  que el jugador ya tiene del sonar, con sus horas de reloj—, o barriendo la pantalla?
-  La primera opción reutiliza algo aprendido; la segunda se parece más a un ratón.
-- **Qué dice al enfocar.** El sonar ya sabe decir nombre, hora, distancia y pisos: el
-  explorador debería hablar el mismo idioma para no obligar a aprender dos.
-- **Si el sonar le entrega objetivos.** «Apunta a esta fila» sería el puente natural
-  entre los dos, y probablemente la primera cosa que hay que escribir.
-- **Si al final el menú contextual real sustituye a la tabla de `L10n`** o convive con
-  ella para lo que no esté a la vista.
+Las cuatro preguntas que este apartado dejaba abiertas a propósito ya tienen
+respuesta, y ninguna se decidió por comodidad:
 
-Nada de esto está probado: son cabeceras leídas, no oídas. La primera medición que hay
-que hacer, y es barata, es **escribir `mPos` y `mRDown` y ver si Kenshi reacciona**; si
-reacciona, el resto es trabajo, y si no, este apartado se reescribe entero y se habrá
-perdido una tarde en vez de una fase.
+- **Cómo se mueve: por la pantalla, con la cámara encima.** La prueba de juego
+  corrigió la primera decisión: decir «norte» desde la orientación del personaje
+  mientras el jugador había girado la cámara hacía que el reloj y las flechas
+  contradijeran lo que estaba explorando. Ahora arriba sigue la dirección horizontal
+  de `CameraClass::getFacingDirection`, abajo vuelve y los lados son el giro de un
+  cuarto de vuelta. El sonar mide sus horas desde ese mismo rumbo de cámara. Así la
+  orientación elegida por el jugador es un solo marco en los dos instrumentos.
+  Mayúsculas es un paso largo, no otro verbo.
+
+- **Qué dice al moverse: lo que el rayo físico encuentra, o el terreno.** Si
+  `UtilityT::mouseTrace` devuelve un objeto y ese impacto cae **sobre el punto
+  apuntado**, se dice su nombre; si no toca nada, o toca algo interpuesto, se
+  dice la elevación del terreno. Ambas respuestas llevan hora de reloj, distancia
+  y pisos, medidos desde el personaje y su rumbo. Las palabras salen de `Bearings`,
+  que es código compartido y no una copia: dos relojes acabarían contando al revés
+  el uno del otro. Fin conserva `World` para que su enumeración de la vista y el sonar
+  juzguen igual los edificios.
+
+- **El sonar conserva los objetivos; el explorador conserva el terreno.** Lo que
+  el explorador tiene y la lista no es **mandar a un sitio**: Intro envía siempre
+  a los seleccionados a suelo raso, con `hand` nulo y la posición exacta del
+  cursor. Andar hasta un punto cualquiera es la mayor parte de lo que es moverse
+  por Kenshi, y hasta hoy un jugador ciego solo podía viajar de objeto con nombre
+  a objeto con nombre. Elegir ese objeto sigue siendo trabajo de la lista.
+
+- **Si el menú contextual real sustituye a la tabla: todavía no se sabe, y por
+  eso se mide.** La primera medición negó que bastara con escribir el centro: la
+  cámara todavía puede estar acercándose y el punto 3D no tiene por qué caer
+  exactamente ahí. El explorador transforma el cursor con las matrices de vista
+  y proyección de Ogre y escribe el píxel resultante en `mPosAbs`. No escribe
+  `mPos`: el log mostró `0,0` con un ratón quieto cuyo `mPosAbs` era `960,540`,
+  así que aquel campo es movimiento, no posición normalizada. Dos fotogramas
+  después repite explícitamente `PlayerInterface::mouseScan()`, porque el tick
+  del HUD llega después del `playerControl` normal y el control está desactivado
+  durante la exploración. El log guarda píxel, foco anterior, foco recalculado y
+  órdenes. **Botones no se tocan jamás**: un clic que el jugador no pidió es una
+  orden dada en su nombre.
+
+  Ese escaneo nativo **no llegó a contestar nunca** —lo mide el apartado
+  siguiente— y ha dejado de ser la fuente de lo que se dice. Sigue ahí como
+  comparación, porque es el único camino por el que el juego entregaría algún
+  día sus propios nombres de órdenes. Escribir `mPosAbs` sigue siendo, sin
+  embargo, la condición de la que depende nombrar un objeto: la medición
+  posterior encontró que el rayo físico no sigue la coordenada que se le pasa
+  como argumento, sino el puntero real de Kenshi, que es exactamente lo que
+  esto escribe. `explorer_mouse_pointer` apagado deja al explorador hablando
+  solo de terreno, igual que antes de que existiera el rayo.
+
+  Y hay una conversión más antes de las matrices: Kenshi guarda la posición del
+  juego en mundo absoluto, pero Ogre renderiza alrededor de un origen flotante.
+  Se resta `Renderer::getSceneRelativeOrigin()` al cursor; sin ello, la primera
+  medición situó al propio personaje unas veinticinco pantallas fuera del encuadre.
+
+### Corrección: proximidad no es foco (3 sep 2026)
+
+La primera captura que permitió comparar lo oído con la pantalla encontró una mentira
+concreta: tras un solo paso hacia suelo visiblemente vacío el explorador dijo «Camp
+Bed». El código no estaba leyendo el puntero; buscaba el objeto cuyo **pivote X/Z**
+quedara más cerca dentro de cuatro metros del cursor, sin juzgar Y, piso, geometría,
+visibilidad ni oclusión. El log cerró la cuestión dos fotogramas después: mientras el
+mod decía la cama, Kenshi contestaba `pointer is over nothing and lists 0 orders`.
+
+Se retira la aproximación entera, incluido `explorer_pick_radius_metres`. Cada paso
+anuncia exclusivamente el terreno y su elevación, e Intro manda siempre a esa
+coordenada con un `hand` nulo. Esto no renuncia a los objetos: Alt+A ya es la vía que
+los elige por nombre. Hasta que exista una intersección 3D verdadera, el explorador no
+llama foco a una cercanía.
+
+La reparación siguiente usa precisamente la intersección 3D del juego, no otro radio:
+proyecta la coordenada espacial sobre la pantalla actual y fuerza un `mouseScan()`
+nativo sobre ese píxel. La prueba confirmó el punto inicial exactamente en `960,540`
+y los pasos siguientes alrededor del centro; el suelo vacío devolvió `nothing` sin
+errores. Los dos fotogramas del escaneo se esperan antes de hablar para no decir
+terreno y cortarlo inmediatamente con el objeto. Intro continúa yendo al terreno
+aunque el rayo encuentre uno.
+
+### Corrección: el escaneo nativo no contesta por este camino (4 sep 2026)
+
+La medición siguiente cerró la pregunta que quedaba abierta, y la respuesta fue que no:
+`mouseScan()` devolvió `nothing` **en todos los casos**, también sobre cosas que
+estaban a la vista. `selectedObject` no lo llena el escaneo por sí solo —lo llena el
+manejo de ratón del juego, que es exactamente el código que no corre mientras el
+explorador tiene el control de juego desactivado—, así que la inclusión de objetos
+construida sobre él no podía funcionar. Es el mismo tipo de hallazgo que el del menú
+contextual: el widget se monta, la función se ejecuta, y el dato que hace falta lo
+rellena otro por otra vía.
+
+La fuente pasa a ser **`UtilityT::mouseTrace(physHit&, const Ogre::Vector2&, unsigned)`**,
+que no necesita nada de eso: recibe la coordenada de pantalla como argumento y devuelve
+la intersección física del motor, con `hitObject` como `hand` del objeto atravesado.
+Altura, colisión y oclusión deciden el resultado, y sigue sin haber ninguna búsqueda por
+proximidad en ninguna parte. `mouseScan()` se conserva solo como comparación en el log.
+
+Y con el rayo llega **la comprobación que la proximidad nunca tuvo**: el rayo se dispara
+*hacia* el cursor, así que un impacto que pertenezca al cursor cae **sobre** él —un barril
+se toca por su cara cercana, una persona por el pecho—. El explorador mide la distancia
+entre el punto de impacto y el punto apuntado, y solo nombra el objeto si esa distancia
+cabe en `explorer_focus_tolerance_metres` (tres metros por defecto). Un impacto que se
+queda corto es una pared entre la cámara y el punto, y nombrarla sería la mentira del
+«Camp Bed» por otra ruta.
+
+La cabecera recuperada llama `mouse` al argumento y no dice si va en píxeles o en
+fracción de pantalla, así que la primera versión probaba las dos por turno para dejar
+que el desvío decidiera cuál usaba Kenshi. Sobró: un fotograma que disparó las dos
+tentativas a la vez, con coordenadas que no podían coincidir por azar, devolvió el
+mismo impacto byte a byte en las dos. El argumento **no dirige el rayo**. Lo que sí lo
+dirige es `::key->mPosAbs` —el puntero real del juego—, que es precisamente lo que
+`PointMouse` escribe justo antes de disparar la traza, y que es lo que
+`explorer_mouse_pointer` gobierna. La segunda tentativa se retira; queda una sola
+traza, con la coordenada de píxel conservada solo como constancia honesta de a qué se
+apuntaba, no como explicación de por qué acertó.
+
+Dos decisiones menores, anotadas porque tienen coste si se cambian: el `physHit` se
+construye con `doNotAbort = false`, porque una traza que se rinde deja un registro y una
+que se niega a rendirse estaría esperando la escena de física desde el hilo de UI —y un
+cuelgue aquí es la partida sin guardar de alguien—; y la máscara de grupos es
+`0xFFFFFFFF`, porque Kenshi mete el piso dentro del grupo de colisión
+(`UtilityT::getFloorNumber(int)` es su inversa) y dejar un bit fuera sería dejar de ver
+una planta.
+
+Al compilarlo apareció un choque de declaraciones dentro de las propias cabeceras del
+SDK —`struct NxShape` en `UtilityT.h` frente a `class NxShape` en `PhysicsActual.h`—,
+que es C4099 y no un error del mod. Se aísla igual que en `Navigation.cpp`: el
+`#include <kenshi/util/UtilityT.h>` va entre `#pragma warning(push)` /
+`disable: 4099` / `pop`, sin bajar el nivel de aviso de nada más.
+
+### Corrección: una traza que no contesta no es «terreno despejado» (4 sep 2026)
+
+La primera sesión de juego con el rayo dejó dos agujeros que el log solo delató al
+contarlos: veinte fotogramas donde la proyección cayó fuera del encuadre —incluidos
+doce con el punto detrás de la propia cámara, `w` negativa— y siete trazas que Kenshi
+abortó (`_traceWasAborted`). Los dos casos compartían el mismo desenlace silencioso:
+`ReportPointer` devolvía un puntero nulo, y un puntero nulo es justo lo que también
+significa «el rayo contestó y no encontró nada». El jugador oía «terreno despejado» en
+los dos, y solo uno de ellos era cierto.
+
+La corrección separa las dos respuestas por tipo, no por convención de nulo. Un
+resultado ahora es uno de tres: **objeto**, **terreno** —el rayo corrió limpio y no
+encontró nada dentro de la tolerancia— o **desconocido** —la proyección falló, o la
+traza se abortó, y no hay medición que sostenga ninguna de las otras dos afirmaciones—.
+Un fotograma «desconocido» no se anuncia: pide otro intento la siguiente pasada del
+HUD, hasta tres veces, que es el margen que cubrió las ráfagas de flechas rápidas de la
+prueba sin convertir cada pulsación en una pausa larga. Solo si los tres reintentos
+siguen sin contestar se dice explícitamente que no se sabe —`explorer.unknown`, «Can't
+tell what's here» / «No se sabe qué hay aquí»—, con el rumbo, la distancia y el piso
+del cursor de todas formas, porque esos datos no dependían del rayo y seguían siendo
+ciertos.
+
+Y una respuesta que no estaba en la lista de preguntas: **End dice lo que la
+cámara ve**, con `CameraClass::isVisible`. Es la única pregunta que un jugador
+ciego no había podido hacer nunca —un jugador vidente la contesta mirando la
+pantalla— y es también la que separa al explorador del sonar por el otro lado:
+la lista alcanza cosas detrás de una pared que la vista no.
+
+### Lo que se escribió
+
+`Explorer`, módulo nuevo, y dos módulos extraídos del sonar sin cambiarles una
+coma de comportamiento: `Bearings` —reloj, rosa de los vientos, distancia en
+metros y la coletilla hablada de una fila— y `World` —el juicio sobre edificios
+y los nombres de yacimientos—. El cursor son **tres floats y un piso**, no un
+`Ogre::Vector3`, y esta vez el motivo se midió desde el otro lado: `Vector3` está
+declarado `dllimport` en estas cabeceras y `OgreMain` no está entre las
+bibliotecas que enlaza el plugin, así que **ni siquiera su constructor inline de
+tres floats resuelve**. El que sí vale es pedirle uno al juego y sobrescribirle
+los tres campos, que es lo que hace `Cursor()`.
+
+Las teclas van al mapa de juego por su propia tecla (`alt+e`) y reutilizan las
+del menú para lo demás —flechas, inicio, fin, páginas, retroceso—, con una
+salvedad que hay que recordar: se leen con `Keys::Of(code, false)` y las
+mayúsculas se miran aparte, porque `Of` convierte un «siguiente» con mayúsculas
+en «anterior» y aquí mayúsculas es solo un paso más largo.
+
+La cámara **se devuelve como se encontró**: se guardan su centro y a quién estaba
+siguiendo, se para el seguimiento mientras dura y se restaura al cerrar. Mover la
+cámara es una acción visible que el jugador no pidió, y dejársela movida sería
+cambiarle el juego a espaldas suyas. El mundo queda en pausa mientras está
+abierto, como las otras dos listas, y los pisos se cambian con página arriba y
+abajo: se le pide el piso al juego con `setCurrentFloor` y se **relee** con
+`getCurrentFloor` antes de decirlo, porque un piso anunciado que el juego no
+aceptó es una mentira que el jugador no puede comprobar.
+
+La cámara se lleva con `CameraClass::teleport`, no con
+`PlayerInterface::focusCamera`: este último solo fija el destino de una transición
+suave, y la prueba mostró que esa transición no avanza con el mundo pausado. La misma
+operación inmediata devuelve el centro guardado al cerrar; no cambia orientación ni
+zoom.
+
+### Correcciones de navegación tras la primera prueba (3 sep 2026)
+
+La prueba descubrió que `Goal: Move order` podía quedarse activo a ocho metros de un
+objeto suelto. También descubrió un fallo independiente: mover el cursor cambiaba X y
+Z, pero conservaba la Y del personaje, y cambiar de piso solo cambiaba el número que
+se decía. Las dos cosas quedan corregidas en un módulo compartido, `Navigation`:
+
+- cada paso y cada cambio de piso recalculan Y con `UtilityT::getFloorHeight`;
+- cada posición del cursor dice además el nivel de elevación del terreno,
+  redondeado a metros desde la Y que acaba de devolver el juego;
+- cada destino lleva el edificio interior que Kenshi espera y se consulta con
+  `Character::pathExists` antes de emitirlo;
+- para un objeto suelto se conserva su `getPositionForWaypoint`, pero `MOVE` recibe
+  un `hand` nulo para que no vuelva a perseguir la coordenada física del objeto, que
+  puede quedar sobre una mesa o dentro de su colisión;
+- al cerrar la lista continúa un monitor ligero: anuncia llegada dentro del margen
+  configurable y anuncia bloqueo si Kenshi marca `pathFailed`, o si el objetivo actual
+  sigue siendo `MOVE_CUS_ORDERED` pero no hay progreso tras la espera. Otros objetivos
+  urgentes, como combate o curación, suspenden ese reloj en vez de producir un falso
+  bloqueo; `isProbablyStuck` se registra como diagnóstico adicional;
+- R llama al stop de movimiento del juego y dice que lo ha cancelado.
+
+Tras probarlo de oído, un metro resultó demasiado corto y el punto de equilibrio quedó
+en **cuatro metros** para el paso normal y **doce** para el largo: conservaba precisión
+en una pendiente sin hacer laborioso cruzar terreno despejado.
+
+Eso valía mientras el cursor solo sabía decir terreno, donde un paso que no cambiaba
+nada audible era una pulsación desperdiciada. Con el rayo nombrando lo que hay en el
+punto, la medida cambia de criterio: un paso tiene que poder **caer encima** de algo, y
+una persona o un barril miden alrededor de un metro. Vuelven a **un metro** el paso
+normal y **cuatro** el largo, y el par anterior se queda a una línea del `.cfg` para
+quien cruce más campo del que registra.
+
+No se usa `NavMesh::getClosestPoint`: la cabecera pública `NavMesh.h` distribuida por
+KenshiLib contiene nombres dependientes sin `typename` y no compila con el toolset
+v100 obligatorio. La comprobación se queda deliberadamente en la API de `Character`,
+sin parchear una dependencia ni enlazar contra una implementación privada.
+
+La proyección, el centro inmediato de cámara, el terreno vacío y ahora también el
+caso positivo están verificados en juego: la sesión que midió el argumento ignorado
+también registró `Camp Bed` a dos unidades del punto apuntado —dos centímetros—, y
+ciento cincuenta aciertos más entre `Defensive Wall IV`, `Bughouse`, `Market Stall A`
+y otros, sin ningún rechazo de tolerancia en esa sesión. **Falta oír la respuesta
+«desconocido»**, que es código nuevo sin estrenar de oído: forzar una traza abortada o
+una proyección fuera de encuadre —con una ráfaga de flechas rápida cerca del borde de
+la pantalla se consiguió antes sin buscarlo— y confirmar que el reintento calla los
+fotogramas que sí contestan y que el aviso explícito solo llega tras agotarlos. Que
+`contextMenu.orders` siga vacío decidirá aparte si la tabla de órdenes de
+`Sonar.cpp` puede empezar a jubilarse.
 
 **P2-4 · Ampliar lo que se puede mandar.** El escalón que separaba *oír* el juego de
 *jugarlo* lo subió P2-3: recoger, abrir, atacar y hablar ya se emiten con

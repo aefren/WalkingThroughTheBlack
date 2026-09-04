@@ -3,13 +3,16 @@
 // Licensed under the GNU General Public License v3.0 or later. See LICENSE.
 
 #include "Sonar.h"
+#include "Bearings.h"
 #include "Config.h"
 #include "Game.h"
 #include "Keys.h"
 #include "L10n.h"
 #include "Log.h"
+#include "Navigation.h"
 #include "Speech.h"
 #include "Text.h"
+#include "World.h"
 
 #include <algorithm>
 #include <cctype>
@@ -21,7 +24,11 @@
 
 namespace
 {
-    const float kPi = 3.14159265358979323846f;
+    // Where the list measures from, and the words it measures in, both live in
+    // Bearings now: the world explorer speaks the same sentences and two
+    // copies of a clock face would eventually disagree in a way nobody could
+    // hear.
+    using Bearings::Append;
 
     // What the list is a list OF.
     //
@@ -51,22 +58,17 @@ namespace
     };
 
     // Everything a row is measured against: where the selected character
-    // stands, which way it is facing and which floor it is standing on.
+    // stands, which way the camera faces and which floor the character is on. The
+    // shape of it belongs to Bearings, because the explorer measures from the
+    // same place in the same words.
     //
-    // The position is a pointer to a local, not a copy, and that is not a
-    // preference: Ogre::Vector3's default constructor and assignment operator
-    // are declared dllimport in these headers and are not in the import
-    // library, so a Vector3 that is default-built and then assigned does not
-    // link. Copy-initialising one from a call that returns it does, which is
-    // what Query does before it fills this in.
-    struct Viewpoint
-    {
-        const Ogre::Vector3* position;
-        float facingX;
-        float facingZ;
-        bool facingKnown;
-        int floor;
-    };
+    // The world position travels separately, as a const reference to a local
+    // rather than a copy, and that is not a preference: Ogre::Vector3's default
+    // constructor and assignment operator are declared dllimport in these
+    // headers and are not in the import library, so a Vector3 that is
+    // default-built and then assigned does not link. Copy-initialising one from
+    // a call that returns it does, which is what Query does.
+    typedef Bearings::View Viewpoint;
 
     struct Entry
     {
@@ -95,6 +97,12 @@ namespace
         // That is the honest reading of what the game knows: they are outdoor
         // things, and outdoors is ground level.
         int floors;
+
+        // And the floor it is actually ON. Kept beside the difference rather
+        // than derived from it when the row is spoken, because the two are
+        // measured from different things and only one of them survives the
+        // player walking upstairs.
+        int floor;
     };
 
     struct ByDistance
@@ -213,93 +221,18 @@ namespace
         }
     }
 
-    std::string Append(const std::string& first, const std::string& second)
-    {
-        if (first.empty()) return second;
-        if (second.empty()) return first;
-        return L10n::Format("sonar.append", first, second);
-    }
-
-    unsigned ClockPosition(const Viewpoint& from, const Ogre::Vector3& target)
-    {
-        float fx = from.facingX;
-        float fz = from.facingZ;
-        float dx = target.x - from.position->x;
-        float dz = target.z - from.position->z;
-
-        const float facingLength = std::sqrt(fx * fx + fz * fz);
-        const float targetLength = std::sqrt(dx * dx + dz * dz);
-        if (targetLength < 0.001f)
-        {
-            return 12;
-        }
-        if (facingLength < 0.001f)
-        {
-            fx = 0.0f;
-            fz = 1.0f;
-        }
-        else
-        {
-            fx /= facingLength;
-            fz /= facingLength;
-        }
-        dx /= targetLength;
-        dz /= targetLength;
-
-        const float angle = std::atan2(dx * fz - dz * fx, dx * fx + dz * fz);
-        int step = static_cast<int>(std::floor(angle * 6.0f / kPi + 0.5f));
-        while (step < 0) step += 12;
-        while (step >= 12) step -= 12;
-        return step == 0 ? 12u : static_cast<unsigned>(step);
-    }
-
-    float HorizontalDistance(const Ogre::Vector3& first, const Ogre::Vector3& second)
-    {
-        const float x = second.x - first.x;
-        const float z = second.z - first.z;
-        return std::sqrt(x * x + z * z);
-    }
-
-    // Which of the eight compass points the character is looking towards.
-    //
-    // Kenshi's recovered API names no world axis, so north is taken to be +Z
-    // and east +X: the same handedness the clock positions already use, which
-    // was verified by ear. That makes the heading internally consistent
-    // whatever the true alignment turns out to be -- turning right raises the
-    // bearing, and whatever sits at 3 o'clock is ninety degrees to the right of
-    // the heading -- and sonar_north_offset_degrees rotates the eight labels
-    // onto true north once somebody can confirm it, without a new DLL.
-    const char* CompassPoint(const Viewpoint& from)
-    {
-        static const char* const kPoints[8] =
-        {
-            "compass.north",     "compass.northeast",
-            "compass.east",      "compass.southeast",
-            "compass.south",     "compass.southwest",
-            "compass.west",      "compass.northwest"
-        };
-
-        float degrees = std::atan2(from.facingX, from.facingZ) * 180.0f / kPi +
-                        static_cast<float>(Config::SonarNorthOffsetDegrees());
-        while (degrees < 0.0f) degrees += 360.0f;
-        while (degrees >= 360.0f) degrees -= 360.0f;
-
-        int step = static_cast<int>(std::floor(degrees / 45.0f + 0.5f));
-        while (step >= 8) step -= 8;
-        return kPoints[step];
-    }
-
     // Where the player is, which is the other half of this list and the half
     // that has to be said first: every clock position in it is relative to the
     // heading, and a player who cannot see has no other way to learn it.
-    std::string Where(Character* selected, const Viewpoint& from)
+    std::string Where(Character* selected, const Viewpoint& from,
+                      const Ogre::Vector3& origin)
     {
         // A heading the mod could not read is said as missing, never guessed.
         // The clock positions still need a frame of reference and fall back to
         // +Z, but claiming to face north when nothing said so would make every
         // direction on the list wrong in a way the player cannot detect.
         std::string text = from.facingKnown
-            ? L10n::Format("sonar.facing", L10n::T(CompassPoint(from)))
+            ? L10n::Format("sonar.facing", L10n::T(Bearings::Compass(from)))
             : L10n::T("sonar.facing_unknown");
 
         TownBase* town = selected->getCurrentTownLocation();
@@ -317,7 +250,7 @@ namespace
 
         if (::ou->zoneMgr != NULL)
         {
-            GameData* biome = ::ou->zoneMgr->getBiome(*from.position);
+            GameData* biome = ::ou->zoneMgr->getBiome(origin);
             if (biome != NULL && !biome->name.empty())
             {
                 text = Append(text, L10n::Format("sonar.region", biome->name));
@@ -326,18 +259,10 @@ namespace
 
         // Ground level is floor zero and says nothing: it is where the player
         // is almost always standing, and a word repeated on every reading stops
-        // being heard. Anything else is worth a syllable.
-        if (from.floor > 0)
-        {
-            text = Append(text, L10n::Format("sonar.floor",
-                Text::Number(static_cast<unsigned long long>(from.floor))));
-        }
-        else if (from.floor < 0)
-        {
-            text = Append(text, L10n::Format("sonar.floor_below_ground",
-                Text::Number(static_cast<unsigned long long>(-from.floor))));
-        }
-        return text;
+        // being heard. Anything else is worth a syllable. The rows use the same
+        // words through the same function, so the floor a row names and the
+        // floor the guide names cannot drift apart.
+        return Append(text, Bearings::Floor(from.floor, true));
     }
 
     void AddObject(RootObject* object, Character* selected,
@@ -359,161 +284,34 @@ namespace
         }
         entry.type = CanonicalType(object->getDataType());
         const Ogre::Vector3 position = object->getPosition();
-        entry.distance = HorizontalDistance(*from.position, position);
-        const float unitsPerMetre =
-            static_cast<float>(Config::SonarUnitsPerMetre());
-        entry.metres = static_cast<unsigned>(
-            std::floor(entry.distance / unitsPerMetre + 0.5f));
-        entry.clock = ClockPosition(from, position);
-        entry.floors = object->getFloor() - from.floor;
+        entry.distance = Bearings::Distance(from.x, from.z, position.x,
+                                            position.z);
+        entry.metres = Bearings::Metres(entry.distance);
+        entry.clock = Bearings::Clock(from, position.x, position.z);
+        entry.floor = object->getFloor();
+        entry.floors = entry.floor - from.floor;
+
+        // The raw position, beside the distance the row will speak.
+        //
+        // This exists because a row that says "one metre" and cannot be found
+        // has two possible causes and the spoken line cannot tell them apart.
+        // Either the world unit is not what sonar_units_per_metre claims, in
+        // which case everything is further away than the mod says by the same
+        // factor; or the thing is one metre away HORIZONTALLY and several
+        // metres up -- on a wall, on a roof, on a walkway -- because Distance
+        // measures x and z only, and getFloor answers zero for anything the
+        // game does not consider to be inside a storey. The y written here is
+        // the only number that separates the two.
+        Log::Write("Sonar: " + entry.name + " at " +
+                   Text::Signed(static_cast<long long>(position.x)) + "," +
+                   Text::Signed(static_cast<long long>(position.y)) + "," +
+                   Text::Signed(static_cast<long long>(position.z)) + "; " +
+                   Text::Signed(static_cast<long long>(entry.distance)) +
+                   " units away flat, " +
+                   Text::Signed(static_cast<long long>(position.y - from.y)) +
+                   " units of height, floor " +
+                   Text::Signed(static_cast<long long>(entry.floor)) + ".");
         g_entries.push_back(entry);
-    }
-
-    // Whether this building is an ore deposit rather than something built.
-    //
-    // Kenshi files a copper node exactly as it files a workbench, and there is
-    // no flag that separates them: a deposit answers yes to getUseableStuff for
-    // the same reason a bench does, because a character goes and works at it.
-    // What it does have is a name, so that is what gets asked -- and because a
-    // name is language-shaped, the fragments to look for live in the settings
-    // file instead of in here. A Spanish or German player fixes their own list
-    // without waiting for a build.
-    //
-    // The reason this is worth a category of its own rather than a rule that
-    // hides them: in a mining region the deposits ARE the point, and everywhere
-    // else they are ninety of the hundred and ninety-six rows.
-    // Does `text` contain any fragment of a comma-separated list, ignoring
-    // case and surrounding blanks? The lists it serves are in the settings
-    // file, so a player can add a word without waiting for a build.
-    bool MatchesList(const std::string& text, const std::string& list)
-    {
-        std::string lowered;
-        lowered.reserve(text.size());
-        for (size_t i = 0; i < text.size(); ++i)
-        {
-            lowered.push_back(static_cast<char>(
-                std::tolower(static_cast<unsigned char>(text[i]))));
-        }
-
-        size_t at = 0;
-        for (;;)
-        {
-            const size_t comma = list.find(',', at);
-            std::string fragment = list.substr(
-                at, comma == std::string::npos ? std::string::npos : comma - at);
-
-            size_t first = fragment.find_first_not_of(" 	");
-            size_t last = fragment.find_last_not_of(" 	");
-            if (first != std::string::npos)
-            {
-                fragment = fragment.substr(first, last - first + 1);
-                for (size_t i = 0; i < fragment.size(); ++i)
-                {
-                    fragment[i] = static_cast<char>(
-                        std::tolower(static_cast<unsigned char>(fragment[i])));
-                }
-                if (lowered.find(fragment) != std::string::npos)
-                {
-                    return true;
-                }
-            }
-            if (comma == std::string::npos) break;
-            at = comma + 1;
-        }
-        return false;
-    }
-
-    bool IsResource(const std::string& name)
-    {
-        return MatchesList(name, Config::SonarResourceNames());
-    }
-
-    // Whether the player has any business with this building.
-    //
-    // Kenshi files a carpet, a ceiling lamp, a wall shelf and a hanging sign as
-    // BUILDING objects, exactly as it files a door, a bed, a shop counter and a
-    // furnace. Nothing in the type says which is which, so the list has to ask
-    // the building itself, and the game does know:
-    //
-    //   getUseableStuff()  the thing can be operated -- beds, storage, benches,
-    //                      turrets, machines. This is the big one.
-    //   isDoor()           a door or a town gate: what you walk through.
-    //   hasInterior()      a building you can go inside.
-    //   isAShop()          a counter to trade at.
-    //
-    // Signs are thrown out even when something else says yes, because a sign is
-    // the one building whose entire purpose is to be read by somebody who can
-    // see it.
-    //
-    // `why` collects the reasons for the log. This judgement is ours, not the
-    // game's, and it is the kind that can only be checked by ear: the log is
-    // how what it decided becomes something anybody can read afterwards.
-    bool IsInteractableBuilding(RootObject* object, std::string& why)
-    {
-        Building* building = dynamic_cast<Building*>(object);
-        if (building == NULL)
-        {
-            why = "not a building";
-            return false;
-        }
-        if (building->isSign())
-        {
-            why = "sign";
-            return false;
-        }
-        // Kenshi plants invisible markers so its characters know where to sit,
-        // stand and work -- "Sitting spot (invisible)" and its family. They
-        // answer yes to getUseableStuff, because a character really does use
-        // them, and they are the one kind of building a player must never be
-        // walked to: there is nothing there. The name is not what gets asked,
-        // because that would only work in English.
-        //
-        // isPhysical was tried as the test for those markers and is not one:
-        // "Sitting spot (invisible)" answers that it is physically there, and
-        // that it is visible, and it is neither. It stays because it costs
-        // nothing and may yet catch something else, but it is not what does the
-        // work.
-        //
-        // getVisible is deliberately NOT a test: Kenshi hides the inside of a
-        // building until you are in it, so refusing what is currently invisible
-        // would quietly drop every bed and crate indoors. It is recorded in the
-        // log and nothing more.
-        if (!building->isPhysical())
-        {
-            why = "not physically there";
-            return false;
-        }
-
-        // What does the work is a list, in the settings file, matched against
-        // both the name and the FCS id. Two ways of naming the same thing
-        // because they fail differently: a name is readable and translated, an
-        // id is unreadable and permanent. "Sitting spot (invisible)" is caught
-        // by either; a player who hears something that should not be there can
-        // add whichever of the two the log shows them.
-        const std::string& excluded = Config::SonarExcludedBuildings();
-        if (!excluded.empty())
-        {
-            GameData* data = object->getGameData();
-            if (MatchesList(object->getName(), excluded) ||
-                (data != NULL && MatchesList(data->stringID, excluded)))
-            {
-                why = "excluded";
-                return false;
-            }
-        }
-
-        why.clear();
-        if (building->getUseableStuff() != NULL) why += "usable ";
-        if (building->isDoor())                  why += "door ";
-        if (building->hasInterior())             why += "interior ";
-        if (building->isAShop())                 why += "shop ";
-        if (why.empty())
-        {
-            why = "nothing to do with it";
-            return false;
-        }
-        if (!building->getVisible()) why += "hidden ";
-        return true;
     }
 
     bool IsHostile(RootObject* object)
@@ -546,27 +344,23 @@ namespace
 
         const Ogre::Vector3 origin = selected->getPosition();
         Viewpoint from;
-        from.position = &origin;
-        from.floor = selected->getFloor();
-        from.facingX = 0.0f;
-        from.facingZ = 1.0f;
-        from.facingKnown = false;
-        CharMovement* movement = selected->getMovement();
-        if (movement != NULL)
-        {
-            // A character can be facing nowhere in particular. The clock
-            // positions then read against +Z, and so does the spoken heading:
-            // one frame of reference for the whole list, whichever one it is.
-            const Ogre::Vector3& facing = movement->getFacingDirection();
-            if (std::sqrt(facing.x * facing.x + facing.z * facing.z) >= 0.001f)
-            {
-                from.facingX = facing.x;
-                from.facingZ = facing.z;
-                from.facingKnown = true;
-            }
-        }
+        Navigation::ReadView(selected, from);
 
-        g_location = Where(selected, from);
+        g_location = Where(selected, from, origin);
+
+        // The character's own collision radius, which is the one length in
+        // this scan whose real size is known: a person is roughly half a metre
+        // across. sonar_units_per_metre is a reverse-engineered convention and
+        // has never been checked against anything, so every distance the mod
+        // speaks rests on it, and this is the cheapest anchor available.
+        Log::Write("Sonar: measuring from " +
+                   Text::Signed(static_cast<long long>(origin.x)) + "," +
+                   Text::Signed(static_cast<long long>(origin.y)) + "," +
+                   Text::Signed(static_cast<long long>(origin.z)) +
+                   "; the selected character's radius is " +
+                   Text::Signed(static_cast<long long>(selected->getRadius())) +
+                   " units, and one metre is configured as " +
+                   Text::Number(Config::SonarUnitsPerMetre()) + ".");
 
         const float radius =
             static_cast<float>(Config::SonarRadiusMetres()) *
@@ -604,7 +398,7 @@ namespace
                 RootObject* object = found[static_cast<unsigned int>(i)];
                 Building* building = dynamic_cast<Building*>(object);
                 if (building != NULL && building->isPhysical() &&
-                    IsResource(object->getName()))
+                    World::IsResource(object->getName()))
                 {
                     AddObject(object, selected, from, seen);
                 }
@@ -643,8 +437,8 @@ namespace
             {
                 RootObject* object = found[static_cast<unsigned int>(i)];
                 std::string why;
-                bool wanted = IsInteractableBuilding(object, why);
-                if (wanted && IsResource(object->getName()))
+                bool wanted = World::IsInteractableBuilding(object, why);
+                if (wanted && World::IsResource(object->getName()))
                 {
                     // Real, useful, and not here: ore deposits have their own
                     // list. Ninety of them buried the doors and the workbenches
@@ -790,33 +584,17 @@ namespace
     std::string Row(size_t entryIndex)
     {
         const Entry& entry = g_entries[entryIndex];
-        std::string text = entry.name;
-        text = Append(text, L10n::Format("sonar.clock", Text::Number(entry.clock)));
-        // Under half a metre the rounding says "0 metres", which sounds like a
-        // fault and is not one: it is somebody standing against you. Said in
-        // words instead, because a distance of zero is not a distance.
-        if (entry.metres == 0)
-        {
-            text = Append(text, L10n::T("sonar.distance_none"));
-        }
-        else
-        {
-            text = Append(text, L10n::Format(entry.metres == 1
-                                             ? "sonar.distance_one"
-                                             : "sonar.distance_many",
-                                             Text::Number(entry.metres)));
-        }
+        std::string text = Bearings::Append(
+            entry.name,
+            Bearings::Bearing(entry.clock, entry.metres, entry.floors));
+
+        // Which floor it is on, said only when it is not the one under the
+        // player's feet. "One floor up" is the instruction and stays first;
+        // this is the answer to "up to WHERE", which the difference alone
+        // cannot give once the player has left the ground.
         if (entry.floors != 0)
         {
-            // Said next to the distance because it qualifies it: without this,
-            // the shortest row on the list can be the one that cannot be
-            // reached by walking towards it.
-            const int floors = entry.floors > 0 ? entry.floors : -entry.floors;
-            const char* key = entry.floors > 0
-                ? (floors == 1 ? "sonar.floors_up_one" : "sonar.floors_up_many")
-                : (floors == 1 ? "sonar.floors_down_one" : "sonar.floors_down_many");
-            text = Append(text, L10n::Format(key,
-                Text::Number(static_cast<unsigned long long>(floors))));
+            text = Append(text, Bearings::Floor(entry.floor, false));
         }
 
         // Only the item list mixes kinds, so only it has to say which. Under
@@ -925,17 +703,7 @@ namespace
             return false;
         }
 
-        const Ogre::Vector3 origin = who->getPosition();
-        const Ogre::Vector3 waypoint = target->getPositionForWaypoint(origin);
-        ::ou->player->newPlayerTaskSelectedCharacters(
-            MOVE_CUS_ORDERED, entry->handle, NULL, waypoint, false);
-
-        const std::string text =
-            L10n::Format("sonar.order_move", who->getName(), entry->name);
-        Log::Write("Sonar: ordered a move to " + entry->name + " [" +
-                   entry->handle.toString() + "].");
-        Speech::Say(text, Speech::Interrupt, "sonar-order");
-        return true;
+        return Navigation::OrderToTarget(who, entry->handle, entry->name);
     }
 
     // The orders a player can give from this list, and the words for them.
@@ -1304,8 +1072,9 @@ namespace
 
         const Ogre::Vector3 origin = who != NULL ? who->getPosition() : target->getPosition();
         const Ogre::Vector3 waypoint = target->getPositionForWaypoint(origin);
+        Building* indoors = Navigation::IndoorsFor(who, target, waypoint);
         ::ou->player->addOrderSelectedCharacters(
-            NULL, option.task, target, false, false, waypoint);
+            indoors, option.task, target, false, false, waypoint);
 
         Log::Write("Sonar: gave the order " + option.label + " against " +
                    targetName + " [task " +

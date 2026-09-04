@@ -1,0 +1,328 @@
+// Walking Through the Black - accessibility mod for Kenshi
+// Copyright (C) 2026 alfred <24488209+aefren@users.noreply.github.com>
+// Licensed under the GNU General Public License v3.0 or later. See LICENSE.
+
+#include "Navigation.h"
+#include "Config.h"
+#include "Game.h"
+#include "L10n.h"
+#include "Log.h"
+#include "Speech.h"
+#include "Text.h"
+
+#pragma warning(push)
+#pragma warning(disable: 4099)
+#include <kenshi/util/UtilityT.h>
+#pragma warning(pop)
+
+#define WIN32_LEAN_AND_MEAN
+#include <Windows.h>
+
+#include <cmath>
+#include <float.h>
+
+namespace
+{
+    bool g_tracking = false;
+    hand g_character;
+    std::string g_name;
+    float g_destinationX = 0.0f;
+    float g_destinationZ = 0.0f;
+    float g_bestDistance = 0.0f;
+    DWORD g_startedAt = 0;
+    DWORD g_lastProgressAt = 0;
+
+    std::string PointText(const Ogre::Vector3& point)
+    {
+        return Text::Signed(static_cast<long long>(point.x)) + "," +
+               Text::Signed(static_cast<long long>(point.y)) + "," +
+               Text::Signed(static_cast<long long>(point.z));
+    }
+
+    float DistanceTo(const Ogre::Vector3& point)
+    {
+        return Bearings::Distance(point.x, point.z, g_destinationX,
+                                  g_destinationZ);
+    }
+
+    void Forget()
+    {
+        g_tracking = false;
+        g_character.setNull();
+        g_name.clear();
+        g_destinationX = 0.0f;
+        g_destinationZ = 0.0f;
+        g_bestDistance = 0.0f;
+        g_startedAt = 0;
+        g_lastProgressAt = 0;
+    }
+
+    void Remember(Character* character, const Ogre::Vector3& destination,
+                  const std::string& name)
+    {
+        g_character = character->getHandle();
+        g_name = name;
+        g_destinationX = destination.x;
+        g_destinationZ = destination.z;
+        g_bestDistance = DistanceTo(character->getPosition());
+        g_startedAt = GetTickCount();
+        g_lastProgressAt = g_startedAt;
+        g_tracking = true;
+    }
+
+    bool Validate(Character* character, const Ogre::Vector3& destination,
+                  Building* indoors, const std::string& name)
+    {
+        const bool path = character->pathExists(destination);
+        Log::Write("Navigation: " + name + " requested " +
+                   PointText(destination) + ", indoors=" +
+                   (indoors != NULL ? indoors->getName() : std::string("none")) +
+                   ", path=" + (path ? std::string("yes") : std::string("no")) +
+                   ".");
+        return path;
+    }
+
+    void Unreachable(const std::string& name)
+    {
+        const std::string text = L10n::Format("movement.unreachable", name);
+        Log::Write("Navigation: " + text + ".");
+        Speech::Say(text, Speech::Interrupt, "movement-unreachable");
+    }
+
+    bool Issue(Character* character, const hand& subject,
+               Building* indoors, const Ogre::Vector3& destination,
+               const std::string& name, const std::string& spoken)
+    {
+        if (::ou == NULL || ::ou->player == NULL)
+        {
+            return false;
+        }
+        ::ou->player->newPlayerTaskSelectedCharacters(
+            MOVE_CUS_ORDERED, subject, indoors, destination, false);
+        Remember(character, destination, name);
+        Log::Write("Navigation: ordered " + character->getName() + " to " +
+                   name + " at " + PointText(destination) + ".");
+        Speech::Say(spoken, Speech::Interrupt, "movement-order");
+        return true;
+    }
+}
+
+namespace Navigation
+{
+    bool ReadView(Character* character, Bearings::View& view)
+    {
+        if (character == NULL)
+        {
+            return false;
+        }
+        const Ogre::Vector3 origin = character->getPosition();
+        view.x = origin.x;
+        view.z = origin.z;
+        view.y = origin.y;
+        view.floor = character->getFloor();
+
+        CameraClass* camera = ::ou != NULL && ::ou->player != NULL
+            ? ::ou->player->getCamera() : NULL;
+        if (camera == NULL)
+        {
+            return true;
+        }
+        const Ogre::Vector3 facing = camera->getFacingDirection();
+        const float length = std::sqrt(facing.x * facing.x + facing.z * facing.z);
+        if (length >= 0.001f)
+        {
+            view.facingX = facing.x / length;
+            view.facingZ = facing.z / length;
+            view.facingKnown = true;
+        }
+        return true;
+    }
+
+    bool PutOnFloor(Ogre::Vector3& point, int floor)
+    {
+        const float height = UtilityT::getFloorHeight(point, floor, true, false);
+        if (_finite(height) == 0)
+        {
+            Log::Write("Navigation: Kenshi returned a non-finite floor height.");
+            return false;
+        }
+        point.y = height;
+        return true;
+    }
+
+    bool OrderToTarget(Character* character, const hand& targetHandle,
+                       const std::string& name)
+    {
+        RootObject* target = targetHandle.isValid()
+            ? targetHandle.getRootObject() : NULL;
+        if (character == NULL || target == NULL)
+        {
+            Unreachable(name);
+            return false;
+        }
+
+        const Ogre::Vector3 origin = character->getPosition();
+        Ogre::Vector3 destination = target->getPositionForWaypoint(origin);
+        const hand indoorHandle = character->destinationIndoors(target);
+        Building* indoors = indoorHandle.isValid()
+            ? indoorHandle.getBuilding() : NULL;
+        if (indoors == NULL)
+        {
+            indoors = UtilityT::isIndoors_forWaypoint(destination);
+        }
+        if (!Validate(character, destination, indoors, name))
+        {
+            Unreachable(name);
+            return false;
+        }
+
+        // A loose item's physical position can be on a table or inside its
+        // collision shape. MOVE only needs the reachable approach point; a
+        // subject would make the task chase the item's raw position again.
+        hand subject = targetHandle;
+        if (target->typeIsAnItem())
+        {
+            subject.setNull();
+        }
+        return Issue(character, subject, indoors, destination, name,
+                     L10n::Format("sonar.order_move", character->getName(), name));
+    }
+
+    bool OrderToPoint(Character* character, const Ogre::Vector3& rawPoint,
+                      int floor, const std::string& where)
+    {
+        if (character == NULL)
+        {
+            return false;
+        }
+        Ogre::Vector3 destination = rawPoint;
+        if (!PutOnFloor(destination, floor))
+        {
+            Unreachable(where);
+            return false;
+        }
+        Building* indoors = UtilityT::isIndoors_forWaypoint(destination);
+        if (!Validate(character, destination, indoors, where))
+        {
+            Unreachable(where);
+            return false;
+        }
+        hand nowhere;
+        return Issue(character, nowhere, indoors, destination, where,
+                     L10n::Format("explorer.order_point",
+                                  character->getName(), where));
+    }
+
+    Building* IndoorsFor(Character* character, RootObject* target,
+                         const Ogre::Vector3& point)
+    {
+        if (character != NULL && target != NULL)
+        {
+            const hand indoorHandle = character->destinationIndoors(target);
+            if (indoorHandle.isValid())
+            {
+                return indoorHandle.getBuilding();
+            }
+        }
+        return UtilityT::isIndoors_forWaypoint(point);
+    }
+
+    void StopSelected()
+    {
+        if (::ou == NULL || ::ou->player == NULL)
+        {
+            return;
+        }
+        ::ou->player->stopCharactersMovement();
+        Forget();
+        const std::string text = L10n::T("movement.cancelled");
+        Log::Write("Navigation: movement cancelled by the player.");
+        Speech::Say(text, Speech::Interrupt, "movement-cancelled");
+    }
+
+    void Tick()
+    {
+        if (!g_tracking || ::ou == NULL || ::ou->isPaused())
+        {
+            return;
+        }
+        Character* character = g_character.isValid()
+            ? g_character.getCharacter() : NULL;
+        if (character == NULL)
+        {
+            Forget();
+            return;
+        }
+
+        const Ogre::Vector3 position = character->getPosition();
+        const float distance = DistanceTo(position);
+        const DWORD now = GetTickCount();
+        const float progress = Bearings::Units(1);
+        if (distance + progress < g_bestDistance)
+        {
+            g_bestDistance = distance;
+            g_lastProgressAt = now;
+        }
+
+        if (distance <= Bearings::Units(Config::MovementArrivalMetres()))
+        {
+            const std::string text = L10n::Format(
+                "movement.arrived", character->getName(), g_name);
+            Log::Write("Navigation: " + text + ".");
+            Forget();
+            Speech::Say(text, Speech::Queued, "movement-arrived");
+            return;
+        }
+
+        CharMovement* movement = character->getMovement();
+        if (movement == NULL)
+        {
+            return;
+        }
+        OrdersReceiver* orders = character->getOrdersReciever();
+        bool currentMoveOrder = false;
+        if (orders != NULL)
+        {
+            const TaskMatch& goal = orders->getCurrentGoal();
+            currentMoveOrder = goal && goal.key() == MOVE_CUS_ORDERED;
+        }
+        if (!currentMoveOrder)
+        {
+            // Combat, healing and other urgent goals may temporarily interrupt
+            // a player order. They are not a blocked route and their time must
+            // not count against the no-progress window.
+            g_lastProgressAt = now;
+            return;
+        }
+        const DWORD grace = Config::MovementFailureSeconds() * 1000u;
+        const bool oldEnough = now - g_startedAt >= grace;
+        const bool noProgress = now - g_lastProgressAt >= grace;
+        if (oldEnough && (movement->pathFailed() || noProgress))
+        {
+            const std::string text = L10n::Format(
+                "movement.blocked", character->getName(), g_name);
+            Log::Write("Navigation: " + text + "; pathFailed=" +
+                       (movement->pathFailed() ? std::string("yes")
+                                               : std::string("no")) +
+                       ", probablyStuck=" +
+                       (movement->isProbablyStuck() ? std::string("yes")
+                                                    : std::string("no")) + ".");
+            // Stop the tracked character, not whoever happens to be selected
+            // now.  Otherwise the spoken failure would leave exactly the
+            // stale "Move order" that prompted this check, and using the
+            // current selection here could stop a different squadmate.
+            if (orders != NULL)
+            {
+                orders->clearOrders();
+            }
+            movement->halt();
+            Forget();
+            Speech::Say(text, Speech::Queued, "movement-blocked");
+        }
+    }
+
+    void Reset()
+    {
+        Forget();
+    }
+}

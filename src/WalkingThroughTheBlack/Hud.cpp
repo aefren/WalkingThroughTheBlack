@@ -3,12 +3,15 @@
 // Licensed under the GNU General Public License v3.0 or later. See LICENSE.
 
 #include "Hud.h"
+#include "Camera.h"
 #include "Config.h"
+#include "Explorer.h"
 #include "Game.h"
 #include "Journal.h"
 #include "Keys.h"
 #include "L10n.h"
 #include "Log.h"
+#include "Navigation.h"
 #include "Speech.h"
 #include "Sonar.h"
 #include "Text.h"
@@ -83,6 +86,34 @@ namespace
         if (item.label.empty()) return item.value;
         if (item.value.empty()) return item.label;
         return item.label + ", " + item.value;
+    }
+
+    std::string StatusPair(const Widgets::Item& item)
+    {
+        if (item.label.empty()) return item.value;
+        if (item.value.empty()) return item.label;
+        return item.label[item.label.size() - 1] == ':'
+            ? item.label + " " + item.value
+            : item.label + ", " + item.value;
+    }
+
+    // StateText is the fixed four-row panel visible at the lower left of the
+    // HUD: State, Goal, Encumbrance and Athletics. Read its rendered second
+    // row instead of rebuilding a task name from the AI enum; the words and
+    // their translation belong to Kenshi.
+    std::string ReadGoal(MainBarGUI* mainbar)
+    {
+        MyGUI::Widget* statePanel =
+            FindBySuffix(mainbar->mMainWidget, "StateText");
+        Widgets::List items;
+        Widgets::Sections sections;
+        Widgets::Scan(statePanel, items, sections);
+        if (items.size() < 2)
+        {
+            Log::Write("HUD: the visible state panel did not contain a goal row.");
+            return std::string();
+        }
+        return StatusPair(items[1]);
     }
 
     bool IsForeground()
@@ -167,9 +198,11 @@ namespace
 
         const std::string state =
             Widgets::CaptionBySuffix(mainbar->mMainWidget, "HealthText");
-        const std::string text = state.empty()
+        const std::string goal = ReadGoal(mainbar);
+        const std::string details = Join(state, goal);
+        const std::string text = details.empty()
             ? L10n::Format("hud.character_name", name)
-            : L10n::Format("hud.character_status", name, state);
+            : L10n::Format("hud.character_status", name, details);
         Log::Write("HUD: status: " + text);
         Speech::Say(text, Speech::Interrupt, "hud-status");
     }
@@ -256,7 +289,9 @@ namespace
             Log::Write("HUD: speed: " + L10n::T("game.speed_fastest"));
             Speech::Say(L10n::T("game.speed_fastest"), Speech::Interrupt, "hud-speed");
             break;
+        case Keys::StopMovement:   Navigation::StopSelected(); break;
         case Keys::Sonar:           Sonar::Open(); break;
+        case Keys::Explorer:        Explorer::Open(); break;
         case Keys::Journal:         Journal::Open(); break;
         default: break;
         }
@@ -318,6 +353,8 @@ namespace Hud
             g_characterStatusPending = 0;
             Sonar::Reset();
             Journal::Reset();
+            Explorer::Reset();
+            Navigation::Reset();
             Log::Write("HUD: main bar registered.");
         }
         catch (...)
@@ -335,8 +372,11 @@ namespace Hud
                 return;
             }
 
+            Camera::Tick();
             Sonar::Tick();
             Journal::Tick();
+            Explorer::Tick();
+            Navigation::Tick();
 
             if (g_pausePending > 0)
             {
@@ -385,6 +425,53 @@ namespace Hud
                     static_cast<OIS::KeyCode>(code));
                 if (down && !g_down[code])
                 {
+                    // The camera goes first, and only while the two lists are
+                    // shut.
+                    //
+                    // First, because the camera is not one of the things the
+                    // lists own: it is the frame they are spoken in, and with
+                    // the explorer up the unmodified arrows are pushing its
+                    // cursor while the modified ones turn the view the cursor
+                    // is being read from.
+                    //
+                    // Only while the lists are shut, because the sonar and the
+                    // message log are snapshots taken when they opened, and
+                    // every clock position in a sonar row was measured from
+                    // the heading the camera had at that moment. Turning the
+                    // camera underneath an open list would not change what it
+                    // says -- it would only make what it says wrong.
+                    //
+                    // Under the UI-state filter like every other always-live
+                    // key: the mod reads OIS directly, so without it a camera
+                    // key would turn the camera while the game sits in the
+                    // background and the player types somewhere else. A press
+                    // the filter rejects falls through to the bottom of this
+                    // loop and is logged as rejected, rather than vanishing.
+                    if (canQuery && !Sonar::IsOpen() && !Journal::IsOpen())
+                    {
+                        std::string spoken;
+                        if (Camera::HandleKey(code, shift, control, alt, spoken))
+                        {
+                            // Empty means the camera is still moving and
+                            // Camera::Tick owes the answer. Only the heading
+                            // lands inside its own press.
+                            if (!spoken.empty())
+                            {
+                                if (Explorer::IsOpen())
+                                {
+                                    Explorer::Refresh(spoken);
+                                }
+                                else
+                                {
+                                    Speech::Say(spoken, Speech::Interrupt,
+                                                "camera");
+                                }
+                            }
+                            g_down[code] = down;
+                            continue;
+                        }
+                    }
+
                     if (Sonar::IsOpen())
                     {
                         Sonar::HandleKey(code, shift, control, alt);
@@ -398,6 +485,17 @@ namespace Hud
                     if (Journal::IsOpen())
                     {
                         Journal::HandleKey(code, shift, control, alt);
+                        g_down[code] = down;
+                        continue;
+                    }
+
+                    // And so does the world explorer, for a third reason of
+                    // its own: while it is up the arrows are pushing a cursor
+                    // across the world with the camera on it, and a key that
+                    // also meant something else would move two things at once.
+                    if (Explorer::IsOpen())
+                    {
+                        Explorer::HandleKey(code, shift, control, alt);
                         g_down[code] = down;
                         continue;
                     }

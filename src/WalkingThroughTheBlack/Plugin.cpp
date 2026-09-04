@@ -104,7 +104,8 @@ __declspec(dllexport) void startPlugin()
 
     // With the hooks in, everything the player hears is driven by the game:
     // the greeting when the title screen is built, the screen when it appears,
-    // an item whenever the cursor moves. Nothing is on a timer any more.
+    // the ground position whenever the world cursor moves. Nothing is on a
+    // timer any more.
     if (Hooks::Install())
     {
         return;

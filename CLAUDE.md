@@ -48,7 +48,7 @@ GPLv3 y exige que sus plugins también lo sean.
 | Identificador técnico: carpeta de mod, `.dll`, `.mod`, manifiesto | `WalkingThroughTheBlack` |
 | Nombres cortos: `.bak`, prefijos de log | `wttb` |
 
-## Estado actual (2 sep 2026)
+## Estado actual (3 sep 2026)
 
 **Fase 0 cerrada; Fases 1 y 2 en marcha.** De la Fase 0: P0-0 (git), P0-1 (auditoría del
 juego virgen), P0-2 (RE_Kenshi v0.3.5 sobre 1.0.68), P0-3 (el mod dice su nombre y
@@ -73,7 +73,10 @@ recorren aliados → edificios → objetos → recursos → hostiles → neutral
 cosas, después las personas, para que cada clase quede junto a la suya. La guía cuenta la lista —que es
 también como la lista dice cuál de las cuatro es— y después dice dónde estás: rumbo en
 rosa de ocho vientos, ciudad, región del bioma y piso si no es el bajo. Cada fila dice
-nombre, reloj, distancia y pisos de diferencia si los hay, y guarda el `hand` del
+nombre, reloj, distancia y, si no comparte piso contigo, cuántos pisos de
+diferencia hay y en cuál está —la diferencia es la instrucción, el piso absoluto es
+la respuesta a «arriba ¿hasta dónde?», que deja de ser obvia en cuanto el jugador
+no está en la planta baja—, y guarda el `hand` del
 objeto, que es lo que P2-3 y P2-4 entregarán al juego.
 
 El filtro no es comodidad. Kenshi archiva cada lámpara, alfombra, barril y estantería
@@ -162,17 +165,94 @@ porque `return` ya es «activar» para el cursor de la Fase 1; y la lista de ór
 guarda ni un puntero al juego —el objetivo va como `hand`, las órdenes como números—,
 porque ahí fuera no hay `IUnlinkWidget` que avise de una muerte.
 
-**P2-3c, el explorador del mundo, está planteado y sin escribir** (§8c). Un cursor que
-recorre el mundo como el ratón y dice sobre qué está. No bloquea nada —dar órdenes ya
-funciona— pero es la única forma de que Kenshi conteste por sí mismo las dos cosas que
-hoy inventa el mod: **cómo se llaman las órdenes** y **cuáles existen**, porque las dos
-las produce el juego solo cuando hay un puntero encima del objeto. Lo que lo vuelve
-plausible: `InputHandler` expone el ratón entero como miembros públicos —`mPos`,
-`mPosAbs`, `mRDown`, `mRight`—, así que no hay que mover el cursor del sistema ni
-inyectar en OIS, se escriben los campos como ya se escribe `controlEnabled`. El límite
-que no se puede rodear: Kenshi resuelve el clic con un rayo, así que **el sonar alcanza
-cosas que el ratón no**, y por eso el explorador complementa la lista en vez de
-sustituirla.
+**P2-3c escrito y sin verificar de oído (3 sep 2026): Alt+E empuja un cursor por el
+mundo con la cámara encima.** Las flechas siguen la pantalla —arriba es hacia donde
+mira la cámara, abajo vuelve y los lados siguen sus costados— y mayúsculas alarga el
+paso. El sonar usa ese mismo rumbo de cámara para sus horas. Dice el terreno del punto,
+su elevación y dónde está con las palabras del sonar: reloj, distancia y pisos medidos
+desde el personaje. Inicio lo devuelve al personaje, **fin dice lo que
+la cámara ve** —`isVisible`: la única pregunta que un jugador ciego no había podido
+hacer nunca—, las páginas cambian de piso, e **Intro manda siempre a ese punto del
+terreno**: andar hasta un punto cualquiera es lo que la lista no podía hacer y es la mayor
+parte de moverse por Kenshi. La cámara se devuelve como se encontró, seguimiento
+incluido, porque moverla es una acción visible que el jugador no pidió. Mientras está
+abierto se usa `CameraClass::teleport`: `focusCamera` solo fija una transición suave y
+esa transición no avanza con el mundo pausado. La altura se
+recalcula del piso en cada paso; las órdenes sin ruta se rechazan y se anuncia llegada
+o bloqueo. R cancela el
+movimiento y lo confirma de viva voz. La primera prueba auditiva confirmó que la
+orientación ya se entiende y que se sabe si el personaje pudo moverse. Después de esa
+prueba el paso normal quedó en cuatro metros y el largo en doce, y el terreno despejado
+dice también su nivel de elevación; esas correcciones siguen por oír. Con el rayo
+nombrando objetos el par vuelve a **un metro y cuatro**: ahora un paso tiene que poder
+caer encima de algo, y una persona mide alrededor de un metro.
+
+La captura y el log de la prueba siguiente encontraron una mentira concreta: tras un
+solo paso sobre suelo visiblemente vacío se decía «Camp Bed». No era foco, sino una
+búsqueda horizontal de cuatro metros alrededor del cursor; el propio juego contestó
+después `pointer is over nothing`. Esa proximidad se retiró entera: el explorador solo
+afirma el terreno que conoce mientras el rayo no encuentre nada. Intro sigue yendo
+siempre al terreno.
+
+La primera medición del foco nativo también corrigió su propia premisa: la cámara tarda
+en llegar y el cursor 3D no está necesariamente en el centro del fotograma. Ahora se
+proyecta el punto real con las matrices de vista y proyección de Ogre, y se escribe solo
+`mPosAbs` —la prueba dio `mPos 0,0` y `mPosAbs 960,540` con el ratón quieto en el
+centro: el primero es movimiento, no posición normalizada—. Antes de las matrices se
+resta `Renderer::getSceneRelativeOrigin()`: Kenshi guarda mundo absoluto y Ogre dibuja
+alrededor de un origen flotante.
+
+**Y `mouseScan()` no era la fuente que parecía** (4 sep 2026). Devolvió `nothing` en
+todos los casos, también sobre cosas a la vista: `selectedObject` lo llena el manejo de
+ratón del juego, que es justo el código que no corre con el control desactivado. La
+inclusión de objetos construida encima no podía funcionar. La fuente es ahora
+**`UtilityT::mouseTrace`**, que recibe la coordenada de pantalla como argumento y
+devuelve la intersección física —altura, colisión y oclusión—, con el `hand` del objeto
+atravesado; `mouseScan()` se conserva solo como comparación en el log, porque sigue
+siendo el único camino por el que el juego entregaría sus propios nombres de órdenes.
+
+El rayo trae además **la comprobación que la proximidad nunca tuvo**: se dispara hacia
+el cursor, así que lo que pertenece al cursor cae sobre él, y el objeto solo se nombra
+si el impacto queda dentro de `explorer_focus_tolerance_metres` (tres por defecto). Un
+impacto que se queda corto es una pared interpuesta, y nombrarla sería el «Camp Bed» por
+otra ruta. El `physHit` va con `doNotAbort = false` a propósito, porque una traza que se
+rinde deja registro y una que se niega a rendirse esperaría a la física desde el hilo de
+UI; la máscara es `0xFFFFFFFF` porque Kenshi mete el piso dentro del grupo de colisión.
+Y el `#include` de `UtilityT.h` va aislado tras `#pragma warning(disable: 4099)`, igual
+que en `Navigation.cpp`: dentro del SDK, `NxShape` es `struct` en una cabecera y `class`
+en otra.
+
+**La primera partida con el rayo probó el caso positivo y encontró un segundo
+hallazgo** (4 sep 2026). `Camp Bed` sonó de nuevo, esta vez a dos centímetros del punto
+apuntado: foco, no proximidad. Y una duda que la cabecera no resolvía —si el argumento
+`mouse` de `mouseTrace` va en píxeles o en fracción de pantalla— se cerró sola: un
+fotograma disparó las dos convenciones con valores que no podían coincidir por azar, y
+las dos volvieron con el mismo impacto, unidad por unidad. El argumento **no dirige el
+rayo**. Lo dirige `::key->mPosAbs`, el puntero real del juego, que es justo lo que
+`PointMouse` escribe antes de la traza y lo que `explorer_mouse_pointer` gobierna: con
+ese ajuste apagado no hay forma de apuntar el rayo, así que el explorador vuelve a
+hablar solo de terreno, como antes de que el rayo existiera. La segunda tentativa de
+coordenada se retira; queda una sola traza.
+
+El mismo log delató 27 pulsaciones de 345 —proyección fuera de encuadre o traza
+abortada— donde el explorador decía «terreno despejado» sin haberlo comprobado: un nulo
+servía para «no hay nada» y para «no se pudo preguntar» a la vez. Ahora el resultado de
+un fotograma es uno de tres —objeto, terreno o desconocido—, y «desconocido» no se
+anuncia: pide hasta tres reintentos en fotogramas siguientes antes de admitir, con
+`explorer.unknown`, que no se sabe qué hay ahí.
+
+Botones **no** se tocan: un clic que el jugador no pidió es una orden dada en su nombre.
+El límite que no se rodea sigue en pie: un rayo se para en lo primero sólido, así que
+**el sonar alcanza cosas que la vista no**, y por eso el explorador complementa la lista
+en vez de sustituirla.
+
+Dos módulos salieron del sonar para que los dos hablen igual: `Bearings` —reloj, rosa
+de los vientos, distancia— y `World` —el juicio sobre edificios: carteles, marcadores
+invisibles, yacimientos—. No es limpieza: el sonar y la vista que Fin enumera no
+pueden discrepar sobre qué edificio merece nombrarse.
+Y el cursor son tres floats porque `Ogre::Vector3` es `dllimport` y `OgreMain` no se
+enlaza, así que ni su constructor inline de tres floats resuelve: se le pide uno al
+juego y se le sobrescriben los campos.
 
 **P2-3b hecho y verificado de oído (3 sep 2026): el registro del juego se oye según
 ocurre.** La pestaña DIALOGUE de la ventana de M es `ManagementScreen` y tiene
@@ -190,6 +270,120 @@ siendo el caso del **texto largo** pendiente de la Fase 1, y este paso no lo nec
 La copia se borra al cargar partida, va bajo candado propio porque se escribe desde los
 hilos del juego, y se limpia al guardarse y no al hablarse.
 
+
+**P2-3d escrito y sin verificar de oído (4 sep 2026): la cámara tiene teclas, y con
+ellas el mod deja de heredar su propio sistema de coordenadas.** No es una vista para
+quien no ve: es que **todas las horas del reloj se miden desde el rumbo de la cámara**
+—`Navigation::ReadView` lo saca de `getFacingDirection`, y el sonar y el explorador
+contestan con él—, y ese rumbo lo fijaba lo último que hubiera movido la cámara, sin
+forma de leerlo ni de cambiarlo. Y pesa dos veces dentro del explorador, porque el rayo
+que nombra objetos sale **de la cámara** a través del cursor: la cámara decide la
+oclusión, la puntería —un rayo rasante convierte un píxel de error en muchos metros— y
+si el punto está siquiera en el encuadre.
+
+Alt y las flechas: izquierda y derecha giran, arriba y abajo cambian el ángulo. Alt con
+más o menos acerca y aleja. **Alt+Z dice rumbo, elevación y distancia**, que es la tecla
+que convierte el marco de referencia en algo comprobable. Mayús es paso fino en las
+tres. Alt+1/2/3 son preajustes con nombre en el `.cfg` (`camera_presets`), y no son tres
+gustos sino **tres instrumentos**: cenital no tiene nada entre la cámara y el suelo, así
+que el rayo es fiable y «terreno despejado» es una afirmación sostenible; rasante para
+el rayo en lo que hay a la altura de la cabeza, que es la pregunta «qué me tapa el
+paso». El giro salta **de viento en viento**, ocho pulsaciones la vuelta: el mod lee el
+teclado por flancos y no hay autorrepetición, pero sobre todo un rumbo que siempre cae
+sobre un viento es un rumbo que `Bearings` nombra exacto. Para un jugador vidente eso
+sería una regresión; aquí es el objetivo. Las teclas no actúan con el sonar o el
+registro abiertos: esas listas son instantáneas tomadas con el rumbo de ese momento, y
+girar por debajo no cambiaría lo que dicen, solo lo volvería falso.
+
+**Y `CameraClass` mintió en casi todo lo que su cabecera sugería.** Cuatro medidas del
+4 sep, cada una contra una hipótesis razonable que resultó falsa:
+
+- **`getFacingDirection()` devuelve la dirección aplanada.** `y` salió 0 en las 105
+  medidas de la primera sesión, sobre una cámara que las capturas muestran picada y con
+  el explorador informando de terreno en el nivel 15. Solo sirve para el rumbo. La
+  elevación se lee de la **tercera fila de `getViewMatrix()`** —el eje «atrás» de la
+  cámara en coordenadas de mundo, negado—, que es el mismo instrumento con el que
+  `Explorer::ProjectCursor` acierta a centímetros. Ahora lee −30°, el picado por defecto.
+- **`yaw` y `pitch` no son la orientación viva.** Leen 0 antes y después de `rotate()`,
+  siempre. Los offsets de la cabecera cuadran; los campos no son lo que parecen.
+- **El guiñado va por `rotate()` + `rotationUpdate()`, y es síncrono.** 15,17 unidades
+  de campo por grado —ni radianes ni grados: un acumulador de arrastre de ratón, que es
+  lo que sugerían `isRotating` y `lastMousePos`—. `asked for 45, went from 0 to 44`.
+- **El pitch va por `rotate()` + `update()`, y es asíncrono.** `rotate()` solo
+  **acumula**; `update()` lo descarga a lo largo de los fotogramas siguientes.
+  `rotationUpdate()` no lo toca.
+
+Esa última asimetría costó un accidente que vale la pena recordar entero, porque es el
+motivo de la forma del código: un bucle que empuja y mide **dentro de la misma llamada**
+leía «no se movió» cada vez mientras apilaba deuda invisible. Veintiséis pulsaciones se
+apilaron, un `update()` las descargó juntas, y la cámara voló de −30° a **+12°** —pasada
+la horizontal, mirando al cielo, contra el tope de Kenshi—. Peor: el bucle midió su
+escala **durante esa carrera**, atribuyéndose un movimiento que no era suyo, y le salió
+**el signo cambiado**. A partir de ahí las 107 pulsaciones restantes empujaron contra el
+techo sin poder bajar.
+
+De ahí las tres reglas del módulo:
+
+- **El pitch es un controlador por fotogramas, no un bucle.** Un empujón por fotograma y
+  releer la verdad antes del siguiente, que es la única forma correcta cuando el efecto
+  llega después del empujón. No puede acumular deuda porque nunca empuja dos veces sin
+  mirar en medio, y converge sin saber la unidad. **El tope por fotograma va en grados,
+  no en unidades de campo**, que es lo que impide que una ganancia mal estimada se
+  vuelva un salto de cuarenta grados.
+- **Guarda de signo en los dos ejes.** La magnitud puede derivar; el signo se aprende una
+  vez y no se invierte nunca. Una magnitud equivocada cuesta unos fotogramas; un signo
+  equivocado cuesta el mando. Mientras la ganancia es una suposición, el empujón se
+  limita a dos grados, así que un signo mal supuesto cuesta dos grados y se corrige al
+  fotograma siguiente.
+- **Nada se anuncia de lo pedido, solo de lo medido, y nunca antes de tiempo.** Elevación
+  y zoom devuelven frase vacía en la pulsación y las dice `Camera::Tick` cuando la cámara
+  ha parado. Eso arregló de paso el zoom, que llevaba toda la sesión anunciando la
+  distancia **anterior**: `setZoomDist` fija un destino que Kenshi suaviza, y leerlo en la
+  misma llamada devuelve el valor de antes. Kenshi además topa la distancia en unas 2000
+  unidades, así que el máximo del `.cfg` no se alcanza. Hablar de una medida tomada
+  demasiado pronto es la misma falta que hablar de lo pedido en vez de lo ocurrido.
+
+Girar o inclinar con el explorador abierto **vuelve a leer el cursor**, y la línea de la
+cámara entra como **prefijo** de ese re-anuncio (`Explorer::Refresh`) y no como frase
+aparte, que la segunda interrumpiría. Ese es el bucle nuevo: giras y oyes si ahora sí se
+ve.
+
+Y un cambio con alcance fuera de la cámara: `Keys::GameplayOf` deja caer **solo** Mayús
+manteniendo Control y Alt, para que Mayús signifique «paso fino» sin duplicar cada línea
+del `.cfg`. La protección de Alt+F4 sigue en pie —Mayús+Alt+F4 pasa a ser Alt+F4, que no
+está atado a nada—; el efecto lateral es que Mayús+Alt+A abre el sonar.
+
+**La escala del mundo estaba diez veces mal, y se midió el 4 sep 2026.**
+`sonar_units_per_metre` valía **100** desde el primer día y era una suposición: la API
+recuperada no documenta la unidad. Pasa a **10**. Todo lo que el mod decía sobre
+distancias era una décima parte de la verdad, y el síntoma que lo destapó fue un jugador
+que no encontraba nunca a alguien que la lista situaba «a un metro al frente».
+
+El ancla es `Character::getRadius()`, la única longitud de un barrido cuyo tamaño real se
+conoce: contesta **4 unidades** para un humano, y una persona mide unos cuatro décimos de
+metro de hombro a hombro. Tres lecturas del mismo barrido coinciden: el vecino de «un
+metro» estaba a **75 unidades** —siete metros y medio—; alguien que la lista ponía medio
+metro por encima estaba **59 unidades** arriba, que son dos plantas y el pueblo es ruinas
+con gente en los tejados; y las cabras y esclavistas que llenaban la lista a «86 metros»
+estaban a **8600 unidades**, el asentamiento de al lado, colados porque un radio de cien
+metros pedía en realidad un kilómetro.
+
+El arreglo es una línea, pero **cambia el significado de todos los ajustes en metros**, y
+casi siempre para bien: la tolerancia del foco del explorador eran 30 metros reales y
+ahora son 3, que es lo que su comentario decía desde el principio; el radio del sonar
+deja de ser un kilómetro; y `camera_zoom_max_metres` sube a 200 porque el tope de los
+2000 unidades de Kenshi es eso. El paso largo del explorador sube de 4 a 10 por lo
+contrario: 4 eran 40 metros reales y ahora serían 4 de verdad.
+
+La lección para el resto del proyecto es la del comentario que ya llevaba puesto y nadie
+cobró: **una constante marcada como convención adivinada es una constante sin medir**, y
+las que multiplican a todas las demás se miden primero. Cada fila del barrido escribe
+ahora en el log su posición absoluta, su distancia cruda en unidades y **cuántas unidades
+de altura** la separan del jugador —`Bearings::View` ganó una `y` para eso—, porque una
+fila que dice «un metro» y no se encuentra tiene dos causas posibles, la escala y la
+altura, y la frase hablada no las distingue: `Distance` mide solo en x y z, así que
+alguien subido a una muralla está «a un metro» y seis por encima de tu cabeza, y
+`getFloor` solo lo caza si Kenshi considera ese sitio un piso.
 El repo está en **GitHub, privado**: `aefren/WalkingThroughTheBlack`, rama `master`.
 
 `v100` es ya **el toolset por defecto**, no una opción: el plugin enlaza
@@ -222,9 +416,13 @@ Lo que existe:
   sí: `Game.h` (la única puerta a KenshiLib, MyGUI, Ogre y Boost), `Hooks` (los
   constructores que engancha), `Widgets` (leer el árbol de MyGUI), `Cursor` (dónde
   está el jugador), `Keys` (qué significa cada tecla), `Hud` (las consultas de la
-  partida, que se leen de OIS para no robarle el foco a Kenshi), `Sonar` (el cursor
-  sobre el mundo, que no recorre widgets porque ahí fuera no hay ninguno) y
-  `Journal` (el registro del juego, dicho según llega y repasable después).
+  partida, que se leen de OIS para no robarle el foco a Kenshi), `Sonar` (la lista de
+  lo que hay cerca, que no recorre widgets porque ahí fuera no hay ninguno),
+  `Explorer` (el cursor que sí se empuja por el mundo, con la cámara y el puntero de
+  Kenshi encima), `Bearings` (reloj, rumbo y distancia: el idioma que los dos hablan),
+  `World` (qué edificio merece nombrarse), `Journal` (el registro del juego, dicho
+  según llega y repasable después) y `Camera` (la cámara como instrumento: el rumbo
+  del que cuelgan todas las horas, con teclas y con voz).
 - `mod/` — lo que se copia a `mods\WalkingThroughTheBlack\`: `.mod`, `.cfg`,
   `lang/es.lang`, `RE_Kenshi.json`.
 - `tools/` — `dev-install.ps1`, `dev-uninstall.ps1`, `map-layouts.ps1`, `_kenshi.ps1`,
