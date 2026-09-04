@@ -1418,8 +1418,10 @@ Lo que **no** es alcanzable hoy es el *message roller*, los avisos que cruzan la
 pantalla: `MessageRoller` está solo declarado en `GameWorld.h`, sin definición en
 KenshiLib. Eso sigue en P2-7 y habrá que llegar a ello por otro lado.
 
-**P2-3c · El explorador del mundo — ESCRITO, pendiente de verificar de oído
-(3 sep 2026).** Un cursor que se mueve por el mundo como lo haría el ratón y va
+**P2-3c · El explorador del mundo — ESCRITO, verificado en parte de oído
+(3-4 sep 2026).** Lo escrito aquí es el paso original; sigue cambiando después, y
+**P2-3c bis** más abajo recoge la caja alrededor del cursor, el orden de lo que se
+dice y las dos correcciones que salieron de probarlo. Un cursor que se mueve por el mundo como lo haría el ratón y va
 diciendo sobre qué está. No es un capricho de
 navegación: es la única forma de que **Kenshi conteste por sí mismo** las dos preguntas
 que hoy contesta el mod inventando.
@@ -1736,6 +1738,105 @@ la pantalla se consiguió antes sin buscarlo— y confirmar que el reintento cal
 fotogramas que sí contestan y que el aviso explícito solo llega tras agotarlos. Que
 `contextMenu.orders` siga vacío decidirá aparte si la tabla de órdenes de
 `Sonar.cpp` puede empezar a jubilarse.
+
+
+**P2-3c bis · La caja alrededor del cursor — ESCRITA, pendiente de verificar de oído
+(4 sep 2026).** El rayo tiene un límite que no es de puntería y no se arregla afinando
+nada: **se para en lo primero sólido** entre la cámara y el punto. Una viga caída
+atravesada en una chabola tapa a todos los que hay detrás, y una prueba de juego con
+cinco personas parcialmente visibles no anunció a ninguna.
+
+Así que el explorador pregunta además **qué ocupa una caja** alrededor del cursor, con
+`getCharactersWithinSphere` y `getObjectsWithinSphere` —los mismos del sonar, con otro
+centro—. Una consulta de volumen no sabe nada de línea de visión, que es la misma
+propiedad por la que el sonar oye a través de las paredes.
+
+Es una **caja y no la esfera** que acepta la consulta, porque ancho y alto responden a
+preguntas distintas: tres metros a lo ancho es «qué pisa este sitio», los dos de alto
+son los que alcanzan a quien está sobre la viga, la pasarela o la tarima. Se pide una
+esfera que contenga la caja y las esquinas se descartan en el mod.
+
+Esto ya existió una vez y se retiró en desgracia —la proximidad de cuatro metros que
+decía «Camp Bed» sobre suelo vacío—, y las tres diferencias son las que lo hacen
+defendible ahora. Era **plana**, y por eso cazaba algo del suelo con el cursor en otro
+plano vertical. Eran **cuatro metros**. Y sobre todo **afirmaba en singular**: decía
+«aquí hay un Camp Bed» a partir de una prueba que solo sostenía «cerca hay un Camp
+Bed». Ahora va en **cláusula propia** —«Cerca: …»—, con la distancia y la altura de cada
+cosa, que es lo que convierte la afirmación en un informe. Y esas distancias son además
+lo que la hace útil: barrer hacia alguien lee tres metros, dos, uno, que es un rumbo que
+se puede seguir.
+
+Dos correcciones de la primera prueba. La consulta **no excluye al personaje
+seleccionado** aunque el argumento lo parezca —el sonar lo descarta a mano por su
+cuenta—, y el mod se anunció a sí mismo diez veces. Y los «duplicados» no lo eran:
+Kenshi le da **un solo nombre a todos sus genéricos**, así que dos matones distintos
+suenan igual; se dice el más cercano de cada nombre y se cuentan los demás.
+
+De la misma prueba salió el orden: **las cosas antes que el suelo**. La línea abría con
+«terreno despejado, nivel N» y gastaba sus primeras palabras en lo menos útil que sabía.
+Ahora va cámara → lo que el rayo tocó → lo que hay cerca → el terreno, el nivel, el
+reloj y la distancia. El contexto no se pierde, se mueve.
+
+**P2-3d · La cámara como instrumento — ESCRITA, pendiente de verificar de oído
+(4 sep 2026).** Alt y las flechas giran e inclinan, Alt con más o menos acerca y aleja,
+**Alt+Z** dice rumbo, elevación y distancia, y Alt+1/2/3 son preajustes con nombre.
+
+No es una vista para quien no ve. Es que **todas las horas del reloj se miden desde el
+rumbo de la cámara** —`Navigation::ReadView` lo saca de `getFacingDirection` y el sonar
+y el explorador contestan con él—, y ese rumbo lo fijaba lo último que hubiera movido la
+cámara, sin forma de leerlo ni de cambiarlo. Y pesa dos veces dentro del explorador,
+porque el rayo sale **de la cámara** a través del cursor: la cámara decide la oclusión,
+la puntería y el encuadre. Alt+Z es la tecla que convierte el marco de referencia en algo
+comprobable.
+
+El giro salta **de viento en viento**: el mod lee el teclado por flancos y no hay
+autorrepetición, pero sobre todo un rumbo que siempre cae sobre un viento es un rumbo
+que `Bearings` nombra exacto. Los preajustes son **tres instrumentos**: cenital no tiene
+nada entre la cámara y el suelo, así que el rayo es fiable; rasante se para a la altura
+de la cabeza, que es «qué me tapa el paso».
+
+**Y `CameraClass` mintió en casi todo lo que su cabecera sugería**, medido el 4 sep:
+
+- `getFacingDirection()` devuelve la dirección **aplanada** —`y` salió 0 en 105 medidas
+  de una cámara visiblemente picada—, así que la elevación se lee de la tercera fila de
+  `getViewMatrix()`.
+- `yaw` y `pitch` leen 0 antes y después de `rotate()`.
+- El **guiñado** va por `rotate()` + `rotationUpdate()` y es **síncrono**: 15,17 unidades
+  de campo por grado, ni radianes ni grados.
+- El **pitch** va por `rotate()` + `update()` y es **asíncrono**: `rotate()` solo acumula.
+
+Esa asimetría costó un accidente que explica la forma del código. Un bucle que empuja y
+mide dentro de la misma llamada leía «no se movió» mientras apilaba deuda invisible;
+veintiséis pulsaciones se apilaron, un `update()` las descargó juntas, la cámara voló de
+−30° a **+12°** contra el techo de Kenshi, y el bucle **midió su escala durante esa
+carrera** y le salió el signo cambiado. Las 107 pulsaciones siguientes empujaron contra
+el techo sin poder bajar. De ahí las tres reglas: el pitch es un **controlador por
+fotogramas** y no un bucle, amortiguado y topado **en grados y no en unidades de campo**;
+**guarda de signo** en los dos ejes, porque una magnitud mala cuesta fotogramas y un
+signo malo cuesta el mando; y **nada se anuncia de lo pedido, solo de lo medido**, y
+nunca antes de que la cámara pare. El rango real de Kenshi resultó ser de unos **−68° a
++12°**, así que el escalón cenital está en −66 y no en −85.
+
+**La escala del mundo estaba diez veces mal (4 sep 2026).** `sonar_units_per_metre`
+valía **100** desde el primer día y su propio comentario lo declaraba una convención
+adivinada. Vale **10**. Todo lo que el mod decía sobre distancias era una décima parte de
+la verdad, y el síntoma fue un jugador que no encontraba nunca a alguien situado «a un
+metro al frente».
+
+El ancla es `Character::getRadius()`, la única longitud de un barrido cuyo tamaño real se
+conoce: **4 unidades** para un humano, que mide unos cuatro décimos de metro de hombro a
+hombro. Tres lecturas del mismo barrido coinciden: el vecino de «un metro» estaba a 75
+unidades; alguien «medio metro» por encima estaba 59 arriba, dos plantas, en un pueblo
+que es ruinas con gente en los tejados; y las cabras y esclavistas que llenaban la lista
+a «86 metros» estaban a 8600 unidades, el asentamiento de al lado, colados porque un
+radio de cien metros pedía un kilómetro.
+
+El arreglo es una línea y **cambia el significado de todos los ajustes en metros**, casi
+siempre para bien: la tolerancia del foco del explorador eran 30 metros reales y ahora
+son 3, que es lo que su comentario decía; el radio del sonar deja de ser un kilómetro; y
+el tope de zoom sube a los 200 metros que Kenshi permite de verdad. La lección: **una
+constante marcada como convención adivinada es una constante sin medir**, y las que
+multiplican a todas las demás se miden primero.
 
 **P2-4 · Ampliar lo que se puede mandar.** El escalón que separaba *oír* el juego de
 *jugarlo* lo subió P2-3: recoger, abrir, atacar y hablar ya se emiten con

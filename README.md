@@ -91,8 +91,10 @@ in the settings file.
   the four you are in, and then says where you are: the way the camera is facing, the
   town and region around you, and the floor when you are not on the ground one.
   Each row after it names one thing, where it is on a clock face relative to the
-  camera heading, how far away it is, and how many floors up or down it is
-  if it is not on yours.
+  camera heading, how far away it is, and -- when it is not on your floor --
+  both how many floors up or down it is and which floor that is. The first is
+  the instruction; the second is the answer to "up to where", which stops being
+  obvious the moment you are not standing on the ground floor.
 
 - Enter, on a row of that list: send whoever is selected walking to it.
   Shift+Enter asks what else can be done to it and reads back the orders that
@@ -106,14 +108,31 @@ in the settings file.
   camera on it. The arrows follow the screen -- up goes where the camera faces,
   down goes back, and left and right follow its sides. A normal step is one
   metre, small enough to land on the thing you are looking for rather than
-  stride over it; shift takes a four-metre step. It names the object hit by Kenshi's
+  stride over it; shift takes a ten-metre step. It names the object hit by Kenshi's
   real 3D picking ray, the same one a mouse click uses, and only when that hit
   lands on the spot you are pointing at; when the ray finds nothing, or stops at
   a wall in between, it gives the ground's elevation level instead. If the ray
   itself does not answer in time it tries again rather than guess, and only
-  says it cannot tell after a few more attempts. Either answer includes clock
-  position and distance in the same words the list uses. No object is ever
-  inferred merely because it is nearby.
+  says it cannot tell after a few more attempts. No object is ever named as
+  being AT the cursor merely because it is nearby.
+
+  It also tells you what is around the cursor, which is a different question
+  and is said in its own phrase -- "Nearby: ...". A ray stops at the first
+  solid thing between the camera and the point, so a fallen beam laid across a
+  shack hides everyone behind it, and no amount of aiming fixes that. So the
+  explorer also asks the game what occupies a box around the cursor, three
+  metres across and two metres up and down, which has no notion of what is in
+  the way. Each thing comes with its own distance, and with its height when it
+  is well above or below you -- so pushing the cursor towards somebody reads
+  three metres, then two, then one, which is a bearing you can follow. Kenshi
+  gives its generic townsfolk one name between them, so the nearest of each
+  name is spoken and the rest counted: "and 1 more".
+
+  Things are said before the ground: somebody two metres away matters more than
+  which patch of dirt the cursor is on. The ground's elevation, the clock
+  position and the distance come last, in the same words the list uses.
+  `explorer_nearby_max = 0` in the settings file switches the box off and
+  leaves the ray on its own.
 
   Home brings the cursor back to your character. End says what the camera can
   see from there. Page Up and Page Down change the floor you are looking at.
@@ -121,6 +140,33 @@ in the settings file.
   when an object was named, which the list cannot do at all.
   Backspace, or Alt+E again, closes it and gives the camera back exactly as it
   was. The game is paused while it is open.
+
+- Alt and the arrows: turn the camera and change its angle. Alt and plus or
+  minus moves it in and out. Alt+Z says which way it faces, at what angle and
+  how far out. Hold shift with any of them for a fine step.
+
+  The camera is not scenery here. Every clock position this mod speaks is
+  measured from where the camera is looking, so until it had keys, "three
+  o'clock" meant whatever direction the last thing to move the camera had left
+  behind, and there was no way to read it or change it. It matters twice over
+  inside the explorer, whose ray is fired FROM the camera through the cursor:
+  the camera decides what is in the way, how accurate the aim is, and whether
+  the point is on screen at all. If the explorer stays quiet about something
+  you know is there, turning the camera is the first thing to try.
+
+  Turning moves a whole compass point per press, so eight presses is a full
+  turn and the heading always lands on one of the eight directions the mod
+  names. These work whether or not the explorer is open, and do nothing while
+  the nearby-object list or the message log is open -- those are snapshots
+  taken with the heading the camera had when they opened, and turning the
+  camera underneath one would not change what it says, only make it wrong.
+
+- Alt+1, Alt+2 and Alt+3: camera presets, which are three instruments rather
+  than three tastes. Overhead puts nothing between the camera and the ground,
+  so the explorer's ray is at its most reliable and "open ground" is an answer
+  you can trust. Low stops that ray at whatever stands at head height, which is
+  the question "what is in my way". Oblique is the ordinary playing angle in
+  between. `camera_presets` in the settings file changes all three.
 
 - Alt+D: open Kenshi's own message log -- the DIALOGUE tab of the window M
   opens. Up and Down move through it, Home and End jump to its ends, and
@@ -138,9 +184,12 @@ HUD is active, because this accessibility scheme reserves them for keyboard
 commands. H is also removed from its original editor-gizmo command. This only
 changes the live command map: the mod never rewrites Kenshi's controls file.
 
-HUD shortcuts are ignored while Alt or Control is held, so Windows shortcuts
-such as Alt+F4 do not also announce a game speed. All HUD bindings and the list
-of blocked keys are configurable in `WalkingThroughTheBlack.cfg`.
+A key with Alt or Control held only ever does what is bound to that exact
+combination, so Windows shortcuts such as Alt+F4 never also announce a game
+speed. Shift is the exception: it falls through to the unshifted binding, which
+is what lets it mean "a fine step" on the camera keys and "previous" in a list
+without every binding needing to be written twice. All HUD bindings and the
+list of blocked keys are configurable in `WalkingThroughTheBlack.cfg`.
 
 ---
 
