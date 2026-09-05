@@ -100,9 +100,17 @@ in the settings file.
   Shift+Enter asks what else can be done to it and reads back the orders that
   are possible.
 
-- R: cancel the selected characters' movement and confirm it aloud. Movement
-  orders are checked for a route before they are accepted; arrival or a blocked
-  route is announced after the list closes.
+- R: cancel the selected characters' movement and confirm it aloud. Arrival, or
+  a route that turns out to be blocked, is announced after the list closes.
+
+  Orders are no longer refused ahead of time for want of a route. Kenshi is
+  still asked, and its answer still goes in the log, but it is not allowed to
+  say no: in one recorded session the first order was granted, the character
+  walked and arrived, and every order after that was refused -- including one to
+  a point three metres away across open dirt. A blocked route is now reported
+  from what your character actually does instead, which is a measurement rather
+  than a prediction. `movement_check_path = true` in the settings file brings
+  the old refusal back.
 
 - Alt+E: open the world explorer, a cursor you push across the world with the
   camera on it. The arrows follow the screen -- up goes where the camera faces,
@@ -111,7 +119,12 @@ in the settings file.
   stride over it; shift takes a ten-metre step. It names the object hit by Kenshi's
   real 3D picking ray, the same one a mouse click uses, and only when that hit
   lands on the spot you are pointing at; when the ray finds nothing, or stops at
-  a wall in between, it gives the ground's elevation level instead. If the ray
+  a wall in between, it names the surface and its elevation level instead --
+  "Open sand, level 15". That comes from Kenshi's own footstep classification,
+  the reading that decides which sound a boot makes, and there are nine of them:
+  sand, grass, concrete, wood, metal, water, mud, snow and dirt. Water is the
+  one worth listening for. The other eight tell you more about open ground;
+  water contradicts it. If the ray
   itself does not answer in time it tries again rather than guess, and only
   says it cannot tell after a few more attempts. No object is ever named as
   being AT the cursor merely because it is nearby.
@@ -133,6 +146,33 @@ in the settings file.
   position and the distance come last, in the same words the list uses.
   `explorer_nearby_max = 0` in the settings file switches the box off and
   leaves the ray on its own.
+
+  The explorer also tells you where in the world the cursor is -- the settlement
+  and the region, in the same words the nearby-object list uses -- but only when
+  one of them has changed. A step is a metre and a town is hundreds of metres
+  across, so said on every press those two clauses would become the part nobody
+  hears, and they would push the clock position and the distance further down
+  the line. Said only on a change, silence means "still where you were", and
+  hearing a region name means you have just crossed a border, which nothing else
+  in this mod can tell you. Walking out of a town is announced too -- "Out of The
+  Hub" -- because falling silent is what an unchanged reading already sounds
+  like. `explorer_repeat_location = true` in the settings file says both every
+  time.
+
+  A town counts as beginning well inside the land it claims, not at the edge of
+  it. Kenshi's own answer to "which town is this point in" is the whole
+  territory, which for the Hub is two hundred and fifty metres and would have
+  you told you are in the Hub from far outside its walls;
+  `explorer_town_borders_percent` is how much of that claim counts, and its
+  default of a quarter was measured against where the Hub's walls actually
+  stand.
+
+  Z, on its own, asks for the settlement and the region anyway, and says nothing
+  else. It is the counterpart to the camera's Alt+Z: Alt+Z says where the CAMERA
+  is, Z says where in the WORLD you are. It fires no ray and moves nothing, so it
+  costs you neither the cursor's place nor a step, which is what closing and
+  reopening the explorer to hear it again would cost. Outside the explorer it
+  does nothing at all.
 
   Home brings the cursor back to your character. End says what the camera can
   see from there. Page Up and Page Down change the floor you are looking at.

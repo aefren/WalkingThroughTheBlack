@@ -70,16 +70,41 @@ namespace
         g_tracking = true;
     }
 
+    // Kenshi's own opinion on whether the destination can be walked to,
+    // written down every time and acted on only if the player asks for it.
+    //
+    // It was a refusal until the 5 September log showed it cannot bear that
+    // weight. One session: the first order returned path=yes, the character
+    // walked and arrived -- and every single order after that returned path=no,
+    // including one to a point THREE METRES away, and another to six. The
+    // character was standing on open dirt with nothing between it and any of
+    // them. A check that is right once per session and then refuses everything
+    // is not a check, it is a door that locks behind you.
+    //
+    // Why it goes wrong is not established. The suspicion is the pause: the
+    // explorer freezes the world to be read, Kenshi's navmesh runs on its own
+    // thread, and NavMesh::pathExists returns an int where Character::pathExists
+    // returns a bool -- which is the shape of a tri-state answer being flattened
+    // into yes/no, with "could not tell yet" landing on "no". That is a
+    // suspicion and it is written here as one.
+    //
+    // What replaces it is not nothing. Navigation::Tick already watches the
+    // character actually move and reports movement.blocked from pathFailed or
+    // from a stalled distance, which is a measurement of what happened rather
+    // than a prediction of what would. A false "no reachable route" is the worse
+    // failure of the two: it refuses an order the game would have carried out,
+    // and it does so in a voice that sounds certain.
     bool Validate(Character* character, const Ogre::Vector3& destination,
                   Building* indoors, const std::string& name)
     {
         const bool path = character->pathExists(destination);
+        const bool enforced = Config::MovementCheckPath();
         Log::Write("Navigation: " + name + " requested " +
                    PointText(destination) + ", indoors=" +
                    (indoors != NULL ? indoors->getName() : std::string("none")) +
                    ", path=" + (path ? std::string("yes") : std::string("no")) +
-                   ".");
-        return path;
+                   (enforced ? " (enforced)" : " (advisory)") + ".");
+        return path || !enforced;
     }
 
     void Unreachable(const std::string& name)

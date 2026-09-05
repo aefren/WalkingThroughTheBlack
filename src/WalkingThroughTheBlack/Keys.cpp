@@ -325,6 +325,13 @@ namespace Keys
             // bound here. One list of bindings, two places that read it.
             Bind(g_gameplayBindings, Config::KeyExplorer(), Explorer,
                  "key_explorer", false);
+            // Plain Z beside the camera's Alt+Z, and the pairing is worth
+            // having: Alt+Z says where the CAMERA is, Z says where in the
+            // WORLD the cursor is. Bound in the gameplay map with the other
+            // explorer verbs, and inert outside the explorer for the same
+            // reason the sonar's two verbs are.
+            Bind(g_gameplayBindings, Config::KeyLocationReport(), LocationReport,
+                 "key_location_report", false);
 
             // The camera keys. Bound here and nowhere else, and read before
             // any of the world lists get their turn, because the camera is
@@ -448,6 +455,7 @@ namespace Keys
         case SonarActions:    return "sonar actions";
         case Journal:         return "message log";
         case Explorer:        return "world explorer";
+        case LocationReport:  return "where in the world";
         case CameraTurnLeft:  return "turn the camera left";
         case CameraTurnRight: return "turn the camera right";
         case CameraAngleUp:   return "raise the camera angle";

@@ -198,7 +198,23 @@ explorer.open = Explorador del mundo
 explorer.closed = Explorador del mundo cerrado
 explorer.unavailable = El explorador del mundo no está disponible
 explorer.empty = Terreno despejado, nivel {0}
+# La misma frase con la superficie nombrada: "Terreno despejado, arena, nivel
+# 15". La frase que el jugador ya conoce se queda entera y el dato nuevo se
+# le mete dentro, en vez de sustituir el sustantivo como hace el ingles: aqui
+# eso obligaria a concordar el adjetivo con nueve nombres de dos generos, y
+# "lodo despejada" es el precio de intentarlo.
+explorer.empty_surface = Terreno despejado, {0}, nivel {1}
 explorer.unknown = No se sabe qué hay aquí
+# La respuesta de la tecla de ubicación cuando no hay nada que responder. Una
+# lectura que no sabe donde esta simplemente dice menos; una tecla que se
+# pulsa para preguntar tiene que contestar algo, porque el silencio de una
+# tecla no se distingue de una tecla que no llego a registrarse.
+explorer.location_unknown = No se sabe dónde es esto
+# Salir de un asentamiento, que hay que decirlo igual que entrar y no se puede
+# decir callando: el silencio es lo que suena cuando nada ha cambiado. Nombra
+# el sitio del que se sale y no la nada en la que se entra, porque esa es la
+# mitad del cruce con la que el jugador puede hacer algo.
+explorer.out_of_town = Fuera de {0}
 explorer.recentred = De vuelta a {0}
 explorer.floor_ground = Planta baja
 explorer.view_one = {0} cosa a la vista. {1}
@@ -213,6 +229,25 @@ explorer.order_point = {0} sale hacia {1}
 explorer.nearby = Cerca: {0}
 explorer.nearby_join = {0}, {1}
 explorer.nearby_more = y {0} más
+
+# De que es el suelo, leido de las mismas clases con las que Kenshi decide que
+# sonido hace una bota encima. En minuscula porque van dentro de la frase, no
+# al principio.
+#
+# El agua es el motivo de que esto se diga en voz alta. Las otras ocho matizan
+# "terreno despejado"; el agua lo contradice.
+ground.sand = arena
+ground.grass = hierba
+# Aqui si se elige. El ingles deja "concrete" porque es la medida en crudo y
+# dice que sea el traductor quien lo lea; esto es ese archivo. Kenshi no tiene
+# hormigon y el suelo que el jugador pisa es piedra.
+ground.concrete = piedra
+ground.wood = madera
+ground.metal = metal
+ground.water = agua
+ground.mud = lodo
+ground.snow = nieve
+ground.dirt = tierra
 
 # La camara. Los rumbos son los ocho mismos vientos con los que el sonar mide
 # sus horas, que es justo el motivo de darle teclas a la camara. Las

@@ -246,7 +246,55 @@ namespace Config
     unsigned ExplorerNearbyHeightMetres();
     unsigned ExplorerNearbyMax();
 
+    // Whether the explorer names the settlement and the region on every
+    // reading, or only when one of them has changed.
+    //
+    // Off by default, and that default is the feature rather than a saving. A
+    // step is one metre and a town is hundreds across, so these two clauses
+    // are identical on press after press: said every time they become the part
+    // of the line nobody hears, and they sit at the end, where the bearing is.
+    // Said only on change, silence carries "still where you were" and hearing
+    // a region name means a border was just crossed -- which is a thing no
+    // other part of the mod can tell a blind player.
+    //
+    // On for anyone who would rather have the full context every time, and for
+    // anyone checking the two against what Alt+A says.
+    bool ExplorerRepeatLocation();
+
+    // How much of a settlement's claimed radius counts as being IN it, as a
+    // percentage.
+    //
+    // Kenshi's own answer to "which town contains this point" is the town's
+    // whole territory, and for the Hub that is 250 metres -- which is why the
+    // cursor was told it was in the Hub two hundred and thirty-four metres out,
+    // long past the walls. The answer was not wrong; the question was too wide.
+    //
+    // withinBordersRange is that radius with this dial on it. A quarter was
+    // measured rather than picked: the Hub's walls stand 370 to 544 units from
+    // its centre and a quarter of its 2500-unit radius is 625. Raise it to be
+    // told about a town from further out, lower it to be told only well inside.
+    unsigned ExplorerTownBordersPercent();
+
+    // Whether a movement order is refused when Kenshi says no route exists.
+    //
+    // Off, and the measurement is in the comment on Navigation::Validate: after
+    // one successful move, every subsequent query answered "no route", down to a
+    // destination three metres away on open ground. The order is issued anyway
+    // and Navigation::Tick reports a genuine failure from what the character
+    // actually does, which is a measurement rather than a prediction. On for
+    // anyone who wants the pre-flight refusal back.
+    bool MovementCheckPath();
+
     const std::string& KeyExplorer();
+
+    // Says the settlement and the region on demand, inside the explorer.
+    //
+    // The explorer speaks those two only when they change, so that a sweep
+    // does not end every line with the same two clauses in front of the
+    // bearing. This is how the player asks anyway, without closing the
+    // explorer -- which would send the cursor back to the character and lose
+    // the spot being examined.
+    const std::string& KeyLocationReport();
 
     // The camera, which is not scenery here: its heading is what every clock
     // position the mod speaks is measured from, and its position is where the

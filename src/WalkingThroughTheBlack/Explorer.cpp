@@ -78,6 +78,44 @@ namespace
     bool g_pendingAnnouncement = false;
     std::string g_pendingPrefix;
 
+    // The settlement and the region the last reading spoke, so the next one can
+    // stay quiet about them.
+    //
+    // These are the one pair of facts the explorer knows that almost never
+    // change between two presses of an arrow: a step is a metre and a town is
+    // hundreds across, so a cursor sweeping a room would say the same two
+    // clauses on every line for as long as the player kept moving. That is the
+    // failure Bearings::Floor already names -- a word repeated on every reading
+    // stops being heard -- and it would cost the tail of every line, which is
+    // where the bearing lives.
+    //
+    // Saying them only when they change turns the same data into the opposite
+    // thing. Silence means "still where you were", and a spoken region means a
+    // border was just crossed, which is a fact a blind player has had no way of
+    // learning at all. explorer_repeat_location turns the thrift off.
+    std::string g_saidTown;
+    std::string g_saidRegion;
+
+    // What the last reading ESTABLISHED, which is a different thing from what
+    // it said out loud, and has to be kept separately from it: the thrift above
+    // is about words, and the location key needs the facts.
+    //
+    // The town is held as its name and not as the object that vouched for it.
+    // A RootObject* kept across frames is a pointer into a world that goes on
+    // living -- the sonar keeps handles rather than pointers for exactly this
+    // reason, and out here there is no IUnlinkWidget to hear about a death.
+    // `g_townKnown` is whether the town was determinable at all this reading,
+    // which is not the same as there being no town here: open country really
+    // does belong to no settlement, and only the difference between those two
+    // makes leaving one announceable.
+    std::string g_townHere;
+    bool g_townKnown = false;
+
+    // Say the location on the next reading whatever it is, changed or not.
+    // Set when the explorer opens and by the repeat key, both of which are
+    // requests for the whole answer rather than for what is new in it.
+    bool g_sayLocation = false;
+
     struct Sighting
     {
         float distance;
@@ -534,6 +572,302 @@ namespace
         return result;
     }
 
+    // What the ground at the cursor is made of, as an L10n key, or nothing.
+    //
+    // ZoneManager::getGroundType takes the position it is asked about, so this
+    // is the cursor's own surface and not the player's -- the same property
+    // that makes getBiome usable here. It is the answer to a question the ray
+    // structurally cannot take: the ray reports what STANDS somewhere, and
+    // bare ground is precisely the case where it reports nothing at all, so
+    // until now the least informative line the explorer speaks was also the
+    // one it speaks most often.
+    //
+    // GROUND_WATER is why this is worth the syllable rather than colour. Every
+    // other value refines "open ground"; that one contradicts it, and it is
+    // the difference between a walk and a drowning. Kenshi's own footstep
+    // sounds come off this same reading.
+    //
+    // An unknown value returns nothing rather than a guess. The enum is
+    // recovered, not documented, and a tenth ground type would otherwise be
+    // announced as whichever of the nine it happened to sort beside.
+    const char* GroundKey()
+    {
+        if (::ou == NULL || ::ou->zoneMgr == NULL)
+        {
+            return NULL;
+        }
+
+        // Three independent reads of the same spot, because one of them has
+        // answered "dirt" and nothing else for three sessions running -- across
+        // the Hub, out past its walls, and over the rock of Swampfeeder Canyon
+        // in a dust storm. That may be honest: the Border Zone is dirt almost
+        // everywhere, and this is Kenshi's footstep classification rather than
+        // a description of the scenery. But "may be honest" is exactly what was
+        // said about a units-per-metre constant that turned out to be wrong by
+        // a factor of ten, and about a mouse scan that answered nothing forever.
+        //
+        // The index is the raw material slot before it is bucketed into the
+        // nine sounds, and the sound is Kenshi's own name for the result. If
+        // the index moves while the type does not, the bucketing is where the
+        // detail dies. If neither moves, the ground really is all one thing.
+        // Either way it stops being a guess.
+        const Ogre::Vector3 at = Cursor();
+        const GroundType kind = ::ou->zoneMgr->getGroundType(at);
+        const int index = ::ou->zoneMgr->getGroundTypeIndex(at);
+        const char* sound = ::ou->zoneMgr->getGroundSound(at);
+        Log::Write("Explorer: ground type " +
+                   Text::Signed(static_cast<long long>(kind)) + ", index " +
+                   Text::Signed(static_cast<long long>(index)) + ", sound '" +
+                   (sound != NULL ? std::string(sound) : std::string("none")) +
+                   "'.");
+
+        switch (kind)
+        {
+        case GROUND_SAND:     return "ground.sand";
+        case GROUND_GRASS:    return "ground.grass";
+        case GROUND_CONCRETE: return "ground.concrete";
+        case GROUND_WOOD:     return "ground.wood";
+        case GROUND_METAL:    return "ground.metal";
+        case GROUND_WATER:    return "ground.water";
+        case GROUND_MUD:      return "ground.mud";
+        case GROUND_SNOW:     return "ground.snow";
+        case GROUND_DIRT:     return "ground.dirt";
+        default:              return NULL;
+        }
+    }
+
+    // The region the cursor itself stands in.
+    //
+    // getBiome takes the position it is asked about, which is the whole reason
+    // any of this is possible from here: this is the cursor's own region and
+    // not the player's, so walking the cursor over a border is a thing the
+    // explorer can report.
+    std::string RegionHere()
+    {
+        if (::ou == NULL || ::ou->zoneMgr == NULL)
+        {
+            return std::string();
+        }
+        GameData* biome = ::ou->zoneMgr->getBiome(Cursor());
+        return biome != NULL ? biome->name : std::string();
+    }
+
+    // The settlement and the region as one spoken clause, in the sonar's words
+    // and the sonar's order. Empty when neither is known, which the two callers
+    // answer differently: a reading says nothing more, and the location key has
+    // to say that it cannot tell.
+    std::string LocationText(const std::string& town, const std::string& region)
+    {
+        std::string text;
+        if (!town.empty())
+        {
+            text = L10n::Format("sonar.in_town", town);
+        }
+        if (!region.empty())
+        {
+            text = Bearings::Append(text, L10n::Format("sonar.region", region));
+        }
+        return text;
+    }
+
+    // Which settlement contains the cursor, asked of the POINT.
+    //
+    // This is the call the first version of the location clause deliberately
+    // did not make, and the 5 September log is what settled it. That version
+    // took the town from the object the ray had touched, on the reasoning that
+    // an object metres from the cursor vouches for a place hundreds of metres
+    // across. The reasoning is sound and the result was useless: the town
+    // flickered on and off with the ray. A cursor swept from twenty to ninety
+    // metres inside the Hub, never once leaving it, reported "The Hub" only on
+    // the frames where the ray happened to land on a Defensive Wall Ramp, and
+    // said nothing at all across every frame of open dirt in between. The
+    // question a player asks is "which town is this spot in", and an answer
+    // that depends on whether something happened to be standing at the spot is
+    // an answer to a different question.
+    //
+    // `asked` is whether the question could be put at all, which is not the
+    // same as the answer being no. Open country genuinely belongs to no
+    // settlement and has to be able to say so -- that is what makes leaving a
+    // town announceable -- but a missing global is silence, and the two must
+    // not collapse into each other.
+    //
+    // skipPlayerTowns is false: an outpost the player built is a place, and
+    // arriving at your own gate is exactly the moment worth being told about.
+    std::string TownAtPoint(bool& asked)
+    {
+        asked = false;
+        if (::shou == NULL || ::shou->townList == NULL)
+        {
+            return std::string();
+        }
+        asked = true;
+        const Ogre::Vector3 at = Cursor();
+        TownBase* town = ::shou->townList->getNearestWithinItsRadius(at, false);
+
+        // Kenshi answers "no settlement" with a settlement.
+        //
+        // TownList keeps a null town -- it came back named "Nowhere", radius
+        // 125 metres, four and a half KILOMETRES from the cursor -- and hands
+        // it out instead of a null pointer. Taking the name at face value made
+        // the mod announce "In Nowhere" thirty-six times in one session. It is
+        // rejected by identity and not by that name, because the name is FCS
+        // text and will be something else in another language.
+        if (town == NULL || town == ::shou->townList->getNullTown())
+        {
+            Log::Write("Explorer: town at point is the null town.");
+            return std::string();
+        }
+
+        // The measurements, and then the judgement they paid for.
+        //
+        // getNearestWithinItsRadius does honour the radius its name promises --
+        // it was the radius that was surprising. The Hub's is 2500 units, two
+        // hundred and fifty metres, which is its whole claimed territory: that
+        // is why a cursor two hundred and thirty-four metres out, well past
+        // walls the same sweep had just reported, was still told it was in the
+        // Hub. The call was right and the question was too wide.
+        //
+        // withinBordersRange is the narrower question, and it turned out to be
+        // the same radius with a dial on it: at x0.5 it flipped between 125 and
+        // 129 metres, which is exactly half of 250. So the multiplier is the
+        // fraction of the claimed territory that counts as being IN the place.
+        //
+        // A quarter is not a taste. Every wall the ray struck in that session
+        // sat between 370 and 544 units of the town centre -- eleven hits on
+        // Defensive Wall IV and its short variant -- and a quarter of 2500 is
+        // 625, which clears the furthest of them with about fifteen per cent to
+        // spare. It is one town and eleven samples, which is why it is a
+        // setting and why this comment says how it was arrived at.
+        const float radius = town->getRadius();
+        const float distance = town->distanceTo(at);
+        const float fraction =
+            static_cast<float>(Config::ExplorerTownBordersPercent()) / 100.0f;
+        const bool inside = town->withinBordersRange(at, fraction);
+        Log::Write("Explorer: town shape '" + town->getKnownName() +
+                   "' radius " + Text::Signed(static_cast<long long>(radius)) +
+                   " units (" + Text::Number(Bearings::Metres(radius)) +
+                   " m), distance " +
+                   Text::Signed(static_cast<long long>(distance)) +
+                   " units (" + Text::Number(Bearings::Metres(distance)) +
+                   " m), inside at " +
+                   Text::Number(Config::ExplorerTownBordersPercent()) +
+                   "% " + (inside ? "yes" : "no") + ".");
+        if (!inside)
+        {
+            return std::string();
+        }
+
+        // getKnownName and not getName, exactly as the sonar has it: Kenshi
+        // keeps a place nameless until the player has found it, and the mod
+        // does not hand over what the player has not.
+        return town->getKnownName();
+    }
+
+    // The same question put to the thing the ray touched: the fallback, and the
+    // second opinion in the log.
+    //
+    // Worth keeping for both. If the point query is ever unavailable this is
+    // still better than nothing, and while both answer, the log holds the two
+    // side by side -- which is the only way a disagreement between them would
+    // ever be noticed, since the player hears one clause and not two.
+    std::string TownOfObject(RootObject* focused, bool& vouched)
+    {
+        vouched = focused != NULL && focused->isValid();
+        if (!vouched)
+        {
+            return std::string();
+        }
+        TownBase* town = focused->getCurrentTownLocation();
+        return town != NULL ? town->getKnownName() : std::string();
+    }
+
+    // Where in the world the cursor is: the settlement, then the region.
+    //
+    // Both are said in the sonar's words, through the sonar's keys, and in the
+    // sonar's order. That is not tidiness. A player who has learned "In The
+    // Hub. Region Swampfeeder Canyon." from Alt+A must not be handed a second
+    // phrasing for the same two facts by Alt+E, because the only thing a
+    // difference in wording can mean to somebody who cannot see is that the
+    // two disagree.
+    //
+    // Both now come from the point itself. Leaving a settlement is spoken as
+    // well as entering one, and it needs its own phrase rather than silence:
+    // silence is what an unchanged reading sounds like, and having just walked
+    // out of the Hub is the opposite of unchanged.
+    std::string DescribeLocation(RootObject* focused)
+    {
+        bool asked = false;
+        const std::string fromPoint = TownAtPoint(asked);
+
+        bool vouched = false;
+        const std::string fromObject = TownOfObject(focused, vouched);
+
+        // The point wins whenever it could be asked, including when its answer
+        // is "no settlement". The object is the fallback for a game that has
+        // not handed us a town list, and there the old rule still holds: ground
+        // vouches for nothing and must not be read as having left a town.
+        const bool known = asked || vouched;
+        const std::string town = asked ? fromPoint : fromObject;
+        const std::string region = RegionHere();
+
+        Log::Write("Explorer: location town '" + town + "' (point " +
+                   (asked ? "'" + fromPoint + "'" : std::string("not asked")) +
+                   ", object " +
+                   (vouched ? "'" + fromObject + "'"
+                            : std::string("nothing vouched")) +
+                   "), region '" + region + "'; last said town '" + g_saidTown +
+                   "', region '" + g_saidRegion + "'.");
+
+        g_townHere = town;
+        g_townKnown = known;
+
+        const bool always = g_sayLocation || Config::ExplorerRepeatLocation();
+        g_sayLocation = false;
+
+        // Three cases and not two. Arriving names the place; leaving names the
+        // place being left, because that is the only wording that says which
+        // boundary was just crossed; and a town that has not changed says
+        // nothing at all.
+        std::string spokenTown;
+        if (known && (always || town != g_saidTown))
+        {
+            if (!town.empty())
+            {
+                spokenTown = L10n::Format("sonar.in_town", town);
+            }
+            else if (!g_saidTown.empty())
+            {
+                spokenTown = L10n::Format("explorer.out_of_town", g_saidTown);
+            }
+        }
+        if (known)
+        {
+            g_saidTown = town;
+        }
+
+        const bool sayRegion =
+            !region.empty() && (always || region != g_saidRegion);
+
+        // Only a region that was actually read is remembered, for the same
+        // reason `known` guards the town above: an empty answer here means the
+        // zone manager could not be asked, not that the cursor left the map.
+        // Writing that emptiness down would make the next successful reading
+        // announce the region again as though a border had been crossed --
+        // which is exactly the news this clause exists to carry, spoken about
+        // a crossing that never happened.
+        if (!region.empty())
+        {
+            g_saidRegion = region;
+        }
+
+        // The thrift is applied HERE and not inside LocationText, because the
+        // location key shares that helper and must never be filtered: it is a
+        // question, and a question is answered in full or it is not answered.
+        return Bearings::Append(
+            spokenTown,
+            sayRegion ? L10n::Format("sonar.region", region) : std::string());
+    }
+
     // The cursor's own position, said the way a row of the sonar is said.
     std::string WhereCursor(const Bearings::View& from)
     {
@@ -550,9 +884,20 @@ namespace
         const long long level = static_cast<long long>(
             metres < 0.0f ? std::ceil(metres - 0.5f)
                           : std::floor(metres + 0.5f));
-        return Bearings::Append(
-            L10n::Format("explorer.empty", Text::Signed(level)),
-            WhereCursor(from));
+
+        // "Open sand, level 15" rather than "Open ground, level 15". The word
+        // that carries the claim is "open" -- nothing is standing here -- and
+        // it keeps its place at the front; what changes is that the noun after
+        // it now names the surface instead of restating the claim. The old
+        // phrasing stays as the fallback for a frame the zone manager cannot
+        // answer, because a surface the mod could not read must not be spoken
+        // as one it did.
+        const char* ground = GroundKey();
+        const std::string said = ground != NULL
+            ? L10n::Format("explorer.empty_surface", L10n::T(ground),
+                           Text::Signed(level))
+            : L10n::Format("explorer.empty", Text::Signed(level));
+        return Bearings::Append(said, WhereCursor(from));
     }
 
     // What gets said when the retries in Tick ran out and the ray still never
@@ -855,6 +1200,13 @@ namespace
                                             DescribeFocus(result, focused));
         text = Bearings::Append(text, DescribeNearby(focused));
         text = Bearings::Append(text, DescribePlace(from, result));
+
+        // Last of all, and usually not at all. The settlement and the region
+        // are the widest thing said and the slowest to change, so they belong
+        // behind the bearing rather than in front of it -- and because they are
+        // only spoken when they have changed, hearing them at all is itself the
+        // news.
+        text = Bearings::Append(text, DescribeLocation(focused));
         Log::Write("Explorer: " + text);
         Speech::Say(text, Speech::Interrupt, "explorer-cursor");
     }
@@ -970,6 +1322,44 @@ namespace
             Text::Number(seen.size()), names);
         Log::Write("Explorer: " + text);
         Speech::Say(text, Speech::Interrupt, "explorer-view");
+    }
+
+    // The location key: settlement and region, on demand and on their own.
+    //
+    // Deliberately not a re-announcement of the whole line. The player pressing
+    // this has already heard what is at the cursor -- they heard it when they
+    // stepped onto it -- and is asking the one question the reading holds back.
+    // Answering with the object, the neighbours, the ground and the bearing all
+    // over again would bury the answer inside the line the question was asked
+    // about.
+    //
+    // It fires no ray. The region is read straight from the cursor, which costs
+    // nothing and is true whatever the ray last managed; the town is whatever
+    // the last reading established, because that is the only evidence there is
+    // and asking again this frame would produce the same answer from the same
+    // source. Over open ground there is no town to give and none is invented:
+    // falling back to the player's own would be a claim about a point the mod
+    // has not measured, which is the whole reason the settlement question is
+    // still open.
+    void SpeakLocation()
+    {
+        const std::string town = g_townKnown ? g_townHere : std::string();
+        const std::string region = RegionHere();
+        std::string text = LocationText(town, region);
+
+        // The one caller that has to speak when it knows nothing. A reading
+        // that finds no location simply says less; a key pressed to ask where
+        // you are must not answer with silence, which is indistinguishable
+        // from a key that did not register.
+        if (text.empty())
+        {
+            text = L10n::T("explorer.location_unknown");
+        }
+
+        Log::Write("Explorer: location asked for; town '" + town +
+                   (g_townKnown ? "' (known)" : "' (not determinable)") +
+                   ", region '" + region + "'.");
+        Speech::Say(text, Speech::Interrupt, "explorer-location");
     }
 
     void MoveCursor(int east, int north, bool longStep)
@@ -1231,6 +1621,15 @@ namespace Explorer
 
             g_open = true;
             g_pointerLogged = false;
+            // Forgotten on the way in, so the first reading of a session always
+            // says where the player is. The thrift is there to keep a sweep
+            // terse, not to withhold the answer from somebody who has just
+            // opened the explorer.
+            g_saidTown.clear();
+            g_saidRegion.clear();
+            g_townHere.clear();
+            g_townKnown = false;
+            g_sayLocation = true;
             Recentre(false);
             Log::Write("Explorer: opened on " + selected->getName() + ".");
             ScheduleAnnouncement(L10n::T("explorer.open"));
@@ -1287,8 +1686,18 @@ namespace Explorer
             if (action == Keys::Last)     { SpeakView();    return; }
             if (action == Keys::SectionNext)     { ChangeFloor(1);  return; }
             if (action == Keys::SectionPrevious) { ChangeFloor(-1); return; }
+            if (verb == Keys::LocationReport)
+            {
+                SpeakLocation();
+                return;
+            }
             if (action == Keys::Repeat)
             {
+                // Repeat means say all of it again, location included.
+                // Otherwise the key would answer a request to hear the line
+                // once more with a shorter line than the one it is repeating,
+                // which is the one thing a repeat key must never do.
+                g_sayLocation = true;
                 ScheduleAnnouncement(std::string());
                 return;
             }
@@ -1370,5 +1779,10 @@ namespace Explorer
             RestoreAll();
         }
         g_pointerLogged = false;
+        g_saidTown.clear();
+        g_saidRegion.clear();
+        g_townHere.clear();
+        g_townKnown = false;
+        g_sayLocation = false;
     }
 }

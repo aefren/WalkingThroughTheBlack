@@ -123,6 +123,23 @@ namespace
     unsigned g_explorerNearbyRadiusMetres = 3;
     unsigned g_explorerNearbyHeightMetres = 2;
     unsigned g_explorerNearbyMax = 3;
+    bool g_explorerRepeatLocation = false;
+
+    // A quarter of a town's claimed radius counts as being IN the town.
+    //
+    // Measured, not chosen. The Hub's radius is 2500 units -- 250 metres, its
+    // whole territory -- and withinBordersRange turned out to be that radius
+    // times this fraction. Every defensive wall the explorer's ray struck in
+    // the 5 September session stood between 370 and 544 units of the town
+    // centre, and a quarter of 2500 is 625: it clears the furthest wall with
+    // about fifteen per cent to spare. One town and eleven samples, hence a
+    // setting.
+    unsigned g_explorerTownBordersPercent = 25;
+
+    // Off, because measurement showed the check cannot be trusted. See the
+    // comment on Navigation::Validate: after one successful move, every later
+    // query answered "no route" -- including to a point three metres away.
+    bool g_movementCheckPath = false;
     unsigned g_movementArrivalMetres = 2;
     unsigned g_movementFailureSeconds = 5;
 
@@ -130,6 +147,11 @@ namespace
     // and D for what you missed. Plain E is a camera key and is already out of
     // Kenshi's command map.
     std::string g_keyExplorer = "alt+e";
+
+    // Plain Z, beside the camera's Alt+Z, and the pair is the mnemonic: Alt+Z
+    // says where the camera is, Z says where in the world you are. Free in
+    // Kenshi's own map, and inert anyway outside the explorer.
+    std::string g_keyLocationReport = "z";
 
     // Alt and the arrows: one family, one modifier, and a mapping that holds
     // without looking -- the arrows look around.
@@ -341,11 +363,17 @@ namespace Config
                        g_explorerNearbyHeightMetres);
             ReadNumber(values, "explorer_nearby_max", 0, 20,
                        g_explorerNearbyMax);
+            ReadFlag(values, "explorer_repeat_location",
+                     g_explorerRepeatLocation);
+            ReadNumber(values, "explorer_town_borders_percent", 1, 400,
+                       g_explorerTownBordersPercent);
+            ReadFlag(values, "movement_check_path", g_movementCheckPath);
             ReadNumber(values, "movement_arrival_metres", 1, 20,
                        g_movementArrivalMetres);
             ReadNumber(values, "movement_failure_seconds", 1, 60,
                        g_movementFailureSeconds);
             ReadText(values, "key_explorer", g_keyExplorer);
+            ReadText(values, "key_location_report", g_keyLocationReport);
             ReadText(values, "key_camera_turn_left",  g_keyCameraTurnLeft);
             ReadText(values, "key_camera_turn_right", g_keyCameraTurnRight);
             ReadText(values, "key_camera_angle_up",   g_keyCameraAngleUp);
@@ -430,9 +458,13 @@ namespace Config
     unsigned ExplorerNearbyRadiusMetres()   { return g_explorerNearbyRadiusMetres; }
     unsigned ExplorerNearbyHeightMetres()   { return g_explorerNearbyHeightMetres; }
     unsigned ExplorerNearbyMax()            { return g_explorerNearbyMax; }
+    bool ExplorerRepeatLocation()           { return g_explorerRepeatLocation; }
+    unsigned ExplorerTownBordersPercent()   { return g_explorerTownBordersPercent; }
+    bool MovementCheckPath()                { return g_movementCheckPath; }
     unsigned MovementArrivalMetres()        { return g_movementArrivalMetres; }
     unsigned MovementFailureSeconds()       { return g_movementFailureSeconds; }
     const std::string& KeyExplorer()         { return g_keyExplorer; }
+    const std::string& KeyLocationReport()   { return g_keyLocationReport; }
     const std::string& KeyCameraTurnLeft()   { return g_keyCameraTurnLeft; }
     const std::string& KeyCameraTurnRight()  { return g_keyCameraTurnRight; }
     const std::string& KeyCameraAngleUp()    { return g_keyCameraAngleUp; }

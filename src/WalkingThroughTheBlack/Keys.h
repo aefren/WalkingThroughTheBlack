@@ -48,6 +48,18 @@ namespace Keys
         SonarOrder,     // send the selection to the row the cursor is on
         SonarActions,   // ask the game what else can be done to that row
         Explorer,       // the cursor pushed across the world, camera and all
+
+        // Settlement and region, on demand, inside the explorer.
+        //
+        // The explorer says those two only when they change, because a step is
+        // a metre and a town is hundreds across and repeating them on every
+        // line would bury the bearing behind them. That thrift is right for a
+        // sweep and wrong for a question, and without this key the only way to
+        // ask the question was to close the explorer and open it again --
+        // which moves the cursor back to the character and throws away the
+        // place the player was examining.
+        LocationReport,
+
         Journal,        // open the game's own message log, and close it again
 
         // The camera, which until now was a parameter of everything the mod

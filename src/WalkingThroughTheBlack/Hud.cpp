@@ -525,7 +525,14 @@ namespace Hud
                     // stays free for the pre-game cursor, but they mean
                     // nothing with no list open and should not say so on every
                     // press of Enter for the rest of the campaign.
-                    if (action == Keys::SonarOrder || action == Keys::SonarActions)
+                    // The location key is here for the same reason and with
+                    // more force: it is bound to a bare letter, so outside the
+                    // explorer it would otherwise write a log line on every
+                    // press of Z for the rest of the campaign while doing
+                    // nothing.
+                    if (action == Keys::SonarOrder ||
+                        action == Keys::SonarActions ||
+                        action == Keys::LocationReport)
                     {
                         g_down[code] = down;
                         continue;

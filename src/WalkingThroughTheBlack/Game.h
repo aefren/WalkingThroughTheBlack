@@ -63,6 +63,10 @@
 #include <kenshi/AI/AITaskSystem.h>
 #include <kenshi/GameData.h>
 #include <kenshi/Town.h>
+// The other global. `ou` is the running world; `shou` is the handful of things
+// the game shares with its level editor, and the town list is one of them --
+// GameWorld has no route to it at all.
+#include <kenshi/SharedKing.h>
 #include <kenshi/ZoneManager.h>
 
 #include <mygui/MyGUI_Gui.h>

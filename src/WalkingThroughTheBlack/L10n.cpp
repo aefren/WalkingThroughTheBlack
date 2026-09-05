@@ -236,11 +236,29 @@ namespace
         { "explorer.closed",           "World explorer closed" },
         { "explorer.unavailable",      "The world explorer is unavailable" },
         { "explorer.empty",            "Open ground, level {0}" },
+        // The same sentence with the surface named: "Open sand, level 15".
+        // "Open" is the claim -- nothing is standing here -- and it keeps the
+        // front of the line; the noun after it stops restating that claim and
+        // starts carrying a second fact. explorer.empty above remains for the
+        // frame whose ground type could not be read, because ground the mod
+        // did not manage to identify must not be spoken as ground it did.
+        { "explorer.empty_surface",    "Open {0}, level {1}" },
         // Distinct from explorer.empty on purpose: this is not a claim that
         // nothing is there, only that the picking ray could not say either
         // way this time. Saying "open ground" for that would be a guess
         // wearing a fact's clothes.
         { "explorer.unknown",          "Can't tell what's here" },
+        // The location key's answer when there is nothing to answer with.
+        // A reading that knows no place simply says less; a key pressed to ask
+        // where you are has to say something, because silence from a key is
+        // indistinguishable from a key that never registered.
+        { "explorer.location_unknown", "Can't tell where this is" },
+        // Leaving a settlement, which needs saying as much as arriving at one
+        // and cannot be said by falling silent: silence is what an unchanged
+        // reading sounds like. It names the place being left rather than the
+        // nothing being entered, because that is the half of the crossing the
+        // player can act on.
+        { "explorer.out_of_town",      "Out of {0}" },
         { "explorer.recentred",        "Back to {0}" },
         { "explorer.floor_ground",     "Ground floor" },
         { "explorer.view_one",         "{0} thing in view. {1}" },
@@ -260,6 +278,33 @@ namespace
         // the number, and it never has to pluralise a noun that belongs to
         // Kenshi and not to us.
         { "explorer.nearby_more",      "and {0} more" },
+
+        // What the ground is made of, from Kenshi's own footstep classes --
+        // the same reading that decides which sound a boot makes on it.
+        //
+        // Its own prefix and not the explorer's, because the surface under a
+        // point belongs to the world rather than to the cursor that asked, and
+        // the nearby list will want the same nine words the day it says what
+        // somebody is standing on.
+        //
+        // Water is the reason these are worth saying out loud at all. The
+        // other eight refine "open ground"; water contradicts it, and it is
+        // the one surface where walking to the point named is a different kind
+        // of decision.
+        { "ground.sand",               "sand" },
+        { "ground.grass",              "grass" },
+        // Kenshi's own word for it, kept even though its world has no concrete
+        // and the floor a player is standing on is almost always stone. The
+        // enum is the measurement; "stone" would be our reading of it, and a
+        // translator can make that call in their own file where it is visible
+        // as a choice.
+        { "ground.concrete",           "concrete" },
+        { "ground.wood",               "wood" },
+        { "ground.metal",              "metal" },
+        { "ground.water",              "water" },
+        { "ground.mud",                "mud" },
+        { "ground.snow",               "snow" },
+        { "ground.dirt",               "dirt" },
 
         // The camera. It borrows the compass points it is turned through, so
         // the heading it announces and the heading the sonar measures its

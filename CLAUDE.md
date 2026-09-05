@@ -48,7 +48,7 @@ GPLv3 y exige que sus plugins también lo sean.
 | Identificador técnico: carpeta de mod, `.dll`, `.mod`, manifiesto | `WalkingThroughTheBlack` |
 | Nombres cortos: `.bak`, prefijos de log | `wttb` |
 
-## Estado actual (3 sep 2026)
+## Estado actual (5 sep 2026)
 
 **Fase 0 cerrada; Fases 1 y 2 en marcha.** De la Fase 0: P0-0 (git), P0-1 (auditoría del
 juego virgen), P0-2 (RE_Kenshi v0.3.5 sobre 1.0.68), P0-3 (el mod dice su nombre y
@@ -384,6 +384,66 @@ fila que dice «un metro» y no se encuentra tiene dos causas posibles, la escal
 altura, y la frase hablada no las distingue: `Distance` mide solo en x y z, así que
 alguien subido a una muralla está «a un metro» y seis por encima de tu cabeza, y
 `getFloor` solo lo caza si Kenshi considera ese sitio un piso.
+
+**P2-3e hecho y verificado de oído (5 sep 2026): el explorador dice de qué es el
+suelo y en qué sitio del mundo estás.** Son las dos preguntas que un punto contesta por
+sí solo, sin que nada tenga que estar encima, y llegan justo donde el explorador era más
+pobre: el rayo informa de lo que *hay*, y el suelo desnudo es el caso en que no informa
+de nada, así que la línea menos útil era también la más frecuente.
+
+El suelo sale de `ZoneManager::getGroundType`, que **recibe la posición** —igual que
+`getBiome`, y por eso las dos se preguntan del cursor y no del jugador—: la misma
+clasificación con la que Kenshi decide qué sonido hace una bota. Nueve valores, y el que
+lo justifica es **el agua**, porque las otras ocho matizan «terreno despejado» y el agua
+lo **contradice**. Un valor fuera del enum se calla y se dice la frase de antes: un suelo
+que no se supo leer no puede sonar como uno que sí. Y queda **una medida abierta**:
+`getGroundType` lleva tres sesiones contestando «dirt» y solo «dirt», dentro del Hub,
+fuera de sus murallas y sobre la roca de Swampfeeder Canyon. Puede ser honesto, pero eso
+mismo se dijo de `sonar_units_per_metre`, así que el log escribe ahora tipo, **índice de
+material crudo** y **nombre del sonido**: si el índice se mueve y el tipo no, el detalle
+muere en el agrupamiento.
+
+El sitio son el asentamiento y la región, con las palabras del sonar y en su orden
+—dos formas distintas de decir lo mismo solo pueden significar, para quien no ve, que
+discrepan—. Tres hallazgos del log del 5 sep: preguntarle **al objeto que el rayo tocó**
+hacía **parpadear el pueblo con el rayo** —dentro del Hub, sin salir nunca, decía «The
+Hub» solo en los fotogramas que caían sobre una rampa de muralla—, así que se le pregunta
+**al punto** con `getNearestWithinItsRadius` y el objeto queda de respaldo; Kenshi
+contesta «ningún asentamiento» **con un asentamiento** —un pueblo nulo llamado «Nowhere»,
+a cuatro kilómetros y medio, que se dijo treinta y seis veces— y se descarta por
+identidad contra `getNullTown()`, no por ese nombre, que es texto del FCS; y el radio de
+un pueblo es **todo lo que reclama**, 2500 unidades en el Hub, que es por qué el cursor
+se creía dentro a doscientos treinta y cuatro metros. `withinBordersRange` resultó ser
+ese radio con un dial, y el cuarto por defecto está **medido**: las once murallas que el
+rayo tocó estaban entre 370 y 544 unidades del centro y un cuarto de 2500 son 625. Un
+pueblo y once muestras, y por eso es `explorer_town_borders_percent`.
+
+El sitio **se dice solo cuando cambia**, y ese ahorro es el rasgo, no una economía: un
+paso es un metro y un pueblo mide cientos, así que repetirlo sería la parte que nadie oye
+y empujaría el reloj y la distancia al final. Callado significa «sigues donde estabas», y
+oír una región significa **acabas de cruzar una frontera**, que es un dato que nada más
+en el mod daba. Salir de un pueblo se dice con nombre propio —«Fuera de The Hub»— porque
+callar ya significa otra cosa. De ahí la tecla: **Z suelta**, junto a la Alt+Z de la
+cámara, y el par es la mnemotecnia —Alt+Z dice dónde está la cámara, Z dónde estás en el
+mundo—; sin ella, preguntar exigía cerrar el explorador y abrirlo, que devuelve el cursor
+al personaje y tira el sitio examinado. No dispara rayo, contesta en corto y sobre
+terreno sin pueblo **no inventa uno**. Lo dicho y lo sabido se guardan aparte —el ahorro
+es de palabras, la tecla necesita hechos—, ni el pueblo ni la región se apuntan como
+vacíos cuando no se pudieron leer —«no hay» y «no se pudo preguntar» son la distinción
+que `explorer.unknown` ya hace con el rayo—, y el pueblo se guarda por su **nombre**,
+porque un `RootObject*` entre fotogramas es un puntero a un mundo vivo sin
+`IUnlinkWidget` que avise.
+
+**Y `pathExists` no soporta el peso que se le puso.** La comprobación previa de ruta pasa
+a ser advertencia y no rechazo (`movement_check_path`, apagado): la primera orden de una
+sesión contestó ruta sí, el personaje anduvo y llegó, y **todas** las posteriores
+contestaron ruta no, incluida una a **tres metros** sobre tierra abierta. Una
+comprobación que acierta una vez y luego lo rechaza todo es una puerta que se cierra por
+dentro. No se pierde nada: `Navigation::Tick` ya anuncia el bloqueo desde lo que el
+personaje **hace**, que es una medida y no una predicción, y de los dos fallos posibles
+el falso «no hay ruta» es el peor, porque rechaza una orden que el juego habría cumplido
+y lo dice con voz de certeza.
+
 El repo está en **GitHub, privado**: `aefren/WalkingThroughTheBlack`, rama `master`.
 
 `v100` es ya **el toolset por defecto**, no una opción: el plugin enlaza

@@ -1838,6 +1838,102 @@ el tope de zoom sube a los 200 metros que Kenshi permite de verdad. La lección:
 constante marcada como convención adivinada es una constante sin medir**, y las que
 multiplican a todas las demás se miden primero.
 
+**P2-3e · El sitio y el suelo — HECHO y verificado de oído (5 sep 2026).**
+El explorador ya decía qué hay en un punto y a qué distancia; le faltaban las dos
+preguntas que un punto responde por sí solo, sin que nada tenga que estar encima de él:
+**de qué es el suelo** y **en qué sitio del mundo está**.
+
+El suelo sale de `ZoneManager::getGroundType`, que **recibe la posición** —igual que
+`getBiome`, y por eso las dos se pueden preguntar del cursor y no del jugador—. Es la
+misma clasificación con la que Kenshi decide qué sonido hace una bota, y son nueve:
+arena, hierba, hormigón, madera, metal, agua, lodo, nieve y tierra. El caso que lo
+justifica es **el agua**: las otras ocho matizan «terreno despejado» y el agua lo
+**contradice**. Y llega justo donde el explorador era más pobre, porque el rayo informa
+de lo que *hay encima* y el suelo desnudo es precisamente el caso en el que no informa de
+nada: la línea menos útil era también la más frecuente. Un valor fuera del enum no se
+traduce por el que le toque al lado, sino que se calla y se dice `explorer.empty` de
+antes: un suelo que no se supo leer no puede sonar como uno que sí.
+
+Queda **una medida abierta y anotada en el log**: `getGroundType` lleva tres sesiones
+contestando «dirt» y solo «dirt», dentro del Hub, fuera de sus murallas y sobre la roca
+de Swampfeeder Canyon. Puede ser honesto —la Border Zone es tierra casi entera, y esto es
+una clasificación de pisadas y no una descripción del paisaje—, pero «puede ser honesto»
+es exactamente lo que se dijo de `sonar_units_per_metre`. Así que cada lectura escribe
+tipo, **índice de material crudo** y **nombre del sonido**: si el índice se mueve y el
+tipo no, el detalle muere en el agrupamiento; si no se mueve ninguno, el suelo de verdad
+es todo lo mismo.
+
+El sitio son **el asentamiento y la región**, dichos con las palabras del sonar
+(`sonar.in_town`, `sonar.region`) y en su orden, porque a alguien que ha aprendido «En
+The Hub. Región Swampfeeder Canyon.» con Alt+A, una segunda forma de decir lo mismo solo
+puede significar que las dos discrepan. Tres hallazgos, los tres del log del 5 sep:
+
+- **La primera versión preguntaba al objeto que el rayo había tocado**, con el argumento
+  razonable de que algo a dos metros del cursor avala un sitio de cientos. El razonamiento
+  se sostiene y el resultado era inservible: el pueblo **parpadeaba con el rayo**. Un
+  barrido de veinte a noventa metros dentro del Hub, sin salir nunca de él, dijo «The Hub»
+  solo en los fotogramas en que el rayo cayó sobre una rampa de muralla, y calló en cada
+  fotograma de tierra de por medio. La pregunta del jugador es «en qué pueblo está este
+  sitio», y una respuesta que depende de si había algo plantado ahí contesta a otra.
+  Ahora se le pregunta **al punto**, con `TownList::getNearestWithinItsRadius`; la vía del
+  objeto se conserva como respaldo y como segunda opinión en el log.
+- **Kenshi contesta «ningún asentamiento» con un asentamiento.** `TownList` guarda un
+  pueblo nulo —volvió llamado «Nowhere», radio 125 metros, a cuatro kilómetros y medio del
+  cursor— y lo entrega en vez de un puntero nulo. Tomarle el nombre en serio hizo decir
+  «En Nowhere» treinta y seis veces en una sesión. Se descarta **por identidad**, contra
+  `getNullTown()` y no contra ese nombre, que es texto del FCS y en otro idioma será otro.
+- **El radio de un pueblo es todo lo que reclama, no lo que ocupa.** El del Hub son 2500
+  unidades, doscientos cincuenta metros, y por eso el cursor se creía dentro del Hub a
+  doscientos treinta y cuatro metros, muy pasadas unas murallas que el mismo barrido
+  acababa de nombrar. La llamada no mentía: la pregunta era demasiado ancha.
+  `withinBordersRange` resultó ser **ese mismo radio con un dial**: a x0,5 basculó entre
+  125 y 129 metros, la mitad exacta. El cuarto por defecto está **medido**, no elegido —las
+  once murallas que el rayo tocó estaban entre 370 y 544 unidades del centro, y un cuarto
+  de 2500 son 625—, pero es un pueblo y once muestras, y por eso es
+  `explorer_town_borders_percent` y no una constante.
+
+Y el sitio **se dice solo cuando cambia**, que es el ajuste que convierte el mismo dato en
+otra cosa. Un paso es un metro y un pueblo mide cientos, así que repetirlo en cada línea lo
+volvería la parte que nadie oye, y encima empujaría hacia el final el reloj y la distancia.
+Dicho al cambiar, el silencio significa «sigues donde estabas» y oír una región significa
+**acabas de cruzar una frontera**, que es un dato que un jugador ciego no tenía forma
+alguna de conocer. Salir de un pueblo se dice también, y con nombre propio
+(`explorer.out_of_town`, «Fuera de The Hub»), porque callar es lo que ya suena cuando nada
+ha cambiado. `explorer_repeat_location` apaga el ahorro.
+
+De ahí sale la tecla: **Z suelta**, junto a la Alt+Z de la cámara, y el par es la
+mnemotecnia —Alt+Z dice dónde está la **cámara**, Z dice dónde estás en el **mundo**—. Un
+ahorro está bien para un barrido y mal para una pregunta, y sin esta tecla la única forma
+de preguntar era cerrar el explorador y volver a abrirlo, que devuelve el cursor al
+personaje y tira el sitio que se estaba examinando. No dispara rayo ni mueve nada, contesta
+en corto —el sitio y solo el sitio— y sobre terreno abierto donde no consta pueblo **no se
+inventa uno**: no cae al del jugador, que sería afirmar algo de un punto que no se ha
+medido. Fuera del explorador es inerte, y `Hud` la deja pasar sin escribir en el log por lo
+mismo que las dos del sonar, con más motivo por ser una letra suelta.
+
+Dos detalles de estado que costaron su cuidado. Lo **dicho** y lo **sabido** se guardan
+aparte: el ahorro es sobre palabras y la tecla necesita hechos. Y ni el pueblo ni la región
+se apuntan como «vacíos» cuando no se han podido leer, porque «aquí no hay pueblo» y «no se
+pudo preguntar» son cosas distintas —la misma distinción que `explorer.unknown` hace con el
+rayo—: confundirlas haría anunciar la región siguiente como una frontera que nadie cruzó.
+El pueblo se guarda por su **nombre** y no por el objeto que lo avaló, porque un
+`RootObject*` guardado entre fotogramas es un puntero a un mundo que sigue vivo y aquí
+fuera no hay `IUnlinkWidget` que avise de una muerte.
+
+**Y `pathExists` no soporta el peso que se le puso (5 sep 2026).** La comprobación previa
+de ruta pasa a ser **advertencia y no rechazo** —`movement_check_path`, apagado—. El log de
+una sesión: la primera orden contestó ruta sí, el personaje anduvo y llegó, y **todas** las
+posteriores contestaron ruta no, incluida una a **tres metros** y otra a seis, sobre tierra
+abierta y sin nada de por medio. Una comprobación que acierta una vez por sesión y luego lo
+rechaza todo no es una comprobación: es una puerta que se cierra por dentro. El porqué no
+está establecido; la sospecha —escrita como tal en el código— es la pausa, que el navmesh
+corre en su hilo y que `NavMesh::pathExists` devuelve un `int` donde
+`Character::pathExists` devuelve un `bool`, que es la forma de una respuesta de tres
+estados aplastada a dos con el «aún no sé» cayendo del lado del no. No se pierde nada:
+`Navigation::Tick` ya vigila al personaje y anuncia el bloqueo desde lo que **hace**, que es
+una medida y no una predicción. Y de los dos fallos posibles, el falso «no hay ruta» es el
+peor, porque rechaza una orden que el juego habría cumplido y lo dice con voz de certeza.
+
 **P2-4 · Ampliar lo que se puede mandar.** El escalón que separaba *oír* el juego de
 *jugarlo* lo subió P2-3: recoger, abrir, atacar y hablar ya se emiten con
 `addOrderSelectedCharacters`. Lo que queda aquí es todo lo que se le fue quedando fuera,
