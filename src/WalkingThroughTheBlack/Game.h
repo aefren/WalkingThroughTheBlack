@@ -50,6 +50,7 @@
 #include <kenshi/gui/MessageBoxManager.h>
 #include <kenshi/gui/MainBarGUI.h>
 #include <kenshi/gui/ManagementScreen.h>
+#include <kenshi/gui/DialogueWindow.h>
 #include <kenshi/CameraClass.h>
 #include <kenshi/KingOfRenderThread.h>
 #include <kenshi/Renderer.h>

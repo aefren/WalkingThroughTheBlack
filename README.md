@@ -61,6 +61,15 @@ Activate an edit box to type in it. Enter finishes editing; Tab finishes it and
 continues to the next item. Every binding can be changed or given several keys
 in the settings file.
 
+### Conversations (awaiting in-game screen-reader verification)
+
+When a conversation opens, the mod reads the speaker, their message and the first
+response. Up and Down move between responses; Enter chooses the current response.
+Home and End jump to the first and last response. F1 or numpad 5 repeats the message
+and the current response. Holding Enter does not choose successive responses.
+The same keys do not operate the world while the conversation owns the cursor.
+Choose the game's goodbye response to leave. Trading windows are not yet accessible.
+
 ### In-game controls
 
 - 1–9: select that squad character and announce name and status. 0 selects the

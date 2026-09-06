@@ -35,6 +35,8 @@ namespace MyGUI { class Widget; }
 namespace Cursor
 {
     typedef bool (*VisibilityTest)(void* context);
+    typedef void (*FrameHandler)(void* context, bool entering);
+    typedef void (*KeyHandler)(void* context, int keyCode, bool shift);
 
     // Registers one screen in the pre-game flow. Kenshi constructs several of
     // them up front and only changes visibility later, so the cursor keeps all
@@ -59,7 +61,12 @@ namespace Cursor
     void Register(MyGUI::Widget* root, const char* screenKey,
                   const char* titleSuffix, int priority, bool modalScreen,
                   MyGUI::Widget* backWidget, VisibilityTest visibilityTest,
-                  void* visibilityContext, const std::string& prologue);
+                  void* visibilityContext, const std::string& prologue,
+                  FrameHandler frameHandler = 0, KeyHandler keyHandler = 0);
+
+    // Specialized in-game windows share focus and unlink protection, but read
+    // their own content. Their keys must not also operate the gameplay HUD.
+    bool OwnsGameplay();
 
     // Forgets every registered screen and gives the keyboard back to the game.
     // Never speaks.

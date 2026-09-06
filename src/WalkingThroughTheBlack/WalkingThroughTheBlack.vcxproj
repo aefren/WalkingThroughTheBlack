@@ -147,6 +147,7 @@
     <ClCompile Include="Camera.cpp" />
     <ClCompile Include="Config.cpp" />
     <ClCompile Include="Cursor.cpp" />
+    <ClCompile Include="Conversation.cpp" />
     <ClCompile Include="Explorer.cpp" />
     <ClCompile Include="Hooks.cpp" />
     <ClCompile Include="Hud.cpp" />
@@ -171,6 +172,7 @@
     <ClInclude Include="Camera.h" />
     <ClInclude Include="Config.h" />
     <ClInclude Include="Cursor.h" />
+    <ClInclude Include="Conversation.h" />
     <ClInclude Include="Explorer.h" />
     <ClInclude Include="Game.h" />
     <ClInclude Include="Hooks.h" />

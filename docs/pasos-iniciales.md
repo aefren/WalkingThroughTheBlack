@@ -2102,10 +2102,49 @@ arriba—, así que crece de otra manera:
 - **Y el sitio donde deja de hacer falta la tabla es P2-3c**, porque con el puntero
   encima el juego entrega su propia lista y sus propias palabras.
 
-**P2-5 · Diálogo.** Ya es alcanzable: «hablar» funciona desde P2-3 —el log lo dice y la
-ficha del personaje pasó a `Goal: Talking`—, así que lo que falta es leer y conducir la
-conversación que se abre. Enganchable y conducible con `activateResponse(int)`. Aquí también se resuelve el
-**texto largo**, que quedó pendiente de la Fase 1 y cuyo caso de verdad es este.
+**Filtro de «Talk to» (6 sep 2026), verificado de oído.**
+El sonar ofrecía hablar a cualquier personaje consciente. Ahora exige además
+`Character::hasDialogue()`, y vuelve a comprobarlo antes de enviar la orden.
+El log registra si se ofrece o se omite. Esto filtra la disponibilidad de conversación;
+no garantiza que la orden llegue a abrir una ventana ni implementa sus respuestas.
+
+La consulta se eligió leyendo el ejecutable Steam 1.0.65 que trae RE_Kenshi, con su
+tabla `RE_Kenshi/RVAs/Steam_1.0.65.br`: los RVA de las cabeceras corresponden a otra
+build y no sirven para desensamblar esta directamente. En esa build, el manejo del
+ratón llama a `Character::hasDialogue` en `0x7FACE4` antes de ofrecer la tarea 12.
+El método (`0x67A170`) delega en `Dialogue::hasDialogue_Accurate` (`0x679FC0`),
+que evalúa el evento 1, `EV_PLAYER_TALK_TO_ME`, sus condiciones y el caso de
+`playerInterruptionDialog`. `hasDialogueEvent` solo comprueba que exista la lista:
+no es el mismo juicio. El mod llama por KenshiLib, sin incorporar esos offsets.
+
+El usuario confirmó el filtro el 6 sep. El log de las 11:08:32 muestra a Ninja Guard
+con solo Go to y Attack, y la captura del barman muestra una conversación abierta.
+Los nombres no son criterios del filtro.
+
+**P2-5 · Diálogo: lectura y respuestas escritas, pendientes de verificar de oído
+(6 sep 2026).** `Conversation` registra el constructor de `DialogueWindow` en el
+cursor de MyGUI, con callbacks específicos de lectura y teclado. El cursor conserva
+la prioridad de los cuadros de mensaje y su protección `IUnlinkWidget`.
+
+Lee los captions del interlocutor, del mensaje y de `replyTexts`. Al abrir o cambiar
+el contenido dice el mensaje y la primera respuesta en una sola emisión. Arriba y
+abajo recorren respuestas; Intro llama a `activateResponse` con el índice original
+(base cero, comprobado en el ejecutable). Inicio/Fin van a los extremos; F1 o 5 del
+teclado numérico repiten el mensaje y la respuesta enfocada. No se sintetizan clics.
+
+Los hooks de `setNPCText` y `setResponses` solo marcan una revisión: la lectura se
+hace en el frame de UI, cuando el juego ya ha construido el contenido. Fuera de ese
+frame se conservan copias de texto e índices, sin punteros a respuestas. Antes de
+contestar se vuelve a leer; si cambió la pregunta, se anuncia y no se contesta por
+accidente. Mantener Intro no encadena respuestas. El control de juego se retiene
+mientras la ventana posee el cursor y se devuelve tras soltar la tecla de salida;
+el HUD no interpreta las mismas pulsaciones como órdenes del mundo.
+
+Prueba auditiva pendiente: hablar al barman, oír su pregunta y la primera opción,
+recorrer ambas respuestas, repetir con F1, elegir «No, sorry» y volver al juego.
+Reabrir y elegir «Let's do business» debe tomar la otra respuesta, aunque la ventana
+de comercio aún no es accesible. Probar además mantener Intro y cambiar de programa.
+El **texto largo por fragmentos** sigue pendiente; aquí se puede repetir completo.
 
 **P2-6 · Las ventanas grandes.** Inventario, estadísticas, escuadra, mapa. MyGUI otra
 vez, pero con un problema nuevo: las rejillas de objetos se navegan en dos dimensiones,

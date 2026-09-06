@@ -70,9 +70,12 @@ namespace
         void* visibilityContext;
         std::string prologue;
         unsigned serial;
+        Cursor::FrameHandler frameHandler;
+        Cursor::KeyHandler keyHandler;
 
         Screen() : root(0), priority(0), modalScreen(false), backWidget(0),
-                   visibilityTest(0), visibilityContext(0), serial(0) { }
+                   visibilityTest(0), visibilityContext(0), serial(0),
+                   frameHandler(0), keyHandler(0) { }
     };
 
     // A list rather than a vector, and the reason is a crash that has not
@@ -101,6 +104,35 @@ namespace
     bool g_stoodDown = false;
     bool g_hadFocus = true;   // what the last frame made of the foreground window
     unsigned g_emptyFrames = 0;  // how long we have waited for a screen to fill
+    bool g_savedGameplayValid = false;
+    bool g_savedGameplay = true;
+    int g_lastCustomKey = 0;
+
+    void GameplayControl(bool own, bool forceRelease = false)
+    {
+        if (::key == 0) return;
+        if (own)
+        {
+            if (!g_savedGameplayValid)
+            {
+                g_savedGameplay = ::key->controlEnabled;
+                g_savedGameplayValid = true;
+            }
+            ::key->controlEnabled = false;
+        }
+        else if (g_savedGameplayValid)
+        {
+            if (!forceRelease && g_lastCustomKey != 0 && ::key->keyboard != 0 &&
+                ::key->keyboard->isKeyDown(static_cast<OIS::KeyCode>(g_lastCustomKey)))
+                return;
+            // A native window may have restored its own control on closing.
+            // Do not overwrite that with an old, already-disabled state.
+            if (!::key->controlEnabled)
+                ::key->controlEnabled = g_savedGameplay;
+            g_savedGameplayValid = false;
+            g_lastCustomKey = 0;
+        }
+    }
 
     void Rescan();
     void Announce(bool withScreenName, bool withSection = false);
@@ -641,6 +673,17 @@ namespace
             MyGUI::InputManager* input = MyGUI::InputManager::getInstancePtr();
             const bool shift = input != 0 && input->isShiftPressed();
 
+            Screen* screen = ScreenFor(g_root);
+            if (screen != 0 && screen->keyHandler != 0)
+            {
+                if (input != 0 && input->isControlPressed()) return;
+                if (screen->visibilityTest != 0 &&
+                    !screen->visibilityTest(screen->visibilityContext)) return;
+                g_lastCustomKey = key.getValue();
+                screen->keyHandler(screen->visibilityContext, key.getValue(), shift);
+                return; // The callback may have destroyed the screen.
+            }
+
             switch (Keys::Of(key.getValue(), shift))
             {
             case Keys::Next:     Step(1); break;
@@ -672,7 +715,9 @@ namespace
         }
 
         MyGUI::Widget* focus = input->getKeyFocusWidget();
-        if (focus == g_catcher || IsTextEntry(focus))
+        Screen* screen = ScreenFor(g_root);
+        if (focus == g_catcher ||
+            (IsTextEntry(focus) && (screen == 0 || screen->keyHandler == 0)))
         {
             return;
         }
@@ -815,6 +860,8 @@ namespace
 
             Screen* screen = BestVisibleScreen();
             SelectScreen(screen);
+            if (screen == 0 || screen->frameHandler == 0)
+                GameplayControl(false);
             if (screen == 0 || g_root == 0)
             {
                 return;
@@ -832,6 +879,23 @@ namespace
             {
                 StopEditing(false);
                 ReleaseFocus();
+                return;
+            }
+
+            if (screen->frameHandler != 0)
+            {
+                if (foreground)
+                {
+                    const bool entering = !g_announced;
+                    g_announced = true;
+                    screen->frameHandler(screen->visibilityContext, entering);
+                    // A callback may rebuild or destroy its own window.
+                    if (ScreenFor(g_root) == screen)
+                    {
+                        GameplayControl(true);
+                        HoldFocus();
+                    }
+                }
                 return;
             }
 
@@ -871,6 +935,7 @@ namespace
             Log::Write("Cursor: failed on a frame; standing down.");
             StopEditing(false);
             g_root = 0;
+            GameplayControl(false, true);
         }
     }
 
@@ -987,7 +1052,8 @@ namespace Cursor
     void Register(MyGUI::Widget* root, const char* screenKey,
                   const char* titleSuffix, int priority, bool modalScreen,
                   MyGUI::Widget* backWidget, VisibilityTest visibilityTest,
-                  void* visibilityContext, const std::string& prologue)
+                  void* visibilityContext, const std::string& prologue,
+                  FrameHandler frameHandler, KeyHandler keyHandler)
     {
         try
         {
@@ -1025,6 +1091,8 @@ namespace Cursor
             existing->visibilityContext = visibilityContext;
             existing->prologue = prologue;
             existing->serial = ++g_serial;
+            existing->frameHandler = frameHandler;
+            existing->keyHandler = keyHandler;
 
             Log::Write("Cursor: registered " +
                        (!existing->screenKey.empty() ? existing->screenKey : std::string("a rendered window")) + ".");
@@ -1041,6 +1109,7 @@ namespace Cursor
         {
             StopEditing(false);
             ReleaseFocus();
+            GameplayControl(false, true);
         }
         catch (...)
         {
@@ -1052,5 +1121,11 @@ namespace Cursor
         g_index = 0;
         g_announced = false;
         g_stoodDown = false;
+    }
+
+    bool OwnsGameplay()
+    {
+        Screen* screen = BestVisibleScreen();
+        return g_savedGameplayValid || (screen != 0 && screen->keyHandler != 0);
     }
 }

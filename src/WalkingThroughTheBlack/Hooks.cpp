@@ -4,6 +4,7 @@
 
 #include "Hooks.h"
 #include "Cursor.h"
+#include "Conversation.h"
 #include "Game.h"
 #include "Hud.h"
 #include "Journal.h"
@@ -32,6 +33,9 @@ namespace
 
     MessageBoxManager::Box* (*g_messageBoxCtor)(MessageBoxManager::Box*) = 0;
     MainBarGUI* (*g_mainBarCtor)(MainBarGUI*) = 0;
+    DialogueWindow* (*g_dialogueCtor)(DialogueWindow*) = 0;
+    void (*g_dialogueText)(DialogueWindow*, const std::string&) = 0;
+    void (*g_dialogueResponses)(DialogueWindow*, const Ogre::vector<std::string>::type&) = 0;
     void (*g_mainBarUpdate)(MainBarGUI*) = 0;
     void (*g_addMessage)(ManagementScreen*, const std::string&,
                          const std::string&, MessageLogColor) = 0;
@@ -215,6 +219,27 @@ namespace
         return box;
     }
 
+    DialogueWindow* DialogueHook(DialogueWindow* self)
+    {
+        DialogueWindow* window = g_dialogueCtor(self);
+        try { Conversation::Register(window); }
+        catch (...) { Log::Write("Hooks: failed to register conversation."); }
+        return window;
+    }
+
+    void DialogueTextHook(DialogueWindow* self, const std::string& text)
+    {
+        g_dialogueText(self, text);
+        Conversation::Changed();
+    }
+
+    void DialogueResponsesHook(DialogueWindow* self,
+                              const Ogre::vector<std::string>::type& responses)
+    {
+        g_dialogueResponses(self, responses);
+        Conversation::Changed();
+    }
+
     MainBarGUI* MainBarHook(MainBarGUI* self)
     {
         MainBarGUI* mainbar = g_mainBarCtor(self);
@@ -290,6 +315,12 @@ namespace Hooks
                 &g_messageBoxCtor, "MessageBoxManager::Box");
             Add(&MainBarGUI::_CONSTRUCTOR, MainBarHook,
                 &g_mainBarCtor, "MainBarGUI");
+            Add(&DialogueWindow::_CONSTRUCTOR, DialogueHook,
+                &g_dialogueCtor, "DialogueWindow");
+            Add(&DialogueWindow::setNPCText, DialogueTextHook,
+                &g_dialogueText, "DialogueWindow::setNPCText");
+            Add(&DialogueWindow::setResponses, DialogueResponsesHook,
+                &g_dialogueResponses, "DialogueWindow::setResponses");
             Add(&MainBarGUI::_NV_update, MainBarUpdateHook,
                 &g_mainBarUpdate, "MainBarGUI::update");
 

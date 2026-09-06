@@ -3,6 +3,7 @@
 // Licensed under the GNU General Public License v3.0 or later. See LICENSE.
 
 #include "Hud.h"
+#include "Cursor.h"
 #include "Camera.h"
 #include "Config.h"
 #include "Explorer.h"
@@ -428,6 +429,11 @@ namespace Hud
                     static_cast<OIS::KeyCode>(code));
                 if (down && !g_down[code])
                 {
+                    if (Cursor::OwnsGameplay())
+                    {
+                        g_down[code] = down;
+                        continue;
+                    }
                     // The camera goes first, and only while the two lists are
                     // shut.
                     //

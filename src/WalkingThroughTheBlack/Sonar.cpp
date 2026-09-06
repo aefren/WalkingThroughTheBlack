@@ -814,6 +814,24 @@ namespace
         g_actions.push_back(option);
     }
 
+    // Verified against Steam 1.0.65 via RE_Kenshi's RVA table (6 Sep 2026):
+    // playerControl calls Character::hasDialogue before offering task 12.
+    // It delegates to Dialogue::hasDialogue_Accurate, which assesses event
+    // EV_PLAYER_TALK_TO_ME and its conditions, including interruption dialogue.
+    // hasDialogueEvent only checks for a list; it does not assess its lines.
+    // Use the SDK call, never the version-specific addresses used to inspect it.
+    bool OffersTalk(Character* who)
+    {
+        const bool available = who != NULL && who->dialogue != NULL &&
+            !who->isDead() && !who->isDown() && !who->isUnconcious() &&
+            who->hasDialogue();
+        Log::Write("Sonar: Talk to " +
+                   (who != NULL ? who->getName() : std::string("(gone)")) +
+                   (available ? " offered" : " omitted") +
+                   " by character state and Character::hasDialogue.");
+        return available;
+    }
+
     // What can be done to this, worked out from what it IS.
     //
     // The target's own nature is the only thing that answers this reliably, and
@@ -834,7 +852,10 @@ namespace
                 (who->isDead() || who->isDown() || who->isUnconcious());
             if (who != NULL && !down)
             {
-                AddOrder(target, PLAYER_TALK_TO, "order.talk");
+                if (OffersTalk(who))
+                {
+                    AddOrder(target, PLAYER_TALK_TO, "order.talk");
+                }
                 AddOrder(target, FOCUSED_MELEE_ATTACK, "order.attack");
                 // These two are the pair the game computes a chance for, so
                 // they carry their odds and vanish when the odds are nil.
@@ -1066,6 +1087,15 @@ namespace
         }
 
         const ActionOption option = g_actions[g_actionIndex];
+        if (option.task == PLAYER_TALK_TO &&
+            !OffersTalk(g_actionHandle.getCharacter()))
+        {
+            const std::string targetName = g_actionTarget;
+            CloseActions();
+            Speech::Say(L10n::Format("sonar.talk_unavailable", targetName),
+                        Speech::Interrupt, "sonar-order");
+            return;
+        }
         Character* who = SelectedCharacter();
         const std::string name = who != NULL ? who->getName() : std::string();
         const std::string targetName = g_actionTarget;
