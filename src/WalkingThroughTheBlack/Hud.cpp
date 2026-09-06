@@ -12,6 +12,7 @@
 #include "Keys.h"
 #include "L10n.h"
 #include "Log.h"
+#include "Modal.h"
 #include "Navigation.h"
 #include "Speech.h"
 #include "Sonar.h"
@@ -408,6 +409,12 @@ namespace Hud
             Explorer::Reset();
             Navigation::Reset();
             Watcher::Reset();
+            // Last, and on purpose. Each list above hands back what is its
+            // own -- the explorer's camera, the sonar's order menu -- and this
+            // settles the world and the keyboard whatever state they were left
+            // in. A new HUD means a different campaign: nothing survives it,
+            // including a restore that was still waiting for a key to come up.
+            Modal::Abandon();
             Log::Write("HUD: main bar registered.");
         }
         catch (...)
@@ -426,8 +433,11 @@ namespace Hud
             }
 
             Camera::Tick();
-            Sonar::Tick();
-            Journal::Tick();
+            // One call for everyone: the frozen session that the sonar, the
+            // message log and the explorer take turns holding is a single
+            // thing, and this is the half of closing it that has to wait for
+            // the closing key to come back up.
+            Modal::Tick();
             Explorer::Tick();
             Navigation::Tick();
             Watcher::Tick();

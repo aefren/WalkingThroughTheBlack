@@ -53,9 +53,6 @@ namespace Journal
     void Open();
     void HandleKey(int keyCode, bool shift, bool control, bool alt);
 
-    // Returns gameplay input once the key that closed the list is up again.
-    void Tick();
-
     // Drops the history and any input ownership without speaking. Called when
     // Kenshi replaces the in-game HUD: a loaded game is a different campaign
     // and must not inherit the last one's conversations.

@@ -9,7 +9,9 @@
 #include "Keys.h"
 #include "L10n.h"
 #include "Log.h"
+#include "Modal.h"
 #include "Navigation.h"
+#include "Ring.h"
 #include "Speech.h"
 #include "Text.h"
 #include "World.h"
@@ -124,17 +126,6 @@ namespace
     size_t g_index = 0;
     Filter g_filter = FilterAllies;
     bool g_open = false;
-    bool g_pausedByUs = false;
-    bool g_savedControlEnabled = true;
-    bool g_savedControlValid = false;
-    bool g_controlRestorePending = false;
-
-    // The key that closed the list, so gameplay input can stay off until it
-    // comes back up. Kenshi reads the keyboard on its own account as well as
-    // through us, and a key still held when control returns is a key Kenshi
-    // then acts on: the press that closed this list would go on to open
-    // Kenshi's own menu behind it.
-    int g_controlRestoreKey = 0;
 
     // The orders that can be given to one target -- what a sighted player gets
     // from a shifted right click -- while the sonar is reading them out. The
@@ -563,12 +554,6 @@ namespace
         }
     }
 
-    std::string Position(size_t index)
-    {
-        return L10n::Format("ui.position", Text::Number(index + 1),
-                            Text::Number(g_entries.size() + 1));
-    }
-
     std::string Guide()
     {
         // The count names the list -- "three allies", "no hostiles" -- so there
@@ -578,7 +563,7 @@ namespace
             FilterCountKey(g_filter, static_cast<unsigned>(g_entries.size())),
             Text::Number(g_entries.size()));
         text = Append(text, g_location);
-        return Append(text, Position(0));
+        return Append(text, Ring::Position(0, g_entries.size()));
     }
 
     std::string Row(size_t entryIndex)
@@ -605,7 +590,7 @@ namespace
         {
             text = Append(text, L10n::T(TypeSingularKey(entry.type)));
         }
-        return Append(text, Position(entryIndex + 1));
+        return Append(text, Ring::Position(entryIndex + 1, g_entries.size()));
     }
 
     // Runs the scan again for whatever filter is current. Separate from Open
@@ -1135,52 +1120,14 @@ namespace
     }
 
 
-    void RestoreControl()
-    {
-        if (g_savedControlValid && ::key != NULL)
-        {
-            ::key->controlEnabled = g_savedControlEnabled;
-            g_savedControlValid = false;
-        }
-    }
-
-    void RestorePause()
-    {
-        if (g_pausedByUs && ::ou != NULL)
-        {
-            ::ou->userPause(false);
-        }
-        g_pausedByUs = false;
-    }
-
-    void RestoreAll()
-    {
-        RestoreControl();
-        RestorePause();
-        g_controlRestorePending = false;
-        g_controlRestoreKey = 0;
-    }
-
     void Close(bool announce, int closingKey)
     {
         if (!g_open) return;
         g_open = false;
+        // The order menu goes first: it is the sonar's own and the world must
+        // not start moving with it still up.
         CloseActions();
-        RestorePause();
-        if (closingKey != 0)
-        {
-            // Kenshi reads the keyboard on its own account as well as through
-            // the mod. Gameplay input stays off until the key that closed this
-            // list comes back up, or the very same press goes on to do
-            // whatever Kenshi does with it, behind a list that is no longer
-            // there to explain it.
-            g_controlRestoreKey = closingKey;
-            g_controlRestorePending = true;
-        }
-        else
-        {
-            RestoreControl();
-        }
+        Modal::Leave(closingKey);
         g_entries.clear();
         g_location.clear();
         g_index = 0;
@@ -1199,29 +1146,6 @@ namespace Sonar
         return g_open;
     }
 
-    void Tick()
-    {
-        try
-        {
-            if (!g_controlRestorePending || ::key == NULL ||
-                ::key->keyboard == NULL)
-            {
-                return;
-            }
-            if (!::key->keyboard->isKeyDown(
-                    static_cast<OIS::KeyCode>(g_controlRestoreKey)))
-            {
-                RestoreControl();
-                g_controlRestorePending = false;
-                g_controlRestoreKey = 0;
-            }
-        }
-        catch (...)
-        {
-            Log::Write("Sonar: failed while restoring gameplay input.");
-        }
-    }
-
     void Open()
     {
         try
@@ -1236,11 +1160,8 @@ namespace Sonar
                 return;
             }
 
-            if (!::ou->isPaused())
-            {
-                ::ou->userPause(true);
-                g_pausedByUs = true;
-            }
+            if (!Modal::Enter("the sonar")) return;
+
             // Every opening starts on the same list, so the first thing heard
             // is always the same kind of thing. A filter remembered across
             // openings would mean Alt+A answered a question asked ten minutes
@@ -1248,12 +1169,6 @@ namespace Sonar
             g_filter = FilterAllies;
             Query(selected);
 
-            if (::key != NULL)
-            {
-                g_savedControlEnabled = ::key->controlEnabled;
-                g_savedControlValid = true;
-                ::key->controlEnabled = false;
-            }
             g_index = 0;
             g_open = true;
             Log::Write("Sonar: opened at " + g_location + ". Filter " +
@@ -1263,7 +1178,7 @@ namespace Sonar
         }
         catch (...)
         {
-            RestoreAll();
+            Modal::Abandon();
             g_entries.clear();
             g_location.clear();
             g_open = false;
@@ -1356,30 +1271,10 @@ namespace Sonar
                 Announce();
                 return;
             }
-            if (action == Keys::First)
+            if (Ring::Move(action, g_index, g_entries.size()))
             {
-                g_index = 0;
                 Announce();
-                return;
             }
-            if (action == Keys::Last)
-            {
-                g_index = g_entries.size();
-                Announce();
-                return;
-            }
-            if (action != Keys::Next && action != Keys::Previous)
-            {
-                return;
-            }
-
-            const int span = static_cast<int>(g_entries.size() + 1);
-            int next = static_cast<int>(g_index) +
-                       (action == Keys::Next ? 1 : -1);
-            while (next < 0) next += span;
-            while (next >= span) next -= span;
-            g_index = static_cast<size_t>(next);
-            Announce();
         }
         catch (...)
         {
@@ -1390,14 +1285,7 @@ namespace Sonar
 
     void Reset()
     {
-        if (g_open)
-        {
-            Close(false, 0);
-        }
-        else
-        {
-            CloseActions();
-            RestoreAll();
-        }
+        CloseActions();
+        Close(false, 0);
     }
 }

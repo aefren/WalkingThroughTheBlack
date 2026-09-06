@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Release|x64">
@@ -156,9 +156,11 @@
     <ClCompile Include="Keys.cpp" />
     <ClCompile Include="L10n.cpp" />
     <ClCompile Include="Log.cpp" />
+    <ClCompile Include="Modal.cpp" />
     <ClCompile Include="Navigation.cpp" />
     <ClCompile Include="Paths.cpp" />
     <ClCompile Include="Plugin.cpp" />
+    <ClCompile Include="Ring.cpp" />
     <ClCompile Include="Speech.cpp" />
     <ClCompile Include="Sonar.cpp" />
     <ClCompile Include="Text.cpp" />
@@ -182,8 +184,10 @@
     <ClInclude Include="Keys.h" />
     <ClInclude Include="L10n.h" />
     <ClInclude Include="Log.h" />
+    <ClInclude Include="Modal.h" />
     <ClInclude Include="Navigation.h" />
     <ClInclude Include="Paths.h" />
+    <ClInclude Include="Ring.h" />
     <ClInclude Include="Speech.h" />
     <ClInclude Include="Sonar.h" />
     <ClInclude Include="Text.h" />

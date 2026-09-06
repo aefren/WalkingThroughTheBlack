@@ -9,6 +9,7 @@
 #include "Keys.h"
 #include "L10n.h"
 #include "Log.h"
+#include "Modal.h"
 #include "Navigation.h"
 #include "Speech.h"
 #include "Text.h"
@@ -39,17 +40,6 @@ namespace
     float g_y = 0.0f;
     float g_z = 0.0f;
     int g_floor = 0;
-
-    bool g_pausedByUs = false;
-    bool g_savedControlEnabled = true;
-    bool g_savedControlValid = false;
-    bool g_controlRestorePending = false;
-
-    // The key that closed the explorer, so gameplay input can stay off until it
-    // comes back up: Kenshi reads the keyboard on its own account as well as
-    // through the mod, and the press that closed this would otherwise go on to
-    // do whatever Kenshi does with it.
-    int g_controlRestoreKey = 0;
 
     // Where the camera was before the explorer took it, and what it was
     // following. Moving the camera is an action the player did not ask for and
@@ -1664,24 +1654,6 @@ namespace
         return Navigation::OrderToPoint(who, Cursor(), g_floor, where);
     }
 
-    void RestoreControl()
-    {
-        if (g_savedControlValid && ::key != NULL)
-        {
-            ::key->controlEnabled = g_savedControlEnabled;
-            g_savedControlValid = false;
-        }
-    }
-
-    void RestorePause()
-    {
-        if (g_pausedByUs && ::ou != NULL)
-        {
-            ::ou->userPause(false);
-        }
-        g_pausedByUs = false;
-    }
-
     void RestoreCamera()
     {
         if (!g_cameraSaved || ::ou == NULL || ::ou->player == NULL)
@@ -1710,10 +1682,7 @@ namespace
     void RestoreAll()
     {
         RestoreCamera();
-        RestoreControl();
-        RestorePause();
-        g_controlRestorePending = false;
-        g_controlRestoreKey = 0;
+        Modal::Abandon();
         g_reportPending = 0;
         g_reportRetries = 0;
         g_pendingAnnouncement = false;
@@ -1724,21 +1693,14 @@ namespace
     {
         if (!g_open) return;
         g_open = false;
+        // The camera goes back before the world starts moving again: it is the
+        // explorer's own borrowing and nobody else knows it happened.
         RestoreCamera();
-        RestorePause();
         g_reportPending = 0;
         g_reportRetries = 0;
         g_pendingAnnouncement = false;
         g_pendingPrefix.clear();
-        if (closingKey != 0)
-        {
-            g_controlRestoreKey = closingKey;
-            g_controlRestorePending = true;
-        }
-        else
-        {
-            RestoreControl();
-        }
+        Modal::Leave(closingKey);
         Log::Write("Explorer: closed.");
         if (announce)
         {
@@ -1773,11 +1735,7 @@ namespace Explorer
             // hold still long enough to be read. The camera is handed back on
             // the way out for the same reason it is taken here -- it belongs to
             // the player, who did not ask for it to move.
-            if (!::ou->isPaused())
-            {
-                ::ou->userPause(true);
-                g_pausedByUs = true;
-            }
+            if (!Modal::Enter("the explorer")) return;
 
             const Ogre::Vector3 centre = ::ou->player->getCameraCenter();
             g_cameraX = centre.x;
@@ -1789,13 +1747,6 @@ namespace Explorer
             if (g_wasTracking)
             {
                 ::ou->player->stopTrackCharacter();
-            }
-
-            if (::key != NULL)
-            {
-                g_savedControlEnabled = ::key->controlEnabled;
-                g_savedControlValid = true;
-                ::key->controlEnabled = false;
             }
 
             g_open = true;
@@ -1892,52 +1843,37 @@ namespace Explorer
     {
         try
         {
-            if (g_open)
+            if (!g_open) return;
+
+            // Kenshi writes its own pointer from the mouse every frame, so
+            // ours has to be written every frame as well. Once camera
+            // movement has settled, ReportPointer repeats the native scan
+            // with these projected coordinates.
+            PointMouse();
+            if (g_reportPending > 0)
             {
-                // Kenshi writes its own pointer from the mouse every frame, so
-                // ours has to be written every frame as well. Once camera
-                // movement has settled, ReportPointer repeats the native scan
-                // with these projected coordinates.
-                PointMouse();
-                if (g_reportPending > 0)
+                --g_reportPending;
+                if (g_reportPending == 0)
                 {
-                    --g_reportPending;
-                    if (g_reportPending == 0)
+                    RootObject* focused = NULL;
+                    const FocusResult result = ReportPointer(focused);
+                    if (result == FocusUnknown &&
+                        g_reportRetries < kFocusRetryFrames)
                     {
-                        RootObject* focused = NULL;
-                        const FocusResult result = ReportPointer(focused);
-                        if (result == FocusUnknown &&
-                            g_reportRetries < kFocusRetryFrames)
-                        {
-                            // The ray did not answer; ask again next frame
-                            // instead of speaking a guess.
-                            ++g_reportRetries;
-                            g_reportPending = 1;
-                        }
-                        else if (g_pendingAnnouncement)
-                        {
-                            const std::string prefix = g_pendingPrefix;
-                            g_pendingAnnouncement = false;
-                            g_pendingPrefix.clear();
-                            g_reportRetries = 0;
-                            Announce(prefix, result, focused);
-                        }
+                        // The ray did not answer; ask again next frame
+                        // instead of speaking a guess.
+                        ++g_reportRetries;
+                        g_reportPending = 1;
+                    }
+                    else if (g_pendingAnnouncement)
+                    {
+                        const std::string prefix = g_pendingPrefix;
+                        g_pendingAnnouncement = false;
+                        g_pendingPrefix.clear();
+                        g_reportRetries = 0;
+                        Announce(prefix, result, focused);
                     }
                 }
-                return;
-            }
-
-            if (!g_controlRestorePending || ::key == NULL ||
-                ::key->keyboard == NULL)
-            {
-                return;
-            }
-            if (!::key->keyboard->isKeyDown(
-                    static_cast<OIS::KeyCode>(g_controlRestoreKey)))
-            {
-                RestoreControl();
-                g_controlRestorePending = false;
-                g_controlRestoreKey = 0;
             }
         }
         catch (...)

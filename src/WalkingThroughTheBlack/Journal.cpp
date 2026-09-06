@@ -4,10 +4,11 @@
 
 #include "Journal.h"
 #include "Config.h"
-#include "Game.h"
 #include "Keys.h"
 #include "L10n.h"
 #include "Log.h"
+#include "Modal.h"
+#include "Ring.h"
 #include "Speech.h"
 #include "Text.h"
 
@@ -45,11 +46,6 @@ namespace
 
     size_t g_index = 0;
     bool g_open = false;
-    bool g_pausedByUs = false;
-    bool g_savedControlEnabled = true;
-    bool g_savedControlValid = false;
-    bool g_controlRestorePending = false;
-    int g_controlRestoreKey = 0;
 
     std::string Compose(const std::string& owner, const std::string& message)
     {
@@ -85,18 +81,13 @@ namespace
         }
     }
 
-    std::string Position(size_t index)
-    {
-        return L10n::Format("ui.position", Text::Number(index + 1),
-                            Text::Number(g_view.size() + 1));
-    }
-
     std::string Guide()
     {
         const std::string count = L10n::Format(
             g_view.size() == 1 ? "journal.count_one" : "journal.count_many",
             Text::Number(g_view.size()));
-        return L10n::Format("journal.append", count, Position(0));
+        return L10n::Format("journal.append", count,
+                            Ring::Position(0, g_view.size()));
     }
 
     void Announce()
@@ -104,48 +95,16 @@ namespace
         const std::string text = g_index == 0
             ? Guide()
             : L10n::Format("journal.append", g_view[g_index - 1],
-                           Position(g_index));
+                           Ring::Position(g_index, g_view.size()));
         Log::Write("Journal: " + text);
         Speech::Say(text, Speech::Interrupt, "journal-cursor");
-    }
-
-    void RestoreControl()
-    {
-        if (g_savedControlValid && ::key != NULL)
-        {
-            ::key->controlEnabled = g_savedControlEnabled;
-            g_savedControlValid = false;
-        }
-    }
-
-    void RestorePause()
-    {
-        if (g_pausedByUs && ::ou != NULL)
-        {
-            ::ou->userPause(false);
-        }
-        g_pausedByUs = false;
     }
 
     void Close(bool announce, int closingKey)
     {
         if (!g_open) return;
         g_open = false;
-        RestorePause();
-        if (closingKey != 0)
-        {
-            // The sonar's reasoning, unchanged: Kenshi reads the keyboard on
-            // its own account as well, so gameplay input stays off until the
-            // key that closed the list comes back up. Otherwise that same
-            // press goes on to do whatever Kenshi does with it, behind a list
-            // that is no longer there to explain it.
-            g_controlRestoreKey = closingKey;
-            g_controlRestorePending = true;
-        }
-        else
-        {
-            RestoreControl();
-        }
+        Modal::Leave(closingKey);
         g_view.clear();
         g_index = 0;
         Log::Write("Journal: closed.");
@@ -260,16 +219,10 @@ namespace Journal
                 return;
             }
 
-            if (::ou != NULL && !::ou->isPaused())
+            if (!Modal::Enter("the message log"))
             {
-                ::ou->userPause(true);
-                g_pausedByUs = true;
-            }
-            if (::key != NULL)
-            {
-                g_savedControlEnabled = ::key->controlEnabled;
-                g_savedControlValid = true;
-                ::key->controlEnabled = false;
+                g_view.clear();
+                return;
             }
 
             g_index = 0;
@@ -280,8 +233,7 @@ namespace Journal
         }
         catch (...)
         {
-            RestoreControl();
-            RestorePause();
+            Modal::Abandon();
             g_view.clear();
             g_open = false;
             Log::Write("Journal: failed while opening the log.");
@@ -307,30 +259,10 @@ namespace Journal
                 Close(true, keyCode);
                 return;
             }
-            if (action == Keys::First)
+            if (Ring::Move(action, g_index, g_view.size()))
             {
-                g_index = 0;
                 Announce();
-                return;
             }
-            if (action == Keys::Last)
-            {
-                g_index = g_view.size();
-                Announce();
-                return;
-            }
-            if (action != Keys::Next && action != Keys::Previous)
-            {
-                return;
-            }
-
-            const int span = static_cast<int>(g_view.size() + 1);
-            int next = static_cast<int>(g_index) +
-                       (action == Keys::Next ? 1 : -1);
-            while (next < 0) next += span;
-            while (next >= span) next -= span;
-            g_index = static_cast<size_t>(next);
-            Announce();
         }
         catch (...)
         {
@@ -339,42 +271,9 @@ namespace Journal
         }
     }
 
-    void Tick()
-    {
-        try
-        {
-            if (!g_controlRestorePending || ::key == NULL ||
-                ::key->keyboard == NULL)
-            {
-                return;
-            }
-            if (!::key->keyboard->isKeyDown(
-                    static_cast<OIS::KeyCode>(g_controlRestoreKey)))
-            {
-                RestoreControl();
-                g_controlRestorePending = false;
-                g_controlRestoreKey = 0;
-            }
-        }
-        catch (...)
-        {
-            Log::Write("Journal: failed while restoring gameplay input.");
-        }
-    }
-
     void Reset()
     {
-        if (g_open)
-        {
-            Close(false, 0);
-        }
-        else
-        {
-            RestoreControl();
-            RestorePause();
-        }
-        g_controlRestorePending = false;
-        g_controlRestoreKey = 0;
+        Close(false, 0);
         if (g_lockReady)
         {
             Guard guard;

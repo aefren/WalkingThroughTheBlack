@@ -11,7 +11,6 @@
 namespace Sonar
 {
     bool IsOpen();
-    void Tick();
     void Open();
 
     // One key press, with the modifiers that were down when it arrived. The

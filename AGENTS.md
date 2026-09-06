@@ -575,8 +575,10 @@ Lo que existe:
   Kenshi encima), `Bearings` (reloj, rumbo y distancia: el idioma que los dos hablan),
   `World` (qué edificio merece nombrarse), `Journal` (el registro del juego, dicho
   según llega y repasable después), `Camera` (la cámara como instrumento: el rumbo
-  del que cuelgan todas las horas, con teclas y con voz) y `Watcher` (lo que el mod
-  dice sin que se lo pregunten: la mitad *push* del juego).
+  del que cuelgan todas las horas, con teclas y con voz), `Watcher` (lo que el mod
+  dice sin que se lo pregunten: la mitad *push* del juego) y las dos piezas que el
+  resto comparte: `Modal` (el mundo congelado mientras el mod lee: una sola sesión,
+  no una por lista) y `Ring` (el cursor circular con la guía en la casilla cero).
 - `mod/` — lo que se copia a `mods\WalkingThroughTheBlack\`: `.mod`, `.cfg`,
   `lang/es.lang`, `RE_Kenshi.json`.
 - `tools/` — `dev-install.ps1`, `dev-uninstall.ps1`, `map-layouts.ps1`, `_kenshi.ps1`,
