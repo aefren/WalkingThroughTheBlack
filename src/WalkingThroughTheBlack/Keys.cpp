@@ -320,6 +320,12 @@ namespace Keys
                  "key_sonar_actions", false);
             Bind(g_gameplayBindings, Config::KeyJournal(), Journal,
                  "key_journal", false);
+            // Kenshi's own key for the same thing, taken off it in
+            // blocked_gameplay_keys: the window it opens is a grid of panels
+            // laid out for the eye, and having both would leave one of them
+            // in front of a player who cannot see it.
+            Bind(g_gameplayBindings, Config::KeySheet(), Sheet,
+                 "key_sheet", false);
             // The explorer shares the sonar's two verbs -- Enter orders, and
             // the arrows come from the menu map -- so only its own key is
             // bound here. One list of bindings, two places that read it.
@@ -454,6 +460,7 @@ namespace Keys
         case SonarOrder:      return "sonar order";
         case SonarActions:    return "sonar actions";
         case Journal:         return "message log";
+        case Sheet:           return "character sheet";
         case Explorer:        return "world explorer";
         case LocationReport:  return "where in the world";
         case CameraTurnLeft:  return "turn the camera left";

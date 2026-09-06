@@ -352,6 +352,64 @@ namespace
         { "journal.closed",            "Message log closed" },
         { "journal.unavailable",       "The message log is unavailable" },
 
+        // The character sheet. "append" is the same joiner the other lists
+        // use, so a row, a count and a position are punctuated identically
+        // wherever they are heard.
+        { "sheet.append",              "{0}. {1}" },
+        { "sheet.row",                 "{0}, {1}" },
+        { "sheet.subject",             "{0}, average skill {1}" },
+        { "sheet.group_attributes",    "Attributes" },
+        { "sheet.group_weapons",       "Weapons" },
+        { "sheet.group_combat",        "Combat" },
+        { "sheet.group_ranged",        "Ranged" },
+        { "sheet.group_thievery",      "Thievery" },
+        { "sheet.group_athletics",     "Athletics" },
+        { "sheet.group_sciences",      "Sciences" },
+        { "sheet.group_trades",        "Trades" },
+        { "sheet.count_one",           "{0}, {1} entry" },
+        { "sheet.count_many",          "{0}, {1} entries" },
+        { "sheet.closed",              "Character sheet closed" },
+        { "sheet.unavailable",         "The character sheet is unavailable" },
+
+        // Stat names, and every one of them is a FALLBACK. Kenshi is asked
+        // first and answers in whatever language it is running in; these are
+        // only reached when it answers with nothing, and the log says when
+        // that happened. They are the game's own enumerators tidied up rather
+        // than names invented here, so a wrong one can be traced back.
+        { "stat.strength",             "Strength" },
+        { "stat.toughness",            "Toughness" },
+        { "stat.dexterity",            "Dexterity" },
+        { "stat.perception",           "Perception" },
+        { "stat.melee_attack",         "Melee attack" },
+        { "stat.melee_defence",        "Melee defence" },
+        { "stat.dodge",                "Dodge" },
+        { "stat.martialarts",          "Martial arts" },
+        { "stat.katanas",              "Katanas" },
+        { "stat.sabres",               "Sabres" },
+        { "stat.hackers",              "Hackers" },
+        { "stat.heavyweapons",         "Heavy weapons" },
+        { "stat.blunt",                "Blunt" },
+        { "stat.polearms",             "Polearms" },
+        { "stat.crossbows",            "Crossbows" },
+        { "stat.turrets",              "Turrets" },
+        { "stat.friendly_fire",        "Precision shooting" },
+        { "stat.assassination",        "Assassination" },
+        { "stat.stealth",              "Stealth" },
+        { "stat.thieving",             "Thievery" },
+        { "stat.lockpicking",          "Lockpicking" },
+        { "stat.athletics",            "Athletics" },
+        { "stat.swimming",             "Swimming" },
+        { "stat.labouring",            "Labouring" },
+        { "stat.farming",              "Farming" },
+        { "stat.cooking",              "Cooking" },
+        { "stat.science",              "Science" },
+        { "stat.engineering",          "Engineer" },
+        { "stat.robotics",             "Robotics" },
+        { "stat.smithing_weapon",      "Weapon smith" },
+        { "stat.smithing_armour",      "Armour smith" },
+        { "stat.smithing_bow",         "Crossbow smith" },
+        { "stat.medic",                "Field medic" },
+
         // The watcher. Everything here is spoken on the queued channel and is
         // also written into the journal history, so the wording has to work
         // twice: once arriving in the middle of something else, and once being

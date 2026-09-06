@@ -51,6 +51,7 @@
 #include <kenshi/gui/MainBarGUI.h>
 #include <kenshi/gui/ManagementScreen.h>
 #include <kenshi/gui/DialogueWindow.h>
+#include <kenshi/gui/ForgottenGUI.h>
 #include <kenshi/CameraClass.h>
 #include <kenshi/KingOfRenderThread.h>
 #include <kenshi/Renderer.h>
@@ -60,6 +61,7 @@
 #include <kenshi/PlayerInterface.h>
 #include <kenshi/Building/Building.h>
 #include <kenshi/Character.h>
+#include <kenshi/CharStats.h>
 #include <kenshi/CharMovement.h>
 #include <kenshi/AI/AITaskSystem.h>
 #include <kenshi/GameData.h>

@@ -14,6 +14,7 @@
 #include "Log.h"
 #include "Modal.h"
 #include "Navigation.h"
+#include "Sheet.h"
 #include "Speech.h"
 #include "Sonar.h"
 #include "Watcher.h"
@@ -346,6 +347,7 @@ namespace
         case Keys::Sonar:           Sonar::Open(); break;
         case Keys::Explorer:        Explorer::Open(); break;
         case Keys::Journal:         Journal::Open(); break;
+        case Keys::Sheet:           Sheet::Open(); break;
         default: break;
         }
     }
@@ -406,6 +408,7 @@ namespace Hud
             g_characterStatusPending = 0;
             Sonar::Reset();
             Journal::Reset();
+            Sheet::Reset();
             Explorer::Reset();
             Navigation::Reset();
             Watcher::Reset();
@@ -509,7 +512,8 @@ namespace Hud
                     // background and the player types somewhere else. A press
                     // the filter rejects falls through to the bottom of this
                     // loop and is logged as rejected, rather than vanishing.
-                    if (canQuery && !Sonar::IsOpen() && !Journal::IsOpen())
+                    if (canQuery && !Sonar::IsOpen() && !Journal::IsOpen() &&
+                        !Sheet::IsOpen())
                     {
                         std::string spoken;
                         if (Camera::HandleKey(code, shift, control, alt, spoken))
@@ -547,6 +551,16 @@ namespace Hud
                     if (Journal::IsOpen())
                     {
                         Journal::HandleKey(code, shift, control, alt);
+                        g_down[code] = down;
+                        continue;
+                    }
+
+                    // And the character sheet, which is the sonar's shape
+                    // over a different set of rows and owns the arrows for
+                    // exactly the same reason.
+                    if (Sheet::IsOpen())
+                    {
+                        Sheet::HandleKey(code, shift, control, alt);
                         g_down[code] = down;
                         continue;
                     }

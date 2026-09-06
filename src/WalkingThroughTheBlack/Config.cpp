@@ -92,6 +92,8 @@ namespace
     // so the modified pair are the two things Alt does in this mod: look
     // around you, and hear what you missed.
     std::string g_keyJournal = "alt+d";
+    std::string g_keySheet = "c";
+    bool g_sheetShowWindow = true;
     bool g_journalSpeak = true;
 
     // A hundred lines is roughly an evening of a small squad in a quiet place
@@ -269,7 +271,7 @@ namespace
     bool g_sonarBuildingsInteractableOnly = true;
     std::string g_sonarResourceNames = "resource";
     std::string g_sonarExcludedBuildings = "(invisible), 16851-gamedata.base";
-    std::string g_blockedGameplayKeys = "q, w, e, a, s, d, h";
+    std::string g_blockedGameplayKeys = "q, w, e, a, s, d, h, c";
 
     // Clamps rather than rejects, and says so in the log. A player who typed
     // 999999 gets the maximum and an explanation, not silence and no clue.
@@ -401,6 +403,8 @@ namespace Config
             ReadText(values, "key_sonar_actions",    g_keySonarActions);
             ReadFlag(values, "sonar_probe_all_orders", g_sonarProbeAllOrders);
             ReadText(values, "key_journal",          g_keyJournal);
+            ReadText(values, "key_sheet",            g_keySheet);
+            ReadFlag(values, "sheet_show_window", g_sheetShowWindow);
             ReadFlag(values, "journal_speak", g_journalSpeak);
             ReadNumber(values, "journal_history", 1, 1000, g_journalHistory);
 
@@ -517,6 +521,8 @@ namespace Config
     const std::string& KeySonarActions()     { return g_keySonarActions; }
     bool SonarProbeAllOrders()              { return g_sonarProbeAllOrders; }
     const std::string& KeyJournal()          { return g_keyJournal; }
+    const std::string& KeySheet()            { return g_keySheet; }
+    bool SheetShowWindow()                  { return g_sheetShowWindow; }
     bool JournalSpeak()                     { return g_journalSpeak; }
     unsigned JournalHistory()               { return g_journalHistory; }
     bool WatchSpeak()                       { return g_watchSpeak; }

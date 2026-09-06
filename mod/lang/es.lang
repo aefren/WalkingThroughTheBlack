@@ -287,6 +287,60 @@ journal.empty = El registro de mensajes está vacío
 journal.closed = Registro de mensajes cerrado
 journal.unavailable = El registro de mensajes no está disponible
 
+# La hoja de personaje. Los nombres de las estadísticas solo se usan si Kenshi
+# no las nombra por su cuenta; cuando las nombra, llegan ya en el idioma en que
+# corre el juego y estas líneas no se leen nunca. El log dice cuál de los dos
+# pasó.
+sheet.append = {0}. {1}
+sheet.row = {0}, {1}
+sheet.subject = {0}, habilidad media {1}
+sheet.group_attributes = Atributos
+sheet.group_weapons = Armas
+sheet.group_combat = Combate
+sheet.group_ranged = A distancia
+sheet.group_thievery = Robo
+sheet.group_athletics = Atletismo
+sheet.group_sciences = Ciencias
+sheet.group_trades = Oficios
+sheet.count_one = {0}, {1} entrada
+sheet.count_many = {0}, {1} entradas
+sheet.closed = Hoja de personaje cerrada
+sheet.unavailable = La hoja de personaje no está disponible
+
+stat.strength = Fuerza
+stat.toughness = Resistencia
+stat.dexterity = Destreza
+stat.perception = Percepción
+stat.melee_attack = Ataque cuerpo a cuerpo
+stat.melee_defence = Defensa cuerpo a cuerpo
+stat.dodge = Esquiva
+stat.martialarts = Artes marciales
+stat.katanas = Katanas
+stat.sabres = Sables
+stat.hackers = Hachas
+stat.heavyweapons = Armas pesadas
+stat.blunt = Armas contundentes
+stat.polearms = Armas de asta
+stat.crossbows = Ballestas
+stat.turrets = Torretas
+stat.friendly_fire = Puntería
+stat.assassination = Asesinato
+stat.stealth = Sigilo
+stat.thieving = Robo
+stat.lockpicking = Ganzúas
+stat.athletics = Atletismo
+stat.swimming = Natación
+stat.labouring = Trabajo pesado
+stat.farming = Agricultura
+stat.cooking = Cocina
+stat.science = Ciencia
+stat.engineering = Ingeniero
+stat.robotics = Robótica
+stat.smithing_weapon = Forja de armas
+stat.smithing_armour = Forja de armaduras
+stat.smithing_bow = Forja de ballestas
+stat.medic = Medicina de campaña
+
 # El vigía: lo que el mod dice sin que se lo pregunten. Todo esto se dice por
 # el canal en cola y además queda en el historial del registro, así que cada
 # frase tiene que servir dos veces: llegando en mitad de otra cosa, y leída

@@ -576,8 +576,9 @@ Lo que existe:
   `World` (qué edificio merece nombrarse), `Journal` (el registro del juego, dicho
   según llega y repasable después), `Camera` (la cámara como instrumento: el rumbo
   del que cuelgan todas las horas, con teclas y con voz), `Watcher` (lo que el mod
-  dice sin que se lo pregunten: la mitad *push* del juego) y las dos piezas que el
-  resto comparte: `Modal` (el mundo congelado mientras el mod lee: una sola sesión,
+  dice sin que se lo pregunten: la mitad *push* del juego), `Sheet` (atributos y
+  habilidades, leídos de los números del juego y no de la ventana que abriría C) y
+  las dos piezas que el resto comparte: `Modal` (el mundo congelado mientras el mod lee: una sola sesión,
   no una por lista) y `Ring` (el cursor circular con la guía en la casilla cero).
 - `mod/` — lo que se copia a `mods\WalkingThroughTheBlack\`: `.mod`, `.cfg`,
   `lang/es.lang`, `RE_Kenshi.json`.

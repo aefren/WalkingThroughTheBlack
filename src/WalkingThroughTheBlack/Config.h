@@ -190,6 +190,17 @@ namespace Config
     // Opens the review list over that history, and closes it again.
     const std::string& KeyJournal();
 
+    // Kenshi's own key for its stats window. The mod takes it over and the
+    // window stays shut: see blocked_gameplay_keys.
+    const std::string& KeySheet();
+
+    // Whether reading the sheet also puts Kenshi's own stats window on screen.
+    //
+    // Not for the player who cannot see it: for the one who can. It is the
+    // only way to hold what the mod says against what the game shows, row by
+    // row, and the first session with it found two places where they differ.
+    bool SheetShowWindow();
+
     // The watcher: the half of the mod that speaks without being asked.
     //
     // Everything it reports is written into the journal history whatever these

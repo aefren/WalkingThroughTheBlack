@@ -62,6 +62,10 @@ namespace Keys
 
         Journal,        // open the game's own message log, and close it again
 
+        // The character sheet: attributes and skills, read from the game's
+        // own numbers rather than from the window C would have opened.
+        Sheet,
+
         // The camera, which until now was a parameter of everything the mod
         // says and had no keys at all. These live beside the doors Alt opens
         // rather than inside any of them, because the heading they set is what

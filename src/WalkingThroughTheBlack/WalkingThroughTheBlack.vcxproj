@@ -161,6 +161,7 @@
     <ClCompile Include="Paths.cpp" />
     <ClCompile Include="Plugin.cpp" />
     <ClCompile Include="Ring.cpp" />
+    <ClCompile Include="Sheet.cpp" />
     <ClCompile Include="Speech.cpp" />
     <ClCompile Include="Sonar.cpp" />
     <ClCompile Include="Text.cpp" />
@@ -188,6 +189,7 @@
     <ClInclude Include="Navigation.h" />
     <ClInclude Include="Paths.h" />
     <ClInclude Include="Ring.h" />
+    <ClInclude Include="Sheet.h" />
     <ClInclude Include="Speech.h" />
     <ClInclude Include="Sonar.h" />
     <ClInclude Include="Text.h" />
