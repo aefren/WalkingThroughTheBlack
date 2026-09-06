@@ -366,10 +366,11 @@ namespace
         { "sheet.group_athletics",     "Athletics" },
         { "sheet.group_sciences",      "Sciences" },
         { "sheet.group_trades",        "Trades" },
-        { "sheet.group_derived",       "Derived statistics" },
+        { "sheet.group_derived",       "Modifiers" },
+        { "sheet.modifiers_closed",    "Modifiers closed" },
         { "sheet.described",           "{0}. {1}" },
         { "sheet.no_description",      "No description" },
-        { "sheet.no_derived",          "Kenshi is not showing any derived statistics" },
+        { "sheet.no_derived",          "Kenshi is not showing any modifiers" },
 
         // The inventory. Section names are Kenshi's own internal identifiers,
         // so anything not listed here is spoken as the game spells it -- which

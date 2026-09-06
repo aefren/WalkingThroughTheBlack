@@ -4,9 +4,12 @@
 
 #include "Panels.h"
 #include "Game.h"
+#include "L10n.h"
 #include "Log.h"
 #include "Text.h"
 #include "Widgets.h"
+
+#include <sstream>
 
 namespace
 {
@@ -24,10 +27,88 @@ namespace
         const std::string drawn = Widgets::Caption(box);
         return !drawn.empty() ? drawn : Text::Clean(stored);
     }
+
+    std::string Tooltip(MyGUI::Widget* widget)
+    {
+        if (widget == NULL) return std::string();
+        // ToolTip::setup stores this schema in widget user strings. Verified
+        // against the installed 1.0.68 executable: TEXT = 0, MULTILINE = 1,
+        // with zero-based tooltip_key_N / tooltip_val_N for the latter.
+        // Reading the stored payload avoids a hover, a timer and stale text
+        // from the previous caller of the shared HUD tooltip.
+        const std::string type = widget->getUserString("tooltip_type");
+        if (type == "0") return Text::Clean(widget->getUserString("tooltip_text"));
+        if (type != "1") return std::string();
+
+        size_t count = 0;
+        std::istringstream input(widget->getUserString("tooltip_size"));
+        if (!(input >> count) || count > widget->getUserStrings().size() / 2)
+        {
+            Log::Write("Panels: malformed multiline tooltip; not reading it.");
+            return std::string();
+        }
+        std::string text;
+        for (size_t i = 0; i < count; ++i)
+        {
+            const std::string suffix = Text::Number(i);
+            const std::string label = Text::Clean(widget->getUserString("tooltip_key_" + suffix));
+            const std::string value = Text::Clean(widget->getUserString("tooltip_val_" + suffix));
+            const std::string piece = label.empty() ? value :
+                (value.empty() ? label : L10n::Format("sheet.row", label, value));
+            if (!piece.empty()) text = text.empty() ? piece :
+                L10n::Format("sheet.append", text, piece);
+        }
+        return text;
+    }
+
+    std::string MainBarTooltip(DataPanelLine* line)
+    {
+        // DataPanelLine::setToolTipMainBar chooses w2, otherwise w1,
+        // otherwise the first extra widget, then attaches to its client
+        // widget when it has one. The call's import was resolved explicitly:
+        // getClientWidget, not getParent. Do not search neighbouring rows.
+        MyGUI::Widget* anchor = line->w2 != NULL ? line->w2 : line->w1;
+        if (anchor == NULL && line->getNumWidgets() > 0)
+            anchor = line->getWidget(0);
+        if (anchor == NULL) return std::string();
+        MyGUI::Widget* owner = anchor->getClientWidget();
+        if (owner == NULL) owner = anchor;
+        Log::Write("Panels: tooltip owner " + owner->getTypeName() + " '" +
+                   owner->getName() + "', type '" +
+                   owner->getUserString("tooltip_type") + "', size '" +
+                   owner->getUserString("tooltip_size") + "'.");
+        return Tooltip(owner);
+    }
 }
 
 namespace Panels
 {
+    void ReadCurrent(DatapanelGUI* panel, Lines& out)
+    {
+        if (panel == NULL) return;
+        const int category = panel->getCurrentCategory();
+        const int count = panel->getNumLines(category);
+        Log::Write("Panels: current category " + Text::Signed(category) +
+                   ", " + Text::Signed(count) + " lines.");
+        for (int i = 0; i < count; ++i)
+        {
+            DataPanelLine* line = panel->getLineByNum(category, i);
+            if (line == NULL) continue;
+            Line entry;
+            entry.label = BoxText(line->w1, line->s1);
+            entry.value = BoxText(line->w2, line->s2);
+            if (entry.label.empty() && entry.value.empty()) continue;
+            entry.description = MainBarTooltip(line);
+            if (entry.description.empty()) entry.description = Tooltip(line->w1);
+            if (entry.description.empty()) entry.description = Tooltip(line->w2);
+            for (int w = 0; entry.description.empty() && w < line->getNumWidgets(); ++w)
+                entry.description = Tooltip(line->getWidget(w));
+            Log::Write("Panels: '" + entry.label + "' = '" + entry.value +
+                       "', tooltip '" + entry.description + "'.");
+            out.push_back(entry);
+        }
+    }
+
     bool Line::IsHeading() const
     {
         return value.empty() && label.size() > 2 &&

@@ -33,6 +33,7 @@ namespace Panels
     {
         std::string label;      // the left-hand box
         std::string value;      // the right-hand box, often empty
+        std::string description; // native tooltip, copied with the row
         MyGUI::Widget* widget;  // the left box itself, for Hover
 
         Line() : widget(0) {}
@@ -51,6 +52,10 @@ namespace Panels
     // Every line of every category of `panel`, in the order the panel holds
     // them. Nothing is thrown: an unreadable panel returns no lines.
     void Read(DatapanelGUI* panel, Lines& out);
+
+    // The active category only, including tooltip text. Works even when the
+    // HUD's extending panel is folded; no widget is retained by the caller.
+    void ReadCurrent(DatapanelGUI* panel, Lines& out);
 
     // The same, written to the log under `name`. For working out what a window
     // actually contains, which is the only way anybody found out what was in

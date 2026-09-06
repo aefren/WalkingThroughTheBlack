@@ -2170,6 +2170,39 @@ sustituye Ogre: es la DLL que ya carga Kenshi.
 El usuario confirmó que funciona. El log de las 17:31–17:32 recoge las
 descripciones de habilidades y los dos paneles de Iron Club y Rag Loincloth.
 
+**6 sep 2026 · V para modificadores del HUD, verificado de oído.**
+V deja de abrir `CharacterStatsWindow`: el panel que se buscaba es
+`MainBarGUI::getDatapanel("ExtendedStatsText")`. La inspección del constructor
+del ejecutable 1.0.68 confirmó esa clave, el nombre interno «Stats 2» y la
+categoría 7; el código consulta `getCurrentCategory()` en vez de fijar el número.
+Al abrir se pide `Character::getGUIData` para esa categoría, también con el panel
+visual plegado. Se copian las etiquetas, los valores y las descripciones que
+Kenshi genera, y la lista permanece congelada hasta cerrarla con V o retroceso.
+
+El tooltip tampoco necesita hover: `ToolTip::setup` guarda en los widgets
+`tooltip_type` y `tooltip_text`, o `tooltip_size` más los pares numerados desde
+cero `tooltip_key_N` y `tooltip_val_N`. Se comprobó ese formato en el ejecutable
+instalado. `Panels::ReadCurrent` lee esos textos de los widgets de cada fila y
+los copia junto con sus valores; D lee la copia, sin conservar punteros. Los
+tooltips de tipos distintos de texto o multilínea no se interpretan como texto.
+El log registra categoría, número de filas, valores y descripciones completos.
+
+La prueba de las 17:47 confirmó las seis filas y encontró las seis descripciones
+vacías. El formato estaba identificado, pero se consultaba en el widget equivocado:
+`DataPanelLine::setToolTipMainBar` elige `w2`, o `w1` si no existe, o el primer
+widget adicional, y pasa a su `getClientWidget()` cuando lo tiene. El lector
+ahora sigue exactamente esa selección antes de consultar los datos del tooltip.
+La llamada se identificó resolviendo la tabla de importaciones del ejecutable;
+no es `getParent()`. El log añade el widget elegido, el tipo y el tamaño del
+tooltip. El usuario confirmó primero la lectura de valores y, después de esta
+corrección, también el funcionamiento de D con NVDA.
+
+Comprobaciones adicionales no confirmadas individualmente: recorrer ataque,
+defensa y las demás filas y pulsar D en ellas. Repetir D después de cambiar de
+fila, cerrar con V y con retroceso y comprobar que se restaura la pausa previa.
+Probar con el panel visual plegado y con otro personaje seleccionado. C y sus
+descripciones deben seguir funcionando igual.
+
 **P2-7 · Eventos.** La mitad barata está hecha en P2-7a: el vigía lee los booleanos que
 el juego ya calcula y el canal en cola por fin tiene tráfico. Lo que queda es el resto,
 y es hook y no accesor: **daño por `MedicalSystem::HealthPartStatus::applyDamage`** —qué

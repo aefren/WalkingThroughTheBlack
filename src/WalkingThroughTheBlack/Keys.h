@@ -66,8 +66,7 @@ namespace Keys
         // own numbers rather than from the window C would have opened.
         Sheet,
 
-        // The derived statistics, on a key of their own because they come from
-        // somewhere else entirely: Kenshi's window rather than CharStats.
+        // The lower HUD modifier panel (V). Keep the existing config action.
         Derived,
 
         // Say the game's own description of whatever the cursor is on. Bound

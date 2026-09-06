@@ -31,16 +31,8 @@ namespace Sheet
     // Takes a reading of the selected character and starts reading it out.
     void Open();
 
-    // The derived statistics -- carry weight, run speed, the combat
-    // multipliers -- as a list of their own.
-    //
-    // A separate key rather than a ninth group, because they are not the same
-    // kind of thing and they do not come from the same place. Everything else
-    // this module says is computed from CharStats; these are read off Kenshi's
-    // own window, which therefore has to be open. They live past STAT_END in
-    // the enumeration, where getStat indexes nothing, so the window is not one
-    // source among several: it is the only one that is not a read off the end
-    // of the game's own array.
+    // V reads the lower HUD modifier panel, including native tooltips on D.
+    // It does not open the C window. Values and descriptions share a snapshot.
     void OpenDerived();
 
     // Speaks the game's own description of the row the cursor is on.

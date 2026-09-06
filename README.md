@@ -235,6 +235,11 @@ Choose the game's goodbye response to leave. Trading windows are not yet accessi
   or on an item to hear its tooltip. D on the guide or an empty slot says
   "No description". Tooltip reading has been verified in game with a screen reader.
 
+- V opens the lower HUD modifier list. Up and Down move through the entries,
+  Home and End jump to its ends, and D reads the current modifier's tooltip.
+  V or Backspace closes it. The game is paused while reading. The list and
+  tooltip reading have been verified in game with a screen reader.
+
 - Alt+D: open Kenshi's own message log -- the DIALOGUE tab of the window M
   opens. Up and Down move through it, Home and End jump to its ends, and
   Backspace or Alt+D again closes it. The game is paused while it is open.

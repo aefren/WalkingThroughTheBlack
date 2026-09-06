@@ -153,6 +153,7 @@ namespace
     {
         std::string name;
         std::string value;
+        std::string description;
         StatsEnumerated stat;
 
         Row() : stat(STAT_END) {}
@@ -178,10 +179,8 @@ namespace
     bool g_windowShown = false;
     hand g_windowOwner;
 
-    // The derived statistics are a list of their own, on their own key. They
-    // cannot be a ninth group beside the others because they do not come from
-    // the same place: everything else is read out of CharStats, and these are
-    // read off Kenshi's window, which has to be open for them to exist at all.
+    // V reads the HUD modifiers and their tooltip breakdowns as a separate
+    // frozen list. The internal Derived action is retained for existing cfgs.
     bool g_derived = false;
 
     // Kenshi's window, opened and closed explicitly rather than toggled. A
@@ -500,50 +499,39 @@ namespace
         return true;
     }
 
-    // The derived statistics, straight off the window's own panel. Nothing is
-    // computed here and nothing is named here: whatever Kenshi drew is what
-    // gets read out, which is the only honest way to say a number whose
-    // formula the mod does not know.
+    // The modifiers belong to the extending HUD panel, not the C window.
+    // Its map key is ExtendedStatsText ("Stats 2", category 7 in 1.0.68).
+    // Ask the panel for its category instead of baking that number in here.
     bool BuildDerived()
     {
         Character* who = Selected();
-        if (who == NULL) return false;
-        CharacterStatsWindow* window = Window(who);
-        if (window == NULL)
+        if (who == NULL || ::gui == NULL || ::gui->mainbar == NULL) return false;
+        DatapanelGUI* panel = ::gui->mainbar->getDatapanel("ExtendedStatsText");
+        if (panel == NULL)
         {
-            Log::Write("Sheet: no stats window is open, so there is nothing to read the derived statistics from.");
+            Log::Write("Sheet: the HUD has no ExtendedStatsText datapanel.");
             return false;
         }
-        LogWindow(window);
 
+        // Refresh through the same producer the panel normally calls. This
+        // also fills it when the visual panel is folded or selection has just
+        // changed. The game's own formatting and tooltip breakdowns survive.
+        who->getGUIData(panel, panel->getCurrentCategory());
+        Panels::Lines lines;
+        Panels::ReadCurrent(panel, lines);
         g_rows.clear();
-        // The same source as everything else on this window, and empty in this
-        // build: Kenshi declares StatisticsPanel in the layout and never puts
-        // anything in it, so a sighted player is not reading the derived
-        // statistics there either. Read anyway rather than assumed absent --
-        // a later Kenshi, or a mod, may well fill it.
-        Widgets::List lines;
-        ScanPanel(window->mMainWidget, "StatisticsPanel", lines);
         for (size_t i = 0; i < lines.size(); ++i)
         {
-            if (IsHeading(lines[i])) continue;
+            if (lines[i].IsHeading()) continue;
             Row row;
             row.name = lines[i].label;
             row.value = lines[i].value;
+            row.description = lines[i].description;
             g_rows.push_back(row);
         }
-
-        // Just the name here. The average is a summary of the SKILLS, and
-        // repeating it over a list of carry weights and run speeds would be
-        // answering a question nobody asked at the top of every reading.
         g_subject = who->getName();
-        // Until this has been heard once, every panel of that window goes to
-        // the log. It is the only way to find out what Kenshi actually puts in
-        // them, and it is how the eight groups above were found.
-        LogWindow(window);
-        return true;
+        return !g_rows.empty();
     }
-
     std::string Guide()
     {
         const std::string count = L10n::Format(
@@ -573,6 +561,7 @@ namespace
     void Close(bool announce, int closingKey)
     {
         if (!g_open) return;
+        const bool modifiers = g_derived;
         g_open = false;
         HideWindow();
         Modal::Leave(closingKey);
@@ -583,7 +572,7 @@ namespace
         Log::Write("Sheet: closed.");
         if (announce)
         {
-            Speech::Say(L10n::T("sheet.closed"), Speech::Interrupt,
+            Speech::Say(L10n::T(modifiers ? "sheet.modifiers_closed" : "sheet.closed"), Speech::Interrupt,
                         "sheet-close");
         }
     }
@@ -666,11 +655,6 @@ namespace Sheet
 
             if (!Modal::Enter("the derived statistics")) return;
 
-            // Forced open whatever the config says, because here the window is
-            // not a courtesy to a sighted onlooker: it is where the numbers
-            // are. Closing the list closes it again either way.
-            ShowWindow(::ou->player->selectedCharacter, true);
-
             g_derived = true;
             if (!BuildDerived() || g_rows.empty())
             {
@@ -722,8 +706,8 @@ namespace Sheet
             // owns the game's description even when no mouse has visited it.
             // Use its accessor (the static map itself is not exported), and
             // never mistake currentStatIdDescription, an ID, for prose.
-            std::string text;
-            if (row.stat != STAT_END)
+            std::string text = row.description;
+            if (!g_derived && row.stat != STAT_END)
             {
                 CharacterStatsWindow::BuildStats();
                 const CharacterStatsWindow::Stat* stat =
