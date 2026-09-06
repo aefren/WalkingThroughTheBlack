@@ -242,11 +242,23 @@ Choose the game's goodbye response to leave. Trading windows are not yet accessi
   the question "what is in my way". Oblique is the ordinary playing angle in
   between. `camera_presets` in the settings file changes all three.
 
-- C opens the character sheet; I opens the inventory for reading. Up and Down
+- C opens the character sheet; I opens the inventory. Up and Down
   move through entries, Left and Right change groups or inventory sections,
   and Backspace closes the list. Press D on a stat to hear its description,
   or on an item to hear its tooltip. D on the guide or an empty slot says
   "No description". Tooltip reading has been verified in game with a screen reader.
+  In the inventory, Enter on an item opens its action list: move to the main
+  inventory, unequip into it, equip in a compatible slot, move to a carried bag,
+  or drop the whole stack. An occupied equipment slot must be emptied first.
+  Up and Down choose an action; Enter performs it; Backspace returns to the item.
+  Bag contents appear as additional sections, so items can also be moved out.
+  A destination that cannot accept the item leaves it in place; if the game
+  accepts only part of a stack, the remaining items return to the original slot.
+  To pick up a dropped item, open Alt+A, choose the Objects category, select the
+  item, press Shift+Enter and choose Pick up. Orders run when the game resumes.
+  Moving equipment to the main inventory, dropping it and equipping it have been
+  verified with a screen reader. Bag transfers and pickup await verification. Moving bags
+  inside bags and removing shackles through this menu are not included yet.
 
 - V opens the lower HUD modifier list. Up and Down move through the entries,
   Home and End jump to its ends, and D reads the current modifier's tooltip.

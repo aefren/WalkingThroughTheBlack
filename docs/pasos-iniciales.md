@@ -2182,6 +2182,19 @@ El **texto largo por fragmentos** sigue pendiente; aquí se puede repetir comple
 vez, pero con un problema nuevo: las rejillas de objetos se navegan en dos dimensiones,
 no en una.
 
+**6 sep 2026 · Traslado al inventario, soltar y equipar verificados de oído.**
+Intro sobre una fila de I abre destinos y tirar la pila completa. Permite
+desequipar al inventario principal, mover a bolsas y sacar sus contenidos, ahora
+incluidos como secciones. Se comprueba capacidad y se devuelve cualquier resto al
+origen. La prueba del jugador confirmó traslado al inventario y soltar tras
+corregir la comparación del dueño. Se añade Equipar en las ranuras compatibles
+y habilitadas, exigiendo desequipar antes si están ocupadas. El jugador confirmó
+equipar y el log de las 20:17–20:18 muestra Iron Club en `back` y `hip`, y Rag
+Loincloth en `legs`, con ambos objetos conservados y 4,4 de peso total.
+Quedan por comprobar bolsas, pilas, falta de espacio y ranuras ocupadas.
+El sonar ofrece Recoger también para `CONTAINER`. Investigación del código
+nativo, límites y prueba auditiva en [inventario-movimiento.md](inventario-movimiento.md).
+
 **6 sep 2026 · D para descripciones, verificado de oído.**
 El log de las 17:16 prueba que los eventos de foco y movimiento, sobre la fila y
 tres antecesores, no llenaban las descripciones. Además `Widgets::Scan` sustituye

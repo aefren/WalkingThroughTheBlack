@@ -344,6 +344,23 @@ pack.count_none = {0}, vacía
 pack.count_one = {0}, {1} objeto
 pack.count_many = {0}, {1} objetos
 pack.closed = Inventario cerrado
+pack.contents = {0}, contenido, {1}
+pack.actions = Acciones de {0}. Elige una acción
+pack.select_item = Selecciona un objeto primero
+pack.changed = El objeto o el personaje ha cambiado. Vuelve a abrir el inventario
+pack.unequip_to = Desequipar a {0}
+pack.move_to = Mover a {0}
+pack.equip_to = Equipar en {0}
+pack.equipped_to = Se ha equipado {0} en {1}
+pack.slot_occupied = Esa ranura de equipo está ocupada. Desequipa primero su objeto
+pack.equip_stack = Solo se puede equipar un objeto a la vez
+pack.drop = Tirar al suelo, toda la pila
+pack.locked = Usa las órdenes de desbloqueo del juego para quitar los grilletes
+pack.no_room = El objeto no cabe ahí
+pack.dropped = Has tirado {0}
+pack.unconfirmed = No se pudo confirmar que se haya tirado {0}. Comprueba el inventario y el sonar
+pack.partial = Se han movido {0} a {1}. El resto sigue en la ranura original
+pack.moved = Se ha movido {0} a {1}
 pack.unavailable = El inventario no está disponible
 
 # Las diez ranuras que Kenshi declara para un personaje humano.

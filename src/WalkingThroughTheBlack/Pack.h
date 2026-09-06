@@ -20,8 +20,9 @@
 // height because the board is a real space where a katana takes four squares
 // and a rag takes one; for someone reading by ear that is noise, not
 // information, and the list is linear. Those coordinates start mattering the
-// day something has to be PUT somewhere, which is the next step and not this
-// one: this reads, it does not move anything.
+// day something has to be PUT somewhere: the action menu asks Kenshi to place
+// the whole stack in the selected inventory section and keeps any remainder
+// in its original footprint. Container contents are additional sections.
 namespace Pack
 {
     bool IsOpen();

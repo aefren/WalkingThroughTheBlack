@@ -865,7 +865,7 @@ namespace
         }
 
         if (entry.type == ITEM || entry.type == WEAPON ||
-            entry.type == ARMOUR || entry.type == CROSSBOW)
+            entry.type == ARMOUR || entry.type == CROSSBOW || entry.type == CONTAINER)
         {
             AddOrder(target, PICKUP, "order.pick_up");
             return;
