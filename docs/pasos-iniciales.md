@@ -1934,6 +1934,103 @@ estados aplastada a dos con el «aún no sé» cayendo del lado del no. No se pi
 una medida y no una predicción. Y de los dos fallos posibles, el falso «no hay ruta» es el
 peor, porque rechaza una orden que el juego habría cumplido y lo dice con voz de certeza.
 
+**P2-7a · El vigía — escrito y sin verificar de oído (5 sep 2026).** Todo lo anterior
+del mod es *pull*: el sonar, el explorador, las consultas del HUD, la cámara. El jugador
+pregunta y el mod contesta. **Kenshi es un juego push** —un bandido se acerca, te muerde,
+te desangras y te caes— y hasta este módulo nada de eso llegaba en el momento en que
+ocurría. La única excepción era `Journal`, que solo lleva lo que Kenshi decide escribir en
+su propio registro, y Kenshi casi nada de esto lo escribe ahí.
+
+El módulo `Watcher` mira a los tuyos en cada fotograma del HUD y dice los **cambios**. Un
+evento tiene **tres destinos**, y separarlos es lo que lo hace usable:
+
+- **La voz**, canal en cola, solo lo que pasa los filtros.
+- **El historial de `Journal`**, siempre y entero, que es lo que Alt+D repasa. Va al
+  **mismo** historial que las líneas de Kenshi, no a uno nuevo: las dos cosas contestan
+  «qué acaba de pasar», se intercalan en el tiempo, y dos listas obligarían a adivinar en
+  cuál está lo que uno se perdió. De ahí `Journal::Note`, que registra y **no** habla: la
+  decisión de hablar es del que vigila, porque vigilar una escuadra entera significa poder
+  registrar diez cosas y decir tres.
+- **El log del mod**, con los números crudos detrás de cada frase.
+
+Apagar la voz cuesta la interrupción, nunca la información. Por eso son dos ajustes.
+
+**Las cuatro reglas, y cada una es el fallo que tendría la versión obvia:**
+
+- **Flancos, nunca estados.** Hablar de una condición en vez de una transición es decir
+  «sangrando» sesenta veces por segundo.
+- **La primera lectura de alguien es la línea base.** Cargar una partida con un compañero
+  ya inconsciente no puede anunciarlo como si acabara de ocurrir, y quien entra en la
+  escuadra a mitad de campaña está como esté.
+- **Un cambio tiene que sostenerse antes de contar** (`watch_settle_ms`, segundo y medio).
+  El modo combate de Kenshi parpadea alrededor de una pelea, y un vigía sin reposo
+  convierte ese parpadeo en voz. **La muerte es la excepción** y se dice al instante: no
+  puede parpadear y es lo único que no puede esperar.
+- **La voz tiene presupuesto; el registro no.** Diez personas entrando en combate son diez
+  frases y veinte segundos durante los cuales la pelea sigue sin el jugador. Se dicen las
+  más graves, se registra todo, y la tanda **acaba diciendo cuántas se guardaron**: el
+  silencio sobre un aviso retenido no se distingue de que no haya pasado nada, que es
+  justo lo que este módulo existe para arreglar.
+
+**Los juicios los pone el juego, no el mod.** `isInCombatMode`, `isUnconcious`, `isDown`,
+`isProbablyDying`, `isInBloodlossTrauma`, `isReallyHungry`, `isCrippled` e `isDead` son
+opiniones de Kenshi, y usarlas significa que el mod no puede discrepar con el juego sobre
+si alguien está en apuros. `isDown` se lee como «en el suelo pero consciente», restando
+`isUnconcious`, o un solo derribo daría dos frases sobre el mismo cuerpo.
+
+**Lo único numérico es la sangre, y va como porcentaje de `getMaxBlood()`.** Una razón, no
+un valor crudo: `getMaxBlood` es la escala del propio juego para ese personaje, así que el
+porcentaje no descansa sobre ninguna unidad que alguien tuviera que adivinar. Es la
+lección de `sonar_units_per_metre` aplicada **antes** y no después. Solo se dicen los
+cruces hacia abajo; curarse libera la banda en silencio para que volver a sangrar vuelva a
+ser noticia.
+
+**Y el hambre es la medición que queda a medias, con la mitad ya cerrada (6 sep 2026).**
+`MedicalSystem::hunger` es un float público cuya unidad no documenta nada, así que el
+hambre se anuncia con `isReallyHungry()` —el juicio del juego— y el valor crudo va al log
+cada medio minuto, solo del personaje seleccionado (`watch_vitals_log_seconds`).
+
+**La escala está medida: el número del HUD es `hunger × 100`.** Dos sesiones de lecturas
+contra dos capturas de pantalla: `2.999` con 299 en pantalla, y `2.990` con 298 un rato
+después. **El umbral no.** `isReallyHungry` sigue en `no` a 2,99 y el ritmo dice por qué
+no se va a ver por casualidad: cayó 0,009 en 37 minutos de juego, que son unos **35 puntos
+de HUD por día**, y desde 299 son ocho días hasta el fondo. Cazar ese flanco exige dejar
+correr el mundo a velocidad máxima varios días de juego, a propósito.
+
+**Y esa primera traza falló por el instrumento, que es la lección que vale más que el
+dato.** La línea castaba los floats a `long long` y escribió `hunger 2, overall health 0`
+sobre un personaje que la pantalla mostraba a 299 de hambre y sano entero: un valor por
+debajo de uno se trunca a nada y una escala de centésimas se trunca a su primera cifra, y
+las dos vuelven con aspecto de lectura y no de destrozo. De ahí `Text::Decimal`. Una traza
+que solo sobrevive cuando el número es grande no es una medición, y este proyecto decide
+umbrales midiendo.
+
+**La sangre confirmó de paso por qué va como razón**: `blood 75.750 of 75.750`. El «Blood
+75» del HUD es el valor crudo, `floor(75,75)`, con el personaje **lleno**. Un umbral del
+75 % puesto contra ese número habría anunciado «al 75 por ciento de sangre» desde el
+primer segundo de cada partida, para siempre.
+
+**Los hostiles se barren en un temporizador**, no cada fotograma, porque es una consulta al
+mundo y no la lectura de un campo. Una tanda es **una frase** —«tres hostiles acercándose,
+Dust Bandit, a las 2, 30 metros»— y no una por bandido, con Alt+A a una tecla para el
+resto. Quien ya fue anunciado conserva su sitio hasta estar **vez y media** el radio de
+distancia, que es lo que impide que una patrulla paseando el borde se anuncie sin parar.
+Los caídos no cuentan como llegada: están en el sonar para quien los quiera, y anunciarlos
+convertiría cada paseo por un campo de batalla en un goteo de avisos. **La limitación está
+escrita**: se barre alrededor del personaje **seleccionado** y los rumbos se dan desde él,
+así que una base a la que se acercan mientras el jugador está en otro sitio **no está
+cubierta** todavía.
+
+**Y un guardia de una línea hace de puerta para todo:** con el mundo en pausa el vigía
+calla. Eso cubre de una vez el sonar, el explorador y el registro abiertos —que pausan— y
+la pausa del propio jugador, sin que ninguno de los tres tenga que saber que el vigía
+existe. Los estados recordados se dejan intactos, así que lo que cambió con el mundo
+parado sigue siendo noticia cuando vuelve a correr.
+
+Quien desaparece de `getAllPlayerCharacters` se suelta **sin decir nada**: pudo morir, pero
+también ser despedido, esclavizado o descargado con su trozo de mundo, y el mod no sabe
+cuál de las cuatro. Adivinar en voz alta es peor que callar.
+
 **P2-4 · Ampliar lo que se puede mandar.** El escalón que separaba *oír* el juego de
 *jugarlo* lo subió P2-3: recoger, abrir, atacar y hablar ya se emiten con
 `addOrderSelectedCharacters`. Lo que queda aquí es todo lo que se le fue quedando fuera,
@@ -1958,8 +2055,14 @@ conversación que se abre. Enganchable y conducible con `activateResponse(int)`.
 vez, pero con un problema nuevo: las rejillas de objetos se navegan en dos dimensiones,
 no en una.
 
-**P2-7 · Eventos.** Daño por `applyDamage`, el *message roller*, encuentros de facción.
-El canal en cola, que existe desde P0-4, por fin tiene tráfico.
+**P2-7 · Eventos.** La mitad barata está hecha en P2-7a: el vigía lee los booleanos que
+el juego ya calcula y el canal en cola por fin tiene tráfico. Lo que queda es el resto,
+y es hook y no accesor: **daño por `MedicalSystem::HealthPartStatus::applyDamage`** —qué
+miembro, cuánto, de quién—, el *message roller* y los encuentros de facción. El daño es
+el que más cambia el combate: hoy el vigía dice que alguien se está desangrando, no que
+acaba de recibir un tajo en el brazo izquierdo. El patrón de hook lo tiene probado
+`Journal` sobre `ManagementScreen::addMessage`, con la misma cautela de hilos, y el
+embudo de reparto —prioridad, presupuesto, `Journal::Note`— ya está escrito.
 
 ---
 

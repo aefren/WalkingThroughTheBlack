@@ -280,3 +280,30 @@ journal.count_many = Registro de mensajes, {0} mensajes
 journal.empty = El registro de mensajes está vacío
 journal.closed = Registro de mensajes cerrado
 journal.unavailable = El registro de mensajes no está disponible
+
+# El vigía: lo que el mod dice sin que se lo pregunten. Todo esto se dice por
+# el canal en cola y además queda en el historial del registro, así que cada
+# frase tiene que servir dos veces: llegando en mitad de otra cosa, y leída
+# después entre sus vecinas. Por eso el nombre va primero: en una escuadra,
+# a quién le pasó es lo que decide si el resto de la frase importa.
+watch.combat_entered = {0} está en combate
+watch.combat_left = {0} salió del combate
+watch.unconscious = {0} está inconsciente
+watch.recovered = {0} recuperó el conocimiento
+watch.down = {0} está en el suelo
+watch.up = {0} se puso en pie
+watch.dying = {0} se está muriendo
+watch.bloodloss = {0} sangra mucho
+watch.hungry = {0} se muere de hambre
+watch.fed = {0} ya no se muere de hambre
+watch.crippled = {0} está lisiado
+watch.died = {0} ha muerto
+watch.blood = {0} al {1} por ciento de sangre
+watch.hostile_one = 1 hostil acercándose
+watch.hostile_many = {0} hostiles acercándose
+
+# Se dice tras una tanda que no cupo en el presupuesto de voz del fotograma.
+# No es cortesía: sin esto, un aviso retenido no se distingue de un aviso que
+# nunca ocurrió.
+watch.more_one = 1 aviso más registrado
+watch.more_many = {0} avisos más registrados

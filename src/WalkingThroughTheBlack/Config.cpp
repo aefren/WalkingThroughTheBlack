@@ -93,6 +93,35 @@ namespace
     // and a few minutes of a fight in a busy one. Kept small on purpose: this
     // is what you missed, not an archive.
     unsigned g_journalHistory = 100;
+
+    bool g_watchSpeak = true;
+
+    // A second and a half. Long enough that Kenshi's combat mode can flicker
+    // twice without producing a word, short enough that a squadmate hitting
+    // the ground is news while it still matters.
+    unsigned g_watchSettleMs = 1500;
+
+    // Three. Two is the common case -- somebody goes down and somebody else
+    // enters combat in the same moment -- and a fourth sentence would be
+    // arriving five seconds after the thing it describes.
+    unsigned g_watchMaxSpoken = 3;
+
+    // Forty metres, which at the measured scale is 400 world units: far enough
+    // to hear a patrol before it is on top of you, close enough that a busy
+    // town is not one long announcement. Two seconds between scans because a
+    // person walks a few metres in that time.
+    unsigned g_watchHostileMetres = 40;
+    unsigned g_watchScanSeconds = 2;
+
+    // Three quarters, half and a quarter. Coarse on purpose: this is meant to
+    // be the difference between "hurt", "in trouble" and "get out", not a
+    // running commentary on a wound.
+    std::string g_watchBloodPercents = "75, 50, 25";
+
+    // Half a minute. Enough to trace hunger across a session without making
+    // the log unreadable, which is the file a bug report has to be able to
+    // quote from.
+    unsigned g_watchVitalsLogSeconds = 30;
     // One metre and ten. A step has to be able to land ON something rather
     // than stride over it, and a person or a barrel is about a metre wide.
     // Both numbers finally mean what they say: until the scale was measured,
@@ -349,6 +378,17 @@ namespace Config
             ReadText(values, "key_journal",          g_keyJournal);
             ReadFlag(values, "journal_speak", g_journalSpeak);
             ReadNumber(values, "journal_history", 1, 1000, g_journalHistory);
+
+            ReadFlag(values, "watch_speak", g_watchSpeak);
+            ReadNumber(values, "watch_settle_ms", 0, 10000, g_watchSettleMs);
+            ReadNumber(values, "watch_max_spoken", 1, 20, g_watchMaxSpoken);
+            ReadNumber(values, "watch_hostile_metres", 0, 500,
+                       g_watchHostileMetres);
+            ReadNumber(values, "watch_scan_seconds", 1, 60,
+                       g_watchScanSeconds);
+            ReadText(values, "watch_blood_percents", g_watchBloodPercents);
+            ReadNumber(values, "watch_vitals_log_seconds", 0, 3600,
+                       g_watchVitalsLogSeconds);
             ReadNumber(values, "explorer_step_metres", 1, 500,
                        g_explorerStepMetres);
             ReadNumber(values, "explorer_long_step_metres", 1, 1000,
@@ -449,6 +489,13 @@ namespace Config
     const std::string& KeyJournal()          { return g_keyJournal; }
     bool JournalSpeak()                     { return g_journalSpeak; }
     unsigned JournalHistory()               { return g_journalHistory; }
+    bool WatchSpeak()                       { return g_watchSpeak; }
+    unsigned WatchSettleMs()                { return g_watchSettleMs; }
+    unsigned WatchMaxSpoken()               { return g_watchMaxSpoken; }
+    unsigned WatchHostileMetres()           { return g_watchHostileMetres; }
+    unsigned WatchScanSeconds()             { return g_watchScanSeconds; }
+    const std::string& WatchBloodPercents() { return g_watchBloodPercents; }
+    unsigned WatchVitalsLogSeconds()        { return g_watchVitalsLogSeconds; }
     unsigned ExplorerStepMetres()           { return g_explorerStepMetres; }
     unsigned ExplorerLongStepMetres()       { return g_explorerLongStepMetres; }
     unsigned ExplorerViewMax()              { return g_explorerViewMax; }

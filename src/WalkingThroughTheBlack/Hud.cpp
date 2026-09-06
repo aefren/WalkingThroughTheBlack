@@ -14,6 +14,7 @@
 #include "Navigation.h"
 #include "Speech.h"
 #include "Sonar.h"
+#include "Watcher.h"
 #include "Text.h"
 #include "Widgets.h"
 
@@ -355,6 +356,7 @@ namespace Hud
             Journal::Reset();
             Explorer::Reset();
             Navigation::Reset();
+            Watcher::Reset();
             Log::Write("HUD: main bar registered.");
         }
         catch (...)
@@ -377,6 +379,7 @@ namespace Hud
             Journal::Tick();
             Explorer::Tick();
             Navigation::Tick();
+            Watcher::Tick();
 
             if (g_pausePending > 0)
             {

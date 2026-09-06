@@ -178,6 +178,57 @@ namespace Config
     // Opens the review list over that history, and closes it again.
     const std::string& KeyJournal();
 
+    // The watcher: the half of the mod that speaks without being asked.
+    //
+    // Everything it reports is written into the journal history whatever these
+    // say, so turning speech down never costs the player the information --
+    // only the interruption. That is the whole reason the two are separate
+    // settings.
+    bool WatchSpeak();
+
+    // How long a change has to hold before it counts as having happened.
+    //
+    // Kenshi's combat mode flickers around a fight, so a watcher without this
+    // reports the flicker instead of the fight. It is the first dial to turn
+    // if the mod ever chatters, and the one to turn down if it feels slow.
+    // Death ignores it: that cannot flicker and must never wait.
+    unsigned WatchSettleMs();
+
+    // How many events may be spoken in one frame. The rest are recorded and
+    // counted out loud ("four more events"), never silently dropped: a squad
+    // of ten entering a fight is twenty seconds of speech during which the
+    // fight carries on without the player.
+    unsigned WatchMaxSpoken();
+
+    // How close a hostile has to come before it is announced, in metres, and
+    // how often that question is asked. Zero metres turns the scan off.
+    //
+    // A scan is a world query rather than a field read, so it runs on a timer
+    // instead of every frame. Somebody already announced keeps their place
+    // until they are half as far again as this, which is what stops a patrol
+    // pacing the edge of the radius from being announced over and over.
+    unsigned WatchHostileMetres();
+    unsigned WatchScanSeconds();
+
+    // Blood levels worth a word, as percentages of the character's own
+    // maximum, highest first.
+    //
+    // A percentage and not a raw value on purpose. getMaxBlood is the game's
+    // own scale for that character, so a ratio rests on nothing anybody had to
+    // guess at -- which is the sonar_units_per_metre lesson applied before the
+    // fact rather than after it. Only downward crossings are spoken; healing
+    // back up releases the band silently so that bleeding again is news again.
+    const std::string& WatchBloodPercents();
+
+    // How often the selected character's raw medical numbers go to the log,
+    // in seconds; zero turns it off.
+    //
+    // This is a measuring instrument, not a feature. Hunger is announced
+    // through Kenshi's own isReallyHungry() because the unit of the raw value
+    // is unknown, and the only thing that will ever change that is having a
+    // session's worth of readings to look at.
+    unsigned WatchVitalsLogSeconds();
+
     // The world explorer: a cursor pushed across the world with the camera on
     // it, and Kenshi's own mouse pointer riding along.
     //

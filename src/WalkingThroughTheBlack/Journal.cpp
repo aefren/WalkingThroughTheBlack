@@ -72,6 +72,19 @@ namespace
         return L10n::Format("journal.line", speaker, clean);
     }
 
+    // The one place a line enters the history, so the bound is applied once
+    // however the line got here.
+    void Store(const std::string& text)
+    {
+        const size_t keep = Config::JournalHistory();
+        Guard guard;
+        g_lines.push_back(text);
+        while (g_lines.size() > keep)
+        {
+            g_lines.pop_front();
+        }
+    }
+
     std::string Position(size_t index)
     {
         return L10n::Format("ui.position", Text::Number(index + 1),
@@ -171,15 +184,7 @@ namespace Journal
                 return;
             }
 
-            const size_t keep = Config::JournalHistory();
-            {
-                Guard guard;
-                g_lines.push_back(text);
-                while (g_lines.size() > keep)
-                {
-                    g_lines.pop_front();
-                }
-            }
+            Store(text);
 
             Log::Write("Journal: kind " + Text::Signed(color) + ": " + text);
 
@@ -197,6 +202,30 @@ namespace Journal
         catch (...)
         {
             Log::Write("Journal: failed while recording a log line.");
+        }
+    }
+
+    void Note(const std::string& line)
+    {
+        try
+        {
+            if (!g_lockReady)
+            {
+                return;
+            }
+            // Cleaned here for the same reason Record cleans: this text is
+            // stored and spoken again later, so markup left in it would sit in
+            // the history for the rest of the session.
+            const std::string text = Text::Clean(line);
+            if (text.empty())
+            {
+                return;
+            }
+            Store(text);
+        }
+        catch (...)
+        {
+            Log::Write("Journal: failed while recording a note.");
         }
     }
 

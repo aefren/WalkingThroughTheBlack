@@ -444,6 +444,58 @@ personaje **hace**, que es una medida y no una predicción, y de los dos fallos 
 el falso «no hay ruta» es el peor, porque rechaza una orden que el juego habría cumplido
 y lo dice con voz de certeza.
 
+**P2-7a escrito y sin verificar de oído (5 sep 2026): el mod ya habla sin que se lo
+pregunten.** Todo lo anterior era *pull* —sonar, explorador, consultas del HUD, cámara: el
+jugador pregunta y el mod contesta— y **Kenshi es un juego push**: un bandido se acerca, te
+muerde, te desangras y te caes. La única excepción era `Journal`, que solo lleva lo que
+Kenshi decide escribir en su propio registro, y casi nada de esto lo escribe ahí.
+
+El módulo `Watcher` mira a los tuyos en cada fotograma y dice los **cambios**: combate,
+derribo, inconsciencia, agonía, hemorragia, hambre, mutilación, muerte, la sangre por
+bandas de porcentaje, y los hostiles que se acercan. Un evento tiene **tres destinos**:
+la voz —canal en cola, solo lo que pasa los filtros—, **el historial de `Journal`**
+—siempre y entero, que es lo que Alt+D repasa— y el log con los números crudos. Va al
+**mismo** historial que las líneas de Kenshi, no a uno nuevo: las dos cosas contestan «qué
+acaba de pasar» y dos listas obligarían a adivinar en cuál quedó lo que uno se perdió. De
+ahí `Journal::Note`, que registra y **no** habla. Apagar la voz cuesta la interrupción,
+nunca la información.
+
+Cuatro reglas, y cada una es el fallo que tendría la versión obvia. **Flancos, nunca
+estados**, o «sangrando» sonaría sesenta veces por segundo. **La primera lectura de
+alguien es la línea base**, o cargar una partida con un compañero ya inconsciente lo
+anunciaría como recién ocurrido. **Un cambio tiene que sostenerse** (`watch_settle_ms`,
+segundo y medio) porque el modo combate de Kenshi parpadea alrededor de una pelea —y **la
+muerte es la excepción**, se dice al instante: no puede parpadear y no puede esperar—. Y
+**la voz tiene presupuesto y el registro no**: diez personas entrando en combate son veinte
+segundos durante los cuales la pelea sigue sin el jugador, así que se dicen las más graves
+y la tanda **acaba diciendo cuántas se guardaron**, porque el silencio sobre un aviso
+retenido no se distingue de que no haya pasado nada.
+
+**Los juicios los pone el juego.** `isInCombatMode`, `isUnconcious`, `isDown`,
+`isProbablyDying`, `isInBloodlossTrauma`, `isReallyHungry`, `isCrippled` e `isDead` son
+opiniones de Kenshi, así que el mod no puede discrepar con el juego sobre si alguien está
+en apuros; `isDown` se lee restando `isUnconcious`, o un derribo daría dos frases sobre el
+mismo cuerpo. Lo único numérico es la sangre, y va **como porcentaje de `getMaxBlood()`**:
+una razón no descansa sobre ninguna unidad adivinada, que es la lección de
+`sonar_units_per_metre` aplicada antes y no después. **Del hambre está medida la escala y no el umbral**
+(6 sep 2026): el número del HUD es `hunger × 100` —dos sesiones contra dos capturas—, pero
+`isReallyHungry()` sigue en `no` a 2,99 y el ritmo son unos 35 puntos de HUD por día de
+juego, así que el flanco solo se ve dejando correr el mundo varios días. Se anuncia con el
+juicio del juego y el valor crudo va al log cada medio minuto
+(`watch_vitals_log_seconds`). Esa primera traza falló **por el instrumento**: castaba los
+floats a entero y escribió `hunger 2, overall health 0` sobre un personaje sano a 299 de
+hambre. De ahí `Text::Decimal`, y de ahí que la sangre vaya como razón —`75.750 de
+75.750`, el personaje **lleno**, con el HUD mostrando «75»—.
+
+Los hostiles se barren **en un temporizador** y una tanda es **una frase** —«tres hostiles
+acercándose, Dust Bandit, a las 2, 30 metros»—, con histéresis de vez y media el radio para
+que una patrulla paseando el borde no se anuncie sin parar, y con Alt+A a una tecla para el
+resto. La limitación va escrita: se barre alrededor del **seleccionado**, así que una base
+a la que se acercan mientras el jugador está en otro sitio no está cubierta. Y un guardia
+de una línea hace de puerta para todo: **con el mundo en pausa el vigía calla**, lo que
+cubre de una vez el sonar, el explorador y el registro abiertos sin que ninguno tenga que
+saber que existe.
+
 El repo está en **GitHub, privado**: `aefren/WalkingThroughTheBlack`, rama `master`.
 
 `v100` es ya **el toolset por defecto**, no una opción: el plugin enlaza
@@ -481,8 +533,9 @@ Lo que existe:
   `Explorer` (el cursor que sí se empuja por el mundo, con la cámara y el puntero de
   Kenshi encima), `Bearings` (reloj, rumbo y distancia: el idioma que los dos hablan),
   `World` (qué edificio merece nombrarse), `Journal` (el registro del juego, dicho
-  según llega y repasable después) y `Camera` (la cámara como instrumento: el rumbo
-  del que cuelgan todas las horas, con teclas y con voz).
+  según llega y repasable después), `Camera` (la cámara como instrumento: el rumbo
+  del que cuelgan todas las horas, con teclas y con voz) y `Watcher` (lo que el mod
+  dice sin que se lo pregunten: la mitad *push* del juego).
 - `mod/` — lo que se copia a `mods\WalkingThroughTheBlack\`: `.mod`, `.cfg`,
   `lang/es.lang`, `RE_Kenshi.json`.
 - `tools/` — `dev-install.ps1`, `dev-uninstall.ps1`, `map-layouts.ps1`, `_kenshi.ps1`,

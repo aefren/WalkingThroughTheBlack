@@ -36,7 +36,19 @@ namespace Journal
     // sentence has to include them.
     void Record(const std::string& owner, const std::string& message, int color);
 
-    // The review list over what Record has remembered, newest first.
+    // One line the MOD wrote rather than Kenshi: a squadmate went down, a
+    // hostile arrived, somebody started bleeding. Recorded, never spoken.
+    //
+    // It goes into the same history as Record on purpose, and the choice is
+    // the whole design rather than a shortcut. Both are answers to "what just
+    // happened", they interleave in time, and a player who missed something
+    // must not have to work out which of two lists to go looking in for it.
+    // What it does NOT do is speak: the caller owns that decision, because a
+    // watcher that reports on a whole squad has to be able to record ten
+    // things and say three of them.
+    void Note(const std::string& line);
+
+    // The review list over what Record and Note have remembered, newest first.
     bool IsOpen();
     void Open();
     void HandleKey(int keyCode, bool shift, bool control, bool alt);

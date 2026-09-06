@@ -207,6 +207,66 @@ namespace Text
         return Number(static_cast<unsigned long long>(value));
     }
 
+    std::string Decimal(double value, unsigned places)
+    {
+        // Written the day a log line destroyed the measurement it existed to
+        // take. The watcher's vitals trace cast the game's floats to long long
+        // and wrote "hunger 2, overall health 0" for a character the screen
+        // showed at 299 hunger and perfect health: a value below one truncates
+        // to nothing, and a scale of hundredths truncates to its first digit.
+        // A number that only survives when it happens to be large is not a
+        // measurement, and this project decides thresholds by measuring.
+        if (places > 6)
+        {
+            places = 6;
+        }
+
+        // Not a number, and either infinity. Named rather than printed,
+        // because "0" for a NaN is the same lie as the one above.
+        if (!(value == value))
+        {
+            return "nan";
+        }
+        if (value > 1.0e18 || value < -1.0e18)
+        {
+            return value > 0.0 ? "+huge" : "-huge";
+        }
+
+        const bool negative = value < 0.0;
+        if (negative)
+        {
+            value = -value;
+        }
+
+        unsigned long long scale = 1;
+        for (unsigned i = 0; i < places; ++i)
+        {
+            scale *= 10;
+        }
+
+        // Rounded rather than truncated, so the printed digits are the nearest
+        // representation of the reading and not a floor of it.
+        const unsigned long long scaled =
+            static_cast<unsigned long long>(value * static_cast<double>(scale) +
+                                            0.5);
+        const unsigned long long whole = scaled / scale;
+        const unsigned long long fraction = scaled % scale;
+
+        std::string text = negative ? "-" : "";
+        text += Number(whole);
+        if (places == 0)
+        {
+            return text;
+        }
+        // Padded on the left: 0.05 at two places is ".05", never ".5".
+        std::string digits = Number(fraction);
+        while (digits.size() < places)
+        {
+            digits = "0" + digits;
+        }
+        return text + "." + digits;
+    }
+
     std::string Clean(const std::string& text)
     {
         if (text.empty())

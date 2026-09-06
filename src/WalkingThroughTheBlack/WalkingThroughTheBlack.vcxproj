@@ -161,6 +161,7 @@
     <ClCompile Include="Speech.cpp" />
     <ClCompile Include="Sonar.cpp" />
     <ClCompile Include="Text.cpp" />
+    <ClCompile Include="Watcher.cpp" />
     <ClCompile Include="Widgets.cpp" />
     <ClCompile Include="World.cpp" />
   </ItemGroup>
@@ -185,6 +186,7 @@
     <ClInclude Include="Sonar.h" />
     <ClInclude Include="Text.h" />
     <ClInclude Include="Version.h" />
+    <ClInclude Include="Watcher.h" />
     <ClInclude Include="Widgets.h" />
     <ClInclude Include="World.h" />
   </ItemGroup>

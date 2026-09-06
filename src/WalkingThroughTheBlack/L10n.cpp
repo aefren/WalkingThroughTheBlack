@@ -344,7 +344,35 @@ namespace
         { "journal.count_many",        "Message log, {0} messages" },
         { "journal.empty",             "The message log is empty" },
         { "journal.closed",            "Message log closed" },
-        { "journal.unavailable",       "The message log is unavailable" }
+        { "journal.unavailable",       "The message log is unavailable" },
+
+        // The watcher. Everything here is spoken on the queued channel and is
+        // also written into the journal history, so the wording has to work
+        // twice: once arriving in the middle of something else, and once being
+        // read back in a list of its neighbours. That is why every line names
+        // the person first -- in a squad, who it happened to is what decides
+        // whether the rest of the sentence matters.
+        { "watch.combat_entered",      "{0} is in combat" },
+        { "watch.combat_left",         "{0} is out of combat" },
+        { "watch.unconscious",         "{0} is unconscious" },
+        { "watch.recovered",           "{0} is conscious again" },
+        { "watch.down",                "{0} is down" },
+        { "watch.up",                  "{0} is back on their feet" },
+        { "watch.dying",               "{0} is dying" },
+        { "watch.bloodloss",           "{0} is bleeding badly" },
+        { "watch.hungry",              "{0} is starving" },
+        { "watch.fed",                 "{0} is no longer starving" },
+        { "watch.crippled",            "{0} is crippled" },
+        { "watch.died",                "{0} has died" },
+        { "watch.blood",               "{0} at {1} per cent blood" },
+        { "watch.hostile_one",         "1 hostile approaching" },
+        { "watch.hostile_many",        "{0} hostiles approaching" },
+
+        // Said after a burst that did not fit in the frame's speech budget.
+        // Not politeness: without it, an event held back is indistinguishable
+        // from an event that never happened.
+        { "watch.more_one",            "1 more event recorded" },
+        { "watch.more_many",           "{0} more events recorded" }
     };
 
     KeyValues::Map g_overrides;

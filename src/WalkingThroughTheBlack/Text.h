@@ -33,6 +33,17 @@ namespace Text
     // report.
     std::string Signed(long long value);
 
+    // A float as text, for the log, with `places` digits after the point.
+    //
+    // This exists because casting one to an integer is how a measurement gets
+    // destroyed by the instrument taking it. The watcher's first vitals trace
+    // logged "hunger 2, overall health 0" for a character the screen showed at
+    // 299 hunger and untouched health: a ratio below one truncates to zero and
+    // a scale of hundredths truncates to its leading digit, and both come back
+    // looking like readings rather than like damage. NaN and infinity are named
+    // rather than printed, for the same reason.
+    std::string Decimal(double value, unsigned places);
+
     // Turns a rendered MyGUI caption into something a screen reader can read
     // aloud: drops MyGUI's colour markup, normalises whitespace, trims.
     //
