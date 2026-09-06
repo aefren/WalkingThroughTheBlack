@@ -307,6 +307,14 @@ namespace Keys
                  "key_speed_fastest", false);
             Bind(g_gameplayBindings, Config::KeyStopMovement(), StopMovement,
                  "key_stop_movement", false);
+            Bind(g_gameplayBindings, Config::KeyWalkSpeedNext(), WalkSpeedNext,
+                 "key_walk_speed_next", false);
+            Bind(g_gameplayBindings, Config::KeyWalkSpeedPrevious(), WalkSpeedPrevious,
+                 "key_walk_speed_previous", false);
+            Bind(g_gameplayBindings, Config::KeySneak(), SneakToggle,
+                 "key_sneak", false);
+            Bind(g_gameplayBindings, Config::KeyBehaviour(), Behaviour,
+                 "key_behaviour", false);
             Bind(g_gameplayBindings, Config::KeySonar(), Sonar,
                  "key_sonar", false);
             // The sonar's own two verbs go in the gameplay map rather than the
@@ -462,6 +470,10 @@ namespace Keys
         case SpeedFast:       return "fast speed";
         case SpeedFastest:    return "fastest speed";
         case StopMovement:    return "stop movement";
+        case WalkSpeedNext:   return "next walking speed";
+        case WalkSpeedPrevious: return "previous walking speed";
+        case SneakToggle:     return "toggle sneak";
+        case Behaviour:       return "behaviour modes";
         case Sonar:           return "sonar";
         case SonarOrder:      return "sonar order";
         case SonarActions:    return "sonar actions";

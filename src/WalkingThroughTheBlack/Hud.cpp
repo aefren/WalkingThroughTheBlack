@@ -3,6 +3,7 @@
 // Licensed under the GNU General Public License v3.0 or later. See LICENSE.
 
 #include "Hud.h"
+#include "Behaviour.h"
 #include "Cursor.h"
 #include "Camera.h"
 #include "Config.h"
@@ -345,6 +346,10 @@ namespace
             Speech::Say(L10n::T("game.speed_fastest"), Speech::Interrupt, "hud-speed");
             break;
         case Keys::StopMovement:   Navigation::StopSelected(); break;
+        case Keys::WalkSpeedNext: Behaviour::CycleSpeed(mainbar, false); break;
+        case Keys::WalkSpeedPrevious: Behaviour::CycleSpeed(mainbar, true); break;
+        case Keys::SneakToggle: Behaviour::ToggleSneak(mainbar); break;
+        case Keys::Behaviour: Behaviour::Open(mainbar); break;
         case Keys::Sonar:           Sonar::Open(); break;
         case Keys::Explorer:        Explorer::Open(); break;
         case Keys::Journal:         Journal::Open(); break;
@@ -441,6 +446,7 @@ namespace Hud
             Journal::Reset();
             Sheet::Reset();
             Pack::Reset();
+            Behaviour::Reset();
             Explorer::Reset();
             Navigation::Reset();
             Watcher::Reset();
@@ -554,7 +560,7 @@ namespace Hud
                     // the filter rejects falls through to the bottom of this
                     // loop and is logged as rejected, rather than vanishing.
                     if (canQuery && !Sonar::IsOpen() && !Journal::IsOpen() &&
-                        !Sheet::IsOpen() && !Pack::IsOpen())
+                        !Sheet::IsOpen() && !Pack::IsOpen() && !Behaviour::IsOpen())
                     {
                         std::string spoken;
                         if (Camera::HandleKey(code, shift, control, alt, spoken))
@@ -582,6 +588,14 @@ namespace Hud
                     if (Sonar::IsOpen())
                     {
                         Sonar::HandleKey(code, shift, control, alt);
+                        g_down[code] = down;
+                        continue;
+                    }
+
+                    if (Behaviour::IsOpen())
+                    {
+                        if (canQuery)
+                            Behaviour::HandleKey(mainbar, code, shift, control, alt);
                         g_down[code] = down;
                         continue;
                     }

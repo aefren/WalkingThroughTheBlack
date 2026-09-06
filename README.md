@@ -111,6 +111,19 @@ Choose the game's goodbye response to leave. Trading windows are not yet accessi
 
 - R: cancel the selected characters' movement and confirm it aloud. Arrival, or
   a route that turns out to be blocked, is announced after the list closes.
+  While walking, the mod says the metres left when 75%, 50% and 25% of the
+  initial distance remain. Each threshold is announced once per movement order,
+  using the straight-line distance to the destination, as in the sonar.
+- W / Shift+W: cycle walking speed forward / backward through Kenshi's modes
+  (walk, jog, run and matching squad speed), announcing the resulting mode.
+- E: toggle sneak for the selection and announce its resulting state.
+- Shift+A: open behaviour modes. Up/Down browse passive, hold, ranged, block,
+  jobs and taunt; Enter toggles the current mode for the selection. Backspace
+  closes the menu and restores the previous pause state. The read state belongs
+  to the primary selected character, as in Kenshi's HUD.
+- In the Alt+A sonar, Shift+Enter offers Follow and Bodyguard for standing
+  allies and neutrals. D reads the game's description of the current building,
+  resource, item or character, if available; items use the same tooltips as I.
 
   Orders are no longer refused ahead of time for want of a route. Kenshi is
   still asked, and its answer still goes in the log, but it is not allowed to

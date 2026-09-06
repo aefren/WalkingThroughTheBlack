@@ -1934,6 +1934,38 @@ estados aplastada a dos con el «aún no sé» cayendo del lado del no. No se pi
 una medida y no una predicción. Y de los dos fallos posibles, el falso «no hay ruta» es el
 peor, porque rechaza una orden que el juego habría cumplido y lo dice con voz de certeza.
 
+**Avisos de avance escritos, pendientes de verificar de oído (6 sep 2026).** Las órdenes
+de caminar del sonar y del explorador dicen los metros restantes al quedar el 75 %, el
+50 % y el 25 % de la distancia horizontal inicial al destino. Cada umbral se consume una
+vez por orden, aunque el camino se aleje y vuelva a acercarse. Si un fotograma cruza
+varios, solo se dice una medida actual; llegada y bloqueo tienen prioridad. Cancelar,
+cargar partida o dar otra orden reinicia el seguimiento. La voz usa la cola de eventos
+y `L10n`: «50 metres left» / «Quedan 50 metros». No estima la longitud de la ruta.
+
+**Controles de escuadra escritos, con revisión auditiva parcial (6 sep 2026).**
+W y Mayús+W pulsan las flechas de velocidad de `OrdersPanel`; E pulsa su botón de
+sigilo. Mayús+A abre una lista `Modal`/`Ring` con pasivo, mantener posición, a distancia,
+bloquear, trabajos y provocar. Intro pulsa el botón correspondiente y vuelve a leer el
+estado del HUD; retroceso restaura la pausa anterior. No se guarda ningún widget entre
+fotogramas. El SDK llama `chaseCheckBox` al botón que `Kenshi_MainPanel.layout` etiqueta
+JOBS: las palabras se leen del botón y no se deducen de ese nombre. Los cambios afectan
+a la selección mediante los callbacks del juego; el estado leído es el del personaje
+principal seleccionado. Las cuatro teclas nuevas tienen ajustes `key_*` y valores por
+defecto internos, por lo que no hay que sobrescribir la configuración instalada.
+
+El sonar ofrece Seguir (`FOLLOW_PLAYER_ORDER`) y Guardaespaldas (`BODYGUARD`) en aliados
+y neutrales en pie; al emitir una orden contextual descarta el seguimiento del antiguo
+destino. D lee también edificios, recursos y personajes desde su campo FCS `description`
+si existe. Para objetos, `Descriptions` comparte con el inventario los constructores
+virtuales de tooltip del juego. La ausencia se anuncia sin inventar una descripción.
+
+La sesión de las 19:29–19:35 y la confirmación del jugador corroboran los cuatro modos
+de velocidad —ocho cambios, coincidiendo el estado con el icono—, activar y desactivar
+sigilo, las descripciones de objetos y la navegación y cierre del menú de comportamientos.
+Seguir y Guardaespaldas aparecen y se leen. El log no registra alternancias de los seis
+comportamientos, ejecución de esas dos órdenes ni desplazamientos para verificar los
+umbrales de distancia; esos casos quedan pendientes. No se observaron errores del mod.
+
 **Corrección: Fin no veía las ciudades, y el motivo no era la visibilidad (6 sep 2026).**
 Con The Hub en pantalla a doscientos metros, la tecla contestaba «2 cosas a la vista:
 Leaf, Iron Resource». El log tiene las dos mitades de la prueba a veintitrés segundos de

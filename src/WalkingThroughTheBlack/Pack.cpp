@@ -3,6 +3,7 @@
 // Licensed under the GNU General Public License v3.0 or later. See LICENSE.
 
 #include "Pack.h"
+#include "Descriptions.h"
 #include "Game.h"
 #include "Keys.h"
 #include "L10n.h"
@@ -251,34 +252,7 @@ namespace
         if (g_index != 0)
         {
             const Row& row = g_sections[g_section].rows[g_index - 1];
-            Item* item = row.target.getItem();
-            if (item != NULL)
-            {
-                // These are the game's tooltip builders, including virtual
-                // overrides for weapons, armour and the other item types.
-                // Keep Ogre's allocator: Kenshi fills this vector and its
-                // storage must go back to the same Ogre heap on destruction.
-                for (int panel = 1; panel <= 2; ++panel)
-                {
-                    Ogre::vector<StringPair>::type lines;
-                    if (panel == 1) item->getTooltipData1(lines);
-                    else item->getTooltipData2(lines);
-                    Log::Write("Pack: tooltip panel " + Text::Number(panel) +
-                               " for '" + item->getName() + "', " +
-                               Text::Number(lines.size()) + " lines.");
-                    for (size_t i = 0; i < lines.size(); ++i)
-                    {
-                        const std::string label = Text::Clean(lines[i].s1);
-                        const std::string value = Text::Clean(lines[i].s2);
-                        const std::string piece = label.empty() ? value :
-                            (value.empty() ? label :
-                             L10n::Format("pack.join", label, value));
-                        Log::Write("Pack: tooltip '" + label + "' = '" + value + "'.");
-                        if (!piece.empty()) text = text.empty() ? piece :
-                            L10n::Format("pack.append", text, piece);
-                    }
-                }
-            }
+            text = Descriptions::Read(row.target.isValid() ? row.target.getItem() : NULL);
         }
         Speech::Say(text.empty() ? L10n::T("sheet.no_description") : text,
                     Speech::Interrupt, "pack-description");

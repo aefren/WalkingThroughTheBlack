@@ -5,6 +5,7 @@
 #include "Sonar.h"
 #include "Bearings.h"
 #include "Config.h"
+#include "Descriptions.h"
 #include "Game.h"
 #include "Keys.h"
 #include "L10n.h"
@@ -837,6 +838,12 @@ namespace
                 (who->isDead() || who->isDown() || who->isUnconcious());
             if (who != NULL && !down)
             {
+                if ((g_filter == FilterAllies || g_filter == FilterNeutrals) &&
+                    !IsHostile(target))
+                {
+                    AddOrder(target, FOLLOW_PLAYER_ORDER, "order.follow");
+                    AddOrder(target, BODYGUARD, "order.bodyguard");
+                }
                 if (OffersTalk(who))
                 {
                     AddOrder(target, PLAYER_TALK_TO, "order.talk");
@@ -1072,6 +1079,16 @@ namespace
         }
 
         const ActionOption option = g_actions[g_actionIndex];
+        if ((option.task == FOLLOW_PLAYER_ORDER || option.task == BODYGUARD) &&
+            (target->isUnconcious() || IsHostile(target) ||
+             g_actionHandle.getCharacter() == NULL ||
+             g_actionHandle.getCharacter()->isDead() ||
+             g_actionHandle.getCharacter()->isDown()))
+        {
+            CloseActions();
+            Speech::Say(L10n::T("sonar.actions_gone"), Speech::Interrupt, "sonar-order");
+            return;
+        }
         if (option.task == PLAYER_TALK_TO &&
             !OffersTalk(g_actionHandle.getCharacter()))
         {
@@ -1082,6 +1099,12 @@ namespace
             return;
         }
         Character* who = SelectedCharacter();
+        if (option.task == MOVE_CUS_ORDERED)
+        {
+            Navigation::OrderToTarget(who, g_actionHandle, g_actionTarget);
+            CloseActions();
+            return;
+        }
         const std::string name = who != NULL ? who->getName() : std::string();
         const std::string targetName = g_actionTarget;
 
@@ -1090,6 +1113,9 @@ namespace
         Building* indoors = Navigation::IndoorsFor(who, target, waypoint);
         ::ou->player->addOrderSelectedCharacters(
             indoors, option.task, target, false, false, waypoint);
+        // A contextual order replaces the earlier walk. Do not keep announcing
+        // progress or arrival at that obsolete destination while following.
+        Navigation::Reset();
 
         Log::Write("Sonar: gave the order " + option.label + " against " +
                    targetName + " [task " +
@@ -1244,6 +1270,15 @@ namespace Sonar
             if (verb == Keys::SonarActions)
             {
                 OpenActions();
+                return;
+            }
+            if (verb == Keys::Describe)
+            {
+                const Entry* entry = CurrentEntry();
+                RootObject* target = entry != NULL ? TargetOf(*entry) : NULL;
+                const std::string text = Descriptions::Read(target);
+                Speech::Say(text.empty() ? L10n::T("sheet.no_description") : text,
+                            Speech::Interrupt, "sonar-description");
                 return;
             }
             if (action == Keys::Increase || action == Keys::Decrease)

@@ -176,6 +176,8 @@ sonar.chance = {0} por ciento
 # dibuja sin un raton encima del objeto, asi que no hay nada en pantalla que
 # leer.
 order.move = Ir hasta
+order.follow = Seguir
+order.bodyguard = Guardaespaldas
 order.talk = Hablar
 order.pick_up = Recoger
 order.loot = Saquear
@@ -275,6 +277,25 @@ camera.preset_unset = Esa tecla no tiene ajuste de cámara
 # Resultado de una orden de movimiento, incluso con las listas ya cerradas.
 movement.unreachable = No hay una ruta accesible hasta {0}
 movement.arrived = {0} llegó a {1}
+movement.remaining_one = Queda {0} metro
+movement.remaining_many = Quedan {0} metros
+movement.walk = Caminar
+movement.jog = Trotar
+movement.run = Correr
+movement.grouped = Igualar velocidad de la escuadra
+behaviour.guide = Modos de comportamiento de {0}, 6 modos. Arriba y abajo para recorrer, {1} para alternar en la selección, {2} para cerrar
+behaviour.state = {0}, {1}
+behaviour.on = activado
+behaviour.off = desactivado
+behaviour.passive = Pasivo
+behaviour.hold = Mantener posición
+behaviour.ranged = A distancia
+behaviour.block = Bloquear
+behaviour.jobs = Trabajos
+behaviour.taunt = Provocar
+behaviour.sneak = Sigilo
+behaviour.unavailable = Control no disponible
+behaviour.closed = Modos de comportamiento cerrados
 movement.blocked = La ruta de {0} hasta {1} está bloqueada
 movement.cancelled = Movimiento cancelado
 

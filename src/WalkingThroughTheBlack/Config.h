@@ -109,6 +109,10 @@ namespace Config
     // rebound accessibility key remains truthful rather than merely narrating
     // a command the game may not have received.
     const std::string& KeyStopMovement();
+    const std::string& KeyWalkSpeedNext();
+    const std::string& KeyWalkSpeedPrevious();
+    const std::string& KeySneak();
+    const std::string& KeyBehaviour();
 
     // The world sonar. The coordinate-to-metre ratio is deliberately exposed:
     // it is a reverse-engineered engine convention that must remain calibratable

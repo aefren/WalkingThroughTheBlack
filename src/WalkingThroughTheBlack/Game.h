@@ -49,6 +49,7 @@
 #include <kenshi/gui/OpenSaveFileDialog.h>
 #include <kenshi/gui/MessageBoxManager.h>
 #include <kenshi/gui/MainBarGUI.h>
+#include <kenshi/gui/OrdersPanel.h>
 #include <kenshi/gui/ManagementScreen.h>
 #include <kenshi/gui/DialogueWindow.h>
 #include <kenshi/gui/ForgottenGUI.h>

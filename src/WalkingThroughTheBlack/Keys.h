@@ -44,6 +44,10 @@ namespace Keys
         SpeedFast,
         SpeedFastest,
         StopMovement,   // cancel movement through Kenshi and confirm it
+        WalkSpeedNext,
+        WalkSpeedPrevious,
+        SneakToggle,
+        Behaviour,
         Sonar,
         SonarOrder,     // send the selection to the row the cursor is on
         SonarActions,   // ask the game what else can be done to that row

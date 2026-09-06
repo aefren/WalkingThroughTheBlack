@@ -29,6 +29,8 @@ namespace
     float g_destinationX = 0.0f;
     float g_destinationZ = 0.0f;
     float g_bestDistance = 0.0f;
+    float g_initialDistance = 0.0f;
+    unsigned g_nextRemainingPercent = 75;
     DWORD g_startedAt = 0;
     DWORD g_lastProgressAt = 0;
 
@@ -53,6 +55,8 @@ namespace
         g_destinationX = 0.0f;
         g_destinationZ = 0.0f;
         g_bestDistance = 0.0f;
+        g_initialDistance = 0.0f;
+        g_nextRemainingPercent = 75;
         g_startedAt = 0;
         g_lastProgressAt = 0;
     }
@@ -65,6 +69,8 @@ namespace
         g_destinationX = destination.x;
         g_destinationZ = destination.z;
         g_bestDistance = DistanceTo(character->getPosition());
+        g_initialDistance = g_bestDistance;
+        g_nextRemainingPercent = 75;
         g_startedAt = GetTickCount();
         g_lastProgressAt = g_startedAt;
         g_tracking = true;
@@ -343,6 +349,33 @@ namespace Navigation
             movement->halt();
             Forget();
             Speech::Say(text, Speech::Queued, "movement-blocked");
+            return;
+        }
+
+        // Measure against the original horizontal distance, not the best
+        // distance so far: detours must never re-arm an announced milestone.
+        // A fast frame can cross several quarters; say the current distance
+        // once, instead of queuing several identical or outdated reports.
+        bool crossed = false;
+        unsigned remainingPercent = 0;
+        while (g_nextRemainingPercent > 0 &&
+               distance <= g_initialDistance *
+                   static_cast<float>(g_nextRemainingPercent) / 100.0f)
+        {
+            remainingPercent = g_nextRemainingPercent;
+            g_nextRemainingPercent -= 25;
+            crossed = true;
+        }
+        if (crossed)
+        {
+            const unsigned metres = Bearings::Metres(distance);
+            const std::string text = L10n::Format(
+                metres == 1 ? "movement.remaining_one" : "movement.remaining_many",
+                Text::Number(metres));
+            Log::Write("Navigation: " + character->getName() + " to " + g_name +
+                       ", crossed " + Text::Number(remainingPercent) +
+                       "% remaining; " + text + ".");
+            Speech::Say(text, Speech::Queued, "movement-progress");
         }
     }
 

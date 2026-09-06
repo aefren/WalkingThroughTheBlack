@@ -82,6 +82,10 @@ namespace
     std::string g_keySpeedFast = "f3";
     std::string g_keySpeedFastest = "f4";
     std::string g_keyStopMovement = "r";
+    std::string g_keyWalkSpeedNext = "w";
+    std::string g_keyWalkSpeedPrevious = "shift+w";
+    std::string g_keySneak = "e";
+    std::string g_keyBehaviour = "shift+a";
     std::string g_keySonar = "alt+a";
     std::string g_keySonarOrder = "return, numpadenter";
     std::string g_keySonarActions = "shift+return, shift+numpadenter";
@@ -401,6 +405,10 @@ namespace Config
             ReadText(values, "key_speed_fast",       g_keySpeedFast);
             ReadText(values, "key_speed_fastest",    g_keySpeedFastest);
             ReadText(values, "key_stop_movement",    g_keyStopMovement);
+            ReadText(values, "key_walk_speed_next", g_keyWalkSpeedNext);
+            ReadText(values, "key_walk_speed_previous", g_keyWalkSpeedPrevious);
+            ReadText(values, "key_sneak", g_keySneak);
+            ReadText(values, "key_behaviour", g_keyBehaviour);
             ReadText(values, "key_sonar",            g_keySonar);
             ReadText(values, "key_sonar_order",      g_keySonarOrder);
             ReadText(values, "key_sonar_actions",    g_keySonarActions);
@@ -513,6 +521,10 @@ namespace Config
     const std::string& KeySpeedFast()       { return g_keySpeedFast; }
     const std::string& KeySpeedFastest()    { return g_keySpeedFastest; }
     const std::string& KeyStopMovement()    { return g_keyStopMovement; }
+    const std::string& KeyWalkSpeedNext()    { return g_keyWalkSpeedNext; }
+    const std::string& KeyWalkSpeedPrevious(){ return g_keyWalkSpeedPrevious; }
+    const std::string& KeySneak()            { return g_keySneak; }
+    const std::string& KeyBehaviour()        { return g_keyBehaviour; }
     unsigned SonarRadiusMetres()            { return g_sonarRadiusMetres; }
     unsigned SonarMaxResults()              { return g_sonarMaxResults; }
     unsigned SonarUnitsPerMetre()           { return g_sonarUnitsPerMetre; }
