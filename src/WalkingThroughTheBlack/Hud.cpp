@@ -29,7 +29,11 @@ namespace
 {
     bool g_down[256] = { false };
     bool g_updateLogged = false;
-    unsigned g_pausePending = 0;
+    // What the world looked like when the pause key went down, and how long
+    // the mod has been waiting to see it become something else.
+    bool g_pauseWatching = false;
+    bool g_pauseBefore = false;
+    DWORD g_pauseSince = 0;
     unsigned g_characterStatusPending = 0;
 
     std::string Trim(const std::string& text)
@@ -259,16 +263,62 @@ namespace
         Speech::Say(text, Speech::Interrupt, "hud-time-money");
     }
 
-    void SpeakPauseState()
+    void SpeakPauseState(bool paused, bool changed, DWORD waitedMs)
+    {
+        const std::string text = L10n::T(paused ? "game.paused" : "game.unpaused");
+        Log::Write("HUD: pause state: " + text + "; was " +
+                   L10n::T(g_pauseBefore ? "game.paused" : "game.unpaused") +
+                   (changed ? "; changed after " : "; unchanged after ") +
+                   Text::Number(waitedMs) + " ms.");
+        Speech::Say(text, Speech::Interrupt, "hud-pause");
+    }
+
+    // The pause key is Kenshi's. The mod only hears the press, and what it
+    // then says has to be a measurement of the world and not a restatement of
+    // the request -- the same rule the camera learned the hard way, where
+    // reading a value in the frame that asked for it returned the value from
+    // before the ask. Looking once, one frame later, did exactly that here:
+    // the log of 6 Sep has eleven presses answered U,U,U,U,P,P,P,U,U,U,U,
+    // which cannot be a toggle read correctly OR read one behind. So look
+    // repeatedly until the state moves, and if it never does within the
+    // budget, say what is actually true and write the wait to the log --
+    // because "the press did nothing" is real news about the world, and only
+    // the log can tell the two cases apart afterwards.
+    void WatchPause()
+    {
+        if (!g_pauseWatching)
+        {
+            return;
+        }
+        if (::ou == NULL)
+        {
+            g_pauseWatching = false;
+            return;
+        }
+        const bool now = ::ou->isPaused();
+        const DWORD waited = GetTickCount() - g_pauseSince;
+        if (now != g_pauseBefore)
+        {
+            g_pauseWatching = false;
+            SpeakPauseState(now, true, waited);
+            return;
+        }
+        if (waited >= Config::PauseSettleMs())
+        {
+            g_pauseWatching = false;
+            SpeakPauseState(now, false, waited);
+        }
+    }
+
+    void BeginPauseWatch()
     {
         if (::ou == NULL)
         {
             return;
         }
-        const bool paused = ::ou->isPaused();
-        const std::string text = L10n::T(paused ? "game.paused" : "game.unpaused");
-        Log::Write("HUD: pause state: " + text);
-        Speech::Say(text, Speech::Interrupt, "hud-pause");
+        g_pauseBefore = ::ou->isPaused();
+        g_pauseSince = GetTickCount();
+        g_pauseWatching = true;
     }
 
     void Handle(Keys::Action action, MainBarGUI* mainbar)
@@ -278,7 +328,7 @@ namespace
         case Keys::CharacterStatus: SpeakStatus(mainbar); break;
         case Keys::Health:          SpeakHealth(mainbar); break;
         case Keys::TimeMoney:       SpeakTimeMoney(mainbar); break;
-        case Keys::PauseToggle:     g_pausePending = 1; break;
+        case Keys::PauseToggle:     BeginPauseWatch(); break;
         case Keys::SpeedNormal:
             Log::Write("HUD: speed: " + L10n::T("game.speed_normal"));
             Speech::Say(L10n::T("game.speed_normal"), Speech::Interrupt, "hud-speed");
@@ -351,7 +401,7 @@ namespace Hud
             BlockGameplayKeys();
             std::memset(g_down, 0, sizeof(g_down));
             g_updateLogged = false;
-            g_pausePending = 0;
+            g_pauseWatching = false;
             g_characterStatusPending = 0;
             Sonar::Reset();
             Journal::Reset();
@@ -382,14 +432,7 @@ namespace Hud
             Navigation::Tick();
             Watcher::Tick();
 
-            if (g_pausePending > 0)
-            {
-                --g_pausePending;
-                if (g_pausePending == 0)
-                {
-                    SpeakPauseState();
-                }
-            }
+            WatchPause();
 
             if (g_characterStatusPending > 0)
             {

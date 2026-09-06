@@ -73,6 +73,11 @@ namespace
     std::string g_keyHealth = "h";
     std::string g_keyTimeMoney = "shift+t";
     std::string g_keyPause = "space";
+
+    // Four hundred milliseconds. Kenshi applies the pause on its own input
+    // path, not ours, and the mod must never announce what it asked for --
+    // only what it then measured. This is how long it keeps looking.
+    unsigned g_pauseSettleMs = 400;
     std::string g_keySpeedNormal = "f2";
     std::string g_keySpeedFast = "f3";
     std::string g_keySpeedFastest = "f4";
@@ -386,6 +391,7 @@ namespace Config
             ReadText(values, "key_health",           g_keyHealth);
             ReadText(values, "key_time_money",       g_keyTimeMoney);
             ReadText(values, "key_pause",            g_keyPause);
+            ReadNumber(values, "pause_settle_ms", 0, 5000, g_pauseSettleMs);
             ReadText(values, "key_speed_normal",     g_keySpeedNormal);
             ReadText(values, "key_speed_fast",       g_keySpeedFast);
             ReadText(values, "key_speed_fastest",    g_keySpeedFastest);
@@ -492,6 +498,7 @@ namespace Config
     const std::string& KeyHealth()          { return g_keyHealth; }
     const std::string& KeyTimeMoney()       { return g_keyTimeMoney; }
     const std::string& KeyPause()           { return g_keyPause; }
+    unsigned PauseSettleMs()                { return g_pauseSettleMs; }
     const std::string& KeySpeedNormal()     { return g_keySpeedNormal; }
     const std::string& KeySpeedFast()       { return g_keySpeedFast; }
     const std::string& KeySpeedFastest()    { return g_keySpeedFastest; }

@@ -92,6 +92,18 @@ namespace Config
     const std::string& KeySpeedFast();
     const std::string& KeySpeedFastest();
 
+    // How long the mod keeps watching for the pause to actually change before
+    // it says anything, in thousandths of a second.
+    //
+    // The pause key is Kenshi's, not ours: the mod only hears the press and
+    // then reports what the world did about it. Reading the state straight
+    // after the press reads the state from BEFORE the press, so what it says
+    // stops alternating with what the player pressed -- which is worse than
+    // silence, because a wrong "paused" is indistinguishable from a right one.
+    // Turn it up if the announcement ever lags the key; turning it to zero
+    // restores the old single-look behaviour.
+    unsigned PauseSettleMs();
+
     // Cancel the selected characters' current movement and confirm it aloud.
     // R is Kenshi's own default; the mod calls the same public operation so a
     // rebound accessibility key remains truthful rather than merely narrating
