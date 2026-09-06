@@ -847,6 +847,25 @@ namespace
 
 namespace Widgets
 {
+    MyGUI::Widget* Find(MyGUI::Widget* root, const char* suffix)
+    {
+        if (root == NULL || suffix == NULL) return NULL;
+        const std::string tail = suffix;
+        const std::string& name = root->getName();
+        if (name.size() >= tail.size() &&
+            name.compare(name.size() - tail.size(), tail.size(), tail) == 0)
+        {
+            return root;
+        }
+        const size_t count = root->getChildCount();
+        for (size_t i = 0; i < count; ++i)
+        {
+            MyGUI::Widget* found = Find(root->getChildAt(i), suffix);
+            if (found != NULL) return found;
+        }
+        return NULL;
+    }
+
     void Scan(MyGUI::Widget* root, List& out, Sections& sections)
     {
         if (root == 0)

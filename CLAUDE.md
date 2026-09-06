@@ -577,8 +577,10 @@ Lo que existe:
   según llega y repasable después), `Camera` (la cámara como instrumento: el rumbo
   del que cuelgan todas las horas, con teclas y con voz), `Watcher` (lo que el mod
   dice sin que se lo pregunten: la mitad *push* del juego), `Sheet` (atributos y
-  habilidades, leídos de los números del juego y no de la ventana que abriría C) y
-  las dos piezas que el resto comparte: `Modal` (el mundo congelado mientras el mod lee: una sola sesión,
+  habilidades, leídos de los números del juego y no de la ventana que abriría C;
+  las derivadas y las descripciones sí salen de esa ventana), `Panels` (leer un
+  `DatapanelGUI` de Kenshi como texto, y provocar el hover del que cuelgan las
+  descripciones y los tooltips) y las dos piezas que el resto comparte: `Modal` (el mundo congelado mientras el mod lee: una sola sesión,
   no una por lista) y `Ring` (el cursor circular con la guía en la casilla cero).
 - `mod/` — lo que se copia a `mods\WalkingThroughTheBlack\`: `.mod`, `.cfg`,
   `lang/es.lang`, `RE_Kenshi.json`.

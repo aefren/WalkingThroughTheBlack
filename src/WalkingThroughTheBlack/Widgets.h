@@ -21,6 +21,13 @@ namespace MyGUI { class Widget; }
 // hears their Kenshi in their language, not ours.
 namespace Widgets
 {
+    // The descendant of `root` whose name ends in `suffix`, or NULL.
+    //
+    // Kenshi prefixes every widget name with the layout instance it came from,
+    // so the name in the .layout file is a suffix of the name at runtime.
+    // Three modules had grown a private copy of this; it lives here now.
+    MyGUI::Widget* Find(MyGUI::Widget* root, const char* suffix);
+
     enum Control
     {
         ControlNone = 0,

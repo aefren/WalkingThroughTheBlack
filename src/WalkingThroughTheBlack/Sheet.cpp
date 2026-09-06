@@ -9,6 +9,8 @@
 #include "L10n.h"
 #include "Log.h"
 #include "Modal.h"
+#include "Panels.h"
+#include "Widgets.h"
 #include "Ring.h"
 #include "Speech.h"
 #include "Text.h"
@@ -151,6 +153,11 @@ namespace
     {
         std::string name;
         std::string value;
+        // The line in Kenshi's own window this row came from, when that window
+        // is up. Only the description key needs it, and only to hover it.
+        MyGUI::Widget* widget;
+
+        Row() : widget(NULL) {}
     };
 
     std::vector<Row> g_rows;
@@ -165,6 +172,7 @@ namespace
     // labels -- and that is a measurement, not something to assume either way.
     bool g_namedByGame = false;
     bool g_nameSourceLogged = false;
+    bool g_windowLogged = false;
 
     // Kenshi's own stats window, put on screen beside the reading when the
     // config asks for it. Held as a hand rather than a pointer for the reason
@@ -172,12 +180,19 @@ namespace
     bool g_windowShown = false;
     hand g_windowOwner;
 
+    // The derived statistics are a list of their own, on their own key. They
+    // cannot be a ninth group beside the others because they do not come from
+    // the same place: everything else is read out of CharStats, and these are
+    // read off Kenshi's window, which has to be open for them to exist at all.
+    bool g_derived = false;
+
     // Kenshi's window, opened and closed explicitly rather than toggled. A
     // toggle would need us to know what state it is in, and the player can
     // close that window with the mouse at any time.
-    void ShowWindow(const hand& owner)
+    void ShowWindow(const hand& owner, bool required)
     {
-        if (g_windowShown || !Config::SheetShowWindow() || ::gui == NULL) return;
+        if (g_windowShown || ::gui == NULL) return;
+        if (!required && !Config::SheetShowWindow()) return;
         try
         {
             ::gui->showCharacterStatsWindow(owner);
@@ -205,6 +220,21 @@ namespace
         {
             Log::Write("Sheet: failed to close Kenshi's own stats window.");
         }
+    }
+
+    // Our own stats window among the ones Kenshi has open, found by the
+    // character it belongs to. The vector is a plain member of the global
+    // ForgottenGUI, so reaching it costs nothing -- unlike the class's static
+    // stats table, which does not link at all.
+    CharacterStatsWindow* Window(Character* who)
+    {
+        if (::gui == NULL || who == NULL) return NULL;
+        for (size_t i = 0; i < ::gui->characterStatsWindows.size(); ++i)
+        {
+            CharacterStatsWindow* window = ::gui->characterStatsWindows[i];
+            if (window != NULL && window->character == who) return window;
+        }
+        return NULL;
     }
 
     Character* Selected()
@@ -258,6 +288,204 @@ namespace
         return shown;
     }
 
+    // Everything the open stats window is made of, written to the log once a
+    // session.
+    //
+    // This exists because two readings of that window in a row were wrong, and
+    // both were wrong by being clever rather than by being careless. The
+    // datapanel route -- getNumLines and getLineByNum, which link and which
+    // half of Kenshi's windows are built from -- came back with nothing at
+    // all: no derived panel, zero lines in the descriptions, zero lines in
+    // every skills column, on a window that was visibly full of text at that
+    // moment. So the question "where is that text" is now asked of the widget
+    // tree, which is the reader the rest of the mod already runs on, and asked
+    // in the log rather than in a guess.
+    void LogWindow(CharacterStatsWindow* window)
+    {
+        if (g_windowLogged || window == NULL) return;
+        g_windowLogged = true;
+
+        Log::Write("Sheet: --- what the stats window is made of ---");
+        Log::Write(std::string("Sheet: datapanels: attributes ") +
+                   (window->attributesDatapanel != NULL ? "yes" : "NULL") +
+                   ", skills " +
+                   (window->skills1Datapanel != NULL ? "yes" : "NULL") +
+                   (window->skills2Datapanel != NULL ? "/yes" : "/NULL") +
+                   (window->skills3Datapanel != NULL ? "/yes" : "/NULL") +
+                   (window->skills4Datapanel != NULL ? "/yes" : "/NULL") +
+                   ", statistics " +
+                   (window->statsDatapanel != NULL ? "yes" : "NULL") +
+                   ", descriptions " +
+                   (window->description1Datapanel != NULL ? "yes" : "NULL") +
+                   (window->description2Datapanel != NULL ? "/yes" : "/NULL"));
+
+        MyGUI::Widget* root = window->mMainWidget;
+        if (root == NULL)
+        {
+            Log::Write("Sheet: the window has no BaseLayout root either.");
+            return;
+        }
+
+        // Each named panel on its own, because the four skill columns read
+        // straight down the pixels arrive shuffled together -- the same trap
+        // the character editor set in Phase 1.
+        static const char* kPanels[] =
+        {
+            "AttributesPanel", "Skills1Panel", "Skills2Panel", "Skills3Panel",
+            "Skills4Panel", "StatisticsPanel", "Description1Panel",
+            "Description2Panel"
+        };
+        for (size_t p = 0; p < sizeof(kPanels) / sizeof(kPanels[0]); ++p)
+        {
+            MyGUI::Widget* panel = Widgets::Find(root, kPanels[p]);
+            if (panel == NULL)
+            {
+                Log::Write(std::string("Sheet:   ") + kPanels[p] + ": not in the tree.");
+                continue;
+            }
+            Widgets::List items;
+            Widgets::Sections sections;
+            Widgets::Scan(panel, items, sections);
+            Log::Write(std::string("Sheet:   ") + kPanels[p] + ": " +
+                       Text::Number(items.size()) + " items.");
+            for (size_t i = 0; i < items.size(); ++i)
+            {
+                Log::Write("Sheet:     " + Text::Number(i + 1) + ". " +
+                           items[i].role + " '" + items[i].label + "'" +
+                           (items[i].value.empty() ? "" : " = '" + items[i].value + "'"));
+            }
+        }
+        Log::Write("Sheet: --- end of the stats window ---");
+    }
+
+    // The rows of one of the window's panels, as the widget tree has them.
+    //
+    // Not through DatapanelGUI, and that is a measurement rather than a
+    // preference: getNumLines answers zero for every one of these panels on a
+    // window that is visibly full of text. Whatever Kenshi builds this window
+    // out of, its DataPanelLines are not it. The widget tree is, and it is
+    // also what the rest of the mod has read since Phase 1.
+    void ScanPanel(MyGUI::Widget* root, const char* name, Widgets::List& out)
+    {
+        MyGUI::Widget* panel = Widgets::Find(root, name);
+        if (panel == NULL) return;
+        Widgets::Sections sections;
+        Widgets::Scan(panel, out, sections);
+    }
+
+    // A group heading -- "-Weapons-" -- rather than a stat.
+    //
+    // Told apart by having no value, which is what the panel itself shows: a
+    // stat row is a name and a number, a heading is only a name. Not by the
+    // dashes, because the caption arrives with Kenshi's colour markup still on
+    // the front of it ("#492620 -Weapons- ") and a test on the first character
+    // would quietly match nothing.
+    bool IsHeading(const Widgets::Item& item)
+    {
+        return item.value.empty();
+    }
+
+    // Hovers the row, and then its parents, until Kenshi writes a description
+    // or there is nothing left to try.
+    //
+    // Because raising the mouse events on the row's own TextBox did nothing:
+    // the log has "the description panels held 0 lines after hovering
+    // 'Strength'" and an empty currentStatIdDescription beside it. The likely
+    // reason is that a plain TextBox does not take mouse focus at all, so the
+    // event is raised into a widget with no handler on it and the real one is
+    // further up -- but that is a guess, and this stops guessing: it tries
+    // each level and writes down what each one is, so one session says which
+    // of them Kenshi is listening on.
+    std::string HoverForDescription(CharacterStatsWindow* window,
+                                    MyGUI::Widget* widget)
+    {
+        std::string found;
+        int depth = 0;
+        for (MyGUI::Widget* at = widget; at != NULL && depth < 4;
+             at = at->getParent(), ++depth)
+        {
+            Log::Write("Sheet:   hover level " + Text::Number(depth) + ": " +
+                       at->getTypeName() + " '" + at->getName() +
+                       "', mouse focus " +
+                       (at->getNeedMouseFocus() ? "wanted" : "not wanted") +
+                       ", " + (at->getInheritedVisible() ? "visible" : "hidden"));
+            Panels::Hover(at);
+            found = Text::Clean(window->currentStatIdDescription);
+            Panels::Unhover(at);
+            if (!found.empty())
+            {
+                Log::Write("Sheet:   level " + Text::Number(depth) +
+                           " is the one Kenshi listens on.");
+                return found;
+            }
+        }
+        return found;
+    }
+
+    // The window's own lines for the group the cursor is in, so each row can
+    // be pointed at later.
+    //
+    // Kenshi lays its skills out in four columns that do not match its own
+    // groups -- one column holds Combat and Ranged, another Thievery and
+    // Athletics -- so the columns are read in order, end to end, and cut again
+    // on the headings between groups. That reconstructs exactly the eight
+    // groups this module already has, because those eight were copied off this
+    // window in the first place.
+    void AttachWidgets(CharacterStatsWindow* window)
+    {
+        if (window == NULL || window->mMainWidget == NULL) return;
+        MyGUI::Widget* root = window->mMainWidget;
+
+        Widgets::List lines;
+        if (g_group == 0)
+        {
+            ScanPanel(root, "AttributesPanel", lines);
+        }
+        else
+        {
+            Widgets::List all;
+            ScanPanel(root, "Skills1Panel", all);
+            ScanPanel(root, "Skills2Panel", all);
+            ScanPanel(root, "Skills3Panel", all);
+            ScanPanel(root, "Skills4Panel", all);
+
+            // Group 0 is the attributes, which are not in these columns, so
+            // the first heading found belongs to group 1.
+            size_t at = 0;
+            for (size_t i = 0; i < all.size(); ++i)
+            {
+                if (!IsHeading(all[i])) continue;
+                ++at;
+                if (at != g_group) continue;
+                for (size_t j = i + 1; j < all.size() && !IsHeading(all[j]); ++j)
+                {
+                    lines.push_back(all[j]);
+                }
+                break;
+            }
+        }
+
+        if (lines.size() != g_rows.size())
+        {
+            // Not fatal and not silent. The rows still read out; only the
+            // description key goes quiet, and the log says why.
+            Log::Write("Sheet: the window shows " + Text::Number(lines.size()) +
+                       " lines for group " + Text::Number(g_group) + " where the mod has " +
+                       Text::Number(g_rows.size()) + ". Descriptions unavailable for it.");
+            return;
+        }
+        for (size_t i = 0; i < g_rows.size(); ++i)
+        {
+            g_rows[i].widget = lines[i].widget;
+            // The window's own wording wins over the API's while the window is
+            // there to supply it. Kenshi answers "Attack" through
+            // getStatName and draws "Melee attack"; the second is what a
+            // sighted player beside this one is reading, and two people at one
+            // screen must not be given different names for the same row.
+            if (!lines[i].label.empty()) g_rows[i].name = lines[i].label;
+        }
+    }
+
     // Builds the snapshot for whatever group is current. Separate from Open
     // because changing group must not touch the pause or the input ownership,
     // exactly as the sonar's filters are.
@@ -295,6 +523,10 @@ namespace
                 average > 0.0f ? average : 0.0f)));
         Log::Write("Sheet: overall skill level " + Text::Decimal(average, 3) + ".");
 
+        CharacterStatsWindow* window = Window(who);
+        LogWindow(window);
+        AttachWidgets(window);
+
         if (!g_nameSourceLogged)
         {
             g_nameSourceLogged = true;
@@ -305,11 +537,57 @@ namespace
         return true;
     }
 
+    // The derived statistics, straight off the window's own panel. Nothing is
+    // computed here and nothing is named here: whatever Kenshi drew is what
+    // gets read out, which is the only honest way to say a number whose
+    // formula the mod does not know.
+    bool BuildDerived()
+    {
+        Character* who = Selected();
+        if (who == NULL) return false;
+        CharacterStatsWindow* window = Window(who);
+        if (window == NULL)
+        {
+            Log::Write("Sheet: no stats window is open, so there is nothing to read the derived statistics from.");
+            return false;
+        }
+        LogWindow(window);
+
+        g_rows.clear();
+        // The same source as everything else on this window, and empty in this
+        // build: Kenshi declares StatisticsPanel in the layout and never puts
+        // anything in it, so a sighted player is not reading the derived
+        // statistics there either. Read anyway rather than assumed absent --
+        // a later Kenshi, or a mod, may well fill it.
+        Widgets::List lines;
+        ScanPanel(window->mMainWidget, "StatisticsPanel", lines);
+        for (size_t i = 0; i < lines.size(); ++i)
+        {
+            if (IsHeading(lines[i])) continue;
+            Row row;
+            row.name = lines[i].label;
+            row.value = lines[i].value;
+            row.widget = lines[i].widget;
+            g_rows.push_back(row);
+        }
+
+        // Just the name here. The average is a summary of the SKILLS, and
+        // repeating it over a list of carry weights and run speeds would be
+        // answering a question nobody asked at the top of every reading.
+        g_subject = who->getName();
+        // Until this has been heard once, every panel of that window goes to
+        // the log. It is the only way to find out what Kenshi actually puts in
+        // them, and it is how the eight groups above were found.
+        LogWindow(window);
+        return true;
+    }
+
     std::string Guide()
     {
         const std::string count = L10n::Format(
             g_rows.size() == 1 ? "sheet.count_one" : "sheet.count_many",
-            L10n::T(kGroups[g_group].key), Text::Number(g_rows.size()));
+            L10n::T(g_derived ? "sheet.group_derived" : kGroups[g_group].key),
+            Text::Number(g_rows.size()));
         return L10n::Format("sheet.append",
                             L10n::Format("sheet.append", count, g_subject),
                             Ring::Position(0, g_rows.size()));
@@ -339,6 +617,7 @@ namespace
         g_rows.clear();
         g_subject.clear();
         g_index = 0;
+        g_derived = false;
         Log::Write("Sheet: closed.");
         if (announce)
         {
@@ -373,6 +652,13 @@ namespace Sheet
             // Every opening starts on the attributes, for the sonar's reason:
             // a group remembered across openings would mean C answered a
             // question asked ten minutes ago.
+            // Opened BEFORE the reading, not after. The first version had
+            // this the other way round, so the first group was always built
+            // against a window that did not exist yet and never got its
+            // description lines -- while every later group got a complaint in
+            // the log. One ordering mistake wearing two different faces.
+            ShowWindow(::ou->player->selectedCharacter, false);
+
             g_group = 0;
             if (!Build())
             {
@@ -382,8 +668,6 @@ namespace Sheet
                             "sheet-unavailable");
                 return;
             }
-
-            ShowWindow(::ou->player->selectedCharacter);
 
             g_index = 0;
             g_open = true;
@@ -404,6 +688,116 @@ namespace Sheet
         }
     }
 
+    void OpenDerived()
+    {
+        try
+        {
+            if (g_open) return;
+
+            Character* who = Selected();
+            if (who == NULL)
+            {
+                Speech::Say(L10n::T("hud.no_character"), Speech::Interrupt,
+                            "sheet-no-character");
+                return;
+            }
+
+            if (!Modal::Enter("the derived statistics")) return;
+
+            // Forced open whatever the config says, because here the window is
+            // not a courtesy to a sighted onlooker: it is where the numbers
+            // are. Closing the list closes it again either way.
+            ShowWindow(::ou->player->selectedCharacter, true);
+
+            g_derived = true;
+            if (!BuildDerived() || g_rows.empty())
+            {
+                g_derived = false;
+                HideWindow();
+                Modal::Abandon();
+                g_rows.clear();
+                Speech::Say(L10n::T("sheet.no_derived"), Speech::Interrupt,
+                            "sheet-unavailable");
+                return;
+            }
+
+            g_index = 0;
+            g_open = true;
+            Log::Write("Sheet: derived statistics opened with " +
+                       Text::Number(g_rows.size()) + " rows.");
+            Announce();
+        }
+        catch (...)
+        {
+            g_derived = false;
+            HideWindow();
+            Modal::Abandon();
+            g_rows.clear();
+            g_subject.clear();
+            g_open = false;
+            Log::Write("Sheet: failed while reading the derived statistics.");
+            Speech::Say(L10n::T("sheet.unavailable"), Speech::Interrupt,
+                        "sheet-unavailable");
+        }
+    }
+
+    void Describe()
+    {
+        try
+        {
+            if (!g_open) return;
+
+            // The guide is not a row and has nothing to describe.
+            if (g_index == 0)
+            {
+                Speech::Say(L10n::T("sheet.no_description"), Speech::Interrupt,
+                            "sheet-description");
+                return;
+            }
+
+            const Row& row = g_rows[g_index - 1];
+            CharacterStatsWindow* window = Window(Selected());
+            if (window == NULL || row.widget == NULL)
+            {
+                Log::Write("Sheet: no window line behind '" + row.name +
+                           "', so there is no description to ask for.");
+                Speech::Say(L10n::T("sheet.no_description"), Speech::Interrupt,
+                            "sheet-description");
+                return;
+            }
+
+            std::string text = HoverForDescription(window, row.widget);
+            if (text.empty() && window->mMainWidget != NULL)
+            {
+                // The member is the direct source; the two panels are where it
+                // ends up drawn. Having both means a build that fills only one
+                // of them still says something.
+                Widgets::List lines;
+                ScanPanel(window->mMainWidget, "Description1Panel", lines);
+                ScanPanel(window->mMainWidget, "Description2Panel", lines);
+                for (size_t i = 0; i < lines.size(); ++i)
+                {
+                    const std::string piece = lines[i].value.empty()
+                        ? lines[i].label
+                        : lines[i].label + ", " + lines[i].value;
+                    if (piece.empty()) continue;
+                    text += text.empty() ? piece : ". " + piece;
+                }
+            }
+
+            Log::Write("Sheet: description for '" + row.name + "': '" +
+                       text + "'.");
+            Speech::Say(text.empty()
+                            ? L10n::T("sheet.no_description")
+                            : L10n::Format("sheet.described", row.name, text),
+                        Speech::Interrupt, "sheet-description");
+        }
+        catch (...)
+        {
+            Log::Write("Sheet: failed while asking for a description.");
+        }
+    }
+
     void HandleKey(int keyCode, bool shift, bool control, bool alt)
     {
         try
@@ -416,13 +810,23 @@ namespace Sheet
 
             // The opening key closes it as well, which is what a hand already
             // resting on that key is going to do when the reading is done.
-            if (action == Keys::Back || verb == Keys::Sheet)
+            if (action == Keys::Back ||
+                verb == (g_derived ? Keys::Derived : Keys::Sheet))
             {
                 Close(true, keyCode);
                 return;
             }
 
-            if (action == Keys::Increase || action == Keys::Decrease)
+            if (verb == Keys::Describe)
+            {
+                Describe();
+                return;
+            }
+
+            // The derived statistics are one list with nothing beside them, so
+            // left and right have nothing to change.
+            if (!g_derived &&
+                (action == Keys::Increase || action == Keys::Decrease))
             {
                 // Left and right change which list this is, and the cursor
                 // returns to the guide, which names the new one by counting
@@ -464,6 +868,7 @@ namespace Sheet
     {
         Close(false, 0);
         HideWindow();
+        g_windowLogged = false;
         g_nameSourceLogged = false;
         g_namedByGame = false;
     }

@@ -66,6 +66,15 @@ namespace Keys
         // own numbers rather than from the window C would have opened.
         Sheet,
 
+        // The derived statistics, on a key of their own because they come from
+        // somewhere else entirely: Kenshi's window rather than CharStats.
+        Derived,
+
+        // Say the game's own description of whatever the cursor is on. Bound
+        // once, meant for everywhere -- any list whose rows have a widget
+        // behind them can answer it.
+        Describe,
+
         // The camera, which until now was a parameter of everything the mod
         // says and had no keys at all. These live beside the doors Alt opens
         // rather than inside any of them, because the heading they set is what

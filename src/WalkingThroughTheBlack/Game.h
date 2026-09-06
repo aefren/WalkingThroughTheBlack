@@ -52,6 +52,9 @@
 #include <kenshi/gui/ManagementScreen.h>
 #include <kenshi/gui/DialogueWindow.h>
 #include <kenshi/gui/ForgottenGUI.h>
+#include <kenshi/gui/CharacterStatsWindow.h>
+#include <kenshi/gui/DatapanelGUI.h>
+#include <kenshi/gui/DataPanelLine.h>
 #include <kenshi/CameraClass.h>
 #include <kenshi/KingOfRenderThread.h>
 #include <kenshi/Renderer.h>

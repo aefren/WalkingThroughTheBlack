@@ -348,8 +348,37 @@ namespace
         case Keys::Explorer:        Explorer::Open(); break;
         case Keys::Journal:         Journal::Open(); break;
         case Keys::Sheet:           Sheet::Open(); break;
+        case Keys::Derived:         Sheet::OpenDerived(); break;
         default: break;
         }
+    }
+
+    // The whole main bar, written to the log once a session.
+    //
+    // Because of what the stats window turned out NOT to hold. Its
+    // StatisticsPanel is empty in this build -- Kenshi declares it in the
+    // layout and never fills it -- so the derived statistics are not hiding
+    // there and a sighted player is not reading them there either. Where they
+    // ARE is this bar: the block at the lower left carries ATTACK and DEFENSE
+    // with their equipment bonuses, and the encumbrance. Those are on screen,
+    // they are unreadable, and this says what they are called.
+    void LogMainBar(MainBarGUI* mainbar)
+    {
+        if (mainbar == NULL || mainbar->mMainWidget == NULL) return;
+        Log::Write("HUD: --- what the main bar is made of ---");
+        Widgets::List items;
+        Widgets::Sections sections;
+        Widgets::Scan(mainbar->mMainWidget, items, sections);
+        for (size_t i = 0; i < items.size(); ++i)
+        {
+            const std::string name = items[i].widget != NULL
+                ? items[i].widget->getName() : std::string("(none)");
+            Log::Write("HUD:   " + Text::Number(i + 1) + ". [" +
+                       Text::Number(items[i].section) + "] " + items[i].role +
+                       " " + name + " '" + items[i].label + "'" +
+                       (items[i].value.empty() ? "" : " = '" + items[i].value + "'"));
+        }
+        Log::Write("HUD: --- end of the main bar ---");
     }
 
     void BlockGameplayKeys()
@@ -459,10 +488,19 @@ namespace Hud
                 }
             }
 
+            // Not on the first visible frame, which is what this used to do and
+            // why the dump came back with "Money c.0" and "Day: 1, 00:00" and
+            // no character block at all: at that moment there is no selected
+            // character, so the half of the bar that describes one is hidden,
+            // and a scan skips what is hidden. Waiting for a character means
+            // waiting for the panel that carries ATTACK and DEFENSE to exist.
             if (!g_updateLogged && mainbar != NULL && mainbar->mMainWidget != NULL &&
-                mainbar->mMainWidget->getInheritedVisible())
+                mainbar->mMainWidget->getInheritedVisible() &&
+                ::ou != NULL && ::ou->player != NULL &&
+                ::ou->player->selectedCharacter.getCharacter() != NULL)
             {
                 g_updateLogged = true;
+                LogMainBar(mainbar);
                 MyGUI::InputManager* input = MyGUI::InputManager::getInstancePtr();
                 MyGUI::Widget* focus = input != NULL ? input->getKeyFocusWidget() : NULL;
                 Log::Write("HUD: update is active; key focus is " +
@@ -608,7 +646,8 @@ namespace Hud
                     // nothing.
                     if (action == Keys::SonarOrder ||
                         action == Keys::SonarActions ||
-                        action == Keys::LocationReport)
+                        action == Keys::LocationReport ||
+                        action == Keys::Describe)
                     {
                         g_down[code] = down;
                         continue;

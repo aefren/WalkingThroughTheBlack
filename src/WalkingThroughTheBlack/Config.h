@@ -194,6 +194,11 @@ namespace Config
     // window stays shut: see blocked_gameplay_keys.
     const std::string& KeySheet();
 
+    // The derived statistics, and the key that asks any list for the
+    // game's own description of the row it is on.
+    const std::string& KeyDerived();
+    const std::string& KeyDescribe();
+
     // Whether reading the sheet also puts Kenshi's own stats window on screen.
     //
     // Not for the player who cannot see it: for the one who can. It is the
