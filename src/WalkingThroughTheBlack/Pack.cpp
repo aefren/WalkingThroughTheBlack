@@ -25,6 +25,7 @@ namespace
     struct Row
     {
         std::string text;
+        hand target;
     };
 
     // One section of the inventory: an equipment slot, the backpack, the main
@@ -185,6 +186,7 @@ namespace
                 if (item == NULL) continue;
                 Row row;
                 row.text = Describe(item, equipped.find(item) != equipped.end());
+                row.target = item->getHandle();
                 out.rows.push_back(row);
             }
 
@@ -241,6 +243,45 @@ namespace
         const std::string text = g_index == 0 ? Guide() : RowText(g_index - 1);
         Log::Write("Pack: " + text);
         Speech::Say(text, Speech::Interrupt, "pack-cursor");
+    }
+
+    void ReadDescription()
+    {
+        std::string text;
+        if (g_index != 0)
+        {
+            const Row& row = g_sections[g_section].rows[g_index - 1];
+            Item* item = row.target.getItem();
+            if (item != NULL)
+            {
+                // These are the game's tooltip builders, including virtual
+                // overrides for weapons, armour and the other item types.
+                // Keep Ogre's allocator: Kenshi fills this vector and its
+                // storage must go back to the same Ogre heap on destruction.
+                for (int panel = 1; panel <= 2; ++panel)
+                {
+                    Ogre::vector<StringPair>::type lines;
+                    if (panel == 1) item->getTooltipData1(lines);
+                    else item->getTooltipData2(lines);
+                    Log::Write("Pack: tooltip panel " + Text::Number(panel) +
+                               " for '" + item->getName() + "', " +
+                               Text::Number(lines.size()) + " lines.");
+                    for (size_t i = 0; i < lines.size(); ++i)
+                    {
+                        const std::string label = Text::Clean(lines[i].s1);
+                        const std::string value = Text::Clean(lines[i].s2);
+                        const std::string piece = label.empty() ? value :
+                            (value.empty() ? label :
+                             L10n::Format("pack.join", label, value));
+                        Log::Write("Pack: tooltip '" + label + "' = '" + value + "'.");
+                        if (!piece.empty()) text = text.empty() ? piece :
+                            L10n::Format("pack.append", text, piece);
+                    }
+                }
+            }
+        }
+        Speech::Say(text.empty() ? L10n::T("sheet.no_description") : text,
+                    Speech::Interrupt, "pack-description");
     }
 
     void Close(bool announce, int closingKey)
@@ -332,6 +373,12 @@ namespace Pack
             if (action == Keys::Back || verb == Keys::Pack)
             {
                 Close(true, keyCode);
+                return;
+            }
+
+            if (verb == Keys::Describe)
+            {
+                ReadDescription();
                 return;
             }
 

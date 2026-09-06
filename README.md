@@ -229,6 +229,12 @@ Choose the game's goodbye response to leave. Trading windows are not yet accessi
   the question "what is in my way". Oblique is the ordinary playing angle in
   between. `camera_presets` in the settings file changes all three.
 
+- C opens the character sheet; I opens the inventory for reading. Up and Down
+  move through entries, Left and Right change groups or inventory sections,
+  and Backspace closes the list. Press D on a stat to hear its description,
+  or on an item to hear its tooltip. D on the guide or an empty slot says
+  "No description". Tooltip reading has been verified in game with a screen reader.
+
 - Alt+D: open Kenshi's own message log -- the DIALOGUE tab of the window M
   opens. Up and Down move through it, Home and End jump to its ends, and
   Backspace or Alt+D again closes it. The game is paused while it is open.

@@ -153,11 +153,9 @@ namespace
     {
         std::string name;
         std::string value;
-        // The line in Kenshi's own window this row came from, when that window
-        // is up. Only the description key needs it, and only to hover it.
-        MyGUI::Widget* widget;
+        StatsEnumerated stat;
 
-        Row() : widget(NULL) {}
+        Row() : stat(STAT_END) {}
     };
 
     std::vector<Row> g_rows;
@@ -370,7 +368,10 @@ namespace
         MyGUI::Widget* panel = Widgets::Find(root, name);
         if (panel == NULL) return;
         Widgets::Sections sections;
-        Widgets::Scan(panel, out, sections);
+        Widgets::List lines;
+        Widgets::Scan(panel, lines, sections);
+        // Scan replaces its output. Callers here concatenate several panels.
+        out.insert(out.end(), lines.begin(), lines.end());
     }
 
     // A group heading -- "-Weapons-" -- rather than a stat.
@@ -385,45 +386,7 @@ namespace
         return item.value.empty();
     }
 
-    // Hovers the row, and then its parents, until Kenshi writes a description
-    // or there is nothing left to try.
-    //
-    // Because raising the mouse events on the row's own TextBox did nothing:
-    // the log has "the description panels held 0 lines after hovering
-    // 'Strength'" and an empty currentStatIdDescription beside it. The likely
-    // reason is that a plain TextBox does not take mouse focus at all, so the
-    // event is raised into a widget with no handler on it and the real one is
-    // further up -- but that is a guess, and this stops guessing: it tries
-    // each level and writes down what each one is, so one session says which
-    // of them Kenshi is listening on.
-    std::string HoverForDescription(CharacterStatsWindow* window,
-                                    MyGUI::Widget* widget)
-    {
-        std::string found;
-        int depth = 0;
-        for (MyGUI::Widget* at = widget; at != NULL && depth < 4;
-             at = at->getParent(), ++depth)
-        {
-            Log::Write("Sheet:   hover level " + Text::Number(depth) + ": " +
-                       at->getTypeName() + " '" + at->getName() +
-                       "', mouse focus " +
-                       (at->getNeedMouseFocus() ? "wanted" : "not wanted") +
-                       ", " + (at->getInheritedVisible() ? "visible" : "hidden"));
-            Panels::Hover(at);
-            found = Text::Clean(window->currentStatIdDescription);
-            Panels::Unhover(at);
-            if (!found.empty())
-            {
-                Log::Write("Sheet:   level " + Text::Number(depth) +
-                           " is the one Kenshi listens on.");
-                return found;
-            }
-        }
-        return found;
-    }
-
-    // The window's own lines for the group the cursor is in, so each row can
-    // be pointed at later.
+    // The window's own labels for the group the cursor is in.
     //
     // Kenshi lays its skills out in four columns that do not match its own
     // groups -- one column holds Combat and Ranged, another Thievery and
@@ -467,16 +430,15 @@ namespace
 
         if (lines.size() != g_rows.size())
         {
-            // Not fatal and not silent. The rows still read out; only the
-            // description key goes quiet, and the log says why.
+            // Keep API names when the layout cannot be matched. Descriptions
+            // are resolved by stat identity and do not depend on these rows.
             Log::Write("Sheet: the window shows " + Text::Number(lines.size()) +
                        " lines for group " + Text::Number(g_group) + " where the mod has " +
-                       Text::Number(g_rows.size()) + ". Descriptions unavailable for it.");
+                       Text::Number(g_rows.size()) + ". Keeping API names for it.");
             return;
         }
         for (size_t i = 0; i < g_rows.size(); ++i)
         {
-            g_rows[i].widget = lines[i].widget;
             // The window's own wording wins over the API's while the window is
             // there to supply it. Kenshi answers "Attack" through
             // getStatName and draws "Melee attack"; the second is what a
@@ -506,6 +468,7 @@ namespace
         for (size_t i = 0; i < group.count; ++i)
         {
             Row row;
+            row.stat = group.stats[i].stat;
             row.name = Name(group.stats[i]);
             row.value = Value(stats, group.stats[i]);
             g_rows.push_back(row);
@@ -567,7 +530,6 @@ namespace
             Row row;
             row.name = lines[i].label;
             row.value = lines[i].value;
-            row.widget = lines[i].widget;
             g_rows.push_back(row);
         }
 
@@ -756,35 +718,22 @@ namespace Sheet
             }
 
             const Row& row = g_rows[g_index - 1];
-            CharacterStatsWindow* window = Window(Selected());
-            if (window == NULL || row.widget == NULL)
+            // The old hover path never populated the panels. The stat table
+            // owns the game's description even when no mouse has visited it.
+            // Use its accessor (the static map itself is not exported), and
+            // never mistake currentStatIdDescription, an ID, for prose.
+            std::string text;
+            if (row.stat != STAT_END)
             {
-                Log::Write("Sheet: no window line behind '" + row.name +
-                           "', so there is no description to ask for.");
-                Speech::Say(L10n::T("sheet.no_description"), Speech::Interrupt,
-                            "sheet-description");
-                return;
-            }
-
-            std::string text = HoverForDescription(window, row.widget);
-            if (text.empty() && window->mMainWidget != NULL)
-            {
-                // The member is the direct source; the two panels are where it
-                // ends up drawn. Having both means a build that fills only one
-                // of them still says something.
-                Widgets::List lines;
-                ScanPanel(window->mMainWidget, "Description1Panel", lines);
-                ScanPanel(window->mMainWidget, "Description2Panel", lines);
-                for (size_t i = 0; i < lines.size(); ++i)
+                CharacterStatsWindow::BuildStats();
+                const CharacterStatsWindow::Stat* stat =
+                    CharacterStatsWindow::getStat(row.stat);
+                if (stat != NULL)
                 {
-                    const std::string piece = lines[i].value.empty()
-                        ? lines[i].label
-                        : lines[i].label + ", " + lines[i].value;
-                    if (piece.empty()) continue;
-                    text += text.empty() ? piece : ". " + piece;
+                    text = Text::Clean(stat->description);
+                    Log::Write("Sheet: native description id '" + stat->id + "'.");
                 }
             }
-
             Log::Write("Sheet: description for '" + row.name + "': '" +
                        text + "'.");
             Speech::Say(text.empty()
@@ -795,6 +744,8 @@ namespace Sheet
         catch (...)
         {
             Log::Write("Sheet: failed while asking for a description.");
+            Speech::Say(L10n::T("sheet.no_description"), Speech::Interrupt,
+                        "sheet-description");
         }
     }
 

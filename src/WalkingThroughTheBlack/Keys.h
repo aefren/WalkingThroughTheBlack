@@ -71,8 +71,7 @@ namespace Keys
         Derived,
 
         // Say the game's own description of whatever the cursor is on. Bound
-        // once, meant for everywhere -- any list whose rows have a widget
-        // behind them can answer it.
+        // once, shared by the character sheet and inventory.
         Describe,
 
         // What the character is carrying. Kenshi's own key for it, taken over

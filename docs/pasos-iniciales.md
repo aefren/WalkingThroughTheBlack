@@ -2150,6 +2150,26 @@ El **texto largo por fragmentos** sigue pendiente; aquí se puede repetir comple
 vez, pero con un problema nuevo: las rejillas de objetos se navegan en dos dimensiones,
 no en una.
 
+**6 sep 2026 · D para descripciones, verificado de oído.**
+El log de las 17:16 prueba que los eventos de foco y movimiento, sobre la fila y
+tres antecesores, no llenaban las descripciones. Además `Widgets::Scan` sustituye
+su salida: concatenar cuatro llamadas sobre la misma lista conservaba solo la
+última columna. `Sheet::ScanPanel` ahora añade cada resultado por separado.
+
+La ficha consulta `CharacterStatsWindow::getStat(stat)->description`, el texto
+nativo que alimenta la descripción, mediante su accesor exportado; no accede al
+mapa estático que no enlaza ni lee `currentStatIdDescription` como si fuera prosa.
+Las filas conservan el enum de la estadística y ya no guardan punteros MyGUI.
+El inventario incorpora D y conserva un `hand` por objeto. Al pulsarlo resuelve
+el objeto y pide `getTooltipData1` y `getTooltipData2`, con despacho virtual para
+armas, armaduras y demás tipos. Se leen ambos paneles, sin mover objetos.
+Los vectores conservan el asignador de Ogre; se enlaza `OgreMain_x64.lib` para
+devolver su almacenamiento al mismo heap que lo reservó. No se distribuye ni
+sustituye Ogre: es la DLL que ya carga Kenshi.
+
+El usuario confirmó que funciona. El log de las 17:31–17:32 recoge las
+descripciones de habilidades y los dos paneles de Iron Club y Rag Loincloth.
+
 **P2-7 · Eventos.** La mitad barata está hecha en P2-7a: el vigía lee los booleanos que
 el juego ya calcula y el canal en cola por fin tiene tráfico. Lo que queda es el resto,
 y es hook y no accesor: **daño por `MedicalSystem::HealthPartStatus::applyDamage`** —qué

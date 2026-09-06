@@ -45,10 +45,8 @@ namespace Sheet
 
     // Speaks the game's own description of the row the cursor is on.
     //
-    // Kenshi writes that sentence when the mouse arrives on a stat and nowhere
-    // else, so the mod arranges for the mouse to have arrived. See
-    // Panels::Hover: this is the first use of a mechanism that every tooltip
-    // in the game is waiting behind.
+    // Read through CharacterStatsWindow::getStat, without retaining a widget
+    // or relying on mouse events to populate a description panel.
     void Describe();
 
     void HandleKey(int keyCode, bool shift, bool control, bool alt);
