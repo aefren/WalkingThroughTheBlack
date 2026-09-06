@@ -75,6 +75,10 @@ namespace Keys
         // behind them can answer it.
         Describe,
 
+        // What the character is carrying. Kenshi's own key for it, taken over
+        // the same way C was.
+        Pack,
+
         // The camera, which until now was a parameter of everything the mod
         // says and had no keys at all. These live beside the doors Alt opens
         // rather than inside any of them, because the heading they set is what

@@ -578,7 +578,7 @@ Lo que existe:
   del que cuelgan todas las horas, con teclas y con voz), `Watcher` (lo que el mod
   dice sin que se lo pregunten: la mitad *push* del juego), `Sheet` (atributos y
   habilidades, leídos de los números del juego y no de la ventana que abriría C;
-  las derivadas y las descripciones sí salen de esa ventana), `Panels` (leer un
+  las derivadas y las descripciones sí salen de esa ventana), `Pack` (lo que lleva encima el personaje, leído del inventario del juego y no de su rejilla de iconos), `Panels` (leer un
   `DatapanelGUI` de Kenshi como texto, y provocar el hover del que cuelgan las
   descripciones y los tooltips) y las dos piezas que el resto comparte: `Modal` (el mundo congelado mientras el mod lee: una sola sesión,
   no una por lista) y `Ring` (el cursor circular con la guía en la casilla cero).

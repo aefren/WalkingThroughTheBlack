@@ -370,6 +370,38 @@ namespace
         { "sheet.described",           "{0}. {1}" },
         { "sheet.no_description",      "No description" },
         { "sheet.no_derived",          "Kenshi is not showing any derived statistics" },
+
+        // The inventory. Section names are Kenshi's own internal identifiers,
+        // so anything not listed here is spoken as the game spells it -- which
+        // is a poor word but a true one, and better than inventing a slot the
+        // game does not have.
+        { "pack.append",               "{0}. {1}" },
+        { "pack.subject",              "{0}, carrying {1}" },
+        { "pack.join",                 "{0}, {1}" },
+        { "pack.stack",                "{0} of them" },
+        { "pack.weight",               "weighs {0}" },
+        { "pack.equipped",             "equipped" },
+        { "pack.unnamed",              "Unnamed item" },
+        { "pack.section_unnamed",      "Unnamed slot" },
+        { "pack.count_none",           "{0}, empty" },
+        { "pack.count_one",            "{0}, {1} item" },
+        { "pack.count_many",           "{0}, {1} items" },
+        { "pack.closed",               "Inventory closed" },
+        { "pack.unavailable",          "The inventory is unavailable" },
+
+        // The ten slots Kenshi reported for a human character, by the
+        // identifiers it uses for them. A slot not listed here is spoken as
+        // the game spells it, which is a poor word but a true one.
+        { "pack.section.main",         "Inventory" },
+        { "pack.section.hip",          "Weapon" },
+        { "pack.section.back",         "Back" },
+        { "pack.section.head",         "Head" },
+        { "pack.section.shirt",        "Shirt" },
+        { "pack.section.armour",       "Armour" },
+        { "pack.section.legs",         "Legs" },
+        { "pack.section.boots",        "Boots" },
+        { "pack.section.belt",         "Belt" },
+        { "pack.section.backpack_attach", "Backpack" },
         { "sheet.count_one",           "{0}, {1} entry" },
         { "sheet.count_many",          "{0}, {1} entries" },
         { "sheet.closed",              "Character sheet closed" },

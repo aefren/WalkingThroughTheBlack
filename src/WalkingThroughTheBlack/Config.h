@@ -199,6 +199,9 @@ namespace Config
     const std::string& KeyDerived();
     const std::string& KeyDescribe();
 
+    // What the character is carrying. Kenshi's own key, taken over.
+    const std::string& KeyPack();
+
     // Whether reading the sheet also puts Kenshi's own stats window on screen.
     //
     // Not for the player who cannot see it: for the one who can. It is the

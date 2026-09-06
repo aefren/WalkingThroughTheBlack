@@ -330,6 +330,8 @@ namespace Keys
                  "key_derived", false);
             Bind(g_gameplayBindings, Config::KeyDescribe(), Describe,
                  "key_describe", false);
+            Bind(g_gameplayBindings, Config::KeyPack(), Pack,
+                 "key_pack", false);
             // The explorer shares the sonar's two verbs -- Enter orders, and
             // the arrows come from the menu map -- so only its own key is
             // bound here. One list of bindings, two places that read it.
@@ -467,6 +469,7 @@ namespace Keys
         case Sheet:           return "character sheet";
         case Derived:         return "derived statistics";
         case Describe:        return "description";
+        case Pack:            return "inventory";
         case Explorer:        return "world explorer";
         case LocationReport:  return "where in the world";
         case CameraTurnLeft:  return "turn the camera left";

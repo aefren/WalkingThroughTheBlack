@@ -306,6 +306,35 @@ sheet.group_derived = Estadísticas derivadas
 sheet.described = {0}. {1}
 sheet.no_description = Sin descripción
 sheet.no_derived = Kenshi no está mostrando estadísticas derivadas
+
+# El inventario. Los nombres de las ranuras son los identificadores internos de
+# Kenshi; el que no esté traducido aquí se dice tal como el juego lo escribe,
+# que es una palabra pobre pero verdadera.
+pack.append = {0}. {1}
+pack.subject = {0}, lleva {1}
+pack.join = {0}, {1}
+pack.stack = {0} unidades
+pack.weight = pesa {0}
+pack.equipped = equipado
+pack.unnamed = Objeto sin nombre
+pack.section_unnamed = Ranura sin nombre
+pack.count_none = {0}, vacía
+pack.count_one = {0}, {1} objeto
+pack.count_many = {0}, {1} objetos
+pack.closed = Inventario cerrado
+pack.unavailable = El inventario no está disponible
+
+# Las diez ranuras que Kenshi declara para un personaje humano.
+pack.section.main = Inventario
+pack.section.hip = Arma
+pack.section.back = Espalda
+pack.section.head = Cabeza
+pack.section.shirt = Camisa
+pack.section.armour = Armadura
+pack.section.legs = Piernas
+pack.section.boots = Botas
+pack.section.belt = Cinturón
+pack.section.backpack_attach = Mochila
 sheet.count_one = {0}, {1} entrada
 sheet.count_many = {0}, {1} entradas
 sheet.closed = Hoja de personaje cerrada

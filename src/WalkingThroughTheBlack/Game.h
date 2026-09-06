@@ -64,6 +64,8 @@
 #include <kenshi/PlayerInterface.h>
 #include <kenshi/Building/Building.h>
 #include <kenshi/Character.h>
+#include <kenshi/Inventory.h>
+#include <kenshi/Item.h>
 #include <kenshi/CharStats.h>
 #include <kenshi/CharMovement.h>
 #include <kenshi/AI/AITaskSystem.h>

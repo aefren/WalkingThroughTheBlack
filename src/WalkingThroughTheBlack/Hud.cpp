@@ -14,6 +14,7 @@
 #include "Log.h"
 #include "Modal.h"
 #include "Navigation.h"
+#include "Pack.h"
 #include "Sheet.h"
 #include "Speech.h"
 #include "Sonar.h"
@@ -349,6 +350,7 @@ namespace
         case Keys::Journal:         Journal::Open(); break;
         case Keys::Sheet:           Sheet::Open(); break;
         case Keys::Derived:         Sheet::OpenDerived(); break;
+        case Keys::Pack:            Pack::Open(); break;
         default: break;
         }
     }
@@ -438,6 +440,7 @@ namespace Hud
             Sonar::Reset();
             Journal::Reset();
             Sheet::Reset();
+            Pack::Reset();
             Explorer::Reset();
             Navigation::Reset();
             Watcher::Reset();
@@ -551,7 +554,7 @@ namespace Hud
                     // the filter rejects falls through to the bottom of this
                     // loop and is logged as rejected, rather than vanishing.
                     if (canQuery && !Sonar::IsOpen() && !Journal::IsOpen() &&
-                        !Sheet::IsOpen())
+                        !Sheet::IsOpen() && !Pack::IsOpen())
                     {
                         std::string spoken;
                         if (Camera::HandleKey(code, shift, control, alt, spoken))
@@ -599,6 +602,15 @@ namespace Hud
                     if (Sheet::IsOpen())
                     {
                         Sheet::HandleKey(code, shift, control, alt);
+                        g_down[code] = down;
+                        continue;
+                    }
+
+                    // And the inventory, which is the same list over a
+                    // different set of rows again.
+                    if (Pack::IsOpen())
+                    {
+                        Pack::HandleKey(code, shift, control, alt);
                         g_down[code] = down;
                         continue;
                     }
