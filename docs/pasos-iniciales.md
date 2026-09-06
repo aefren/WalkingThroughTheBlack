@@ -1656,6 +1656,93 @@ ciego no había podido hacer nunca —un jugador vidente la contesta mirando la
 pantalla— y es también la que separa al explorador del sonar por el otro lado:
 la lista alcanza cosas detrás de una pared que la vista no.
 
+### Fin: demora, cola por sectores y pisos (7 sep 2026)
+
+La sesión de las 06:04:30 mide el problema: el barrido empieza a las 30.385 y Tolk
+recibe la frase a las 31.139. Entre ambos se escriben unas noventa líneas, separadas
+habitualmente por ocho milisegundos. `Log::Write` abre y cierra el archivo en cada
+llamada. El detalle se acumula ahora en memoria y se vuelca de una vez, después de
+encolar el primer sector. El log añade los milisegundos hasta ese primer envío.
+
+Fin toma los conteos de una sola instantánea y envía un sector por llamada a voz,
+por `Speech::Queued` (`Tolk_Output` con `interrupt=false`). El primero se envía al
+terminar el recuento y los siguientes desde `Tick`. Fondo y primer plano se dicen
+solo en el primer sector ocupado de cada mitad. Se guardan frases, nunca punteros
+al juego. Mover el cursor, cambiar de piso, releer o cerrar cancela los sectores que
+todavía no se enviaron; un anuncio de cursor pendiente tampoco puede pisar al Fin
+recién solicitado. Se mantienen los dos canales de voz existentes.
+
+Los pisos sí alteraban la altura del cursor, pero «Cerca» y Fin no filtraban por
+`getFloor()`: ahora las entidades deben compartir el piso del cursor. Los
+asentamientos siguen exentos porque no representan una planta. El rayo solicita
+además el grupo de colisión (`needsGroup=true`) para registrar el piso físico; un
+objeto de otra planta no se anuncia como foco. El suelo anónimo exige también
+coincidencia del piso físico. Un fallo de consulta de altura al cambiar de piso
+restaura el anterior; se registran piso y altura antes/después.
+
+La prueba también registra Inicio entre subir a la planta 1 y pulsar Fin: Inicio
+vuelve al personaje **y a su piso**, por lo que ese Fin ya era de planta baja.
+Probar Av/Re Pág seguido directamente de Fin, sin Inicio, para contrastar el filtro.
+
+El aviso repetido era `View obstructed`, no un fallo de proyección: el rayo tocaba
+el Bar antes del cursor. Pasa a «Foco oculto», referido al punto, y se anuncia solo
+cuando cambia el estado o al releer/recentrar/cambiar cámara o piso. Se siguen
+diciendo los vecinos y la posición en cada paso. La distancia cero de un vecino
+dice «junto al cursor», no «junto a ti». Pendiente de verificar de oído y de medir
+la latencia nueva; no se afirma haber resuelto la diferencia entre geometría visible
+y colisión del edificio.
+
+### Fin: resumen de seis sectores de pantalla (7 sep 2026)
+
+Implementado, pendiente de verificación auditiva. Fin cuenta personas, objetos y
+asentamientos descubiertos en seis zonas iguales: mitad superior («Fondo») e inferior
+(«Primer plano»), cada una dividida en izquierda, centro y derecha. Se proyecta la
+posición de cada entidad con las mismas matrices y origen flotante que el cursor;
+no se leen las posiciones de las etiquetas. Los límites pertenecen al centro/derecha
+y al primer plano, respectivamente, para que cada entidad tenga una sola casilla.
+
+Una única intervención, sin nombres ni distancias individuales y sin sectores vacíos.
+Los animales cuentan aparte cuando `Character::isAnimal` los identifica, para no
+anunciar una cabra como persona.
+El seleccionado se excluye. Dos personas del mismo nombre cuentan como dos; la
+deduplicación es por identidad durante la consulta. Además de personajes y edificios
+filtrados, se consultan objetos sueltos, armas, armaduras y contenedores. Se excluyen
+entidades cercanas que el juego marca ocultas. Los asentamientos se cuentan por su
+centro sobre el suelo, solo si tienen nombre descubierto, sin enumerar ese nombre.
+
+Se conservan los radios: sonar alrededor del cursor y asentamientos alrededor del
+personaje. Si una consulta alcanza su tope o faltan datos de asentamientos, se avisa
+«Recuento parcial». Los antiguos topes de nombres `explorer_view_max` y
+`explorer_landmark_max` dejan de limitar esta respuesta. Las zonas son posiciones en
+pantalla, no direcciones respecto al cuerpo del personaje. No se promete oclusión:
+estar en el frustum y no estar marcado oculto no prueba que no haya una pared delante.
+El log conserva identidad legible, categoría, sector y frase final para contrastarlo
+con capturas. Probar el bar con cambios de cámara, una zona vacía, varias personas del
+mismo nombre y un exterior con asentamientos antes de darlo por verificado.
+
+### Corrección: impacto, oclusión y punto desconocido (7 sep 2026)
+
+Implementado, pendiente de verificación auditiva. El explorador deja de convertir
+un impacto fuera de la tolerancia en «terreno despejado». Conserva cuatro resultados:
+objeto junto al cursor, suelo detectado, vista tapada y punto desconocido. Un impacto
+fuera de tolerancia y hacia la cámara dice «Vista tapada»; uno más allá del cursor,
+una traza sin impacto, abortada o inválida dice «Punto desconocido», tras los reintentos
+existentes. Sin apuntado de ratón tampoco se afirma suelo. La proyección rechaza
+explícitamente los puntos detrás de la cámara (`clipW` negativa).
+
+El suelo exige un impacto dentro de tolerancia, sin objeto asociado y con normal
+hacia arriba; un objeto que no se resuelve no se convierte en suelo. Se dice el
+material y el nivel, o «Suelo, nivel…» si falta el material, sin afirmar espacio libre
+ni ruta transitable. «Cerca» y la posición conservan su sitio en la misma intervención;
+no se añaden mensajes separados. La oclusión no nombra su objeto como foco del cursor.
+
+La diferencia de profundidad se obtiene de la tercera fila de la matriz de vista,
+aplicada al vector impacto menos cursor: no necesita trasladar el origen flotante.
+El log registra esa diferencia, distancia al cursor, normal vertical y resultado.
+Queda por contrastar en juego suelo, objeto, pared/techo interpuesto, impacto más allá
+del punto y fallo de traza; en particular, comprobar la normal física y el signo de
+profundidad contra las capturas antes de dar este cambio por verificado.
+
 ### Lo que se escribió
 
 `Explorer`, módulo nuevo, y dos módulos extraídos del sonar sin cambiarles una

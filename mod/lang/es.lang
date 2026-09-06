@@ -205,14 +205,13 @@ order.use = Usar
 explorer.open = Explorador del mundo
 explorer.closed = Explorador del mundo cerrado
 explorer.unavailable = El explorador del mundo no está disponible
-explorer.empty = Terreno despejado, nivel {0}
-# La misma frase con la superficie nombrada: "Terreno despejado, arena, nivel
-# 15". La frase que el jugador ya conoce se queda entera y el dato nuevo se
-# le mete dentro, en vez de sustituir el sustantivo como hace el ingles: aqui
-# eso obligaria a concordar el adjetivo con nueve nombres de dos generos, y
-# "lodo despejada" es el precio de intentarlo.
-explorer.empty_surface = Terreno despejado, {0}, nivel {1}
-explorer.unknown = No se sabe qué hay aquí
+# Una superficie detectada no garantiza espacio libre ni una ruta transitable.
+explorer.empty = Suelo, nivel {0}
+explorer.empty_surface = {0}, nivel {1}
+explorer.unknown = Punto desconocido
+explorer.obscured = Foco oculto
+explorer.at_cursor = junto al cursor
+explorer.floor_unavailable = Piso no disponible
 # La respuesta de la tecla de ubicación cuando no hay nada que responder. Una
 # lectura que no sabe donde esta simplemente dice menos; una tecla que se
 # pulsa para preguntar tiene que contestar algo, porque el silencio de una
@@ -225,9 +224,23 @@ explorer.location_unknown = No se sabe dónde es esto
 explorer.out_of_town = Fuera de {0}
 explorer.recentred = De vuelta a {0}
 explorer.floor_ground = Planta baja
-explorer.view_one = {0} cosa a la vista. {1}
-explorer.view_many = {0} cosas a la vista. {1}
-explorer.view_empty = No hay nada a la vista
+explorer.view_background = Fondo: {0}
+explorer.view_foreground = Primer plano: {0}
+explorer.view_left = izquierda, {0}
+explorer.view_centre = centro, {0}
+explorer.view_right = derecha, {0}
+explorer.view_person = {0} persona
+explorer.view_people = {0} personas
+explorer.view_animal = {0} animal
+explorer.view_animals = {0} animales
+explorer.view_object = {0} objeto
+explorer.view_objects = {0} objetos
+explorer.view_town = {0} asentamiento
+explorer.view_towns = {0} asentamientos
+explorer.view_join = {0} y {1}
+explorer.view_separator = {0}; {1}
+explorer.view_partial = Recuento parcial
+explorer.view_empty = Nada detectado
 explorer.view_unavailable = No se puede leer la cámara
 explorer.order_point = {0} sale hacia {1}
 

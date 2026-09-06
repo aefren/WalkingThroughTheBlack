@@ -105,23 +105,32 @@ namespace
     // Set when the explorer opens and by the repeat key, both of which are
     // requests for the whole answer rather than for what is new in it.
     bool g_sayLocation = false;
+    std::vector<std::string> g_viewSpeech;
+    size_t g_viewNext = 0;
+    std::string g_viewAudit;
+    int g_lastFocusResult = -1;
+    bool g_repeatFocusStatus = true;
 
-    struct Sighting
+    void CancelViewSpeech()
     {
-        float distance;
-        std::string name;
-    };
+        g_viewSpeech.clear();
+        g_viewNext = 0;
+    }
 
-    struct ByDistance
+    void SpeakNextSector()
     {
-        bool operator()(const Sighting& left, const Sighting& right) const
-        {
-            if (left.distance != right.distance)
-            {
-                return left.distance < right.distance;
-            }
-            return left.name < right.name;
-        }
+        if (g_viewNext >= g_viewSpeech.size()) return;
+        Speech::Say(g_viewSpeech[g_viewNext++], Speech::Queued, "explorer-view-sector");
+        if (g_viewNext == g_viewSpeech.size()) CancelViewSpeech();
+    }
+
+    struct ViewSector
+    {
+        unsigned people;
+        unsigned animals;
+        unsigned objects;
+        unsigned towns;
+        ViewSector() : people(0), animals(0), objects(0), towns(0) {}
     };
 
     Character* SelectedCharacter()
@@ -204,23 +213,24 @@ namespace
         return Text::Signed(static_cast<long long>(value * 1000.0f));
     }
 
-    bool ProjectCursor(float screenWidth, float screenHeight,
-                       float& pixelX, float& pixelY)
+    bool ProjectPoint(const Ogre::Vector3& worldPoint,
+                      float screenWidth, float screenHeight,
+                      float& pixelX, float& pixelY, std::string& failure)
     {
         if (::ou == NULL || ::ou->player == NULL ||
             screenWidth <= 0.0f || screenHeight <= 0.0f)
         {
-            g_projectionFailure = "the player or screen size is unavailable";
+            failure = "the player or screen size is unavailable";
             return false;
         }
         CameraClass* camera = ::ou->player->getCamera();
         if (camera == NULL || camera->camera == NULL)
         {
-            g_projectionFailure = "the Ogre camera is unavailable";
+            failure = "the Ogre camera is unavailable";
             return false;
         }
 
-        Ogre::Vector3 point = Cursor();
+        Ogre::Vector3 point = worldPoint;
         if (::au != NULL && ::au->render != NULL)
         {
             // Kenshi keeps gameplay positions in its absolute world but moves
@@ -246,9 +256,9 @@ namespace
         const float clipW =
             RowTimesPoint(projection, 3, viewX, viewY, viewZ, viewW);
         if (_finite(clipX) == 0 || _finite(clipY) == 0 ||
-            _finite(clipW) == 0 || std::fabs(clipW) <= 0.0001f)
+            _finite(clipW) == 0 || clipW <= 0.0001f)
         {
-            g_projectionFailure =
+            failure =
                 "invalid clip coordinates x=" + Scaled(clipX) +
                 " y=" + Scaled(clipY) + " w=" + Scaled(clipW) +
                 " (thousandths)";
@@ -261,7 +271,7 @@ namespace
             ndcX < -1.0f || ndcX > 1.0f ||
             ndcY < -1.0f || ndcY > 1.0f)
         {
-            g_projectionFailure =
+            failure =
                 "the projected point is outside the viewport, NDC x=" +
                 Scaled(ndcX) + " y=" + Scaled(ndcY) +
                 " w=" + Scaled(clipW) + " (thousandths)";
@@ -339,7 +349,8 @@ namespace
                        Text::Signed(static_cast<long long>(::key->mPosAbs.y)) +
                        ".");
         }
-        if (!ProjectCursor(screenWidth, screenHeight, g_pointerX, g_pointerY))
+        if (!ProjectPoint(Cursor(), screenWidth, screenHeight,
+                          g_pointerX, g_pointerY, g_projectionFailure))
         {
             return;
         }
@@ -376,12 +387,17 @@ namespace
         unsigned group;
 
         // World units between where the ray landed and where it was aimed.
-        // This is the whole verdict; see Lands below.
         float offset;
+        // Positive when the hit is nearer the camera than the cursor. The
+        // view matrix transforms a difference vector without a floating origin.
+        float towardsCamera;
+        float normalY;
+        bool hasObject;
         RootObject* object;
 
         Trace()
-            : hit(false), aborted(false), group(0), offset(0.0f), object(NULL)
+            : hit(false), aborted(false), group(0), offset(0.0f),
+              towardsCamera(0.0f), normalY(0.0f), hasObject(false), object(NULL)
         {
         }
     };
@@ -411,7 +427,7 @@ namespace
         // empty answer and says so in the log; a trace that refuses to give up
         // would be waiting on the physics scene from the UI thread, and a hang
         // here is somebody's unsaved campaign.
-        physHit hit(false, false, g_y);
+        physHit hit(false, true, g_y);
         UtilityT::mouseTrace(hit, mouse, kAllCollisionGroups);
 
         out.hit = hit.hit;
@@ -425,6 +441,14 @@ namespace
         const float dy = hit.position.y - g_y;
         const float dz = hit.position.z - g_z;
         out.offset = std::sqrt(dx * dx + dy * dy + dz * dz);
+        out.normalY = hit.normal.y;
+        out.hasObject = !hit.hitObject.isNull();
+        CameraClass* camera = ::ou->player->getCamera();
+        if (camera != NULL && camera->camera != NULL)
+        {
+            out.towardsCamera = RowTimesPoint(
+                camera->camera->getViewMatrix(), 2, dx, dy, dz, 0.0f);
+        }
         out.object =
             hit.hitObject.isValid() ? hit.hitObject.getRootObject() : NULL;
     }
@@ -439,7 +463,7 @@ namespace
     // route.
     bool Lands(const Trace& trace, float tolerance)
     {
-        return trace.hit && trace.object != NULL && trace.object->isValid() &&
+        return trace.hit && !trace.aborted &&
                _finite(trace.offset) != 0 && trace.offset <= tolerance;
     }
 
@@ -454,25 +478,26 @@ namespace
         if (trace.hit)
         {
             text += ", group " + Text::Number(trace.group) + ", " +
-                    Text::Signed(static_cast<long long>(trace.offset)) +
-                    " units off the aim, object " +
+                    Scaled(trace.offset) +
+                    " off aim, towards camera " + Scaled(trace.towardsCamera) +
+                    ", normal y " + Scaled(trace.normalY) +
+                    " (thousandths), requested floor " + Text::Signed(g_floor) +
+                    ", hit floor " + Text::Signed(UtilityT::getFloorNumber(trace.group)) +
+                    ", object " +
                     (trace.object != NULL ? trace.object->getName()
                                           : std::string("nothing"));
         }
         return text;
     }
 
-    // The three shapes a frame's answer can take. Ground and Unknown both
-    // hand speech no object, and confusing them was the bug: a stalled ray is
-    // not evidence of empty ground, only evidence that nothing was measured
-    // yet. Keeping the state a caller cannot silently collapse into a null
-    // pointer is what makes it possible to tell "the ray was cast, and it
-    // truly found nothing" from "the ray gave up".
+    // Ground requires a measured surface at the aim. A hit short of it hides
+    // the view; a miss, invalid result or disabled ray establishes nothing.
     enum FocusResult
     {
         FocusUnknown,
         FocusGround,
-        FocusObject
+        FocusObject,
+        FocusObscured
     };
 
     // What is at the cursor, or whether that could even be asked this frame.
@@ -536,18 +561,38 @@ namespace
         // treating the two alike is exactly the false negative a stalled
         // frame under a rapid burst of key presses produced in play.
         FocusResult result;
-        if (trace.aborted)
+        if (trace.aborted || !trace.hit || _finite(trace.offset) == 0)
         {
             result = FocusUnknown;
         }
         else if (Lands(trace, tolerance))
         {
-            object = trace.object;
-            result = FocusObject;
+            if (trace.object != NULL && trace.object->isValid() &&
+                trace.object->getFloor() == g_floor)
+            {
+                object = trace.object;
+                result = FocusObject;
+            }
+            else
+            {
+                // An unresolved object is not bare ground. An anonymous
+                // upward-facing surface can be described as ground, without
+                // claiming clearance or a walkable route. Walls/ceilings cannot.
+                result = !trace.hasObject && _finite(trace.normalY) != 0 &&
+                         trace.normalY > 0.0f &&
+                         UtilityT::getFloorNumber(trace.group) == g_floor
+                             ? FocusGround : FocusUnknown;
+            }
+        }
+        else if (_finite(trace.towardsCamera) != 0 &&
+                 trace.towardsCamera > 0.0f)
+        {
+            result = FocusObscured;
         }
         else
         {
-            result = FocusGround;
+            // A hit beyond the aim does not establish what is at the aim.
+            result = FocusUnknown;
         }
 
         Log::Write("Explorer: aimed at pixel " +
@@ -558,6 +603,7 @@ namespace
                    " units; native scan " + native + "; result " +
                    (result == FocusObject ? "object " + object->getName()
                     : result == FocusGround ? std::string("ground")
+                    : result == FocusObscured ? std::string("obscured")
                                             : std::string("unknown")) + ".");
         return result;
     }
@@ -875,13 +921,7 @@ namespace
             metres < 0.0f ? std::ceil(metres - 0.5f)
                           : std::floor(metres + 0.5f));
 
-        // "Open sand, level 15" rather than "Open ground, level 15". The word
-        // that carries the claim is "open" -- nothing is standing here -- and
-        // it keeps its place at the front; what changes is that the noun after
-        // it now names the surface instead of restating the claim. The old
-        // phrasing stays as the fallback for a frame the zone manager cannot
-        // answer, because a surface the mod could not read must not be spoken
-        // as one it did.
+        // A detected surface, never a claim of clearance or reachability.
         const char* ground = GroundKey();
         const std::string said = ground != NULL
             ? L10n::Format("explorer.empty_surface", L10n::T(ground),
@@ -956,7 +996,7 @@ namespace
     bool InBox(RootObject* object, float reach, float rise,
                Neighbour& out)
     {
-        if (object == NULL || !object->isValid())
+        if (object == NULL || !object->isValid() || object->getFloor() != g_floor)
         {
             return false;
         }
@@ -1115,7 +1155,7 @@ namespace
             const unsigned metres = Bearings::Metres(neighbours[i].distance);
             one = L10n::Format("explorer.nearby_join", one,
                 metres == 0
-                    ? L10n::T("sonar.distance_none")
+                    ? L10n::T("explorer.at_cursor")
                     : L10n::Format(metres == 1 ? "sonar.distance_one"
                                                : "sonar.distance_many",
                                    Text::Number(metres)));
@@ -1161,9 +1201,20 @@ namespace
     // said, every time -- it is moved, not dropped.
     std::string DescribePlace(const Bearings::View& from, FocusResult result)
     {
+        // Status is repeated on request, or when it changes. The cursor's
+        // position remains audible on every step; silence never means ground.
+        const bool sayStatus = g_repeatFocusStatus || g_sayLocation ||
+                               g_lastFocusResult != static_cast<int>(result);
+        g_repeatFocusStatus = false;
+        g_lastFocusResult = static_cast<int>(result);
+        if (result == FocusObscured)
+        {
+            return Bearings::Append(sayStatus ? L10n::T("explorer.obscured")
+                                             : std::string(), WhereCursor(from));
+        }
         if (result == FocusUnknown)
         {
-            return DescribeUnknown(from);
+            return sayStatus ? DescribeUnknown(from) : WhereCursor(from);
         }
         if (result == FocusGround)
         {
@@ -1206,12 +1257,16 @@ namespace
     // and immediately interrupting it with an object name.
     void ScheduleAnnouncement(const std::string& prefix)
     {
+        CancelViewSpeech();
         if (!Config::ExplorerMousePointer())
         {
             // Nothing steers the ray without this: see PointMouse. With it
-            // off, the explorer does not guess -- it speaks terrain only,
-            // which is a claim it can actually stand behind.
-            Announce(prefix, FocusGround, NULL);
+            // off, only the position and nearby query remain established.
+            g_reportPending = 0;
+            g_reportRetries = 0;
+            g_pendingAnnouncement = false;
+            g_pendingPrefix.clear();
+            Announce(prefix, FocusUnknown, NULL);
             return;
         }
         PointMouse();
@@ -1221,276 +1276,195 @@ namespace
         g_reportRetries = 0;
     }
 
-    // Everything the camera can see from here, which is the one question a
-    // blind player has never been able to ask: a sighted one answers it by
-    // looking at the screen.
-    // Settlements the camera is pointing at, at any distance the landmark
-    // radius allows, and NOT cut by the neighbourhood sphere the rest of the
-    // view uses.
-    //
-    // That exemption is the whole point, and it is the rule the sonar already
-    // applies to your own squad: something you would want to be told about at
-    // three hundred metres must not be cut by a radius chosen for furniture.
-    //
-    // It exists because the view key was measured failing at exactly this. The
-    // Hub sat on screen, plainly visible, and the key answered "2 things in
-    // view: Leaf, Iron Resource" -- because the sweep is a hundred-metre
-    // sphere centred on the CURSOR and the town was outside it, so it never
-    // became a candidate for the visibility test. Twenty-three seconds
-    // earlier, with the cursor pushed eighty metres towards the town, the same
-    // key had answered twenty-nine things and named the Longhouse at 131
-    // metres, the Outhouse at 134 and the Small Shack at 140. Correct by the
-    // code, and unreadable from outside: the answer moved with the cursor and
-    // nothing spoken said so.
-    //
-    // Naming the town rather than its furniture is also the honest answer to
-    // the question the key asks. A sighted player looking that way does not
-    // see an outhouse at a hundred and thirty-four metres. They see the Hub.
-    void AddLandmarks(CameraClass* camera, const Bearings::View& from,
-                      std::vector<Sighting>& out)
+    // Six equal screen regions, independent of label placement and of where
+    // the selected character stands. Top is background, bottom foreground.
+    // Like the old view, this is a frustum query, not an occlusion guarantee.
+    int ScreenSector(CameraClass* camera, const Ogre::Vector3& position)
     {
+        if (!camera->isVisible(position)) return -1;
+        float x = 0.0f, y = 0.0f;
+        std::string failure;
+        if (!ProjectPoint(position, 1.0f, 1.0f, x, y, failure)) return -1;
+        const int column = x < 1.0f / 3.0f ? 0 : x < 2.0f / 3.0f ? 1 : 2;
+        return (y < 0.5f ? 0 : 3) + column;
+    }
+
+    void CountViewObjects(const lektor<RootObject*>& found, bool people,
+                          bool buildings, CameraClass* camera,
+                          Character* selected, std::set<RootObject*>& counted,
+                          ViewSector* sectors)
+    {
+        for (size_t i = 0; i < found.size(); ++i)
+        {
+            RootObject* object = found[static_cast<unsigned int>(i)];
+            if (object == NULL || !object->isValid() || object == selected ||
+                !object->getVisible() || counted.find(object) != counted.end())
+            {
+                continue;
+            }
+            if (object->getFloor() != g_floor)
+            {
+                g_viewAudit += "floor skipped " + object->getName() + " floor " +
+                    Text::Signed(object->getFloor()) + "\n";
+                continue;
+            }
+            if (buildings)
+            {
+                std::string why;
+                if (!World::IsInteractableBuilding(object, why) &&
+                    !World::IsResource(object->getName())) continue;
+            }
+            const int sector = ScreenSector(camera, object->getPosition());
+            if (sector < 0) continue;
+            counted.insert(object);
+            Character* character = people ? dynamic_cast<Character*>(object) : NULL;
+            const bool animal = character != NULL && character->isAnimal() != NULL;
+            if (animal) ++sectors[sector].animals;
+            else if (people) ++sectors[sector].people;
+            else ++sectors[sector].objects;
+            g_viewAudit += "sector " + Text::Signed(sector) +
+                       (animal ? " animal " : people ? " person " : " object ") +
+                       object->getName() + " floor " + Text::Signed(object->getFloor()) + "\n";
+        }
+    }
+
+    void CountViewTowns(CameraClass* camera, const Bearings::View& from,
+                        ViewSector* sectors, bool& partial)
+    {
+        const unsigned metres = Config::ExplorerLandmarkRadiusMetres();
+        if (metres == 0) return;
         if (::shou == NULL || ::shou->townList == NULL)
         {
-            Log::Write("Explorer: no town list; landmarks unavailable.");
+            partial = true;
             return;
         }
-        const unsigned reachMetres = Config::ExplorerLandmarkRadiusMetres();
-        if (reachMetres == 0)
-        {
-            return;
-        }
-        const float reach = Bearings::Units(reachMetres);
-
-        // The same null town TownAtPoint rejects, and rejected the same way:
-        // by identity, because "Nowhere" is FCS text and will be something
-        // else in another language.
-        TownBase* nowhere = ::shou->townList->getNullTown();
+        const float radius = Bearings::Units(metres);
         const lektor<RootObject*>& towns = ::shou->townList->getAllTowns();
-        unsigned examined = 0;
+        std::set<RootObject*> counted;
         for (size_t i = 0; i < towns.size(); ++i)
         {
             RootObject* object = towns[static_cast<unsigned int>(i)];
-            if (object == NULL || !object->isValid())
-            {
-                continue;
-            }
+            if (object == NULL || !object->isValid()) continue;
             TownBase* town = dynamic_cast<TownBase*>(object);
-            if (town == NULL || town == nowhere)
+            if (town == NULL || town == ::shou->townList->getNullTown() ||
+                town->getKnownName().empty() || counted.find(town) != counted.end())
+                continue;
+            Ogre::Vector3 position = town->getPosition();
+            if (Bearings::Distance(from.x, from.z, position.x, position.z) > radius)
+                continue;
+            if (!Navigation::PutOnFloor(position, 0))
             {
+                partial = true;
                 continue;
             }
-            ++examined;
-
-            // getKnownName, exactly as the sonar and TownAtPoint have it: the
-            // game keeps a place nameless until the player has discovered it,
-            // and an undiscovered town must not be leaked by a key that only
-            // claims to say what can be seen.
-            const std::string name = town->getKnownName();
-            if (name.empty())
-            {
-                continue;
-            }
-            Ogre::Vector3 position = object->getPosition();
-            const float distance =
-                Bearings::Distance(from.x, from.z, position.x, position.z);
-            if (distance > reach)
-            {
-                continue;
-            }
-
-            // Visibility is asked of the GROUND under the town centre, not of
-            // whatever height the town object reports.
-            //
-            // isVisible tests a point against the view frustum, so the answer
-            // depends entirely on which point is handed to it, and a town is
-            // not a thing with a height -- it is a place. The first version
-            // passed the raw position and went quiet in exactly the case it
-            // was written for: standing a hundred and thirty metres out with
-            // the camera on the Hub, the near sweep named its Longhouse, its
-            // Outhouse and its Small Shack, all of which passed this same
-            // test, while the town itself came back not in view. Buildings
-            // thirty metres nearer being visible and the place they stand in
-            // not being visible is not a thing that can be true of a frustum,
-            // so the point was wrong rather than the test.
-            //
-            // Putting it on the floor is right whatever the raw height turns
-            // out to be: if it was already terrain height this changes
-            // nothing, and if it was not, the ground under the centre is the
-            // point the question was always about. Both heights go to the log
-            // so the next session settles which it was.
-            const float rawY = position.y;
-            const bool floored = Navigation::PutOnFloor(position, 0);
-            if (!camera->isVisible(position))
-            {
-                Log::Write("Explorer: landmark " + name + " at " +
-                           Text::Signed(static_cast<long long>(distance)) +
-                           " units is not in view; raw y " +
-                           Text::Signed(static_cast<long long>(rawY)) +
-                           ", floor y " +
-                           Text::Signed(static_cast<long long>(position.y)) +
-                           (floored ? "" : " (no floor found)") + ".");
-                continue;
-            }
-
-            Sighting sighting;
-            sighting.distance = distance;
-            // Zero floors, deliberately, and not getFloor() - from.floor like
-            // everything else here. A town has no storey of its own and
-            // answers zero, so from an upper floor the arithmetic would put
-            // "two floors down" on a whole settlement, which is not a thing
-            // that can be true.
-            sighting.name = Bearings::Append(
-                name, Bearings::Bearing(
-                          Bearings::Clock(from, position.x, position.z),
-                          Bearings::Metres(distance), 0));
-            out.push_back(sighting);
+            const int sector = ScreenSector(camera, position);
+            if (sector < 0) continue;
+            counted.insert(town);
+            ++sectors[sector].towns;
+            g_viewAudit += "sector " + Text::Signed(sector) +
+                          " settlement " + town->getKnownName() + "\n";
         }
-        Log::Write("Explorer: " + Text::Number(examined) +
-                   " towns known to the game, " + Text::Number(out.size()) +
-                   " named and in view within " + Text::Number(reachMetres) +
-                   " metres.");
+    }
+
+    std::string ViewCount(unsigned count, const char* singular, const char* plural)
+    {
+        return count == 0 ? std::string() :
+            L10n::Format(count == 1 ? singular : plural, Text::Number(count));
+    }
+
+    std::string JoinViewCounts(const std::string& first, const std::string& second)
+    {
+        if (first.empty()) return second;
+        if (second.empty()) return first;
+        return L10n::Format("explorer.view_join", first, second);
     }
 
     void SpeakView()
     {
-        if (::ou == NULL || ::ou->player == NULL)
+        const DWORD started = GetTickCount();
+        CancelViewSpeech();
+        g_viewAudit.clear();
+        // A late cursor report must not interrupt the sectors just requested.
+        g_reportPending = 0;
+        g_reportRetries = 0;
+        g_pendingAnnouncement = false;
+        g_pendingPrefix.clear();
+        CameraClass* camera = ::ou != NULL && ::ou->player != NULL
+            ? ::ou->player->getCamera() : NULL;
+        Character* selected = SelectedCharacter();
+        if (camera == NULL || camera->camera == NULL || selected == NULL ||
+            ::au == NULL || ::au->render == NULL)
         {
-            return;
-        }
-        CameraClass* camera = ::ou->player->getCamera();
-        if (camera == NULL)
-        {
-            Speech::Say(L10n::T("explorer.view_unavailable"), Speech::Interrupt,
+            Speech::Say(L10n::T("explorer.view_unavailable"), Speech::Queued,
                         "explorer-view");
             return;
         }
-
-        Bearings::View from;
-        Navigation::ReadView(SelectedCharacter(), from);
-
+        ViewSector sectors[6];
+        std::set<RootObject*> counted;
+        bool partial = false;
         const Ogre::Vector3 at = Cursor();
         const float radius = Bearings::Units(Config::SonarRadiusMetres());
         const int cap = static_cast<int>(Config::SonarMaxResults());
-        std::vector<Sighting> seen;
-
-        // Where the sweep was centred, written down because it is the fact
-        // that made this key baffling to use. The sphere follows the CURSOR
-        // while every distance spoken is measured from the CHARACTER, so the
-        // same key gives different answers as the cursor moves and the numbers
-        // spoken never reveal it -- which is how a hit at 131 metres came out
-        // of a hundred-metre sweep. Landmarks now carry the far half of the
-        // question; this line is what makes the near half diagnosable.
-        Log::Write("Explorer: view sweep centred on the cursor at " +
-                   Text::Signed(static_cast<long long>(at.x)) + "," +
-                   Text::Signed(static_cast<long long>(at.z)) + ", " +
-                   Text::Number(Bearings::Metres(
-                       Bearings::Distance(from.x, from.z, at.x, at.z))) +
-                   " metres from the character, radius " +
-                   Text::Number(Config::SonarRadiusMetres()) + " metres.");
-
-        std::vector<Sighting> landmarks;
-        AddLandmarks(camera, from, landmarks);
+        g_viewAudit = "cursor " + Scaled(at.x) + "," +
+                   Scaled(at.y) + "," + Scaled(at.z) +
+                   " (thousandths), radius " +
+                   Text::Number(Config::SonarRadiusMetres()) + " metres, floor " +
+                   Text::Signed(g_floor) + "\n";
 
         lektor<RootObject*> characters;
         ::ou->getCharactersWithinSphere(characters, at, radius, radius, 0.0f,
                                         cap, cap, NULL);
-        lektor<RootObject*> buildings;
-        ::ou->getObjectsWithinSphere(buildings, at, radius, BUILDING, cap * 10,
-                                     NULL);
-
-        for (size_t pass = 0; pass < 2; ++pass)
+        partial = characters.size() >= static_cast<size_t>(cap);
+        CountViewObjects(characters, true, false, camera, selected, counted, sectors);
+        const itemType kinds[] = { BUILDING, ITEM, WEAPON, CROSSBOW, ARMOUR, CONTAINER };
+        for (size_t i = 0; i < sizeof(kinds) / sizeof(kinds[0]); ++i)
         {
-            const lektor<RootObject*>& list = pass == 0 ? characters : buildings;
-            for (size_t i = 0; i < list.size(); ++i)
+            lektor<RootObject*> objects;
+            const bool buildings = kinds[i] == BUILDING;
+            const int limit = buildings ? cap * 10 : cap;
+            ::ou->getObjectsWithinSphere(objects, at, radius, kinds[i], limit, NULL);
+            if (objects.size() >= static_cast<size_t>(limit)) partial = true;
+            CountViewObjects(objects, false, buildings, camera, selected, counted, sectors);
+        }
+        Bearings::View from;
+        Navigation::ReadView(selected, from);
+        CountViewTowns(camera, from, sectors, partial);
+
+        const char* columns[] = { "explorer.view_left", "explorer.view_centre",
+                                  "explorer.view_right" };
+        std::string text;
+        for (int row = 0; row < 2; ++row)
+        {
+            bool firstInRow = true;
+            for (int column = 0; column < 3; ++column)
             {
-                RootObject* object = list[static_cast<unsigned int>(i)];
-                if (object == NULL || !object->isValid())
-                {
-                    continue;
-                }
-                // The character being measured FROM is not a sighting. Every
-                // bearing in this answer is relative to them, so listing them
-                // spends a whole clause saying "you are where you are" -- and
-                // it was the first clause, in front of the things the key was
-                // pressed to hear. The sonar drops the selected character from
-                // its rows for the same reason.
-                if (object == SelectedCharacter())
-                {
-                    continue;
-                }
-                std::string why;
-                if (pass == 1 && !World::IsInteractableBuilding(object, why) &&
-                    !World::IsResource(object->getName()))
-                {
-                    continue;
-                }
-                const Ogre::Vector3 position = object->getPosition();
-                if (!camera->isVisible(position))
-                {
-                    continue;
-                }
-                Sighting sighting;
-                sighting.distance =
-                    Bearings::Distance(from.x, from.z, position.x, position.z);
-                const std::string name = object->getName();
-                sighting.name = Bearings::Append(
-                    name.empty() ? L10n::T("sonar.unnamed") : name,
-                    Bearings::Bearing(
-                        Bearings::Clock(from, position.x, position.z),
-                        Bearings::Metres(sighting.distance),
-                        object->getFloor() - from.floor));
-                seen.push_back(sighting);
+                const ViewSector& sector = sectors[row * 3 + column];
+                std::string counts = JoinViewCounts(
+                    ViewCount(sector.people, "explorer.view_person", "explorer.view_people"),
+                    ViewCount(sector.objects, "explorer.view_object", "explorer.view_objects"));
+                counts = JoinViewCounts(counts,
+                    ViewCount(sector.animals, "explorer.view_animal", "explorer.view_animals"));
+                counts = JoinViewCounts(counts,
+                    ViewCount(sector.towns, "explorer.view_town", "explorer.view_towns"));
+                if (counts.empty()) continue;
+                const std::string part = L10n::Format(columns[column], counts);
+                const std::string line = firstInRow ? L10n::Format(row == 0
+                    ? "explorer.view_background" : "explorer.view_foreground", part) : part;
+                firstInRow = false;
+                g_viewSpeech.push_back(line);
+                text = Bearings::Append(text, line);
             }
         }
-
-        std::sort(seen.begin(), seen.end(), ByDistance());
-        std::sort(landmarks.begin(), landmarks.end(), ByDistance());
-
-        if (seen.empty() && landmarks.empty())
-        {
-            Log::Write("Explorer: nothing is in view.");
-            Speech::Say(L10n::T("explorer.view_empty"), Speech::Interrupt,
-                        "explorer-view");
-            return;
-        }
-
-        // Near things first, landmarks last, and the order was decided by
-        // listening to it the other way round.
-        //
-        // Leading with the town reasoned that a landmark is what orients you.
-        // In use it is the opposite: the town is the part that does not change
-        // between two presses of this key, so putting it in front means
-        // hearing the same fifteen syllables again before reaching the part
-        // that moved. The near list is the answer to "what did I just point
-        // at"; the town is the background it happens against, and background
-        // goes at the end where it can be talked over.
-        std::string nearby;
-        // The count is the whole answer when there are forty of them, and the
-        // nearest few are the useful part of it. Both, in that order, and how
-        // many get named is a setting because how much a player wants to hear
-        // at once is not something anybody else can decide for them.
-        const size_t limit = Config::ExplorerViewMax();
-        for (size_t i = 0; i < seen.size() && i < limit; ++i)
-        {
-            nearby = Bearings::Append(nearby, seen[i].name);
-        }
-
-        std::string names;
-        if (!seen.empty())
-        {
-            names = L10n::Format(seen.size() == 1 ? "explorer.view_one"
-                                                  : "explorer.view_many",
-                                 Text::Number(seen.size()), nearby);
-        }
-
-        const size_t landmarkLimit = Config::ExplorerLandmarkMax();
-        for (size_t i = 0; i < landmarks.size() && i < landmarkLimit; ++i)
-        {
-            names = Bearings::Append(names, landmarks[i].name);
-        }
-
-        Log::Write("Explorer: " + names);
-        Speech::Say(names, Speech::Interrupt, "explorer-view");
+        if (g_viewSpeech.empty()) g_viewSpeech.push_back(L10n::T("explorer.view_empty"));
+        if (partial) g_viewSpeech[0] = Bearings::Append(
+            L10n::T("explorer.view_partial"), g_viewSpeech[0]);
+        // Speak before disk I/O. One open/close for the whole audit, not one
+        // for every entity (the measured 750 ms delay before NVDA could start).
+        SpeakNextSector();
+        const DWORD queuedAt = GetTickCount();
+        Log::Write("Explorer view: first sector queued in " +
+                   Text::Number(queuedAt - started) + " ms; " + text + "\n" + g_viewAudit);
+        g_viewAudit.clear();
     }
 
     // The location key: settlement and region, on demand and on their own.
@@ -1512,6 +1486,7 @@ namespace
     // still open.
     void SpeakLocation()
     {
+        CancelViewSpeech();
         const std::string town = g_townKnown ? g_townHere : std::string();
         const std::string region = RegionHere();
         std::string text = LocationText(town, region);
@@ -1564,6 +1539,7 @@ namespace
 
     void Recentre(bool announce)
     {
+        g_repeatFocusStatus = true;
         Character* selected = SelectedCharacter();
         if (selected == NULL)
         {
@@ -1597,6 +1573,9 @@ namespace
         // Set it and then ask what was accepted, rather than assuming. Kenshi
         // owns how many floors a place has, and a floor the mod announced but
         // the game refused would be a lie the player has no way to check.
+        const int previousFloor = g_floor;
+        const float previousY = g_y;
+        g_repeatFocusStatus = true;
         ::ou->player->setCurrentFloor(g_floor + step);
         g_floor = ::ou->player->getCurrentFloor();
 
@@ -1605,6 +1584,13 @@ namespace
         {
             g_y = point.y;
             FocusCamera();
+        }
+        else
+        {
+            ::ou->player->setCurrentFloor(previousFloor);
+            g_floor = previousFloor;
+            ScheduleAnnouncement(L10n::T("explorer.floor_unavailable"));
+            return;
         }
 
         std::string text;
@@ -1622,7 +1608,9 @@ namespace
         {
             text = L10n::T("explorer.floor_ground");
         }
-        Log::Write("Explorer: floor " + Text::Signed(g_floor) + ".");
+        Log::Write("Explorer: floor " + Text::Signed(previousFloor) + " -> " +
+                   Text::Signed(g_floor) + ", y " + Scaled(previousY) + " -> " +
+                   Scaled(g_y) + " (thousandths). Nearby and view filter this floor.");
         ScheduleAnnouncement(text);
     }
 
@@ -1681,6 +1669,7 @@ namespace
 
     void RestoreAll()
     {
+        CancelViewSpeech();
         RestoreCamera();
         Modal::Abandon();
         g_reportPending = 0;
@@ -1693,6 +1682,7 @@ namespace
     {
         if (!g_open) return;
         g_open = false;
+        CancelViewSpeech();
         // The camera goes back before the world starts moving again: it is the
         // explorer's own borrowing and nobody else knows it happened.
         RestoreCamera();
@@ -1750,6 +1740,8 @@ namespace Explorer
             }
 
             g_open = true;
+            g_lastFocusResult = -1;
+            g_repeatFocusStatus = true;
             g_pointerLogged = false;
             // Forgotten on the way in, so the first reading of a session always
             // says where the player is. The thrift is there to keep a sweep
@@ -1777,6 +1769,7 @@ namespace Explorer
     void Refresh(const std::string& prefix)
     {
         if (!g_open) return;
+        g_repeatFocusStatus = true;
         ScheduleAnnouncement(prefix);
     }
 
@@ -1850,6 +1843,7 @@ namespace Explorer
             // movement has settled, ReportPointer repeats the native scan
             // with these projected coordinates.
             PointMouse();
+            SpeakNextSector();
             if (g_reportPending > 0)
             {
                 --g_reportPending;

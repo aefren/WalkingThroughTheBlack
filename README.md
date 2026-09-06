@@ -215,19 +215,25 @@ still need specific verification.
   reopening the explorer to hear it again would cost. Outside the explorer it
   does nothing at all.
 
-  Home brings the cursor back to your character. End says what the camera can
-  see from there, and it answers in two halves. First the things within a
-  hundred metres of the cursor, with a count. Then any settlement you have
-  already discovered that the camera is pointing at, up to two kilometres out
-  -- "1 thing in view. Iron Resource, 9 o'clock, 3 metres. The Hub, 11 o'clock,
-  169 metres". The town comes last because it is the part that does not change
-  between two presses: it is the background the near things happen against, and
-  you can talk over it once you have heard it. Your own selected character is
-  never listed -- every bearing is measured from them.
-  If a town is plainly in front of you and End does not name it, turn the
-  camera towards it with Alt and the arrows and press End again: it only names
-  what the camera is actually pointing at, so sweeping the horizon that way is
-  how you find somewhere to go. Page Up and Page Down change the floor you are looking at.
+  Home brings the cursor back to your character. End summarises six screen
+  regions: background and foreground, each read left, centre, right. It counts
+  people, objects, animals and discovered settlements, without individual names or
+  distances. Empty regions and your selected character are omitted. For example:
+  "Background: left, 3 people and 4 objects; right, 1 person. Foreground: centre,
+  2 objects". Background means the top half of the view, not behind your character.
+  The cursor still provides individual detail as you move it.
+  Each occupied sector is sent separately without interrupting the preceding
+  speech. Moving the cursor cancels sectors that have not yet been sent.
+  Nearby objects and sector counts use the cursor's selected floor; settlements
+  are exempt. Page Up/Down changes that floor; Home returns to your character's
+  floor. Repeated "Focus obscured" or "Point unknown" warnings are omitted on
+  ordinary steps while unchanged; repeat reads the status again.
+  Nearby candidates are searched within the sonar radius of the cursor (100
+  metres by default); discovered settlements are counted up to 2 kilometres
+  from your character. Hidden entities are excluded from the nearby counts,
+  but being inside the view does not guarantee that no wall obscures an entity.
+  "Partial count" means a query limit was reached or settlement data was unavailable.
+  Page Up and Page Down change the floor you are looking at.
   Enter always sends whoever is selected to that exact ground position, even
   when an object was named, which the list cannot do at all.
   Backspace, or Alt+E again, closes it and gives the camera back exactly as it

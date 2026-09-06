@@ -274,19 +274,14 @@ namespace
         { "explorer.open",             "World explorer" },
         { "explorer.closed",           "World explorer closed" },
         { "explorer.unavailable",      "The world explorer is unavailable" },
-        { "explorer.empty",            "Open ground, level {0}" },
-        // The same sentence with the surface named: "Open sand, level 15".
-        // "Open" is the claim -- nothing is standing here -- and it keeps the
-        // front of the line; the noun after it stops restating that claim and
-        // starts carrying a second fact. explorer.empty above remains for the
-        // frame whose ground type could not be read, because ground the mod
-        // did not manage to identify must not be spoken as ground it did.
-        { "explorer.empty_surface",    "Open {0}, level {1}" },
-        // Distinct from explorer.empty on purpose: this is not a claim that
-        // nothing is there, only that the picking ray could not say either
-        // way this time. Saying "open ground" for that would be a guess
-        // wearing a fact's clothes.
-        { "explorer.unknown",          "Can't tell what's here" },
+        // Keep these short: neighbours and position share the same utterance.
+        // Ground describes a detected surface, not a clear or reachable path.
+        { "explorer.empty",            "Ground, level {0}" },
+        { "explorer.empty_surface",    "{0}, level {1}" },
+        { "explorer.unknown",          "Point unknown" },
+        { "explorer.obscured",         "Focus obscured" },
+        { "explorer.at_cursor",        "at cursor" },
+        { "explorer.floor_unavailable", "Floor unavailable" },
         // The location key's answer when there is nothing to answer with.
         // A reading that knows no place simply says less; a key pressed to ask
         // where you are has to say something, because silence from a key is
@@ -300,9 +295,23 @@ namespace
         { "explorer.out_of_town",      "Out of {0}" },
         { "explorer.recentred",        "Back to {0}" },
         { "explorer.floor_ground",     "Ground floor" },
-        { "explorer.view_one",         "{0} thing in view. {1}" },
-        { "explorer.view_many",        "{0} things in view. {1}" },
-        { "explorer.view_empty",       "Nothing in view" },
+        { "explorer.view_background",  "Background: {0}" },
+        { "explorer.view_foreground",  "Foreground: {0}" },
+        { "explorer.view_left",        "left, {0}" },
+        { "explorer.view_centre",      "centre, {0}" },
+        { "explorer.view_right",       "right, {0}" },
+        { "explorer.view_person",      "{0} person" },
+        { "explorer.view_people",      "{0} people" },
+        { "explorer.view_animal",      "{0} animal" },
+        { "explorer.view_animals",     "{0} animals" },
+        { "explorer.view_object",      "{0} object" },
+        { "explorer.view_objects",     "{0} objects" },
+        { "explorer.view_town",        "{0} settlement" },
+        { "explorer.view_towns",       "{0} settlements" },
+        { "explorer.view_join",        "{0} and {1}" },
+        { "explorer.view_separator",   "{0}; {1}" },
+        { "explorer.view_partial",     "Partial count" },
+        { "explorer.view_empty",       "Nothing detected" },
         { "explorer.view_unavailable", "The camera cannot be read" },
         { "explorer.order_point",      "{0} sets off towards {1}" },
 
