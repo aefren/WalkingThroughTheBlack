@@ -2175,8 +2175,23 @@ el HUD no interpreta las mismas pulsaciones como órdenes del mundo.
 Prueba auditiva pendiente: hablar al barman, oír su pregunta y la primera opción,
 recorrer ambas respuestas, repetir con F1, elegir «No, sorry» y volver al juego.
 Reabrir y elegir «Let's do business» debe tomar la otra respuesta, aunque la ventana
-de comercio aún no es accesible. Probar además mantener Intro y cambiar de programa.
+de comercio estaba pendiente en esa prueba; el primer recorrido está descrito abajo.
+Probar además mantener Intro y cambiar de programa.
 El **texto largo por fragmentos** sigue pendiente; aquí se puede repetir completo.
+
+**6 sep 2026 · Comercio: apertura, compras y lectura verificadas con NVDA.**
+El log de las 20:35 confirma llegar a «Let's trade» por el diálogo accesible;
+la captura muestra SKINS y BARMAN, con 1.000 y 8.843 cats. `Trade` detecta la
+sesión de pago existente y abre dos listas, comprar y vender. Lee precios del
+tooltip nativo y ejecuta una unidad con `InventoryGUI::RClickAutoTrade`, dejando
+al juego dinero, espacio, stock agregado de tienda y restricciones. Retroceso
+cierra la ventana nativa. Investigación, límites y prueba propuesta en
+[comercio.md](comercio.md). La comparación inicial confundía el objeto auxiliar
+`ShopTrader` con el personaje y provocaba aperturas/cierres continuos; se guarda
+ahora el `hand` de `getCallbackCharacter()`. El log confirma compras de Greenfruit
+y Dried Meat, con cantidades y ambos saldos coherentes. El jugador verificó además
+descripción primero con D, saldos solo con Mayús+T y filas sin repetir comprar/vender.
+Venta, rechazos, mochila y cierre conservan pendiente su prueba específica.
 
 **P2-6 · Las ventanas grandes.** Inventario, estadísticas, escuadra, mapa. MyGUI otra
 vez, pero con un problema nuevo: las rejillas de objetos se navegan en dos dimensiones,

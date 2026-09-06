@@ -68,7 +68,25 @@ response. Up and Down move between responses; Enter chooses the current response
 Home and End jump to the first and last response. F1 or numpad 5 repeats the message
 and the current response. Holding Enter does not choose successive responses.
 The same keys do not operate the world while the conversation owns the cursor.
-Choose the game's goodbye response to leave. Trading windows are not yet accessible.
+Choose the game's goodbye response to leave.
+
+### Trading
+
+Choose the merchant's trade response to open the spoken trading list. It starts
+on buying. Left/Right or Page Up/Page Down switch
+between buying and selling; Up/Down browse, Home returns to the guide, and End
+goes to the last item. Each row reads the game's price information. D reads the
+description first, followed by the item's name and statistics.
+Enter trades **one unit**, using Kenshi's own payment and inventory checks, then
+reads the result. Shift+T reads both balances on demand. Backspace
+closes the native merchant window and restores the previous pause state.
+
+Selling includes equipment and the equipped backpack's contents when its native
+trade window is available. Contents of other carried containers can first be
+moved to the main inventory with I outside trading. Bulk transactions are not
+implemented. Stable opening, purchases and the revised spoken information have
+been verified with NVDA. Selling, rejection messages, backpack trading and closing
+still need specific verification.
 
 ### In-game controls
 

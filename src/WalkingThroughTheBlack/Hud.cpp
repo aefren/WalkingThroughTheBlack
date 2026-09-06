@@ -16,6 +16,7 @@
 #include "Modal.h"
 #include "Navigation.h"
 #include "Pack.h"
+#include "Trade.h"
 #include "Sheet.h"
 #include "Speech.h"
 #include "Sonar.h"
@@ -446,6 +447,7 @@ namespace Hud
             Journal::Reset();
             Sheet::Reset();
             Pack::Reset();
+            Trade::Reset();
             Behaviour::Reset();
             Explorer::Reset();
             Navigation::Reset();
@@ -526,6 +528,7 @@ namespace Hud
                 ::key->keyboard->isKeyDown(OIS::KC_LMENU) ||
                 ::key->keyboard->isKeyDown(OIS::KC_RMENU);
             const bool canQuery = CanQuery(mainbar);
+            Trade::Tick(canQuery);
             for (int code = 0; code < 256; ++code)
             {
                 const bool down = ::key->keyboard->isKeyDown(
@@ -534,6 +537,12 @@ namespace Hud
                 {
                     if (Cursor::OwnsGameplay())
                     {
+                        g_down[code] = down;
+                        continue;
+                    }
+                    if (Trade::IsOpen())
+                    {
+                        if (canQuery) Trade::HandleKey(code, shift, control, alt);
                         g_down[code] = down;
                         continue;
                     }
