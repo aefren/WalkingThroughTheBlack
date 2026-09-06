@@ -1234,6 +1234,133 @@ namespace
     // Everything the camera can see from here, which is the one question a
     // blind player has never been able to ask: a sighted one answers it by
     // looking at the screen.
+    // Settlements the camera is pointing at, at any distance the landmark
+    // radius allows, and NOT cut by the neighbourhood sphere the rest of the
+    // view uses.
+    //
+    // That exemption is the whole point, and it is the rule the sonar already
+    // applies to your own squad: something you would want to be told about at
+    // three hundred metres must not be cut by a radius chosen for furniture.
+    //
+    // It exists because the view key was measured failing at exactly this. The
+    // Hub sat on screen, plainly visible, and the key answered "2 things in
+    // view: Leaf, Iron Resource" -- because the sweep is a hundred-metre
+    // sphere centred on the CURSOR and the town was outside it, so it never
+    // became a candidate for the visibility test. Twenty-three seconds
+    // earlier, with the cursor pushed eighty metres towards the town, the same
+    // key had answered twenty-nine things and named the Longhouse at 131
+    // metres, the Outhouse at 134 and the Small Shack at 140. Correct by the
+    // code, and unreadable from outside: the answer moved with the cursor and
+    // nothing spoken said so.
+    //
+    // Naming the town rather than its furniture is also the honest answer to
+    // the question the key asks. A sighted player looking that way does not
+    // see an outhouse at a hundred and thirty-four metres. They see the Hub.
+    void AddLandmarks(CameraClass* camera, const Bearings::View& from,
+                      std::vector<Sighting>& out)
+    {
+        if (::shou == NULL || ::shou->townList == NULL)
+        {
+            Log::Write("Explorer: no town list; landmarks unavailable.");
+            return;
+        }
+        const unsigned reachMetres = Config::ExplorerLandmarkRadiusMetres();
+        if (reachMetres == 0)
+        {
+            return;
+        }
+        const float reach = Bearings::Units(reachMetres);
+
+        // The same null town TownAtPoint rejects, and rejected the same way:
+        // by identity, because "Nowhere" is FCS text and will be something
+        // else in another language.
+        TownBase* nowhere = ::shou->townList->getNullTown();
+        const lektor<RootObject*>& towns = ::shou->townList->getAllTowns();
+        unsigned examined = 0;
+        for (size_t i = 0; i < towns.size(); ++i)
+        {
+            RootObject* object = towns[static_cast<unsigned int>(i)];
+            if (object == NULL || !object->isValid())
+            {
+                continue;
+            }
+            TownBase* town = dynamic_cast<TownBase*>(object);
+            if (town == NULL || town == nowhere)
+            {
+                continue;
+            }
+            ++examined;
+
+            // getKnownName, exactly as the sonar and TownAtPoint have it: the
+            // game keeps a place nameless until the player has discovered it,
+            // and an undiscovered town must not be leaked by a key that only
+            // claims to say what can be seen.
+            const std::string name = town->getKnownName();
+            if (name.empty())
+            {
+                continue;
+            }
+            Ogre::Vector3 position = object->getPosition();
+            const float distance =
+                Bearings::Distance(from.x, from.z, position.x, position.z);
+            if (distance > reach)
+            {
+                continue;
+            }
+
+            // Visibility is asked of the GROUND under the town centre, not of
+            // whatever height the town object reports.
+            //
+            // isVisible tests a point against the view frustum, so the answer
+            // depends entirely on which point is handed to it, and a town is
+            // not a thing with a height -- it is a place. The first version
+            // passed the raw position and went quiet in exactly the case it
+            // was written for: standing a hundred and thirty metres out with
+            // the camera on the Hub, the near sweep named its Longhouse, its
+            // Outhouse and its Small Shack, all of which passed this same
+            // test, while the town itself came back not in view. Buildings
+            // thirty metres nearer being visible and the place they stand in
+            // not being visible is not a thing that can be true of a frustum,
+            // so the point was wrong rather than the test.
+            //
+            // Putting it on the floor is right whatever the raw height turns
+            // out to be: if it was already terrain height this changes
+            // nothing, and if it was not, the ground under the centre is the
+            // point the question was always about. Both heights go to the log
+            // so the next session settles which it was.
+            const float rawY = position.y;
+            const bool floored = Navigation::PutOnFloor(position, 0);
+            if (!camera->isVisible(position))
+            {
+                Log::Write("Explorer: landmark " + name + " at " +
+                           Text::Signed(static_cast<long long>(distance)) +
+                           " units is not in view; raw y " +
+                           Text::Signed(static_cast<long long>(rawY)) +
+                           ", floor y " +
+                           Text::Signed(static_cast<long long>(position.y)) +
+                           (floored ? "" : " (no floor found)") + ".");
+                continue;
+            }
+
+            Sighting sighting;
+            sighting.distance = distance;
+            // Zero floors, deliberately, and not getFloor() - from.floor like
+            // everything else here. A town has no storey of its own and
+            // answers zero, so from an upper floor the arithmetic would put
+            // "two floors down" on a whole settlement, which is not a thing
+            // that can be true.
+            sighting.name = Bearings::Append(
+                name, Bearings::Bearing(
+                          Bearings::Clock(from, position.x, position.z),
+                          Bearings::Metres(distance), 0));
+            out.push_back(sighting);
+        }
+        Log::Write("Explorer: " + Text::Number(examined) +
+                   " towns known to the game, " + Text::Number(out.size()) +
+                   " named and in view within " + Text::Number(reachMetres) +
+                   " metres.");
+    }
+
     void SpeakView()
     {
         if (::ou == NULL || ::ou->player == NULL)
@@ -1256,6 +1383,24 @@ namespace
         const int cap = static_cast<int>(Config::SonarMaxResults());
         std::vector<Sighting> seen;
 
+        // Where the sweep was centred, written down because it is the fact
+        // that made this key baffling to use. The sphere follows the CURSOR
+        // while every distance spoken is measured from the CHARACTER, so the
+        // same key gives different answers as the cursor moves and the numbers
+        // spoken never reveal it -- which is how a hit at 131 metres came out
+        // of a hundred-metre sweep. Landmarks now carry the far half of the
+        // question; this line is what makes the near half diagnosable.
+        Log::Write("Explorer: view sweep centred on the cursor at " +
+                   Text::Signed(static_cast<long long>(at.x)) + "," +
+                   Text::Signed(static_cast<long long>(at.z)) + ", " +
+                   Text::Number(Bearings::Metres(
+                       Bearings::Distance(from.x, from.z, at.x, at.z))) +
+                   " metres from the character, radius " +
+                   Text::Number(Config::SonarRadiusMetres()) + " metres.");
+
+        std::vector<Sighting> landmarks;
+        AddLandmarks(camera, from, landmarks);
+
         lektor<RootObject*> characters;
         ::ou->getCharactersWithinSphere(characters, at, radius, radius, 0.0f,
                                         cap, cap, NULL);
@@ -1270,6 +1415,16 @@ namespace
             {
                 RootObject* object = list[static_cast<unsigned int>(i)];
                 if (object == NULL || !object->isValid())
+                {
+                    continue;
+                }
+                // The character being measured FROM is not a sighting. Every
+                // bearing in this answer is relative to them, so listing them
+                // spends a whole clause saying "you are where you are" -- and
+                // it was the first clause, in front of the things the key was
+                // pressed to hear. The sonar drops the selected character from
+                // its rows for the same reason.
+                if (object == SelectedCharacter())
                 {
                     continue;
                 }
@@ -1299,7 +1454,9 @@ namespace
         }
 
         std::sort(seen.begin(), seen.end(), ByDistance());
-        if (seen.empty())
+        std::sort(landmarks.begin(), landmarks.end(), ByDistance());
+
+        if (seen.empty() && landmarks.empty())
         {
             Log::Write("Explorer: nothing is in view.");
             Speech::Say(L10n::T("explorer.view_empty"), Speech::Interrupt,
@@ -1307,21 +1464,43 @@ namespace
             return;
         }
 
+        // Near things first, landmarks last, and the order was decided by
+        // listening to it the other way round.
+        //
+        // Leading with the town reasoned that a landmark is what orients you.
+        // In use it is the opposite: the town is the part that does not change
+        // between two presses of this key, so putting it in front means
+        // hearing the same fifteen syllables again before reaching the part
+        // that moved. The near list is the answer to "what did I just point
+        // at"; the town is the background it happens against, and background
+        // goes at the end where it can be talked over.
+        std::string nearby;
         // The count is the whole answer when there are forty of them, and the
         // nearest few are the useful part of it. Both, in that order, and how
         // many get named is a setting because how much a player wants to hear
         // at once is not something anybody else can decide for them.
-        std::string names;
         const size_t limit = Config::ExplorerViewMax();
         for (size_t i = 0; i < seen.size() && i < limit; ++i)
         {
-            names = Bearings::Append(names, seen[i].name);
+            nearby = Bearings::Append(nearby, seen[i].name);
         }
-        const std::string text = L10n::Format(
-            seen.size() == 1 ? "explorer.view_one" : "explorer.view_many",
-            Text::Number(seen.size()), names);
-        Log::Write("Explorer: " + text);
-        Speech::Say(text, Speech::Interrupt, "explorer-view");
+
+        std::string names;
+        if (!seen.empty())
+        {
+            names = L10n::Format(seen.size() == 1 ? "explorer.view_one"
+                                                  : "explorer.view_many",
+                                 Text::Number(seen.size()), nearby);
+        }
+
+        const size_t landmarkLimit = Config::ExplorerLandmarkMax();
+        for (size_t i = 0; i < landmarks.size() && i < landmarkLimit; ++i)
+        {
+            names = Bearings::Append(names, landmarks[i].name);
+        }
+
+        Log::Write("Explorer: " + names);
+        Speech::Say(names, Speech::Interrupt, "explorer-view");
     }
 
     // The location key: settlement and region, on demand and on their own.

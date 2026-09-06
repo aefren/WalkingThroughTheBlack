@@ -122,16 +122,35 @@ namespace
     // the log unreadable, which is the file a bug report has to be able to
     // quote from.
     unsigned g_watchVitalsLogSeconds = 30;
-    // One metre and ten. A step has to be able to land ON something rather
-    // than stride over it, and a person or a barrel is about a metre wide.
+    // Three metres and ten.
+    //
+    // The step began at one, reasoning that it has to be able to land ON
+    // something rather than stride over it, and that a person or a barrel is
+    // about a metre wide. Using it said otherwise: at one metre, crossing the
+    // ground between anything worth examining costs dozens of presses, each
+    // one spending a spoken line, and the cursor spends nearly all of its time
+    // on empty dirt. Three metres is what came back from playing with it --
+    // still short enough to stop on a person, long enough that the space
+    // between them is crossed in a few presses rather than twenty.
+    //
     // Both numbers finally mean what they say: until the scale was measured,
     // one "metre" here was ten of them.
-    unsigned g_explorerStepMetres = 1;
+    unsigned g_explorerStepMetres = 3;
     // Ten and not four, because four was four at the old scale and forty
     // metres at the true one. One metre a press is what the comment above
     // always meant and never was; ten is what crossing ground needs.
     unsigned g_explorerLongStepMetres = 10;
     unsigned g_explorerViewMax = 8;
+
+    // Two kilometres, and three of them named.
+    //
+    // Generous on purpose: a settlement is the one thing in Kenshi that stays
+    // useful as a bearing at a distance where nothing else does, and it is the
+    // landmark a blind player has no other way to find. The frustum does most
+    // of the filtering -- a town behind the camera is not in view -- and the
+    // count is what stops a horizon full of them from becoming a paragraph.
+    unsigned g_explorerLandmarkRadiusMetres = 2000;
+    unsigned g_explorerLandmarkMax = 3;
 
     // Three metres: a barrel is struck about half a metre before the cursor, a
     // standing person a metre or two above the ground it is standing on, and a
@@ -394,6 +413,10 @@ namespace Config
             ReadNumber(values, "explorer_long_step_metres", 1, 1000,
                        g_explorerLongStepMetres);
             ReadNumber(values, "explorer_view_max", 1, 100, g_explorerViewMax);
+            ReadNumber(values, "explorer_landmark_radius_metres", 0, 20000,
+                       g_explorerLandmarkRadiusMetres);
+            ReadNumber(values, "explorer_landmark_max", 1, 20,
+                       g_explorerLandmarkMax);
             ReadNumber(values, "explorer_focus_tolerance_metres", 1, 50,
                        g_explorerFocusToleranceMetres);
             ReadFlag(values, "explorer_mouse_pointer", g_explorerMousePointer);
@@ -499,6 +522,8 @@ namespace Config
     unsigned ExplorerStepMetres()           { return g_explorerStepMetres; }
     unsigned ExplorerLongStepMetres()       { return g_explorerLongStepMetres; }
     unsigned ExplorerViewMax()              { return g_explorerViewMax; }
+    unsigned ExplorerLandmarkRadiusMetres() { return g_explorerLandmarkRadiusMetres; }
+    unsigned ExplorerLandmarkMax()          { return g_explorerLandmarkMax; }
     unsigned ExplorerFocusToleranceMetres()
                                             { return g_explorerFocusToleranceMetres; }
     bool ExplorerMousePointer()             { return g_explorerMousePointer; }

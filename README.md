@@ -114,9 +114,10 @@ in the settings file.
 
 - Alt+E: open the world explorer, a cursor you push across the world with the
   camera on it. The arrows follow the screen -- up goes where the camera faces,
-  down goes back, and left and right follow its sides. A normal step is one
-  metre, small enough to land on the thing you are looking for rather than
-  stride over it; shift takes a ten-metre step. It names the object hit by Kenshi's
+  down goes back, and left and right follow its sides. A normal step is three
+  metres -- short enough to land on a person or a barrel rather than stride
+  over them, long enough that empty ground does not cost twenty presses; shift
+  takes a ten-metre step. It names the object hit by Kenshi's
   real 3D picking ray, the same one a mouse click uses, and only when that hit
   lands on the spot you are pointing at; when the ray finds nothing, or stops at
   a wall in between, it names the surface and its elevation level instead --
@@ -149,7 +150,7 @@ in the settings file.
 
   The explorer also tells you where in the world the cursor is -- the settlement
   and the region, in the same words the nearby-object list uses -- but only when
-  one of them has changed. A step is a metre and a town is hundreds of metres
+  one of them has changed. A step is a few metres and a town is hundreds
   across, so said on every press those two clauses would become the part nobody
   hears, and they would push the clock position and the distance further down
   the line. Said only on a change, silence means "still where you were", and
@@ -175,7 +176,18 @@ in the settings file.
   does nothing at all.
 
   Home brings the cursor back to your character. End says what the camera can
-  see from there. Page Up and Page Down change the floor you are looking at.
+  see from there, and it answers in two halves. First the things within a
+  hundred metres of the cursor, with a count. Then any settlement you have
+  already discovered that the camera is pointing at, up to two kilometres out
+  -- "1 thing in view. Iron Resource, 9 o'clock, 3 metres. The Hub, 11 o'clock,
+  169 metres". The town comes last because it is the part that does not change
+  between two presses: it is the background the near things happen against, and
+  you can talk over it once you have heard it. Your own selected character is
+  never listed -- every bearing is measured from them.
+  If a town is plainly in front of you and End does not name it, turn the
+  camera towards it with Alt and the arrows and press End again: it only names
+  what the camera is actually pointing at, so sweeping the horizon that way is
+  how you find somewhere to go. Page Up and Page Down change the floor you are looking at.
   Enter always sends whoever is selected to that exact ground position, even
   when an object was named, which the list cannot do at all.
   Backspace, or Alt+E again, closes it and gives the camera back exactly as it

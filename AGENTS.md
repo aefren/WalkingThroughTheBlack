@@ -385,6 +385,47 @@ altura, y la frase hablada no las distingue: `Distance` mide solo en x y z, así
 alguien subido a una muralla está «a un metro» y seis por encima de tu cabeza, y
 `getFloor` solo lo caza si Kenshi considera ese sitio un piso.
 
+**Y Fin dice ahora las ciudades, porque medido no las decía (6 sep 2026).** Con The Hub
+en pantalla, a doscientos metros, la tecla contestaba «2 cosas a la vista: Leaf, Iron
+Resource». No falló la visibilidad: **el barrido es una esfera de cien metros centrada en
+el cursor**, y el pueblo estaba fuera, así que nunca llegó a ser candidato. Veintitrés
+segundos antes, con el cursor empujado ochenta metros hacia el pueblo, **la misma tecla
+había contestado veintinueve cosas** y nombrado la Longhouse a 131 metros, el Outhouse a
+134 y el Small Shack a 140. Correcto según el código e indescifrable desde fuera: la
+respuesta se movía con el cursor mientras **las distancias se dicen desde el personaje**,
+y nada de lo hablado lo delataba —de ahí un impacto a 131 metros salido de un barrido de
+cien—.
+
+Los **hitos** —los asentamientos— quedan **exentos de ese radio**, que es la regla que el
+sonar ya aplica a tu propia escuadra: algo que quieres saber a trescientos metros no
+puede cortarlo un radio elegido para el mobiliario. Se piden a `TownList::getAllTowns`,
+se filtran por el frustum de la cámara y por `explorer_landmark_radius_metres` (dos
+kilómetros), y **van al final**, detrás de la lista cercana: «1 cosa a la vista.
+Iron Resource, a las 9, 3 metros. The Hub, a las 11, 169 metros». Iban delante en el
+primer intento, razonando que un hito es lo que te orienta, y **al oírlo se vio que es al
+revés**: el pueblo es justo la parte que **no cambia** entre dos pulsaciones, así que
+ponerlo primero obliga a oír quince sílabas repetidas antes de llegar a lo que se movió.
+La lista cercana contesta «¿qué acabo de señalar?»; el pueblo es el fondo sobre el que
+ocurre, y el fondo va al final, donde se puede pisar. **El personaje seleccionado sale de
+la lista** por el mismo motivo que en el sonar: todos los rumbos se miden desde él, así
+que nombrarlo gasta una frase entera para decir que estás donde estás. Solo se nombra lo
+descubierto —`getKnownName`— y el pueblo nulo se descarta por identidad, como en
+`TownAtPoint`. Los pisos van a cero a propósito: una ciudad no tiene planta, contesta
+cero, y desde un segundo piso la resta pondría «dos pisos abajo» sobre un pueblo entero.
+Nombrar la ciudad y no su mobiliario es además la respuesta honesta a la pregunta: quien
+mira hacia allí no ve un retrete a 134 metros, ve The Hub. El barrido cercano escribe
+ahora en el log dónde se centró y con qué radio, que es lo que faltaba para poder
+diagnosticarlo.
+
+Queda dicho lo que `isVisible` **no** es: una prueba de frustum, no de oclusión. Contesta
+«¿está este punto dentro del volumen de visión?», así que un edificio detrás de una
+colina la pasa.
+
+**Y el paso corto sube de uno a tres metros** (`explorer_step_metres`), por uso y no por
+teoría: a un metro, cruzar el suelo vacío entre dos cosas que merecen mirarse cuesta
+decenas de pulsaciones y cada una gasta una frase hablada. Tres sigue siendo bastante
+corto para caer sobre una persona.
+
 **P2-3e hecho y verificado de oído (5 sep 2026): el explorador dice de qué es el
 suelo y en qué sitio del mundo estás.** Son las dos preguntas que un punto contesta por
 sí solo, sin que nada tenga que estar encima, y llegan justo donde el explorador era más

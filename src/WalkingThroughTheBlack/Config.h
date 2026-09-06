@@ -244,6 +244,30 @@ namespace Config
     // count is always said in full; this is how much of it is read out.
     unsigned ExplorerViewMax();
 
+    // How far the view key looks for LANDMARKS -- settlements -- in metres,
+    // and how many of them it names.
+    //
+    // Landmarks are exempt from the neighbourhood radius the rest of the view
+    // uses, and that exemption is the point of them. It is the same rule the
+    // sonar already applies to your own squad: a thing you would want to be
+    // told about at three hundred metres must not be cut by a radius chosen
+    // for furniture.
+    //
+    // It exists because the view key was measured failing at exactly this. The
+    // Hub sat on screen, plainly visible, a couple of hundred metres out, and
+    // the key answered "2 things in view: Leaf, Iron Resource" -- because the
+    // sweep is a hundred-metre sphere and the town was outside it, so it never
+    // became a candidate for the visibility test at all. And when the cursor
+    // had been pushed eighty metres towards the town, the same key answered
+    // twenty-nine things and named the Longhouse, the Outhouse and the Small
+    // Shack. Correct by the code and unreadable from outside.
+    //
+    // Naming the town rather than its furniture is also the honest answer to
+    // the question. A sighted player looking that way does not see an outhouse
+    // at a hundred and thirty-four metres. They see the Hub.
+    unsigned ExplorerLandmarkRadiusMetres();
+    unsigned ExplorerLandmarkMax();
+
     // How far from the cursor Kenshi's picking ray is allowed to land and
     // still be called "what is at the cursor", in metres.
     //

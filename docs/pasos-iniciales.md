@@ -1934,6 +1934,62 @@ estados aplastada a dos con el «aún no sé» cayendo del lado del no. No se pi
 una medida y no una predicción. Y de los dos fallos posibles, el falso «no hay ruta» es el
 peor, porque rechaza una orden que el juego habría cumplido y lo dice con voz de certeza.
 
+**Corrección: Fin no veía las ciudades, y el motivo no era la visibilidad (6 sep 2026).**
+Con The Hub en pantalla a doscientos metros, la tecla contestaba «2 cosas a la vista:
+Leaf, Iron Resource». El log tiene las dos mitades de la prueba a veintitrés segundos de
+distancia:
+
+- **09:06:19**, cursor a **80 metros** del personaje empujado hacia el pueblo: *29 cosas a
+  la vista*, con Longhouse a 131 metros, Camp Bed a 134, Outhouse a 134, Jakku a 138,
+  Campfire a 139 y Small Shack a 140. Eso **es** The Hub.
+- **09:06:42**, cursor a **60 metros** en dirección contraria: *2 cosas a la vista*.
+
+La causa está en `SpeakView`: la esfera se centra en **el cursor** con radio
+`sonar_radius_metres` (cien metros). La Longhouse está a 131 metros del personaje; con el
+cursor a 80 metros en esa dirección queda a unos 51 del cursor —dentro—, y con el cursor a
+60 en dirección contraria queda a unos 191 —fuera—. Pulsar Fin «desde el personaje» centra
+la esfera en el personaje, y el pueblo a 130-240 metros **nunca fue candidato**.
+
+Tres defectos, no uno. **La esfera sigue al cursor mientras las distancias se dicen desde
+el personaje**, así que la respuesta se mueve y nada de lo hablado lo delata —de ahí un
+«131 metros» salido de un barrido de cien, que parece imposible y no lo es—. **El radio es
+el del vecindario para una pregunta sobre el horizonte.** Y **solo se nombran edificios
+interactuables**, así que las murallas y las torres se caen: oyes el retrete de dentro y
+nunca la muralla, que es justo lo que se ve desde doscientos metros. El filtro estaba del
+revés para encontrar una ciudad.
+
+El arreglo son los **hitos**, exentos del radio del vecindario —la misma regla que el
+sonar aplica a la escuadra propia—: `TownList::getAllTowns`, filtrados por el frustum de la
+cámara y por `explorer_landmark_radius_metres`, y **al final**, detrás de la lista
+cercana. Ese orden se decidió oyéndolo del revés: con el hito delante, el pueblo —que es
+justo lo que **no** cambia entre dos pulsaciones— obliga a repetir quince sílabas antes
+de llegar a lo que se movió. El fondo va al final, donde se puede pisar. Y **el personaje
+seleccionado se cae de la lista**, como en el sonar: todos los rumbos se miden desde él,
+así que nombrarlo gastaba la primera cláusula en decir que estás donde estás. Solo lo
+descubierto (`getKnownName`), el pueblo nulo fuera por identidad, y los pisos a cero
+porque una ciudad contesta planta cero y la resta pondría «dos pisos abajo» sobre un
+pueblo entero. El barrido cercano escribe ahora su centro y su radio en el log.
+
+**Y queda una medición abierta con instrumento puesto (6 sep 2026): el punto que se
+pregunta por un pueblo.** `isVisible` prueba **un punto** contra el frustum, así que la
+respuesta depende entera de cuál se le pase, y un pueblo no es una cosa con altura: es un
+sitio. La primera versión pasó la posición cruda y se calló justo en el caso para el que
+se escribió —a ciento treinta metros del Hub, con la cámara encima, el barrido cercano
+nombró su Longhouse, su Outhouse y su Small Shack, **las tres pasando esa misma prueba**,
+mientras el pueblo contestaba «no está a la vista»—. Que unos edificios treinta metros más
+cerca se vean y el sitio donde están no, no es algo que un frustum pueda decir: el punto
+estaba mal, no la prueba. Ahora se pregunta por **el suelo bajo el centro** con
+`Navigation::PutOnFloor`, que es correcto sea cual sea la altura cruda —si ya era la del
+terreno no cambia nada—, y el log escribe las dos alturas para que la próxima sesión diga
+cuál era.
+
+Y queda escrito lo que `isVisible` **no** es: frustum, no oclusión. Un edificio detrás de
+una colina la pasa, así que la cabecera prometía más de lo que entrega.
+
+**El paso corto del explorador sube de uno a tres metros**, por uso: a un metro, cruzar el
+suelo vacío entre dos cosas que merecen mirarse cuesta decenas de pulsaciones, y cada una
+gasta una frase hablada.
+
 **P2-7a · El vigía — escrito y sin verificar de oído (5 sep 2026).** Todo lo anterior
 del mod es *pull*: el sonar, el explorador, las consultas del HUD, la cámara. El jugador
 pregunta y el mod contesta. **Kenshi es un juego push** —un bandido se acerca, te muerde,
