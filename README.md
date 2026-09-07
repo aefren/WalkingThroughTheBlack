@@ -97,11 +97,29 @@ still need specific verification.
 - Shift+T: day, time and money.
 - Space: pause or unpause, announcing the resulting state.
 - F2, F3 and F4: normal, fast and fastest game speed.
+- Home / End: previous / next sonar category directly during play. Categories
+  wrap through allies, buildings, others, items, resources, hostiles and neutrals,
+  announcing the current count, including empty categories.
+- Page Up / Page Down: previous / next target in that category, wrapping at
+  both ends. Each press refreshes the list, distances, directions and door
+  states. The initial category is allies; after changing category, Page Down
+  reads its first target and Page Up its last. No menu opens and pause stays
+  as you set it.
+
+  Enter goes to the target just read; Shift+Enter opens its orders, with the
+  usual temporary pause and Backspace to return. D reads its description;
+  F1 or numpad 5 repeats its current position. Using the world explorer's
+  arrows or Alt+Home/End/Page Up/Page Down returns focus to the world cursor,
+  so Enter once again goes to the cursor's ground point. Camera shortcuts
+  remain available. Changing the selected character starts fresh within the
+  current category on the next sonar query. This integration is awaiting
+  in-game screen-reader verification.
+
 - Alt+A: open the nearby-object list. Up and Down move, Home and End jump to its
   first and last entries, Left and Right change what the list is a list of, and
   Backspace closes it.
 
-  It opens on your allies, and Left and Right cycle allies, buildings, items,
+  It opens on your allies, and Left and Right cycle allies, buildings, others, items,
   resources, hostiles and neutral characters -- everybody who is neither yours
   nor hostile, which is where shopkeepers and townsfolk are. The things come
   first and the people last, so each kind sits next to its own.
@@ -110,8 +128,13 @@ still need specific verification.
   in a mining spot they are what you came for, and anywhere else there are
   enough of them to bury everything else.
 
-  The buildings list holds what you can actually do something with: doors and
-  gates, beds, storage, machines, shop counters, and anything you can go inside.
+  Others contains the structural types chosen by the player: currently gates
+  and wall ramps. They appear there even when the buildings use filter is off,
+  and keep their available movement and contextual orders. Rejected scenery
+  is not added automatically.
+
+  The buildings list holds doors, beds, storage, machines, shop counters,
+  and anything you can go inside. Gates and wall ramps belong to Others.
   Doors report whether they are open, closed, opening, closing or broken.
   Doors attached to scanned buildings are included as separate targets.
   Recognized loaded staircase parts appear as separate entries, with direction,

@@ -362,6 +362,14 @@ namespace Keys
                  "key_explorer_floor_down", false);
             Bind(g_worldBindings, Config::KeyExplorerRepeat(), Repeat,
                  "key_explorer_repeat", false);
+            Bind(g_worldBindings, Config::KeySonarCategoryPrevious(), SonarCategoryPrevious,
+                 "key_sonar_category_previous", false);
+            Bind(g_worldBindings, Config::KeySonarCategoryNext(), SonarCategoryNext,
+                 "key_sonar_category_next", false);
+            Bind(g_worldBindings, Config::KeySonarItemPrevious(), SonarItemPrevious,
+                 "key_sonar_item_previous", false);
+            Bind(g_worldBindings, Config::KeySonarItemNext(), SonarItemNext,
+                 "key_sonar_item_next", false);
             // Plain Z beside the camera's Alt+Z, and the pairing is worth
             // having: Alt+Z says where the CAMERA is, Z says where in the
             // WORLD the cursor is. Bound in the gameplay map with the other
@@ -513,6 +521,10 @@ namespace Keys
         case SneakToggle:     return "toggle sneak";
         case Behaviour:       return "behaviour modes";
         case Sonar:           return "sonar";
+        case SonarCategoryPrevious: return "previous sonar category";
+        case SonarCategoryNext: return "next sonar category";
+        case SonarItemPrevious: return "previous sonar item";
+        case SonarItemNext: return "next sonar item";
         case SonarOrder:      return "sonar order";
         case SonarActions:    return "sonar actions";
         case Journal:         return "message log";

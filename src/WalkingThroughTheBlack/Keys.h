@@ -49,6 +49,10 @@ namespace Keys
         SneakToggle,
         Behaviour,
         Sonar,
+        SonarCategoryPrevious,
+        SonarCategoryNext,
+        SonarItemPrevious,
+        SonarItemNext,
         SonarOrder,     // send the selection to the row the cursor is on
         SonarActions,   // ask the game what else can be done to that row
 

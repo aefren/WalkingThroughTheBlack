@@ -7,7 +7,8 @@
 //
 // Unlike the Phase 1 cursor this does not traverse MyGUI: nearby world objects
 // are not widgets. Open takes one frozen snapshot around the selected player
-// character; arrows move through that snapshot and Escape releases it.
+// character; arrows move through that snapshot and Backspace releases it.
+// World shortcuts also browse fresh results without opening or pausing anything.
 namespace Sonar
 {
     bool IsOpen();
@@ -19,6 +20,12 @@ namespace Sonar
     // what else could be done to it -- the same pair of clicks Kenshi gives a
     // sighted player on the object itself.
     void HandleKey(int keyCode, bool shift, bool control, bool alt);
+
+    // Called below UI/modal ownership, with gameplay available. Returns true
+    // only for live sonar navigation or a verb on its most recently read target.
+    bool HandleWorldKey(int keyCode, bool shift, bool control, bool alt);
+    // Returning to world exploration hands Enter/repeat back to its cursor.
+    void ReleaseFocus();
 
     // Releases any pause/input ownership without speaking. Called when Kenshi
     // replaces the in-game HUD, including game load and return to title.

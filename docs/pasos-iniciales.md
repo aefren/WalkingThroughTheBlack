@@ -996,6 +996,74 @@ implemente.
 
 ## 8c. Fase 2 — la partida, y por qué su orden no es negociable
 
+**Corrección de identidad del sonar integrado (7 sep 2026, pendiente de oír).**
+La prueba de las 15:11-15:12 mantuvo 88 edificios y 37 personajes, pero rechazó
+Mounted Crossbow mkII y Dust Bandit como desaparecidos; varias páginas repetían
+el mismo puesto. `FindLiveEntry` usaba el `operator==` virtual sobrecargado de
+`hand`, cuyo fallo con copias del mismo identificador ya estaba medido en
+`Pack::SameOwner`. Se aplica esa misma solución: conservar el `hand`, comprobar
+su validez y comparar los objetos resueltos únicamente durante la llamada,
+rechazando siempre una resolución nula. El observador se compara por el personaje
+resuelto, como `Trade::SameSession`, en lugar de `hand::operator!=`. Las escaleras
+mantienen su identidad geométrica. El log anota el identificador y el puesto elegido,
+y detalla una desaparición real. Recompilar no sustituye la nueva prueba con NVDA.
+
+**Categoría Otros del sonar (7 sep 2026, pendiente de prueba auditiva).**
+Por petición del usuario, el ciclo pasa a aliados → edificios → otros → objetos →
+recursos → hostiles → neutrales, tanto en Alt+A como con Inicio/Fin. Otros es una
+lista explícita de tipos elegidos por el usuario: por ahora `isGate()` y
+`isAWallRamp()`. No recoge automáticamente todos los edificios descartados.
+Estos tipos se excluyen de Edificios incluso al desactivar su filtro de uso, y de
+Recursos; las hojas de puerta independientes y las escaleras reconocidas siguen
+en Edificios. Se conservan identidad, distancias, radio, límite y órdenes según las
+capacidades reales del objetivo, incluido reparar cuando corresponda.
+Esta distribución sustituye la ubicación de gates en Edificios descrita abajo;
+no cambia el filtro compartido del explorador. Verificar con NVDA las siete
+categorías en ambos sentidos, un gate y una rampa en Otros, ausencia de duplicados
+en Edificios, repetición tras caminar e Intro/Mayús+Intro en ambos sonares.
+
+**Portones en el sonar (7 sep 2026, pendiente de prueba auditiva).**
+El usuario señala una entrada visible que falta en Edificios. El log de las
+15:52:49-15:53:00 identifica `Defensive Gate IV` mediante el rayo del explorador,
+mientras el sonar solo describe como puertas las de Bar y Residential Small.
+El filtro común reconocía `doorStuff()`/`isDoor()` y después exigía física y alguna
+capacidad de uso, interior o tienda, sin aceptar explícitamente `isGate()`.
+Un `GatewayBuilding` representa el paso de la muralla y puede carecer de hoja
+`DoorStuff`; su acceso no depende de que tenga mobiliario utilizable.
+Ahora `IsInteractableBuilding` acepta esa identidad antes del filtro genérico y
+registra `World: accepted gateway`, identificador, número de hojas y estado físico.
+Se conserva su nombre nativo; reconocer el paso no permite inventar un estado
+abierto/cerrado ni ofrecer órdenes de hoja cuando no existe una puerta operable.
+La consulta común sirve al sonar y a los resúmenes del explorador. Radio, límites
+y reglas de piso/proyección siguen aplicándose. Hace falta volver a consultar
+Edificios frente al portón y contrastar esa línea del log con la prueba con NVDA.
+
+**7 sep 2026: sonar integrado, implementado y pendiente de prueba auditiva.**
+Inicio/Fin recorren la categoría anterior/siguiente sin abrir Alt+A; Re Pág/Av Pág
+recorren los objetivos de esa categoría. Ambos ejes son circulares. Cada petición
+consulta de nuevo los mismos filtros, radio y límites del sonar; las categorías
+vacías también se anuncian y las páginas no incluyen la fila de guía.
+La categoría inicial es aliados. Al cambiarla, Av Pág empieza por el primer objetivo
+y Re Pág por el último. Se conserva la identidad por `hand`; las escaleras, sin
+`hand`, por su centro mundial y nombre. Un cambio de personaje reinicia el objetivo
+en la siguiente consulta, conservando la categoría. No hay barridos ni voz automáticos.
+Intro ordena hacia el objetivo leído sin cambiar la pausa; Mayús+Intro abre sus
+órdenes con pausa temporal, y retroceso devuelve al sonar integrado. D describe y
+F1/numérico 5 repite con datos actuales. Las flechas y las teclas Alt del explorador
+devuelven el foco a su cursor, por lo que Intro vuelve a ordenar sobre el terreno.
+La cámara sigue disponible. Un objetivo desaparecido no se sustituye al ordenar o
+repetir. Alt+A conserva su lista independiente y su pausa. Las cuatro teclas nuevas
+son configurables (`key_sonar_category_previous/next`, `key_sonar_item_previous/next`)
+y se reservan en memoria por el mapa del mundo. Ventanas, diálogo, edición, pérdida
+de primer plano y modo editor suspenden estos atajos, como los del explorador.
+
+Para la prueba auditiva: recorrer las siete categorías en ambos sentidos; comprobar
+una categoría vacía y una con un solo objetivo; dar la vuelta a una lista; caminar o
+girar la cámara y repetir con F1; dar una orden con Intro, usar una flecha y comprobar
+que Intro vuelve al terreno; abrir/cerrar órdenes con Mayús+Intro/retroceso tanto en
+pausa como en marcha. Comprobar también Alt+A, inventario, conversación y cambio de
+personaje. No se ha dado por verificado de oído ni se ha hecho commit.
+
 **7 sep 2026: exploración integrada, implementada y pendiente de prueba auditiva.**
 El cursor del mundo está disponible sin Alt+E. Flechas, Alt+Inicio, Alt+Fin, repetición y Z
 son peticiones explícitas: caminar, cambiar de personaje o dejar pasar fotogramas

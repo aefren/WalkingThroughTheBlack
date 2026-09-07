@@ -293,6 +293,22 @@ namespace World
             why = "door";
             return true;
         }
+        // A gateway is the wall passage, not its movable door leaf. It can
+        // remain in a ruined town without DoorStuff or any usable furniture.
+        // The ray still hits it, but the generic "nothing to do" test below
+        // otherwise removes that same passage from the sonar and view lists.
+        if (building->isGate() != NULL)
+        {
+            why = "gate";
+            if (Config::LogScreens())
+            {
+                Log::Write("World: accepted gateway " + object->getName() +
+                           " [" + object->getHandle().toString() + "]; doors " +
+                           Text::Number(building->doors.size()) + "; physical " +
+                           Text::Number(building->isPhysical() ? 1 : 0) + ".");
+            }
+            return true;
+        }
         // Kenshi plants invisible markers so its characters know where to sit,
         // stand and work -- "Sitting spot (invisible)" and its family. They
         // answer yes to getUseableStuff, because a character really does use

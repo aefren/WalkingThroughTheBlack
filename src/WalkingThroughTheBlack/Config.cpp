@@ -87,6 +87,10 @@ namespace
     std::string g_keySneak = "e";
     std::string g_keyBehaviour = "shift+a";
     std::string g_keySonar = "alt+a";
+    std::string g_keySonarCategoryPrevious = "home";
+    std::string g_keySonarCategoryNext = "end";
+    std::string g_keySonarItemPrevious = "pageup";
+    std::string g_keySonarItemNext = "pagedown";
     std::string g_keySonarOrder = "return, numpadenter";
     std::string g_keySonarActions = "shift+return, shift+numpadenter";
     bool g_sonarProbeAllOrders = false;
@@ -422,6 +426,10 @@ namespace Config
             ReadText(values, "key_sneak", g_keySneak);
             ReadText(values, "key_behaviour", g_keyBehaviour);
             ReadText(values, "key_sonar",            g_keySonar);
+            ReadText(values, "key_sonar_category_previous", g_keySonarCategoryPrevious);
+            ReadText(values, "key_sonar_category_next", g_keySonarCategoryNext);
+            ReadText(values, "key_sonar_item_previous", g_keySonarItemPrevious);
+            ReadText(values, "key_sonar_item_next", g_keySonarItemNext);
             ReadText(values, "key_sonar_order",      g_keySonarOrder);
             ReadText(values, "key_sonar_actions",    g_keySonarActions);
             ReadFlag(values, "sonar_probe_all_orders", g_sonarProbeAllOrders);
@@ -557,6 +565,10 @@ namespace Config
     const std::string& SonarExcludedBuildings()
                                             { return g_sonarExcludedBuildings; }
     const std::string& KeySonar()            { return g_keySonar; }
+    const std::string& KeySonarCategoryPrevious() { return g_keySonarCategoryPrevious; }
+    const std::string& KeySonarCategoryNext() { return g_keySonarCategoryNext; }
+    const std::string& KeySonarItemPrevious() { return g_keySonarItemPrevious; }
+    const std::string& KeySonarItemNext() { return g_keySonarItemNext; }
     const std::string& KeySonarOrder()       { return g_keySonarOrder; }
     const std::string& KeySonarActions()     { return g_keySonarActions; }
     bool SonarProbeAllOrders()              { return g_sonarProbeAllOrders; }

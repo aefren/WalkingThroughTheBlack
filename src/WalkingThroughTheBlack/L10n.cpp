@@ -150,12 +150,14 @@ namespace
         { "game.speed_fastest",         "Fastest speed" },
 
         // The world sonar. The guide is item zero, and it counts the list --
-        // which is also how the list says which of the four filters it is,
+        // which is also how the list names its current filter,
         // since "three allies" needs no label on top of it.
         { "sonar.count.ally",          "{0} ally" },
         { "sonar.count.allies",        "{0} allies" },
         { "sonar.count.building",      "{0} building" },
         { "sonar.count.buildings",     "{0} buildings" },
+        { "sonar.count.other",         "Others. {0} structure" },
+        { "sonar.count.others",        "Others. {0} structures" },
         { "sonar.count.item",          "{0} item" },
         { "sonar.count.items",         "{0} items" },
         { "sonar.count.resource",      "{0} resource" },
@@ -216,6 +218,8 @@ namespace
         { "world.door_unknown",        "door state unknown, {0}" },
         { "sonar.closed",              "Nearby objects closed" },
         { "sonar.unavailable",         "Nearby objects are unavailable" },
+        { "sonar.live_gone",           "{0} is no longer in this sonar category. Choose another target" },
+        { "sonar.live_needs_target",   "Choose a sonar target first" },
         { "sonar.type.character",      "character" },
         { "sonar.type.building",       "building" },
         { "sonar.type.item",           "item" },

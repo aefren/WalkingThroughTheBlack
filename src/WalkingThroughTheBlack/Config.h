@@ -159,6 +159,10 @@ namespace Config
     const std::string& SonarExcludedBuildings();
 
     const std::string& KeySonar();
+    const std::string& KeySonarCategoryPrevious();
+    const std::string& KeySonarCategoryNext();
+    const std::string& KeySonarItemPrevious();
+    const std::string& KeySonarItemNext();
 
     // Inside the nearby-object list: order the selected characters towards the
     // row, and ask the game what else can be done to it.

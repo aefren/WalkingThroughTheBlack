@@ -649,6 +649,16 @@ namespace Hud
                     const bool worldVerb = action == Keys::SonarOrder ||
                         action == Keys::SonarActions ||
                         action == Keys::LocationReport || action == Keys::Describe;
+                    // Both world cursors run below every window and the same
+                    // gameplay gate. Sonar navigation updates its own focus;
+                    // it does not borrow pause or move the explorer/camera.
+                    if ((action == Keys::None || worldVerb) && CanExplore(mainbar) &&
+                        Sonar::HandleWorldKey(code, shift, control, alt))
+                    {
+                        Explorer::Suspend();
+                        g_down[code] = down;
+                        continue;
+                    }
                     if (action != Keys::None && !worldVerb)
                     {
                         Log::Write(std::string("HUD: key for ") + Keys::Name(action) +
@@ -664,6 +674,8 @@ namespace Hud
                     {
                         if (CanExplore(mainbar))
                         {
+                            if (Keys::WorldOf(code, shift, control, alt) != Keys::None)
+                                Sonar::ReleaseFocus();
                             Explorer::HandleKey(code, shift, control, alt);
                         }
                         else

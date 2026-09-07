@@ -47,12 +47,13 @@ namespace
     // Allies first, because that is who you command and the only list whose
     // every row is somebody you can give an order to. Neutrals last, which puts
     // it next to hostiles going one way and next to allies going the other:
-    // the three lists of people end up adjacent around the cycle and the two
+    // the three lists of people end up adjacent around the cycle and the
     // lists of things stay together in the middle.
     enum Filter
     {
         FilterAllies = 0,
         FilterBuildings,
+        FilterOthers,
         FilterItems,
         FilterResources,
         FilterHostiles,
@@ -77,7 +78,11 @@ namespace
     {
         bool staircase;
         float height;
-        Entry() : staircase(false), height(0.0f) {}
+        // Stair parts have no hand. Their copied world centres distinguish
+        // equal names across rescans without retaining a game pointer.
+        float x, y, z;
+        Entry() : staircase(false), height(0.0f), x(0), y(0), z(0),
+                  type(ITEM), clock(0), metres(0), distance(0), floors(0), floor(0) {}
         // What Phase 2.3 hands to the game to act on this row.
         //
         // Deliberately not a RootObject*. The world can unload an object while
@@ -120,7 +125,15 @@ namespace
             {
                 return left.distance < right.distance;
             }
-            return left.name < right.name;
+            if (left.name != right.name) return left.name < right.name;
+            if (left.staircase != right.staircase) return left.staircase;
+            if (left.staircase)
+            {
+                if (left.x != right.x) return left.x < right.x;
+                if (left.y != right.y) return left.y < right.y;
+                return left.z < right.z;
+            }
+            return left.handle < right.handle;
         }
     };
 
@@ -131,6 +144,14 @@ namespace
     size_t g_index = 0;
     Filter g_filter = FilterAllies;
     bool g_open = false;
+
+    Filter g_liveFilter = FilterAllies;
+    bool g_liveActive = false;
+    bool g_liveHasEntry = false;
+    bool g_liveActions = false;
+    Entry g_liveEntry;
+    size_t g_liveIndex = 0;
+    hand g_liveObserver;
 
     // The orders that can be given to one target -- what a sighted player gets
     // from a shifted right click -- while the sonar is reading them out. The
@@ -184,6 +205,7 @@ namespace
         {
         case FilterAllies:    return "allies";
         case FilterBuildings: return "buildings";
+        case FilterOthers:    return "others";
         case FilterItems:     return "items";
         case FilterResources: return "resources";
         case FilterHostiles:  return "hostiles";
@@ -204,6 +226,8 @@ namespace
             return count == 1 ? "sonar.count.ally" : "sonar.count.allies";
         case FilterBuildings:
             return count == 1 ? "sonar.count.building" : "sonar.count.buildings";
+        case FilterOthers:
+            return count == 1 ? "sonar.count.other" : "sonar.count.others";
         case FilterItems:
             return count == 1 ? "sonar.count.item" : "sonar.count.items";
         case FilterResources:
@@ -262,7 +286,8 @@ namespace
     }
 
     void AddObject(RootObject* object, Character* selected,
-                   const Viewpoint& from, std::set<RootObject*>& seen)
+                   const Viewpoint& from, std::set<RootObject*>& seen,
+                   Entries& entries, bool audit)
     {
         if (object == NULL || object == selected || !object->isValid() ||
             seen.find(object) != seen.end())
@@ -299,7 +324,7 @@ namespace
         // measures x and z only, and getFloor answers zero for anything the
         // game does not consider to be inside a storey. The y written here is
         // the only number that separates the two.
-        Log::Write("Sonar: " + entry.name + " at " +
+        if (audit) Log::Write("Sonar: " + entry.name + " at " +
                    Text::Signed(static_cast<long long>(position.x)) + "," +
                    Text::Signed(static_cast<long long>(position.y)) + "," +
                    Text::Signed(static_cast<long long>(position.z)) + "; " +
@@ -308,7 +333,7 @@ namespace
                    Text::Signed(static_cast<long long>(position.y - from.y)) +
                    " units of height, floor " +
                    Text::Signed(static_cast<long long>(entry.floor)) + ".");
-        g_entries.push_back(entry);
+        entries.push_back(entry);
     }
 
     bool IsHostile(RootObject* object)
@@ -323,34 +348,48 @@ namespace
 
     void AddSphere(itemType type, const Ogre::Vector3& origin, float radius,
                    int maximum, Character* selected, const Viewpoint& from,
-                   std::set<RootObject*>& seen)
+                   std::set<RootObject*>& seen, Entries& entries, bool audit)
     {
         lektor<RootObject*> found;
         ::ou->getObjectsWithinSphere(found, origin, radius, type, maximum,
                                      selected);
         for (size_t i = 0; i < found.size(); ++i)
         {
-            AddObject(found[static_cast<unsigned int>(i)], selected, from, seen);
+            AddObject(found[static_cast<unsigned int>(i)], selected, from, seen, entries, audit);
         }
     }
 
-    void Query(Character* selected)
+    // Explicit user-selected structural types, never a fallback for everything
+    // the interactable filter rejects. Classification also prevents duplicates
+    // when the buildings filter is disabled. Door leaves remain independent.
+    const char* OtherBuildingKind(Building* building)
     {
-        g_entries.clear();
-        g_location.clear();
+        if (building == NULL || !building->isValid()) return NULL;
+        // A door leaf can forward isGate() to its parent gateway.
+        if (building->doorStuff() != NULL || building->isDoor()) return NULL;
+        if (building->isGate() != NULL) return "gate";
+        if (building->isAWallRamp()) return "wall ramp";
+        return NULL;
+    }
+
+    void Query(Character* selected, Filter filter, Entries& entries,
+               std::string& location, bool audit = true)
+    {
+        entries.clear();
+        location.clear();
 
         const Ogre::Vector3 origin = selected->getPosition();
         Viewpoint from;
         Navigation::ReadView(selected, from);
 
-        g_location = Where(selected, from, origin);
+        location = Where(selected, from, origin);
 
         // The character's own collision radius, which is the one length in
         // this scan whose real size is known: a person is roughly half a metre
         // across. sonar_units_per_metre is a reverse-engineered convention and
         // has never been checked against anything, so every distance the mod
         // speaks rests on it, and this is the cheapest anchor available.
-        Log::Write("Sonar: measuring from " +
+        if (audit) Log::Write("Sonar: measuring from " +
                    Text::Signed(static_cast<long long>(origin.x)) + "," +
                    Text::Signed(static_cast<long long>(origin.y)) + "," +
                    Text::Signed(static_cast<long long>(origin.z)) +
@@ -365,7 +404,7 @@ namespace
         const int maximum = static_cast<int>(Config::SonarMaxResults());
         std::set<RootObject*> seen;
 
-        switch (g_filter)
+        switch (filter)
         {
         case FilterAllies:
         {
@@ -380,7 +419,7 @@ namespace
             for (size_t i = 0; i < squad.size(); ++i)
             {
                 AddObject(squad[static_cast<unsigned int>(i)], selected, from,
-                          seen);
+                          seen, entries, audit);
             }
             break;
         }
@@ -394,11 +433,31 @@ namespace
             {
                 RootObject* object = found[static_cast<unsigned int>(i)];
                 Building* building = dynamic_cast<Building*>(object);
-                if (building != NULL && building->isPhysical() &&
+                if (building != NULL && OtherBuildingKind(building) == NULL &&
+                    building->isPhysical() &&
                     World::IsResource(object->getName()))
                 {
-                    AddObject(object, selected, from, seen);
+                    AddObject(object, selected, from, seen, entries, audit);
                 }
+            }
+            break;
+        }
+
+        case FilterOthers:
+        {
+            lektor<RootObject*> found;
+            ::ou->getObjectsWithinSphere(found, origin, radius, BUILDING,
+                                         maximum * 10, selected);
+            for (size_t i = 0; i < found.size(); ++i)
+            {
+                RootObject* object = found[static_cast<unsigned int>(i)];
+                const char* kind = OtherBuildingKind(dynamic_cast<Building*>(object));
+                if (kind == NULL) continue;
+                if (audit && Config::LogScreens())
+                    Log::Write(std::string("Sonar: others accepted ") + kind +
+                               " " + object->getName() + " [" +
+                               object->getHandle().toString() + "].");
+                AddObject(object, selected, from, seen, entries, audit);
             }
             break;
         }
@@ -408,11 +467,14 @@ namespace
             std::vector<World::Staircase> stairs;
             bool partialStairs = false;
             World::FindStaircases(origin.x, origin.y, origin.z, radius,
-                                 selected, stairs, Config::LogScreens(), partialStairs);
+                                 selected, stairs, audit && Config::LogScreens(), partialStairs);
             for (size_t i = 0; i < stairs.size(); ++i)
             {
                 Entry entry;
                 entry.staircase = true;
+                entry.x = stairs[i].x;
+                entry.y = stairs[i].y;
+                entry.z = stairs[i].z;
                 entry.handle.setNull();
                 entry.name = entry.description = stairs[i].name;
                 entry.type = BUILDING;
@@ -424,7 +486,7 @@ namespace
                 entry.height = stairs[i].y - from.y;
                 entry.floor = from.floor;
                 entry.floors = 0;
-                g_entries.push_back(entry);
+                entries.push_back(entry);
             }
             // Ask for far more than will be kept. The engine's own cap is
             // applied before we get to judge anything, so asking for two
@@ -467,7 +529,7 @@ namespace
             unsigned dropped = 0;
             std::map<std::string, unsigned> keptTally;
             std::map<std::string, unsigned> droppedTally;
-            const bool logging = Config::LogScreens();
+            const bool logging = audit && Config::LogScreens();
             std::set<RootObject*> judged;
             for (size_t i = 0; i < candidates.size(); ++i)
             {
@@ -481,6 +543,11 @@ namespace
                     why = "unfiltered";
                 }
                 Building* building = dynamic_cast<Building*>(object);
+                if (OtherBuildingKind(building) != NULL)
+                {
+                    wanted = false;
+                    why = "other category";
+                }
                 const bool door = building != NULL &&
                     (building->doorStuff() != NULL || building->isDoor());
                 if (wanted && !door && Config::SonarBuildingsInteractableOnly() &&
@@ -507,14 +574,14 @@ namespace
                 if (wanted)
                 {
                     ++kept;
-                    AddObject(object, selected, from, seen);
+                    AddObject(object, selected, from, seen, entries, audit);
                 }
                 else
                 {
                     ++dropped;
                 }
             }
-            Log::Write("Sonar: buildings scanned " +
+            if (audit) Log::Write("Sonar: buildings scanned " +
                        Text::Number(found.size()) + ", with doors " +
                        Text::Number(judged.size()) + ", kept " +
                        Text::Number(kept) + ", dropped " +
@@ -543,7 +610,7 @@ namespace
             for (size_t i = 0; i < sizeof(types) / sizeof(types[0]); ++i)
             {
                 AddSphere(types[i], origin, radius, maximum, selected, from,
-                          seen);
+                          seen, entries, audit);
             }
             break;
         }
@@ -559,7 +626,7 @@ namespace
                 RootObject* object = found[static_cast<unsigned int>(i)];
                 if (IsHostile(object))
                 {
-                    AddObject(object, selected, from, seen);
+                    AddObject(object, selected, from, seen, entries, audit);
                 }
             }
             break;
@@ -592,7 +659,7 @@ namespace
                 RootObject* object = found[static_cast<unsigned int>(i)];
                 if (!IsHostile(object) && squad.find(object) == squad.end())
                 {
-                    AddObject(object, selected, from, seen);
+                    AddObject(object, selected, from, seen, entries, audit);
                 }
             }
             break;
@@ -603,10 +670,10 @@ namespace
             break;
         }
 
-        std::sort(g_entries.begin(), g_entries.end(), ByDistance());
-        if (g_entries.size() > Config::SonarMaxResults())
+        std::sort(entries.begin(), entries.end(), ByDistance());
+        if (entries.size() > Config::SonarMaxResults())
         {
-            g_entries.resize(Config::SonarMaxResults());
+            entries.resize(Config::SonarMaxResults());
         }
     }
 
@@ -622,9 +689,10 @@ namespace
         return Append(text, Ring::Position(0, g_entries.size()));
     }
 
-    std::string Row(size_t entryIndex)
+    std::string Row(const Entries& entries, Filter filter, size_t entryIndex,
+                    bool withGuide = true)
     {
-        const Entry& entry = g_entries[entryIndex];
+        const Entry& entry = entries[entryIndex];
         std::string text = Bearings::Append(
             entry.description,
             Bearings::Bearing(entry.clock, entry.metres, entry.floors));
@@ -643,11 +711,14 @@ namespace
         // any other filter the word is the filter's own name repeated once per
         // row, and so is "hostile" or "not hostile": the list you chose already
         // said it.
-        if (g_filter == FilterItems)
+        if (filter == FilterItems)
         {
             text = Append(text, L10n::T(TypeSingularKey(entry.type)));
         }
-        return Append(text, Ring::Position(entryIndex + 1, g_entries.size()));
+        return Append(text, withGuide
+            ? Ring::Position(entryIndex + 1, entries.size())
+            : L10n::Format("ui.position", Text::Number(entryIndex + 1),
+                           Text::Number(entries.size())));
     }
 
     // Runs the scan again for whatever filter is current. Separate from Open
@@ -664,14 +735,14 @@ namespace
         {
             return false;
         }
-        Query(selected);
+        Query(selected, g_filter, g_entries, g_location);
         g_index = 0;
         return true;
     }
 
     void Announce()
     {
-        const std::string text = g_index == 0 ? Guide() : Row(g_index - 1);
+        const std::string text = g_index == 0 ? Guide() : Row(g_entries, g_filter, g_index - 1);
         Log::Write("Sonar: " + text);
         Speech::Say(text, Speech::Interrupt, "sonar-cursor");
     }
@@ -710,19 +781,15 @@ namespace
 
     // Sends whoever is selected towards the row the cursor is on.
     //
-    // The order is given into a frozen world, and that is the design rather
-    // than a limitation: the list pauses Kenshi so it can be read, the order
-    // joins the queue while everything is still, and it starts being carried
-    // out the moment the world runs again -- as the list closes, or later when
-    // the player lifts a pause that was already theirs.
+    // The modal list queues into its temporary pause and closes afterwards.
+    // Live navigation gives the same order without changing the player's pause.
     //
     // Where to walk is asked of the target and never worked out here.
     // getPositionForWaypoint is how Kenshi answers "somebody wants to reach
     // you": a door answers with its threshold and a building with its door,
     // neither of which is the point in the middle that getPosition returns.
-    bool Order()
+    bool Order(const Entry* entry)
     {
-        const Entry* entry = CurrentEntry();
         if (entry == NULL)
         {
             Speech::Say(L10n::T("sonar.order_needs_row"), Speech::Interrupt,
@@ -1065,9 +1132,8 @@ namespace
 
     // What else can be done to the row under the cursor: the shifted right
     // click, without the mouse and without Kenshi's menu.
-    bool OpenActions()
+    bool OpenActions(const Entry* entry)
     {
-        const Entry* entry = CurrentEntry();
         if (entry == NULL)
         {
             Speech::Say(L10n::T("sonar.order_needs_row"), Speech::Interrupt,
@@ -1214,8 +1280,112 @@ namespace
     }
 
 
+    bool QueryLive(Entries& entries, std::string& location)
+    {
+        Character* selected = SelectedCharacter();
+        if (selected == NULL)
+        {
+            g_liveHasEntry = false;
+            g_liveObserver.setNull();
+            Speech::Say(L10n::T("hud.no_character"), Speech::Interrupt,
+                        "sonar-no-character");
+            return false;
+        }
+        // Like Trade::SameSession, resolve the saved hand during this call.
+        // The SDK's overloaded virtual hand equality does not recognise copies
+        // of the same object (also measured in Pack::SameOwner).
+        if (!g_liveObserver.isValid() || g_liveObserver.getCharacter() != selected)
+        {
+            g_liveObserver = selected->getHandle();
+            g_liveHasEntry = false;
+            g_liveIndex = 0;
+            Log::Write("Sonar live: observer changed to " + selected->getName() +
+                       " [" + g_liveObserver.toString() + "].");
+        }
+        Query(selected, g_liveFilter, entries, location, false);
+        Log::Write(std::string("Sonar live: ") + FilterName(g_liveFilter) +
+                   " found " + Text::Number(entries.size()) + " rows. " + location);
+        return true;
+    }
+
+    std::string LiveCategory(size_t count)
+    {
+        return L10n::Format(FilterCountKey(g_liveFilter, static_cast<unsigned>(count)),
+                            Text::Number(count));
+    }
+
+    void SpeakLive(const std::string& text)
+    {
+        Log::Write("Sonar live: " + text);
+        Speech::Say(text, Speech::Interrupt, "sonar-live");
+    }
+
+    size_t FindLiveEntry(const Entries& entries)
+    {
+        if (!g_liveHasEntry) return entries.size();
+        // Keep the hand between frames, but compare resolved object identity
+        // only inside this scan. Never compare through hand's virtual ==, and
+        // never let two failed resolutions match as NULL == NULL.
+        RootObject* target = g_liveEntry.staircase ? NULL : TargetOf(g_liveEntry);
+        if (!g_liveEntry.staircase && target == NULL) return entries.size();
+        for (size_t i = 0; i < entries.size(); ++i)
+        {
+            const Entry& entry = entries[i];
+            if (entry.staircase != g_liveEntry.staircase) continue;
+            if (entry.staircase)
+            {
+                if (entry.x == g_liveEntry.x && entry.y == g_liveEntry.y &&
+                    entry.z == g_liveEntry.z && entry.name == g_liveEntry.name) return i;
+            }
+            else if (TargetOf(entry) == target) return i;
+        }
+        return entries.size();
+    }
+
+    void SelectLiveEntry(const Entries& entries, size_t index)
+    {
+        g_liveEntry = entries[index];
+        g_liveIndex = index;
+        g_liveHasEntry = true;
+        Log::Write("Sonar live: selected " + g_liveEntry.name + " [" +
+                   (g_liveEntry.staircase ? std::string("staircase") :
+                    g_liveEntry.handle.toString()) + "] at " +
+                   Text::Number(index + 1) + " of " + Text::Number(entries.size()) + ".");
+    }
+
+    bool RefreshLiveEntry(const Entries& entries)
+    {
+        if (!g_liveHasEntry)
+        {
+            SpeakLive(L10n::T("sonar.live_needs_target"));
+            return false;
+        }
+        const size_t index = FindLiveEntry(entries);
+        if (index == entries.size())
+        {
+            // Never silently substitute the nearest object for an action or
+            // repeat: it could be a different person with the same name.
+            Log::Write("Sonar live: target missing from refreshed category: " +
+                       g_liveEntry.name + " [" + g_liveEntry.handle.toString() +
+                       "], handle valid " +
+                       Text::Number(g_liveEntry.handle.isValid() ? 1 : 0) + ".");
+            SpeakLive(L10n::Format("sonar.live_gone", g_liveEntry.name));
+            g_liveHasEntry = false;
+            return false;
+        }
+        SelectLiveEntry(entries, index);
+        return true;
+    }
+
     void Close(bool announce, int closingKey)
     {
+        if (g_liveActions)
+        {
+            g_liveActions = false;
+            CloseActions();
+            Modal::Leave(closingKey);
+            return;
+        }
         if (!g_open) return;
         g_open = false;
         // The order menu goes first: it is the sonar's own and the world must
@@ -1235,16 +1405,121 @@ namespace
 
 namespace Sonar
 {
+    void ReleaseFocus()
+    {
+        g_liveActive = false;
+    }
+
+    bool HandleWorldKey(int keyCode, bool shift, bool control, bool alt)
+    {
+        const Keys::Action action = Keys::WorldOf(keyCode, shift, control, alt);
+        const Keys::Action verb = Keys::GameplayOf(keyCode, shift, control, alt);
+        const bool category = action == Keys::SonarCategoryPrevious ||
+                              action == Keys::SonarCategoryNext;
+        const bool item = action == Keys::SonarItemPrevious ||
+                          action == Keys::SonarItemNext;
+        const bool repeat = action == Keys::Repeat;
+        if (!category && !item && (!g_liveActive ||
+            (!repeat && verb != Keys::SonarOrder && verb != Keys::SonarActions &&
+             verb != Keys::Describe))) return false;
+        if (IsOpen() || Modal::Holder() != NULL) return false;
+
+        const bool entering = !g_liveActive;
+        g_liveActive = true;
+        try
+        {
+            if (category)
+            {
+                const int step = action == Keys::SonarCategoryNext ? 1 : -1;
+                g_liveFilter = static_cast<Filter>(
+                    (static_cast<int>(g_liveFilter) + step + FilterCount) % FilterCount);
+                g_liveHasEntry = false;
+                g_liveIndex = 0;
+            }
+            Entries entries;
+            std::string location;
+            if (!QueryLive(entries, location)) return true;
+            if (category)
+            {
+                SpeakLive(LiveCategory(entries.size()));
+                return true;
+            }
+            if (item)
+            {
+                const bool next = action == Keys::SonarItemNext;
+                const size_t count = entries.size();
+                if (count == 0)
+                {
+                    g_liveHasEntry = false;
+                    SpeakLive(LiveCategory(0));
+                    return true;
+                }
+                const size_t found = FindLiveEntry(entries);
+                size_t index;
+                if (!g_liveHasEntry)
+                    index = next ? 0 : count - 1;
+                else if (found != count)
+                    index = next ? (found + 1) % count : (found + count - 1) % count;
+                else
+                {
+                    // The old row disappeared. Continue at its former place
+                    // (or before it when going back), bounded by the fresh list.
+                    const size_t slot = (std::min)(g_liveIndex, count);
+                    index = next ? slot % count : (slot + count - 1) % count;
+                }
+                SelectLiveEntry(entries, index);
+                const std::string row = Row(entries, g_liveFilter, index, false);
+                SpeakLive(entering ? Append(LiveCategory(count), row) : row);
+                return true;
+            }
+            if (repeat && !g_liveHasEntry)
+            {
+                SpeakLive(LiveCategory(entries.size()));
+                return true;
+            }
+            if (!RefreshLiveEntry(entries)) return true;
+            if (repeat)
+            {
+                SpeakLive(Row(entries, g_liveFilter, g_liveIndex, false));
+            }
+            else if (verb == Keys::SonarOrder)
+            {
+                Order(&g_liveEntry);
+            }
+            else if (verb == Keys::Describe)
+            {
+                const std::string description = Descriptions::Read(TargetOf(g_liveEntry));
+                SpeakLive(description.empty() ? L10n::T("sheet.no_description") : description);
+            }
+            else if (verb == Keys::SonarActions)
+            {
+                // Only the explicitly requested order menu borrows pause and
+                // input. Browsing and Enter never enter a modal session.
+                if (!Modal::Enter("the sonar orders")) return true;
+                g_liveActions = true;
+                if (!OpenActions(&g_liveEntry)) Close(false, 0);
+            }
+        }
+        catch (...)
+        {
+            if (g_liveActions) Close(false, 0);
+            g_liveHasEntry = false;
+            Log::Write("Sonar live: query failed; target cleared.");
+            SpeakLive(L10n::T("sonar.unavailable"));
+        }
+        return true;
+    }
+
     bool IsOpen()
     {
-        return g_open;
+        return g_open || g_liveActions;
     }
 
     void Open()
     {
         try
         {
-            if (g_open || ::ou == NULL || ::ou->player == NULL) return;
+            if (IsOpen() || ::ou == NULL || ::ou->player == NULL) return;
 
             Character* selected = ::ou->player->selectedCharacter.getCharacter();
             if (selected == NULL)
@@ -1255,13 +1530,14 @@ namespace Sonar
             }
 
             if (!Modal::Enter("the sonar")) return;
+            ReleaseFocus();
 
             // Every opening starts on the same list, so the first thing heard
             // is always the same kind of thing. A filter remembered across
             // openings would mean Alt+A answered a question asked ten minutes
             // ago.
             g_filter = FilterAllies;
-            Query(selected);
+            Query(selected, g_filter, g_entries, g_location);
 
             g_index = 0;
             g_open = true;
@@ -1286,7 +1562,7 @@ namespace Sonar
     {
         try
         {
-            if (!g_open) return;
+            if (!IsOpen()) return;
 
             const Keys::Action verb =
                 Keys::GameplayOf(keyCode, shift, control, alt);
@@ -1301,7 +1577,8 @@ namespace Sonar
                 if (action == Keys::Back)
                 {
                     const std::string name = g_actionTarget;
-                    CloseActions();
+                    if (g_liveActions) Close(false, keyCode);
+                    else CloseActions();
                     Speech::Say(L10n::Format("sonar.actions_closed", name),
                                 Speech::Interrupt, "sonar-action");
                     return;
@@ -1326,7 +1603,7 @@ namespace Sonar
             }
             if (verb == Keys::SonarOrder)
             {
-                if (Order())
+                if (Order(CurrentEntry()))
                 {
                     // Same reasoning as above: the order was the errand, and
                     // leaving the list open would leave the world frozen with
@@ -1337,7 +1614,7 @@ namespace Sonar
             }
             if (verb == Keys::SonarActions)
             {
-                OpenActions();
+                OpenActions(CurrentEntry());
                 return;
             }
             if (verb == Keys::Describe)
@@ -1390,5 +1667,11 @@ namespace Sonar
     {
         CloseActions();
         Close(false, 0);
+        g_liveFilter = FilterAllies;
+        g_liveActive = false;
+        g_liveHasEntry = false;
+        g_liveIndex = 0;
+        g_liveEntry = Entry();
+        g_liveObserver.setNull();
     }
 }
