@@ -3,26 +3,10 @@
 // Licensed under the GNU General Public License v3.0 or later. See LICENSE.
 #pragma once
 
-// The frozen world, held while the mod is reading something out.
-//
-// The sonar, the message log and the world explorer each open by stopping the
-// game and taking the keyboard off it, and each closes by handing both back.
-// That was written out three times, character for character, and the fourth
-// and fifth copies were about to be the character sheet and the inventory.
-// This is that code, once.
-//
-// It is one session, not one per caller, and that is the point rather than an
-// economy. Those lists were already mutually exclusive -- the HUD hands a key
-// press to the first one that is open and to nobody else, so a second could
-// never be reached to be opened -- but nothing said so, and two owners of a
-// pause is a bug that only shows up as a world that will not start again. Now
-// the exclusion is a fact of the code: Enter refuses while somebody else
-// holds the session, and the log says who.
-//
-// What lives here is exactly what every caller does identically. What does
-// not is anything a particular list restores on its own -- the explorer's
-// camera, the sonar's order menu -- because those are handed back BEFORE the
-// world starts moving again, and only their owner knows they exist.
+// A temporary pause and input session for sonar, journal, inventory, character
+// sheets and other lists. One owner at a time; closing restores the pause the
+// player had before opening. The persistent world cursor never holds a session.
+// Window-specific resources are released by their owner before Leave().
 namespace Modal
 {
     // Stops the world and takes gameplay input away from Kenshi, remembering

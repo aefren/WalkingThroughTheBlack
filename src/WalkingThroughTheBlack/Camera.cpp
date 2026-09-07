@@ -5,7 +5,6 @@
 #include "Camera.h"
 #include "Bearings.h"
 #include "Config.h"
-#include "Explorer.h"
 #include "Game.h"
 #include "Keys.h"
 #include "L10n.h"
@@ -992,10 +991,16 @@ namespace Camera
         return true;
     }
 
-    void Tick()
+    void Tick(bool available)
     {
         try
         {
+            if (!available)
+            {
+                g_tilt.active = false;
+                g_pending = PendingNone;
+                return;
+            }
             CameraClass* camera = Get();
             if (camera == NULL)
             {
@@ -1029,18 +1034,8 @@ namespace Camera
                 return;
             }
 
-            // The same routing the key press would have used. With the
-            // explorer open the camera line has to arrive as the prefix of
-            // its re-reading of the cursor, because turning or tilting has
-            // just changed what the ray can reach.
-            if (Explorer::IsOpen())
-            {
-                Explorer::Refresh(text);
-            }
-            else
-            {
-                Speech::Say(text, Speech::Interrupt, "camera");
-            }
+            // This finishes an explicit camera key, never a cursor reading.
+            Speech::Say(text, Speech::Interrupt, "camera");
         }
         catch (...)
         {

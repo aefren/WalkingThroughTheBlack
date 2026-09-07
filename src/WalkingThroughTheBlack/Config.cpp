@@ -208,21 +208,25 @@ namespace
     // Alt and E for explore, beside alt and A for what is around you and alt
     // and D for what you missed. Plain E is a camera key and is already out of
     // Kenshi's command map.
-    std::string g_keyExplorer = "alt+e";
+    std::string g_keyExplorerForward = "arrowup";
+    std::string g_keyExplorerBackward = "arrowdown";
+    std::string g_keyExplorerLeft = "arrowleft";
+    std::string g_keyExplorerRight = "arrowright";
+    std::string g_keyExplorerHome = "home";
+    std::string g_keyExplorerView = "end";
+    std::string g_keyExplorerFloorUp = "pageup";
+    std::string g_keyExplorerFloorDown = "pagedown";
+    std::string g_keyExplorerRepeat = "numpad5, f1";
 
     // Plain Z, beside the camera's Alt+Z, and the pair is the mnemonic: Alt+Z
     // says where the camera is, Z says where in the world you are. Free in
-    // Kenshi's own map, and inert anyway outside the explorer.
+    // Kenshi's own map, and suppressed during menus or text entry.
     std::string g_keyLocationReport = "z";
 
     // Alt and the arrows: one family, one modifier, and a mapping that holds
     // without looking -- the arrows look around.
     //
-    // Q and E would have been the better mnemonic, since they are Kenshi's own
-    // rotation keys and the mod already takes them out of the game's command
-    // map. Half of that pair is not available: Alt+E is the world explorer,
-    // which is the most established door the mod has, and a key cannot both
-    // open the explorer and turn the camera while it is shut.
+    // Plain arrows move the cursor; Alt changes the camera.
     std::string g_keyCameraTurnLeft = "alt+arrowleft";
     std::string g_keyCameraTurnRight = "alt+arrowright";
     std::string g_keyCameraAngleUp = "alt+arrowup";
@@ -471,7 +475,15 @@ namespace Config
                        g_movementArrivalMetres);
             ReadNumber(values, "movement_failure_seconds", 1, 60,
                        g_movementFailureSeconds);
-            ReadText(values, "key_explorer", g_keyExplorer);
+            ReadText(values, "key_explorer_forward", g_keyExplorerForward);
+            ReadText(values, "key_explorer_backward", g_keyExplorerBackward);
+            ReadText(values, "key_explorer_left", g_keyExplorerLeft);
+            ReadText(values, "key_explorer_right", g_keyExplorerRight);
+            ReadText(values, "key_explorer_home", g_keyExplorerHome);
+            ReadText(values, "key_explorer_view", g_keyExplorerView);
+            ReadText(values, "key_explorer_floor_up", g_keyExplorerFloorUp);
+            ReadText(values, "key_explorer_floor_down", g_keyExplorerFloorDown);
+            ReadText(values, "key_explorer_repeat", g_keyExplorerRepeat);
             ReadText(values, "key_location_report", g_keyLocationReport);
             ReadText(values, "key_camera_turn_left",  g_keyCameraTurnLeft);
             ReadText(values, "key_camera_turn_right", g_keyCameraTurnRight);
@@ -583,7 +595,15 @@ namespace Config
     bool MovementCheckPath()                { return g_movementCheckPath; }
     unsigned MovementArrivalMetres()        { return g_movementArrivalMetres; }
     unsigned MovementFailureSeconds()       { return g_movementFailureSeconds; }
-    const std::string& KeyExplorer()         { return g_keyExplorer; }
+    const std::string& KeyExplorerForward() { return g_keyExplorerForward; }
+    const std::string& KeyExplorerBackward() { return g_keyExplorerBackward; }
+    const std::string& KeyExplorerLeft() { return g_keyExplorerLeft; }
+    const std::string& KeyExplorerRight() { return g_keyExplorerRight; }
+    const std::string& KeyExplorerHome() { return g_keyExplorerHome; }
+    const std::string& KeyExplorerView() { return g_keyExplorerView; }
+    const std::string& KeyExplorerFloorUp() { return g_keyExplorerFloorUp; }
+    const std::string& KeyExplorerFloorDown() { return g_keyExplorerFloorDown; }
+    const std::string& KeyExplorerRepeat() { return g_keyExplorerRepeat; }
     const std::string& KeyLocationReport()   { return g_keyLocationReport; }
     const std::string& KeyCameraTurnLeft()   { return g_keyCameraTurnLeft; }
     const std::string& KeyCameraTurnRight()  { return g_keyCameraTurnRight; }

@@ -996,6 +996,22 @@ implemente.
 
 ## 8c. Fase 2 — la partida, y por qué su orden no es negociable
 
+**7 sep 2026: exploración integrada, implementada y pendiente de prueba auditiva.**
+El cursor del mundo está disponible sin Alt+E. Flechas, Inicio, Fin, repetición y Z
+son peticiones explícitas: caminar, cambiar de personaje o dejar pasar fotogramas
+no mueve el cursor ni provoca descripciones. Tab sale del mapa del explorador y
+conserva el cambio de escuadra de Kenshi. Re Pág sube y Av Pág baja, como el juego.
+Las teclas del mundo se reservan en memoria con un mapa propio, sin tocar
+`controls.cfg`. Espacio controla la pausa; Alt+A, Alt+D, C, I y las demás consultas
+siguen disponibles. Las listas conservan su pausa temporal y devuelven el mismo
+cursor. Intro ordena sin cerrar nada ni cambiar la pausa elegida. El puntero nativo
+solo se presta durante el rayo síncrono y se restaura antes de devolver el control.
+Menús, diálogos, campos de edición, modo editor y pérdida de primer plano suspenden
+las lecturas pendientes. Las teclas de cámara ya no disparan descripciones del
+cursor. Por decisión explícita del jugador, una petición del cursor interrumpe
+la voz, incluidos los avisos; se conserva el comportamiento de Speech::Interrupt.
+Este comportamiento sustituye al modo modal descrito en las notas históricas.
+
 Tras pulsar CONFIRM el problema **cambia de naturaleza**. Toda la Fase 1 fue una sola
 cosa —recorrer el árbol de MyGUI— y por eso `Widgets` + `Cursor` sirvieron para todo.
 En la partida hay dos mitades distintas:

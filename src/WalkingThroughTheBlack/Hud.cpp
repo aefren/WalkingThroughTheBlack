@@ -171,6 +171,13 @@ namespace
         return true;
     }
 
+    bool CanExplore(MainBarGUI* mainbar)
+    {
+        return CanQuery(mainbar) && !Cursor::OwnsGameplay() &&
+               Modal::Holder() == NULL && ::key != NULL &&
+               ::key->controlEnabled && ::key->gameMode == InputHandler::GLOBAL;
+    }
+
     int CharacterSlot(int code)
     {
         switch (static_cast<OIS::KeyCode>(code))
@@ -352,7 +359,6 @@ namespace
         case Keys::SneakToggle: Behaviour::ToggleSneak(mainbar); break;
         case Keys::Behaviour: Behaviour::Open(mainbar); break;
         case Keys::Sonar:           Sonar::Open(); break;
-        case Keys::Explorer:        Explorer::Open(); break;
         case Keys::Journal:         Journal::Open(); break;
         case Keys::Sheet:           Sheet::Open(); break;
         case Keys::Derived:         Sheet::OpenDerived(); break;
@@ -423,6 +429,17 @@ namespace
             if (comma == std::string::npos) break;
             at = comma + 1;
         }
+        // World keys are reserved even when the player has an older explicit
+        // blocked_gameplay_keys setting. Only the live GLOBAL map is changed;
+        // OIS still supplies the presses to menus and the world cursor.
+        for (int code = 0; code < 256; ++code)
+        {
+            if (Keys::IsWorldKey(code))
+            {
+                ::key->unbind(code, InputHandler::GLOBAL);
+                ++blocked;
+            }
+        }
         Log::Write("HUD: blocked " + Text::Number(blocked) + " gameplay keys.");
     }
 }
@@ -453,7 +470,7 @@ namespace Hud
             Navigation::Reset();
             Watcher::Reset();
             // Last, and on purpose. Each list above hands back what is its
-            // own -- the explorer's camera, the sonar's order menu -- and this
+            // own -- such as the sonar's order menu -- and this
             // settles the world and the keyboard whatever state they were left
             // in. A new HUD means a different campaign: nothing survives it,
             // including a restore that was still waiting for a key to come up.
@@ -475,13 +492,12 @@ namespace Hud
                 return;
             }
 
-            Camera::Tick();
-            // One call for everyone: the frozen session that the sonar, the
-            // message log and the explorer take turns holding is a single
-            // thing, and this is the half of closing it that has to wait for
-            // the closing key to come back up.
             Modal::Tick();
-            Explorer::Tick();
+            const bool canQuery = CanQuery(mainbar);
+            Trade::Tick(canQuery);
+            const bool canExplore = CanExplore(mainbar);
+            Camera::Tick(canExplore);
+            Explorer::Tick(canExplore);
             Navigation::Tick();
             Watcher::Tick();
 
@@ -527,8 +543,6 @@ namespace Hud
             const bool alt =
                 ::key->keyboard->isKeyDown(OIS::KC_LMENU) ||
                 ::key->keyboard->isKeyDown(OIS::KC_RMENU);
-            const bool canQuery = CanQuery(mainbar);
-            Trade::Tick(canQuery);
             for (int code = 0; code < 256; ++code)
             {
                 const bool down = ::key->keyboard->isKeyDown(
@@ -546,48 +560,20 @@ namespace Hud
                         g_down[code] = down;
                         continue;
                     }
-                    // The camera goes first, and only while the two lists are
-                    // shut.
-                    //
-                    // First, because the camera is not one of the things the
-                    // lists own: it is the frame they are spoken in, and with
-                    // the explorer up the unmodified arrows are pushing its
-                    // cursor while the modified ones turn the view the cursor
-                    // is being read from.
-                    //
-                    // Only while the lists are shut, because the sonar and the
-                    // message log are snapshots taken when they opened, and
-                    // every clock position in a sonar row was measured from
-                    // the heading the camera had at that moment. Turning the
-                    // camera underneath an open list would not change what it
-                    // says -- it would only make what it says wrong.
-                    //
-                    // Under the UI-state filter like every other always-live
-                    // key: the mod reads OIS directly, so without it a camera
-                    // key would turn the camera while the game sits in the
-                    // background and the player types somewhere else. A press
-                    // the filter rejects falls through to the bottom of this
-                    // loop and is logged as rejected, rather than vanishing.
-                    if (canQuery && !Sonar::IsOpen() && !Journal::IsOpen() &&
-                        !Sheet::IsOpen() && !Pack::IsOpen() && !Behaviour::IsOpen())
+                    // Modified camera keys precede ordinary world arrows.
+                    // Windows own their keys and suspend pending camera work.
+                    if (CanExplore(mainbar))
                     {
                         std::string spoken;
                         if (Camera::HandleKey(code, shift, control, alt, spoken))
                         {
+                            Explorer::Suspend();
                             // Empty means the camera is still moving and
                             // Camera::Tick owes the answer. Only the heading
                             // lands inside its own press.
                             if (!spoken.empty())
                             {
-                                if (Explorer::IsOpen())
-                                {
-                                    Explorer::Refresh(spoken);
-                                }
-                                else
-                                {
-                                    Speech::Say(spoken, Speech::Interrupt,
-                                                "camera");
-                                }
+                                Speech::Say(spoken, Speech::Interrupt, "camera");
                             }
                             g_down[code] = down;
                             continue;
@@ -596,7 +582,7 @@ namespace Hud
 
                     if (Sonar::IsOpen())
                     {
-                        Sonar::HandleKey(code, shift, control, alt);
+                        if (canQuery) Sonar::HandleKey(code, shift, control, alt);
                         g_down[code] = down;
                         continue;
                     }
@@ -614,7 +600,7 @@ namespace Hud
                     // nothing else may answer them.
                     if (Journal::IsOpen())
                     {
-                        Journal::HandleKey(code, shift, control, alt);
+                        if (canQuery) Journal::HandleKey(code, shift, control, alt);
                         g_down[code] = down;
                         continue;
                     }
@@ -624,7 +610,7 @@ namespace Hud
                     // exactly the same reason.
                     if (Sheet::IsOpen())
                     {
-                        Sheet::HandleKey(code, shift, control, alt);
+                        if (canQuery) Sheet::HandleKey(code, shift, control, alt);
                         g_down[code] = down;
                         continue;
                     }
@@ -633,18 +619,7 @@ namespace Hud
                     // different set of rows again.
                     if (Pack::IsOpen())
                     {
-                        Pack::HandleKey(code, shift, control, alt);
-                        g_down[code] = down;
-                        continue;
-                    }
-
-                    // And so does the world explorer, for a third reason of
-                    // its own: while it is up the arrows are pushing a cursor
-                    // across the world with the camera on it, and a key that
-                    // also meant something else would move two things at once.
-                    if (Explorer::IsOpen())
-                    {
-                        Explorer::HandleKey(code, shift, control, alt);
+                        if (canQuery) Pack::HandleKey(code, shift, control, alt);
                         g_down[code] = down;
                         continue;
                     }
@@ -659,6 +634,7 @@ namespace Hud
                                         : " ignored by the UI-state filter."));
                         if (canQuery)
                         {
+                            Explorer::Suspend();
                             g_characterStatusPending = 1;
                         }
                         g_down[code] = down;
@@ -670,30 +646,33 @@ namespace Hud
                     // the unmodified F4 speed announcement.
                     const Keys::Action action =
                         Keys::GameplayOf(code, shift, control, alt);
-                    // The sonar's own two verbs are bound here so that Enter
-                    // stays free for the pre-game cursor, but they mean
-                    // nothing with no list open and should not say so on every
-                    // press of Enter for the rest of the campaign.
-                    // The location key is here for the same reason and with
-                    // more force: it is bound to a bare letter, so outside the
-                    // explorer it would otherwise write a log line on every
-                    // press of Z for the rest of the campaign while doing
-                    // nothing.
-                    if (action == Keys::SonarOrder ||
+                    const bool worldVerb = action == Keys::SonarOrder ||
                         action == Keys::SonarActions ||
-                        action == Keys::LocationReport ||
-                        action == Keys::Describe)
-                    {
-                        g_down[code] = down;
-                        continue;
-                    }
-                    if (action != Keys::None)
+                        action == Keys::LocationReport || action == Keys::Describe;
+                    if (action != Keys::None && !worldVerb)
                     {
                         Log::Write(std::string("HUD: key for ") + Keys::Name(action) +
                                    (canQuery ? " accepted." : " ignored by the UI-state filter."));
                         if (canQuery)
                         {
+                            Explorer::Suspend();
                             Handle(action, mainbar);
+                        }
+                    }
+                    else if (Keys::WorldOf(code, shift, control, alt) != Keys::None ||
+                             action == Keys::SonarOrder || action == Keys::LocationReport)
+                    {
+                        if (CanExplore(mainbar))
+                        {
+                            Explorer::HandleKey(code, shift, control, alt);
+                        }
+                        else
+                        {
+                            Log::Write("HUD: world key ignored; query " +
+                                Text::Number(canQuery ? 1 : 0) + ", control " +
+                                Text::Number(::key->controlEnabled ? 1 : 0) +
+                                ", modal " + (Modal::Holder() != NULL
+                                    ? std::string(Modal::Holder()) : std::string("none")) + ".");
                         }
                     }
                 }

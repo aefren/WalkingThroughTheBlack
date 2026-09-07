@@ -130,6 +130,7 @@ namespace
 
     Bindings g_bindings;
     Bindings g_gameplayBindings;
+    Bindings g_worldBindings;
     FirstNames g_firstName;
     bool g_ready = false;
 
@@ -276,6 +277,7 @@ namespace Keys
         {
             g_bindings.clear();
             g_gameplayBindings.clear();
+            g_worldBindings.clear();
             g_firstName.clear();
             Bind(g_bindings, Config::KeyNext(),     Next,     "key_next", true);
             Bind(g_bindings, Config::KeyPrevious(), Previous, "key_previous", true);
@@ -340,16 +342,30 @@ namespace Keys
                  "key_describe", false);
             Bind(g_gameplayBindings, Config::KeyPack(), Pack,
                  "key_pack", false);
-            // The explorer shares the sonar's two verbs -- Enter orders, and
-            // the arrows come from the menu map -- so only its own key is
-            // bound here. One list of bindings, two places that read it.
-            Bind(g_gameplayBindings, Config::KeyExplorer(), Explorer,
-                 "key_explorer", false);
+            // The world cursor is always available below windows and global
+            // shortcuts. Menu aliases (especially Tab) never enter this map.
+            Bind(g_worldBindings, Config::KeyExplorerForward(), Previous,
+                 "key_explorer_forward", false);
+            Bind(g_worldBindings, Config::KeyExplorerBackward(), Next,
+                 "key_explorer_backward", false);
+            Bind(g_worldBindings, Config::KeyExplorerLeft(), Decrease,
+                 "key_explorer_left", false);
+            Bind(g_worldBindings, Config::KeyExplorerRight(), Increase,
+                 "key_explorer_right", false);
+            Bind(g_worldBindings, Config::KeyExplorerHome(), First,
+                 "key_explorer_home", false);
+            Bind(g_worldBindings, Config::KeyExplorerView(), Last,
+                 "key_explorer_view", false);
+            Bind(g_worldBindings, Config::KeyExplorerFloorUp(), SectionPrevious,
+                 "key_explorer_floor_up", false);
+            Bind(g_worldBindings, Config::KeyExplorerFloorDown(), SectionNext,
+                 "key_explorer_floor_down", false);
+            Bind(g_worldBindings, Config::KeyExplorerRepeat(), Repeat,
+                 "key_explorer_repeat", false);
             // Plain Z beside the camera's Alt+Z, and the pairing is worth
             // having: Alt+Z says where the CAMERA is, Z says where in the
             // WORLD the cursor is. Bound in the gameplay map with the other
-            // explorer verbs, and inert outside the explorer for the same
-            // reason the sonar's two verbs are.
+            // world verbs. The HUD gives windows and global shortcuts priority.
             Bind(g_gameplayBindings, Config::KeyLocationReport(), LocationReport,
                  "key_location_report", false);
 
@@ -389,6 +405,7 @@ namespace Keys
             Log::Write("Keys: could not read the bindings; the cursor will not respond.");
             g_bindings.clear();
             g_gameplayBindings.clear();
+            g_worldBindings.clear();
             g_firstName.clear();
         }
     }
@@ -420,6 +437,27 @@ namespace Keys
             return Previous;
         }
         return found->second;
+    }
+
+    Action WorldOf(int keyCode, bool shift, bool control, bool alt)
+    {
+        const int modifiers = (shift ? kShiftBinding : 0) |
+                              (control ? kControlBinding : 0) |
+                              (alt ? kAltBinding : 0);
+        Bindings::const_iterator found = g_worldBindings.find(keyCode | modifiers);
+        if (found == g_worldBindings.end() && shift)
+            found = g_worldBindings.find(keyCode | (modifiers & ~kShiftBinding));
+        return found != g_worldBindings.end() ? found->second : None;
+    }
+
+    bool IsWorldKey(int keyCode)
+    {
+        for (Bindings::const_iterator it = g_worldBindings.begin();
+             it != g_worldBindings.end(); ++it)
+        {
+            if ((it->first & 0xff) == keyCode) return true;
+        }
+        return false;
     }
 
     Action GameplayOf(int keyCode, bool shift, bool control, bool alt)
@@ -482,7 +520,6 @@ namespace Keys
         case Derived:         return "derived statistics";
         case Describe:        return "description";
         case Pack:            return "inventory";
-        case Explorer:        return "world explorer";
         case LocationReport:  return "where in the world";
         case CameraTurnLeft:  return "turn the camera left";
         case CameraTurnRight: return "turn the camera right";

@@ -158,8 +158,8 @@ still need specific verification.
   than a prediction. `movement_check_path = true` in the settings file brings
   the old refusal back.
 
-- Alt+E: open the world explorer, a cursor you push across the world with the
-  camera on it. The arrows follow the screen -- up goes where the camera faces,
+- World exploration is available directly during play; no activation key is
+  needed. The cursor moves only when you ask, with the camera on it. The arrows follow the screen -- up goes where the camera faces,
   down goes back, and left and right follow its sides. A normal step is three
   metres -- short enough to land on a person or a barrel rather than stride
   over them, long enough that empty ground does not cost twenty presses; shift
@@ -226,9 +226,8 @@ still need specific verification.
   Z, on its own, asks for the settlement and the region anyway, and says nothing
   else. It is the counterpart to the camera's Alt+Z: Alt+Z says where the CAMERA
   is, Z says where in the WORLD you are. It fires no ray and moves nothing, so it
-  costs you neither the cursor's place nor a step, which is what closing and
-  reopening the explorer to hear it again would cost. Outside the explorer it
-  does nothing at all.
+  retains the cursor's place. Menus and text fields take priority over this
+  world-navigation shortcut.
 
   Home brings the cursor back to your character. End summarises six screen
   regions: background and foreground, each read left, centre, right. It counts
@@ -237,8 +236,8 @@ still need specific verification.
   "Background: left, 3 people and 4 objects; right, 1 person. Foreground: centre,
   2 objects". Background means the top half of the view, not behind your character.
   The cursor still provides individual detail as you move it.
-  Each occupied sector is sent separately without interrupting the preceding
-  speech. Moving the cursor cancels sectors that have not yet been sent.
+  The first occupied sector interrupts preceding speech; the following sectors
+  are queued in order. Moving the cursor cancels the previous view report.
   Nearby objects and sector counts use the cursor's selected floor; settlements
   are exempt, and staircases use their vertical span instead of their owner's
   floor. Page Up/Down changes that floor; Home returns to your character's
@@ -252,8 +251,20 @@ still need specific verification.
   Page Up and Page Down change the floor you are looking at.
   Enter always sends whoever is selected to that exact ground position, even
   when an object was named, which the list cannot do at all.
-  Backspace, or Alt+E again, closes it and gives the camera back exactly as it
-  was. The game is paused while it is open.
+  Page Up raises the viewed floor and Page Down lowers it, as in Kenshi.
+  Tab does not move the world cursor; it keeps Kenshi's squad-switching action.
+  Space pauses or resumes the game independently. Giving an order retains the
+  cursor and never changes the pause you chose. You can keep exploring while
+  the character walks; the cursor neither follows them nor speaks automatically.
+  A requested cursor reading interrupts the current speech.
+  Alt+A, Alt+D, C and I remain available for the sonar, message log, character
+  sheet and inventory. Those lists pause the world temporarily; closing them
+  returns to the same cursor and restores the previous pause state. Menus,
+  dialogs and text fields take priority over world navigation. Alt+E and
+  Backspace no longer open or close an exploration mode.
+  Camera movement is requested only by world/camera keys; native character
+  selection and camera-follow controls remain available. Camera keys announce
+  the camera itself; use a world reading key to describe the cursor again.
 
 - Alt and the arrows: turn the camera and change its angle. Alt and plus or
   minus moves it in and out. Alt+Z says which way it faces, at what angle and
@@ -270,7 +281,7 @@ still need specific verification.
 
   Turning moves a whole compass point per press, so eight presses is a full
   turn and the heading always lands on one of the eight directions the mod
-  names. These work whether or not the explorer is open, and do nothing while
+  names. These work during world navigation, and do nothing while
   the nearby-object list or the message log is open -- those are snapshots
   taken with the heading the camera had when they opened, and turning the
   camera underneath one would not change what it says, only make it wrong.

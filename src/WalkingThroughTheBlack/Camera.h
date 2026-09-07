@@ -45,12 +45,8 @@ namespace Camera
     // Returns false for keys this module does not own, so everything else
     // still falls through to whatever owns them.
     //
-    // What should be SAID goes out through `spoken` instead of being spoken
-    // here, because the caller knows something this module does not: with the
-    // world explorer open, the camera line has to become the prefix of the
-    // explorer's own re-reading of the cursor. Two separate utterances would
-    // mean the second interrupts the first, and the one that survives would
-    // be the one the player did not press a key for.
+    // The caller speaks the measured camera result. Camera keys never trigger
+    // a cursor description; world reads are separate explicit requests.
     // `spoken` comes back EMPTY when the answer is not knowable yet, which is
     // the normal case for two of the three axes: the elevation runs across
     // frames and the zoom is eased by Kenshi, so both are still moving when
@@ -61,8 +57,8 @@ namespace Camera
 
     // Drives the elevation towards where it was sent, one push per frame, and
     // speaks whatever the last press is still owed. Must be called every HUD
-    // frame, beside the other modules' ticks.
-    void Tick();
+    // frame. A window or lost gameplay focus cancels pending camera work.
+    void Tick(bool available);
 
     // Heading, elevation and zoom in one sentence, every part of it measured.
     std::string Report();

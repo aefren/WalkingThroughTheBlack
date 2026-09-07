@@ -398,15 +398,17 @@ namespace Config
     // anyone who wants the pre-flight refusal back.
     bool MovementCheckPath();
 
-    const std::string& KeyExplorer();
+    const std::string& KeyExplorerForward();
+    const std::string& KeyExplorerBackward();
+    const std::string& KeyExplorerLeft();
+    const std::string& KeyExplorerRight();
+    const std::string& KeyExplorerHome();
+    const std::string& KeyExplorerView();
+    const std::string& KeyExplorerFloorUp();
+    const std::string& KeyExplorerFloorDown();
+    const std::string& KeyExplorerRepeat();
 
-    // Says the settlement and the region on demand, inside the explorer.
-    //
-    // The explorer speaks those two only when they change, so that a sweep
-    // does not end every line with the same two clauses in front of the
-    // bearing. This is how the player asks anyway, without closing the
-    // explorer -- which would send the cursor back to the character and lose
-    // the spot being examined.
+    // Says the settlement and region at the retained world cursor on demand.
     const std::string& KeyLocationReport();
 
     // The camera, which is not scenery here: its heading is what every clock

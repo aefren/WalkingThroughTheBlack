@@ -9,7 +9,6 @@
 #include "Keys.h"
 #include "L10n.h"
 #include "Log.h"
-#include "Modal.h"
 #include "Navigation.h"
 #include "Speech.h"
 #include "Text.h"
@@ -35,25 +34,16 @@ namespace
     // not link against these import libraries. Three floats can be assigned all
     // day, and the game is handed a Vector3 built from them at the moment it
     // needs one.
-    bool g_open = false;
+    bool g_hasCursor = false;
     float g_x = 0.0f;
     float g_y = 0.0f;
     float g_z = 0.0f;
     int g_floor = 0;
 
-    // Where the camera was before the explorer took it, and what it was
-    // following. Moving the camera is an action the player did not ask for and
-    // cannot see, so it is given back exactly as it was found.
-    bool g_cameraSaved = false;
-    float g_cameraX = 0.0f;
-    float g_cameraY = 0.0f;
-    float g_cameraZ = 0.0f;
-    bool g_wasTracking = false;
-    hand g_tracked;
-
     // Frames still to wait before asking the game what its pointer is over. The
     // answer is worked out on Kenshi's own mouse path, which does not run
     // inside our hook, so the question is worth asking a frame late.
+    // Only an explicit world key schedules this work.
     unsigned g_reportPending = 0;
 
     // Extra frames granted to a stalled ray before the explorer gives up and
@@ -103,7 +93,7 @@ namespace
     bool g_townKnown = false;
 
     // Say the location on the next reading whatever it is, changed or not.
-    // Set when the explorer opens and by the repeat key, both of which are
+    // Set on first use and by the repeat key, both of which are
     // requests for the whole answer rather than for what is new in it.
     bool g_sayLocation = false;
     std::vector<std::string> g_viewSpeech;
@@ -121,7 +111,9 @@ namespace
     void SpeakNextSector()
     {
         if (g_viewNext >= g_viewSpeech.size()) return;
-        Speech::Say(g_viewSpeech[g_viewNext++], Speech::Queued, "explorer-view-sector");
+        const Speech::Channel channel = g_viewNext == 0
+            ? Speech::Interrupt : Speech::Queued;
+        Speech::Say(g_viewSpeech[g_viewNext++], channel, "explorer-view-sector");
         if (g_viewNext == g_viewSpeech.size()) CancelViewSpeech();
     }
 
@@ -161,27 +153,19 @@ namespace
         return point;
     }
 
-    // The same borrowing, for the camera position the explorer has to put back.
-    Ogre::Vector3 SavedCamera()
-    {
-        Ogre::Vector3 point = ::ou->getCameraPos();
-        point.x = g_cameraX;
-        point.y = g_cameraY;
-        point.z = g_cameraZ;
-        return point;
-    }
-
     void FocusCamera()
     {
         if (::ou == NULL || ::ou->player == NULL)
         {
             return;
         }
+        ::ou->player->setCurrentFloor(g_floor);
+        ::ou->player->stopTrackCharacter();
         CameraClass* camera = ::ou->player->getCamera();
         if (camera != NULL)
         {
             // PlayerInterface::focusCamera only gives the camera a destination;
-            // its easing update does not advance while this explorer has the
+            // its easing update does not advance while the player has the
             // world paused. teleport moves the camera centre immediately and
             // preserves the current orientation and zoom.
             camera->teleport(Cursor());
@@ -293,7 +277,7 @@ namespace
     // The projection always runs now, because the physics ray below is aimed
     // with it and that ray is where the name of the thing under the cursor
     // comes from. Writing Kenshi's pointer is the separate, optional half: it
-    // buys the native scan and nothing else.
+    // steers the physics query and is restored immediately afterwards.
     //
     // Only the pointer position is ever written. The buttons are never touched:
     // a click the player did not ask for is an order given in their name.
@@ -302,6 +286,25 @@ namespace
     // pointer at screen centre has mPos 0,0 and mPosAbs 960,540. mPos is mouse
     // motion, not a normalised position, so it must remain untouched; only the
     // absolute pixel coordinate belongs to this operation.
+    struct PointerGuard
+    {
+        InputHandler* input;
+        float x;
+        float y;
+        PointerGuard() : input(::key), x(0.0f), y(0.0f)
+        {
+            if (input != NULL) { x = input->mPosAbs.x; y = input->mPosAbs.y; }
+        }
+        ~PointerGuard()
+        {
+            if (input != NULL && input == ::key)
+            {
+                input->mPosAbs.x = x;
+                input->mPosAbs.y = y;
+            }
+        }
+    };
+
     void PointMouse()
     {
         g_projectionValid = false;
@@ -504,10 +507,8 @@ namespace
 
     // What is at the cursor, or whether that could even be asked this frame.
     //
-    // The physics ray decides. The native mouse scan is kept beside it in the
-    // log as a comparison and nothing more: it remains the only path that
-    // would ever hand the mod Kenshi's own order names instead of L10n's, so
-    // it is worth watching even while it answers nothing.
+    // The physics ray decides. Native mouseScan is not invoked: a read must
+    // leave Kenshi's live selection and context-menu target untouched.
     //
     // Only one screen convention is fired at the ray. A frame that fired both
     // pixels and screen fractions at once, so the two could never agree by
@@ -537,27 +538,6 @@ namespace
 
         Trace trace;
         RunTrace(g_pointerX, g_pointerY, trace);
-
-        std::string native = "not asked for";
-        if (Config::ExplorerMousePointer())
-        {
-            RootObject* before = ::ou->player->selectedObject.isValid()
-                ? ::ou->player->selectedObject.getRootObject() : NULL;
-            // The HUD tick that calls us runs after Kenshi's own player-control
-            // pass, and gameplay control is deliberately disabled while
-            // exploring, so the native scan has to be asked for by hand. No
-            // mouse-button state is changed: this can focus, it cannot order.
-            ::ou->player->mouseScan();
-            RootObject* after = ::ou->player->selectedObject.isValid()
-                ? ::ou->player->selectedObject.getRootObject() : NULL;
-            native =
-                (before != NULL ? before->getName() : std::string("nothing")) +
-                " to " +
-                (after != NULL ? after->getName() : std::string("nothing")) +
-                " with " +
-                Text::Number(::ou->player->contextMenu.orders.size()) +
-                " orders";
-        }
 
         // A trace that gave up answered nothing, not "nothing is there" --
         // treating the two alike is exactly the false negative a stalled
@@ -602,7 +582,7 @@ namespace
                    Text::Signed(static_cast<long long>(g_pointerY)) + "; " +
                    TraceText(trace) + "; tolerance " +
                    Text::Signed(static_cast<long long>(tolerance)) +
-                   " units; native scan " + native + "; result " +
+                   " units; result " +
                    (result == FocusObject ? "object " + object->getName()
                     : result == FocusGround ? std::string("ground")
                     : result == FocusObscured ? std::string("obscured")
@@ -1312,7 +1292,6 @@ namespace
             Announce(prefix, FocusUnknown, NULL);
             return;
         }
-        PointMouse();
         g_pendingPrefix = prefix;
         g_pendingAnnouncement = true;
         g_reportPending = 2;
@@ -1438,7 +1417,7 @@ namespace
         if (camera == NULL || camera->camera == NULL || selected == NULL ||
             ::au == NULL || ::au->render == NULL)
         {
-            Speech::Say(L10n::T("explorer.view_unavailable"), Speech::Queued,
+            Speech::Say(L10n::T("explorer.view_unavailable"), Speech::Interrupt,
                         "explorer-view");
             return;
         }
@@ -1550,6 +1529,15 @@ namespace
     void SpeakLocation()
     {
         CancelViewSpeech();
+        // Z may be the first world key, or may replace a pending arrow read.
+        // Query the retained point instead of reporting the previous point's town.
+        bool asked = false;
+        const std::string currentTown = TownAtPoint(asked);
+        if (asked)
+        {
+            g_townHere = currentTown;
+            g_townKnown = true;
+        }
         const std::string town = g_townKnown ? g_townHere : std::string();
         const std::string region = RegionHere();
         std::string text = LocationText(town, region);
@@ -1589,6 +1577,7 @@ namespace
                 rightX * static_cast<float>(east)) * step;
         g_z += (forwardZ * static_cast<float>(north) +
                 rightZ * static_cast<float>(east)) * step;
+        g_townKnown = false;
 
         Ogre::Vector3 point = Cursor();
         if (Navigation::PutOnFloor(point, g_floor))
@@ -1615,6 +1604,7 @@ namespace
         g_y = origin.y;
         g_z = origin.z;
         g_floor = selected->getFloor();
+        g_townKnown = false;
         if (::ou != NULL && ::ou->player != NULL)
         {
             ::ou->player->setCurrentFloor(g_floor);
@@ -1705,253 +1695,135 @@ namespace
         return Navigation::OrderToPoint(who, Cursor(), g_floor, where);
     }
 
-    void RestoreCamera()
+    bool EnsureCursor()
     {
-        if (!g_cameraSaved || ::ou == NULL || ::ou->player == NULL)
+        if (SelectedCharacter() == NULL || ::ou == NULL || ::ou->player == NULL)
         {
-            g_cameraSaved = false;
-            return;
+            Speech::Say(L10n::T("hud.no_character"), Speech::Interrupt,
+                        "explorer-no-character");
+            return false;
         }
-        CameraClass* camera = ::ou->player->getCamera();
-        if (camera != NULL)
-        {
-            camera->teleport(SavedCamera());
-        }
-        if (g_wasTracking && g_tracked.isValid())
-        {
-            RootObject* object = g_tracked.getRootObject();
-            if (object != NULL)
-            {
-                ::ou->player->startTrackCharacter(object);
-            }
-        }
-        g_cameraSaved = false;
-        g_wasTracking = false;
-        g_tracked.setNull();
-    }
-
-    void RestoreAll()
-    {
-        CancelViewSpeech();
-        RestoreCamera();
-        Modal::Abandon();
-        g_reportPending = 0;
-        g_reportRetries = 0;
-        g_pendingAnnouncement = false;
-        g_pendingPrefix.clear();
-    }
-
-    void Close(bool announce, int closingKey)
-    {
-        if (!g_open) return;
-        g_open = false;
-        CancelViewSpeech();
-        // The camera goes back before the world starts moving again: it is the
-        // explorer's own borrowing and nobody else knows it happened.
-        RestoreCamera();
-        g_reportPending = 0;
-        g_reportRetries = 0;
-        g_pendingAnnouncement = false;
-        g_pendingPrefix.clear();
-        Modal::Leave(closingKey);
-        Log::Write("Explorer: closed.");
-        if (announce)
-        {
-            Speech::Say(L10n::T("explorer.closed"), Speech::Interrupt,
-                        "explorer-close");
-        }
+        if (g_hasCursor) return true;
+        Character* selected = SelectedCharacter();
+        const Ogre::Vector3 origin = selected->getPosition();
+        g_x = origin.x;
+        g_y = origin.y;
+        g_z = origin.z;
+        g_floor = selected->getFloor();
+        g_hasCursor = true;
+        g_sayLocation = true;
+        g_repeatFocusStatus = true;
+        g_stairAuditPending = true;
+        Log::Write("Explorer: cursor initialised on " + selected->getName() + ".");
+        return true;
     }
 }
 
 namespace Explorer
 {
-    bool IsOpen()
+    void Suspend()
     {
-        return g_open;
+        CancelViewSpeech();
+        g_reportPending = 0;
+        g_reportRetries = 0;
+        g_pendingAnnouncement = false;
+        g_pendingPrefix.clear();
     }
 
-    void Open()
+    bool HandleKey(int keyCode, bool shift, bool control, bool alt)
     {
+        const Keys::Action action = Keys::WorldOf(keyCode, shift, control, alt);
+        const Keys::Action verb = Keys::GameplayOf(keyCode, shift, control, alt);
+        if (action == Keys::None && verb != Keys::SonarOrder &&
+            verb != Keys::LocationReport) return false;
         try
         {
-            if (g_open || ::ou == NULL || ::ou->player == NULL) return;
-
-            Character* selected = SelectedCharacter();
-            if (selected == NULL)
-            {
-                Speech::Say(L10n::T("hud.no_character"), Speech::Interrupt,
-                            "explorer-no-character");
-                return;
-            }
-
-            // Paused for the same reason the list is: what is being read has to
-            // hold still long enough to be read. The camera is handed back on
-            // the way out for the same reason it is taken here -- it belongs to
-            // the player, who did not ask for it to move.
-            if (!Modal::Enter("the explorer")) return;
-
-            const Ogre::Vector3 centre = ::ou->player->getCameraCenter();
-            g_cameraX = centre.x;
-            g_cameraY = centre.y;
-            g_cameraZ = centre.z;
-            g_wasTracking = ::ou->player->isTrackingCharacter();
-            g_tracked = ::ou->player->trackedCharacterHandle;
-            g_cameraSaved = true;
-            if (g_wasTracking)
-            {
-                ::ou->player->stopTrackCharacter();
-            }
-
-            g_open = true;
-            g_lastFocusResult = -1;
-            g_repeatFocusStatus = true;
-            g_pointerLogged = false;
-            g_stairAuditPending = true;
-            // Forgotten on the way in, so the first reading of a session always
-            // says where the player is. The thrift is there to keep a sweep
-            // terse, not to withhold the answer from somebody who has just
-            // opened the explorer.
-            g_saidTown.clear();
-            g_saidRegion.clear();
-            g_townHere.clear();
-            g_townKnown = false;
-            g_sayLocation = true;
-            Recentre(false);
-            Log::Write("Explorer: opened on " + selected->getName() + ".");
-            ScheduleAnnouncement(L10n::T("explorer.open"));
-        }
-        catch (...)
-        {
-            RestoreAll();
-            g_open = false;
-            Log::Write("Explorer: failed while opening; the world is as it was.");
-            Speech::Say(L10n::T("explorer.unavailable"), Speech::Interrupt,
-                        "explorer-unavailable");
-        }
-    }
-
-    void Refresh(const std::string& prefix)
-    {
-        if (!g_open) return;
-        g_repeatFocusStatus = true;
-        ScheduleAnnouncement(prefix);
-    }
-
-    void HandleKey(int keyCode, bool shift, bool control, bool alt)
-    {
-        try
-        {
-            if (!g_open) return;
-
-            const Keys::Action verb =
-                Keys::GameplayOf(keyCode, shift, control, alt);
-            // Read without the shift flag on purpose: here shift means a longer
-            // step, not a different verb, and Keys::Of would turn a shifted
-            // "next" into "previous".
-            const Keys::Action action = Keys::Of(keyCode, false);
-
-            if (action == Keys::Back || verb == Keys::Explorer)
-            {
-                Close(true, keyCode);
-                return;
-            }
+            Suspend();
+            if (!EnsureCursor()) return true;
             if (verb == Keys::SonarOrder)
             {
-                if (Order())
-                {
-                    // The order was the errand, and leaving this open would
-                    // leave the world frozen with an order waiting inside it.
-                    Close(false, keyCode);
-                }
-                return;
+                // Ordering keeps both the cursor and the player's pause state.
+                Order();
+                return true;
             }
-            if (action == Keys::Previous) { MoveCursor(0, 1, shift);  return; }
-            if (action == Keys::Next)     { MoveCursor(0, -1, shift); return; }
-            if (action == Keys::Increase) { MoveCursor(1, 0, shift);  return; }
-            if (action == Keys::Decrease) { MoveCursor(-1, 0, shift); return; }
-            if (action == Keys::First)    { Recentre(true); return; }
-            if (action == Keys::Last)     { SpeakView();    return; }
-            if (action == Keys::SectionNext)     { ChangeFloor(1);  return; }
-            if (action == Keys::SectionPrevious) { ChangeFloor(-1); return; }
-            if (verb == Keys::LocationReport)
+            if (verb == Keys::LocationReport) { SpeakLocation(); return true; }
+            switch (action)
             {
-                SpeakLocation();
-                return;
-            }
-            if (action == Keys::Repeat)
-            {
-                // Repeat means say all of it again, location included.
-                // Otherwise the key would answer a request to hear the line
-                // once more with a shorter line than the one it is repeating,
-                // which is the one thing a repeat key must never do.
+            case Keys::Previous: MoveCursor(0, 1, shift); break;
+            case Keys::Next: MoveCursor(0, -1, shift); break;
+            case Keys::Increase: MoveCursor(1, 0, shift); break;
+            case Keys::Decrease: MoveCursor(-1, 0, shift); break;
+            case Keys::First: Recentre(true); break;
+            case Keys::Last: SpeakView(); break;
+            // Match Kenshi: Page Up raises the floor, Page Down lowers it.
+            case Keys::SectionPrevious: ChangeFloor(1); break;
+            case Keys::SectionNext: ChangeFloor(-1); break;
+            case Keys::Repeat:
                 g_sayLocation = true;
+                g_repeatFocusStatus = true;
                 ScheduleAnnouncement(std::string());
-                return;
+                break;
+            default: break;
             }
         }
         catch (...)
         {
-            Log::Write("Explorer: failed while moving the cursor; closing it safely.");
-            Close(false, 0);
+            Suspend();
+            Log::Write("Explorer: world command failed; controls and pause unchanged.");
         }
+        return true;
     }
 
-    void Tick()
+    void Tick(bool available)
     {
         try
         {
-            if (!g_open) return;
-
-            // Kenshi writes its own pointer from the mouse every frame, so
-            // ours has to be written every frame as well. Once camera
-            // movement has settled, ReportPointer repeats the native scan
-            // with these projected coordinates.
-            PointMouse();
-            SpeakNextSector();
-            if (g_reportPending > 0)
+            if (!available || SelectedCharacter() == NULL)
             {
-                --g_reportPending;
-                if (g_reportPending == 0)
-                {
-                    RootObject* focused = NULL;
-                    const FocusResult result = ReportPointer(focused);
-                    if (result == FocusUnknown &&
-                        g_reportRetries < kFocusRetryFrames)
-                    {
-                        // The ray did not answer; ask again next frame
-                        // instead of speaking a guess.
-                        ++g_reportRetries;
-                        g_reportPending = 1;
-                    }
-                    else if (g_pendingAnnouncement)
-                    {
-                        const std::string prefix = g_pendingPrefix;
-                        g_pendingAnnouncement = false;
-                        g_pendingPrefix.clear();
-                        g_reportRetries = 0;
-                        Announce(prefix, result, focused);
-                    }
-                }
+                Suspend();
+                return;
+            }
+            if (!g_hasCursor) return;
+            SpeakNextSector();
+            if (g_reportPending == 0) return;
+            --g_reportPending;
+            if (g_reportPending != 0) return;
+
+            RootObject* focused = NULL;
+            FocusResult result;
+            {
+                PointerGuard pointer;
+                PointMouse();
+                result = ReportPointer(focused);
+            }
+            if (result == FocusUnknown && g_reportRetries < kFocusRetryFrames)
+            {
+                ++g_reportRetries;
+                g_reportPending = 1;
+            }
+            else if (g_pendingAnnouncement)
+            {
+                const std::string prefix = g_pendingPrefix;
+                g_pendingAnnouncement = false;
+                g_pendingPrefix.clear();
+                g_reportRetries = 0;
+                Announce(prefix, result, focused);
             }
         }
         catch (...)
         {
-            Log::Write("Explorer: failed while holding the cursor; closing it safely.");
-            Close(false, 0);
+            Suspend();
+            Log::Write("Explorer: requested reading failed; cursor retained.");
         }
     }
 
     void Reset()
     {
-        if (g_open)
-        {
-            Close(false, 0);
-        }
-        else
-        {
-            RestoreAll();
-        }
+        Suspend();
+        g_hasCursor = false;
         g_pointerLogged = false;
+        g_projectionValid = false;
+        g_lastFocusResult = -1;
         g_saidTown.clear();
         g_saidRegion.clear();
         g_townHere.clear();
