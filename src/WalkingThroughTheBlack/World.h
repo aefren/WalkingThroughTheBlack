@@ -4,8 +4,10 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 class RootObject;
+class Character;
 
 // Which of the things Kenshi files as a BUILDING are worth telling a player
 // about.
@@ -17,6 +19,22 @@ class RootObject;
 // round, and nothing the player can hear would say which of the two was wrong.
 namespace World
 {
+    // Copied geometry only. A staircase is a building part, not a RootObject
+    // or a verified movement destination. Bounds never establish ray focus.
+    struct Staircase
+    {
+        std::string name;
+        float x, y, z;
+        float halfX, halfY, halfZ;
+        int partFloor;
+        bool visible;
+    };
+    void FindStaircases(float x, float y, float z, float radius,
+                        Character* selected, std::vector<Staircase>& out,
+                        bool audit, bool& partial);
+    void NearestStairPoint(const Staircase& stairs, float x, float y, float z,
+                          float& nearX, float& nearY, float& nearZ);
+
     // Names only the object itself, never a house's door when aiming at its wall.
     // Door state is read on demand; no game pointer is retained.
     std::string DescribeObject(RootObject* object);

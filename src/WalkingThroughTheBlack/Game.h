@@ -65,6 +65,8 @@
 #include <kenshi/PlayerInterface.h>
 #include <kenshi/Building/Building.h>
 #include <kenshi/Building/DoorStuff.h>
+#include <kenshi/PhysicsCollection.h>
+#include <ogre/OgreMovableObject.h>
 #include <kenshi/Character.h>
 #include <kenshi/Inventory.h>
 #include <kenshi/gui/InventoryGUI.h>

@@ -61,6 +61,7 @@ namespace
     // whenever a fresh announcement is scheduled.
     unsigned g_reportRetries = 0;
     bool g_pointerLogged = false;
+    bool g_stairAuditPending = false;
     bool g_projectionValid = false;
     float g_pointerX = 0.0f;
     float g_pointerY = 0.0f;
@@ -130,7 +131,8 @@ namespace
         unsigned animals;
         unsigned objects;
         unsigned towns;
-        ViewSector() : people(0), animals(0), objects(0), towns(0) {}
+        unsigned stairs;
+        ViewSector() : people(0), animals(0), objects(0), towns(0), stairs(0) {}
     };
 
     Character* SelectedCharacter()
@@ -965,6 +967,8 @@ namespace
     //     twice under two different kinds of claim.
     struct Neighbour
     {
+        bool staircase;
+        Neighbour() : staircase(false) {}
         float distance;
         float height;
         std::string name;
@@ -1125,6 +1129,27 @@ namespace
                     kinds[i] == BUILDING);
         }
 
+        std::vector<World::Staircase> stairs;
+        bool partialStairs = false;
+        World::FindStaircases(g_x, g_y, g_z, sphere, selected, stairs,
+                             g_stairAuditPending && Config::LogScreens(), partialStairs);
+        g_stairAuditPending = false;
+        for (size_t i = 0; i < stairs.size(); ++i)
+        {
+            float x, y, z;
+            World::NearestStairPoint(stairs[i], g_x, g_y, g_z, x, y, z);
+            const float flat = Bearings::Distance(g_x, g_z, x, z);
+            const float height = y - g_y;
+            if (flat > reach || std::fabs(height) > rise) continue;
+            Neighbour neighbour;
+            neighbour.staircase = true;
+            neighbour.distance = std::sqrt(flat * flat + height * height);
+            neighbour.height = height;
+            neighbour.name = stairs[i].name;
+            neighbour.extra = 0;
+            neighbours.push_back(neighbour);
+        }
+
         std::sort(neighbours.begin(), neighbours.end(), ByNeighbour());
 
         // Sorted by distance first, so the survivor of each name is the
@@ -1174,7 +1199,7 @@ namespace
             const unsigned metres = Bearings::Metres(neighbours[i].distance);
             one = L10n::Format("explorer.nearby_join", one,
                 metres == 0
-                    ? L10n::T("explorer.at_cursor")
+                    ? L10n::T(neighbours[i].staircase ? "world.stairs_close" : "explorer.at_cursor")
                     : L10n::Format(metres == 1 ? "sonar.distance_one"
                                                : "sonar.distance_many",
                                    Text::Number(metres)));
@@ -1446,6 +1471,24 @@ namespace
         }
         Bearings::View from;
         Navigation::ReadView(selected, from);
+        std::vector<World::Staircase> stairs;
+        World::FindStaircases(g_x, g_y, g_z, radius, selected, stairs,
+                             Config::LogScreens(), partial);
+        for (size_t i = 0; i < stairs.size(); ++i)
+        {
+            // A stair spans heights. The owner's floor and partFloor do not
+            // establish its two endpoints. Use its volume on the cursor's
+            // level, including either end, instead of dropping it by owner floor.
+            const float rise = Bearings::Units(Config::ExplorerNearbyHeightMetres());
+            if (!stairs[i].visible || g_y < stairs[i].y - stairs[i].halfY - rise ||
+                g_y > stairs[i].y + stairs[i].halfY + rise) continue;
+            Ogre::Vector3 position = at;
+            position.x = stairs[i].x; position.y = stairs[i].y; position.z = stairs[i].z;
+            const int sector = ScreenSector(camera, position);
+            if (sector < 0) continue;
+            ++sectors[sector].stairs;
+            g_viewAudit += "sector " + Text::Signed(sector) + " " + stairs[i].name + "\n";
+        }
         CountViewTowns(camera, from, sectors, partial);
 
         const char* columns[] = { "explorer.view_left", "explorer.view_centre",
@@ -1462,6 +1505,8 @@ namespace
                     ViewCount(sector.objects, "explorer.view_object", "explorer.view_objects"));
                 counts = JoinViewCounts(counts,
                     ViewCount(sector.animals, "explorer.view_animal", "explorer.view_animals"));
+                counts = JoinViewCounts(counts,
+                    ViewCount(sector.stairs, "explorer.view_stair", "explorer.view_stairs"));
                 counts = JoinViewCounts(counts,
                     ViewCount(sector.towns, "explorer.view_town", "explorer.view_towns"));
                 if (counts.empty()) continue;
@@ -1761,6 +1806,7 @@ namespace Explorer
             g_lastFocusResult = -1;
             g_repeatFocusStatus = true;
             g_pointerLogged = false;
+            g_stairAuditPending = true;
             // Forgotten on the way in, so the first reading of a session always
             // says where the player is. The thrift is there to keep a sweep
             // terse, not to withhold the answer from somebody who has just

@@ -277,6 +277,15 @@ namespace
     unsigned g_sonarNorthOffsetDegrees = 0;
     bool g_sonarBuildingsInteractableOnly = true;
     std::string g_sonarResourceNames = "resource";
+    std::string g_stairModels =
+        "Storm_House_01_InteriorStairs.mesh, Storm_House_02_InteriorStairs.mesh, "
+        "Storm_House_03_Interior[Stairs].mesh, Storm_House_04_InteriorStairs.mesh, "
+        "Storm_House_05_Interior[Stairs].mesh, Storm_House_06_InteriorStairs.mesh, "
+        "Storm_House_07_InteriorStairs.mesh, Storm_House_08_Interior[Stairs].mesh, "
+        "Storm_House_09_Interior_Staircase01.mesh, bravo-stairs.mesh, "
+        "AshDome_SpiralStairs_00.mesh, AshDome_SpiralStairs_01.mesh, "
+        "AshDome_SpiralStairs_02.mesh";
+    unsigned g_stairOwnerRadiusMetres = 100;
     std::string g_sonarExcludedBuildings = "(invisible), 16851-gamedata.base";
     std::string g_blockedGameplayKeys = "q, w, e, a, s, d, h, c, v, i";
 
@@ -382,6 +391,9 @@ namespace Config
             ReadFlag(values, "sonar_buildings_interactable_only",
                      g_sonarBuildingsInteractableOnly);
             ReadText(values, "sonar_resource_names", g_sonarResourceNames);
+            ReadText(values, "stair_models", g_stairModels);
+            ReadNumber(values, "stair_owner_radius_metres", 1, 1000,
+                       g_stairOwnerRadiusMetres);
             ReadText(values, "sonar_excluded_buildings",
                      g_sonarExcludedBuildings);
 
@@ -532,6 +544,8 @@ namespace Config
     bool SonarBuildingsInteractableOnly()
                                             { return g_sonarBuildingsInteractableOnly; }
     const std::string& SonarResourceNames() { return g_sonarResourceNames; }
+    const std::string& StairModels() { return g_stairModels; }
+    unsigned StairOwnerRadiusMetres() { return g_stairOwnerRadiusMetres; }
     const std::string& SonarExcludedBuildings()
                                             { return g_sonarExcludedBuildings; }
     const std::string& KeySonar()            { return g_keySonar; }

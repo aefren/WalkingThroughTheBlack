@@ -114,6 +114,10 @@ still need specific verification.
   gates, beds, storage, machines, shop counters, and anything you can go inside.
   Doors report whether they are open, closed, opening, closing or broken.
   Doors attached to scanned buildings are included as separate targets.
+  Recognized loaded staircase parts appear as separate entries, with direction,
+  distance and height. Their location describes the staircase, not a verified
+  entrance: Enter and Shift+Enter explain that you should choose a walking point
+  in the world explorer. Staircase detection is awaiting in-game verification.
   Kenshi files carpets, ceiling lamps and signs as buildings too, and those are
   left out. `sonar_buildings_interactable_only` in the settings file turns that
   judgement off if you would rather hear everything. Its first entry counts the list, which is how it tells you which of
@@ -172,6 +176,12 @@ still need specific verification.
   says it cannot tell after a few more attempts. No object is ever named as
   being AT the cursor merely because it is nearby.
   A door hit by the ray reports its state, using the same words as the sonar.
+  Recognized staircases are announced under Nearby using distance to their
+  surrounding volume, and End counts them separately in its screen sectors.
+  Proximity does not turn a staircase into a ray hit or establish whether it
+  leads up or down. Initial coverage includes loaded Storm House, bravo tower
+  and Ash Dome stair models; `stair_models` accepts exact model filenames or FCS
+  part IDs. `stair_owner_radius_metres` controls the search for their buildings.
   Doors in the Nearby report also include their state; an open doorway does
   not have to block the ray to appear there.
 
@@ -230,7 +240,8 @@ still need specific verification.
   Each occupied sector is sent separately without interrupting the preceding
   speech. Moving the cursor cancels sectors that have not yet been sent.
   Nearby objects and sector counts use the cursor's selected floor; settlements
-  are exempt. Page Up/Down changes that floor; Home returns to your character's
+  are exempt, and staircases use their vertical span instead of their owner's
+  floor. Page Up/Down changes that floor; Home returns to your character's
   floor. Repeated "Focus obscured" or "Point unknown" warnings are omitted on
   ordinary steps while unchanged; repeat reads the status again.
   Nearby candidates are searched within the sonar radius of the cursor (100

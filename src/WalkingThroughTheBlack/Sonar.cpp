@@ -75,6 +75,9 @@ namespace
 
     struct Entry
     {
+        bool staircase;
+        float height;
+        Entry() : staircase(false), height(0.0f) {}
         // What Phase 2.3 hands to the game to act on this row.
         //
         // Deliberately not a RootObject*. The world can unload an object while
@@ -402,6 +405,27 @@ namespace
 
         case FilterBuildings:
         {
+            std::vector<World::Staircase> stairs;
+            bool partialStairs = false;
+            World::FindStaircases(origin.x, origin.y, origin.z, radius,
+                                 selected, stairs, Config::LogScreens(), partialStairs);
+            for (size_t i = 0; i < stairs.size(); ++i)
+            {
+                Entry entry;
+                entry.staircase = true;
+                entry.handle.setNull();
+                entry.name = entry.description = stairs[i].name;
+                entry.type = BUILDING;
+                // A centre locates the staircase, never its entrance. Do not
+                // turn partFloor into a claim about the floors it connects.
+                entry.distance = Bearings::Distance(from.x, from.z, stairs[i].x, stairs[i].z);
+                entry.metres = Bearings::Metres(entry.distance);
+                entry.clock = Bearings::Clock(from, stairs[i].x, stairs[i].z);
+                entry.height = stairs[i].y - from.y;
+                entry.floor = from.floor;
+                entry.floors = 0;
+                g_entries.push_back(entry);
+            }
             // Ask for far more than will be kept. The engine's own cap is
             // applied before we get to judge anything, so asking for two
             // hundred and then dropping the scenery would leave a handful of
@@ -604,6 +628,7 @@ namespace
         std::string text = Bearings::Append(
             entry.description,
             Bearings::Bearing(entry.clock, entry.metres, entry.floors));
+        if (entry.staircase) text = Append(text, Bearings::Height(entry.height));
 
         // Which floor it is on, said only when it is not the one under the
         // player's feet. "One floor up" is the instruction and stays first;
@@ -701,6 +726,12 @@ namespace
         if (entry == NULL)
         {
             Speech::Say(L10n::T("sonar.order_needs_row"), Speech::Interrupt,
+                        "sonar-order");
+            return false;
+        }
+        if (entry->staircase)
+        {
+            Speech::Say(L10n::T("world.stairs_no_access"), Speech::Interrupt,
                         "sonar-order");
             return false;
         }
@@ -1040,6 +1071,12 @@ namespace
         if (entry == NULL)
         {
             Speech::Say(L10n::T("sonar.order_needs_row"), Speech::Interrupt,
+                        "sonar-order");
+            return false;
+        }
+        if (entry->staircase)
+        {
+            Speech::Say(L10n::T("world.stairs_no_access"), Speech::Interrupt,
                         "sonar-order");
             return false;
         }

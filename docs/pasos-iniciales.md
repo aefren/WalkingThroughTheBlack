@@ -2455,6 +2455,45 @@ convierte una puerta en foco. No se atribuye la puerta de una casa a un rayo que
 tocó su pared. Compilado en Release x64 con v100 e instalado mediante el script
 de desarrollo para la prueba auditiva.
 
+## Escaleras en sonar y explorador (7 sep 2026, pendiente de verificar de oído)
+
+Compilado en Release x64 con v100 e instalado mediante `tools/dev-install.ps1`;
+el SHA-256 del DLL instalado coincide con el compilado. El jugador no encontró
+una escalera para comprobarlo y autorizó el commit; la verificación auditiva
+sigue pendiente.
+
+`World::FindStaircases` recorre `Building::physical->staticEnts` y compara los
+IDs del FCS y los nombres completos de archivo contra `stair_models`. La lista
+inicial cubre piezas separadas de Storm House, bravo y Ash Dome presentes en la
+copia local del juego. No acepta fragmentos como «stairs»: «Upstairs» también
+podría ser un piso entero. Un valor vacío desactiva la detección.
+
+La posición sale de `MovableObject::getWorldAabbUpdated`, sumando el origen
+flotante del renderizador. El enlace con Ogre se ha comprobado compilando; la
+correspondencia espacial y los modelos de cada interior siguen por medir en
+partida. Se descartan volúmenes nulos, infinitos o inválidos. Solo se guardan
+copias de nombres y números, sin punteros a las piezas entre fotogramas.
+
+El sonar las incorpora a edificios y dice posición y altura del centro. «Cerca»
+mide la distancia al volumen, sin afirmar foco del rayo; Fin las cuenta como
+escaleras en sus sectores. El propietario se busca en un radio ampliado
+(`stair_owner_radius_metres`), además del edificio que contiene al personaje y
+al cursor; después se aplica el alcance al volumen de la pieza. No se descarta
+la pieza por el piso del propietario. La proximidad vertical permite encontrarla
+desde ambos extremos sin inventar a qué pisos conecta `floorNumber`.
+
+**Detectar la pieza no localiza su acceso.** Intro y Mayús+Intro sobre una fila
+de escalera lo explican, sin entregar el edificio propietario como si fuera la
+escalera ni ordenar ir a un centro que puede estar en el aire. Intro en el
+explorador conserva el destino elegido por el jugador.
+
+Para la prueba: abrir Alt+A dentro del bar y recorrer edificios; abrir Alt+E,
+pulsar Fin y explorar cerca de las escaleras. Repetir desde la planta superior.
+El log recoge IDs, archivos, piso de la pieza, origen y volumen mundial; la
+identidad de todas las piezas se vuelca solo para los interiores examinados,
+en una escritura por consulta. Contrastar ausencia de duplicados, distancia y
+altura, y comprobar también una zona vacía y las puertas ya verificadas.
+
 ## Fuentes
 
 - [RE_Kenshi](https://github.com/BFrizzleFoShizzle/RE_Kenshi) — instalación, `Plugins_x64.cfg`, `--norekenshi`, [v0.3.5](https://github.com/BFrizzleFoShizzle/RE_Kenshi/releases/latest)

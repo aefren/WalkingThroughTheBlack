@@ -18,6 +18,9 @@
 // never a failure. Out-of-range numbers are clamped, not rejected.
 namespace Config
 {
+    // Exact FCS ids or model basenames, comma-separated. No substring matching.
+    const std::string& StairModels();
+    unsigned StairOwnerRadiusMetres();
     // Reads the file if it is there. Safe to call once; later calls are ignored.
     void Init(const std::wstring& folder);
 
