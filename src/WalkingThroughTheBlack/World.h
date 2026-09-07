@@ -17,6 +17,10 @@ class RootObject;
 // round, and nothing the player can hear would say which of the two was wrong.
 namespace World
 {
+    // Names only the object itself, never a house's door when aiming at its wall.
+    // Door state is read on demand; no game pointer is retained.
+    std::string DescribeObject(RootObject* object);
+
     // Does `text` contain any fragment of a comma-separated list, ignoring case
     // and surrounding blanks? The lists it serves live in the settings file, so
     // a player can add a word without waiting for a build.

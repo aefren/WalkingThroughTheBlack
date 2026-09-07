@@ -86,6 +86,7 @@ namespace
         hand handle;
 
         std::string name;
+        std::string description;
         itemType type;
         unsigned clock;
         unsigned metres;
@@ -275,6 +276,7 @@ namespace
             entry.name = L10n::T("sonar.unnamed");
         }
         entry.type = CanonicalType(object->getDataType());
+        entry.description = World::DescribeObject(object);
         const Ogre::Vector3 position = object->getPosition();
         entry.distance = Bearings::Distance(from.x, from.z, position.x,
                                             position.z);
@@ -400,13 +402,6 @@ namespace
 
         case FilterBuildings:
         {
-            if (!Config::SonarBuildingsInteractableOnly())
-            {
-                AddSphere(BUILDING, origin, radius, maximum, selected, from,
-                          seen);
-                break;
-            }
-
             // Ask for far more than will be kept. The engine's own cap is
             // applied before we get to judge anything, so asking for two
             // hundred and then dropping the scenery would leave a handful of
@@ -415,6 +410,30 @@ namespace
             lektor<RootObject*> found;
             ::ou->getObjectsWithinSphere(found, origin, radius, BUILDING,
                                          maximum * 10, selected);
+
+            // Doors belong to their buildings and need not be returned as
+            // separate sphere hits. Borrow the game's lists; allocate only
+            // our own vector. AddObject deduplicates doors also found directly.
+            std::vector<RootObject*> candidates;
+            for (size_t i = 0; i < found.size(); ++i)
+            {
+                RootObject* object = found[static_cast<unsigned int>(i)];
+                if (object == NULL || !object->isValid()) continue;
+                candidates.push_back(object);
+                Building* building = dynamic_cast<Building*>(object);
+                if (building == NULL) continue;
+                for (size_t d = 0; d < building->doors.size(); ++d)
+                {
+                    Building* door = building->doors[static_cast<unsigned int>(d)];
+                    if (door == NULL || !door->isValid()) continue;
+                    const Ogre::Vector3 position = door->getPosition();
+                    const float dx = position.x - origin.x;
+                    const float dy = position.y - origin.y;
+                    const float dz = position.z - origin.z;
+                    if (dx * dx + dy * dy + dz * dz <= radius * radius)
+                        candidates.push_back(door);
+                }
+            }
 
             // Counted by name rather than listed one per line. A town scans
             // five hundred buildings, so a capped list showed the first forty
@@ -425,12 +444,23 @@ namespace
             std::map<std::string, unsigned> keptTally;
             std::map<std::string, unsigned> droppedTally;
             const bool logging = Config::LogScreens();
-            for (size_t i = 0; i < found.size(); ++i)
+            std::set<RootObject*> judged;
+            for (size_t i = 0; i < candidates.size(); ++i)
             {
-                RootObject* object = found[static_cast<unsigned int>(i)];
+                RootObject* object = candidates[i];
+                if (!judged.insert(object).second) continue;
                 std::string why;
                 bool wanted = World::IsInteractableBuilding(object, why);
-                if (wanted && World::IsResource(object->getName()))
+                if (!Config::SonarBuildingsInteractableOnly())
+                {
+                    wanted = true;
+                    why = "unfiltered";
+                }
+                Building* building = dynamic_cast<Building*>(object);
+                const bool door = building != NULL &&
+                    (building->doorStuff() != NULL || building->isDoor());
+                if (wanted && !door && Config::SonarBuildingsInteractableOnly() &&
+                    World::IsResource(object->getName()))
                 {
                     // Real, useful, and not here: ore deposits have their own
                     // list. Ninety of them buried the doors and the workbenches
@@ -461,7 +491,8 @@ namespace
                 }
             }
             Log::Write("Sonar: buildings scanned " +
-                       Text::Number(found.size()) + ", kept " +
+                       Text::Number(found.size()) + ", with doors " +
+                       Text::Number(judged.size()) + ", kept " +
                        Text::Number(kept) + ", dropped " +
                        Text::Number(dropped) + ".");
             for (std::map<std::string, unsigned>::const_iterator at =
@@ -571,7 +602,7 @@ namespace
     {
         const Entry& entry = g_entries[entryIndex];
         std::string text = Bearings::Append(
-            entry.name,
+            entry.description,
             Bearings::Bearing(entry.clock, entry.metres, entry.floors));
 
         // Which floor it is on, said only when it is not the one under the

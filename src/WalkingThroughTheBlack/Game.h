@@ -64,6 +64,7 @@
 #include <kenshi/GameWorld.h>
 #include <kenshi/PlayerInterface.h>
 #include <kenshi/Building/Building.h>
+#include <kenshi/Building/DoorStuff.h>
 #include <kenshi/Character.h>
 #include <kenshi/Inventory.h>
 #include <kenshi/gui/InventoryGUI.h>

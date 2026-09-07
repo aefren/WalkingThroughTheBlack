@@ -2433,6 +2433,28 @@ defecto**, traducible por `L10n`. Commits **en inglés**, sin trailers de co-aut
 
 ---
 
+## Puertas en sonar y explorador (7 sep 2026, verificado de oído)
+
+`World::DescribeObject` identifica la puerta con `doorStuff`/`isDoor` y lee
+`DoorStuff::getDoorState`: abierta, cerrada, abriéndose o cerrándose; `isBroken`
+tiene prioridad y un estado no reconocido se anuncia como desconocido. Inglés en
+`L10n` y traducción española. El log recoge estado crudo y apertura para contrastar
+la cabecera con el juego.
+
+La sesión del 7 sep registra Bar con estado 1 y apertura 1,000, y Residential
+Small con estado 0 y apertura 0,000; ambos aparecen leídos en el sonar. Tras la
+prueba del jugador, la frase pasa a poner puerta y estado antes del nombre:
+«door open, Bar». La descripción compartida mantiene ese orden también en el
+explorador. El jugador confirmó de oído que funciona bien, incluido el nuevo orden.
+
+El sonar incorpora `Building::doors` como objetivos propios en edificios,
+comprobando su radio y eliminando duplicados. Una puerta no se descarta por no
+tener colisión física. El explorador usa la misma descripción para el impacto y
+para «Nearby», donde también consulta las puertas del edificio; estar cerca no
+convierte una puerta en foco. No se atribuye la puerta de una casa a un rayo que
+tocó su pared. Compilado en Release x64 con v100 e instalado mediante el script
+de desarrollo para la prueba auditiva.
+
 ## Fuentes
 
 - [RE_Kenshi](https://github.com/BFrizzleFoShizzle/RE_Kenshi) — instalación, `Plugins_x64.cfg`, `--norekenshi`, [v0.3.5](https://github.com/BFrizzleFoShizzle/RE_Kenshi/releases/latest)

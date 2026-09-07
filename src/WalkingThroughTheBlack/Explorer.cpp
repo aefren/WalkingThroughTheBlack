@@ -1013,7 +1013,7 @@ namespace
         out.distance = std::sqrt(flat * flat + dy * dy);
         out.height = dy;
         out.extra = 0;
-        out.name = object->getName();
+        out.name = World::DescribeObject(object);
         if (out.name.empty())
         {
             out.name = L10n::T("sonar.unnamed");
@@ -1026,15 +1026,31 @@ namespace
                  std::set<RootObject*>& seen,
                  std::vector<Neighbour>& out, bool judgeBuildings)
     {
+        // Open doors can disappear from the physical scan while remaining
+        // attached to their building. They belong in Nearby, with the same
+        // distance/height checks, never promoted to a ray hit by proximity.
+        std::vector<RootObject*> candidates;
         for (size_t i = 0; i < found.size(); ++i)
         {
             RootObject* object = found[static_cast<unsigned int>(i)];
+            if (object == NULL || !object->isValid()) continue;
+            candidates.push_back(object);
+            Building* building = judgeBuildings
+                ? dynamic_cast<Building*>(object) : NULL;
+            if (building == NULL) continue;
+            for (size_t d = 0; d < building->doors.size(); ++d)
+                candidates.push_back(building->doors[static_cast<unsigned int>(d)]);
+        }
+        for (size_t i = 0; i < candidates.size(); ++i)
+        {
+            RootObject* object = candidates[i];
             // The selected character is dropped here and not by the game.
             // Passing it to getCharactersWithinSphere looks like it asks for
             // that and does not: the sonar guards against the same thing by
             // hand, and the first run of this scan announced the player to
             // themselves ten times over -- "Nearby: Bark", standing on Bark.
-            if (object == NULL || object == focused || object == selected ||
+            if (object == NULL || !object->isValid() ||
+                object == focused || object == selected ||
                 seen.find(object) != seen.end())
             {
                 continue;
@@ -1047,8 +1063,11 @@ namespace
             if (judgeBuildings)
             {
                 std::string why;
+                Building* building = dynamic_cast<Building*>(object);
+                const bool door = building != NULL &&
+                    (building->doorStuff() != NULL || building->isDoor());
                 if (!World::IsInteractableBuilding(object, why) ||
-                    World::IsResource(object->getName()))
+                    (!door && World::IsResource(object->getName())))
                 {
                     continue;
                 }
@@ -1186,8 +1205,7 @@ namespace
         {
             return std::string();
         }
-        const std::string name = focused->getName();
-        return name.empty() ? L10n::T("sonar.unnamed") : name;
+        return World::DescribeObject(focused);
     }
 
     // Where the cursor is standing and what it is standing on: the ground, its

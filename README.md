@@ -112,6 +112,8 @@ still need specific verification.
 
   The buildings list holds what you can actually do something with: doors and
   gates, beds, storage, machines, shop counters, and anything you can go inside.
+  Doors report whether they are open, closed, opening, closing or broken.
+  Doors attached to scanned buildings are included as separate targets.
   Kenshi files carpets, ceiling lamps and signs as buildings too, and those are
   left out. `sonar_buildings_interactable_only` in the settings file turns that
   judgement off if you would rather hear everything. Its first entry counts the list, which is how it tells you which of
@@ -169,6 +171,9 @@ still need specific verification.
   itself does not answer in time it tries again rather than guess, and only
   says it cannot tell after a few more attempts. No object is ever named as
   being AT the cursor merely because it is nearby.
+  A door hit by the ray reports its state, using the same words as the sonar.
+  Doors in the Nearby report also include their state; an open doorway does
+  not have to block the ray to appear there.
 
   It also tells you what is around the cursor, which is a different question
   and is said in its own phrase -- "Nearby: ...". A ray stops at the first

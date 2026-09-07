@@ -5,12 +5,45 @@
 #include "World.h"
 #include "Config.h"
 #include "Game.h"
+#include "L10n.h"
+#include "Log.h"
+#include "Text.h"
 
 #include <cctype>
 #include <string>
 
 namespace World
 {
+    std::string DescribeObject(RootObject* object)
+    {
+        if (object == NULL || !object->isValid()) return std::string();
+        std::string name = object->getName();
+        if (name.empty()) name = L10n::T("sonar.unnamed");
+        Building* building = dynamic_cast<Building*>(object);
+        if (building == NULL) return name;
+        DoorStuff* door = building->doorStuff();
+        if (door == NULL && !building->isDoor()) return name;
+
+        const char* stateKey = "world.door_unknown";
+        if (door != NULL && door->isValid())
+        {
+            const DoorState state = door->getDoorState();
+            switch (state)
+            {
+            case DOORSTATE_OPEN:    stateKey = "world.door_open"; break;
+            case DOORSTATE_CLOSED:  stateKey = "world.door_closed"; break;
+            case DOORSTATE_OPENING: stateKey = "world.door_opening"; break;
+            case DOORSTATE_CLOSING: stateKey = "world.door_closing"; break;
+            default: break;
+            }
+            if (door->isBroken()) stateKey = "world.door_broken";
+            Log::Write("World: door " + name + "; state " +
+                       Text::Signed(static_cast<int>(state)) + "; open amount " +
+                       Text::Decimal(door->getDoorOpenAmount(), 3) + "; " + stateKey + ".");
+        }
+        return L10n::Format(stateKey, name);
+    }
+
     bool MatchesList(const std::string& text, const std::string& list)
     {
         std::string lowered;
@@ -66,6 +99,13 @@ namespace World
         {
             why = "sign";
             return false;
+        }
+        // An open door can have its collision disabled. Its identity, not its
+        // current physics, decides whether it belongs in the buildings list.
+        if (building->doorStuff() != NULL || building->isDoor())
+        {
+            why = "door";
+            return true;
         }
         // Kenshi plants invisible markers so its characters know where to sit,
         // stand and work -- "Sitting spot (invisible)" and its family. They
