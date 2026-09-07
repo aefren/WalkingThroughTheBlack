@@ -212,10 +212,10 @@ namespace
     std::string g_keyExplorerBackward = "arrowdown";
     std::string g_keyExplorerLeft = "arrowleft";
     std::string g_keyExplorerRight = "arrowright";
-    std::string g_keyExplorerHome = "home";
-    std::string g_keyExplorerView = "end";
-    std::string g_keyExplorerFloorUp = "pageup";
-    std::string g_keyExplorerFloorDown = "pagedown";
+    std::string g_keyExplorerHome = "alt+home";
+    std::string g_keyExplorerView = "alt+end";
+    std::string g_keyExplorerFloorUp = "alt+pageup";
+    std::string g_keyExplorerFloorDown = "alt+pagedown";
     std::string g_keyExplorerRepeat = "numpad5, f1";
 
     // Plain Z, beside the camera's Alt+Z, and the pair is the mnemonic: Alt+Z
@@ -232,19 +232,15 @@ namespace
     std::string g_keyCameraAngleUp = "alt+arrowup";
     std::string g_keyCameraAngleDown = "alt+arrowdown";
 
-    // Not Alt+Home and Alt+End, which was the first proposal and the wrong
-    // one twice over: Home and End are extremes rather than an axis, and
-    // inside the explorer the unmodified Home puts the cursor back on the
-    // character, so a zoom one modifier away from it is a slip that throws
-    // away the position the player was working on. Plus and minus say more
-    // and less, and both spellings are bound because the keypad has its own.
+    // Alt+Home and Alt+End control the world cursor. Zoom uses plus and
+    // minus; both spellings are bound because the keypad has its own.
     std::string g_keyCameraZoomIn = "alt+add, alt+equals";
     std::string g_keyCameraZoomOut = "alt+subtract, alt+minus";
 
     std::string g_keyCameraReport = "alt+z";
-    std::string g_keyCameraPreset1 = "alt+1";
-    std::string g_keyCameraPreset2 = "alt+2";
-    std::string g_keyCameraPreset3 = "alt+3";
+    std::string g_keyCameraPreset1 = "alt+shift+1";
+    std::string g_keyCameraPreset2 = "alt+shift+2";
+    std::string g_keyCameraPreset3 = "alt+shift+3";
 
     // Overhead to see, oblique to play, low to find out what is in the way.
     std::string g_cameraPresets = "overhead 40, oblique 20, low 8";

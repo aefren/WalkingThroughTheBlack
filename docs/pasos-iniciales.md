@@ -997,10 +997,11 @@ implemente.
 ## 8c. Fase 2 — la partida, y por qué su orden no es negociable
 
 **7 sep 2026: exploración integrada, implementada y pendiente de prueba auditiva.**
-El cursor del mundo está disponible sin Alt+E. Flechas, Inicio, Fin, repetición y Z
+El cursor del mundo está disponible sin Alt+E. Flechas, Alt+Inicio, Alt+Fin, repetición y Z
 son peticiones explícitas: caminar, cambiar de personaje o dejar pasar fotogramas
 no mueve el cursor ni provoca descripciones. Tab sale del mapa del explorador y
-conserva el cambio de escuadra de Kenshi. Re Pág sube y Av Pág baja, como el juego.
+conserva el cambio de escuadra de Kenshi. Alt+Re Pág sube y Alt+Av Pág baja, como el juego.
+Los preajustes de cámara usan Alt+Mayús+1/2/3.
 Las teclas del mundo se reservan en memoria con un mapa propio, sin tocar
 `controls.cfg`. Espacio controla la pausa; Alt+A, Alt+D, C, I y las demás consultas
 siguen disponibles. Las listas conservan su pausa temporal y devuelven el mismo

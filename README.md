@@ -229,7 +229,7 @@ still need specific verification.
   retains the cursor's place. Menus and text fields take priority over this
   world-navigation shortcut.
 
-  Home brings the cursor back to your character. End summarises six screen
+  Alt+Home brings the cursor back to your character. Alt+End summarises six screen
   regions: background and foreground, each read left, centre, right. It counts
   people, objects, animals and discovered settlements, without individual names or
   distances. Empty regions and your selected character are omitted. For example:
@@ -240,7 +240,7 @@ still need specific verification.
   are queued in order. Moving the cursor cancels the previous view report.
   Nearby objects and sector counts use the cursor's selected floor; settlements
   are exempt, and staircases use their vertical span instead of their owner's
-  floor. Page Up/Down changes that floor; Home returns to your character's
+  floor. Alt+Page Up/Down changes that floor; Alt+Home returns to your character's
   floor. Repeated "Focus obscured" or "Point unknown" warnings are omitted on
   ordinary steps while unchanged; repeat reads the status again.
   Nearby candidates are searched within the sonar radius of the cursor (100
@@ -248,10 +248,10 @@ still need specific verification.
   from your character. Hidden entities are excluded from the nearby counts,
   but being inside the view does not guarantee that no wall obscures an entity.
   "Partial count" means a query limit was reached or settlement data was unavailable.
-  Page Up and Page Down change the floor you are looking at.
+  Alt+Page Up and Alt+Page Down change the floor you are looking at.
   Enter always sends whoever is selected to that exact ground position, even
   when an object was named, which the list cannot do at all.
-  Page Up raises the viewed floor and Page Down lowers it, as in Kenshi.
+  Alt+Page Up raises the viewed floor and Alt+Page Down lowers it, as in Kenshi.
   Tab does not move the world cursor; it keeps Kenshi's squad-switching action.
   Space pauses or resumes the game independently. Giving an order retains the
   cursor and never changes the pause you chose. You can keep exploring while
@@ -286,7 +286,7 @@ still need specific verification.
   taken with the heading the camera had when they opened, and turning the
   camera underneath one would not change what it says, only make it wrong.
 
-- Alt+1, Alt+2 and Alt+3: camera presets, which are three instruments rather
+- Alt+Shift+1, Alt+Shift+2 and Alt+Shift+3: camera presets, which are three instruments rather
   than three tastes. Overhead puts nothing between the camera and the ground,
   so the explorer's ray is at its most reliable and "open ground" is an answer
   you can trust. Low stops that ray at whatever stands at head height, which is
