@@ -49,6 +49,7 @@ namespace Keys
         SneakToggle,
         Behaviour,
         Sonar,
+        SonarSettings,
         SonarCategoryPrevious,
         SonarCategoryNext,
         SonarItemPrevious,

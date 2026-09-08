@@ -50,6 +50,32 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Ajustes de detalle del sonar (8 sep 2026, pendiente de prueba auditiva).**
+Alt+Mayús+A abre la nueva lista modal (`key_sonar_settings`); Mayús+A conserva
+comportamiento y Alt+A el sonar. La lista recorre las once categorías del sonar
+y los asentamientos. Arriba/abajo navegan; Espacio o Intro alternan una casilla;
+retroceso cierra y restaura la pausa previa. Las categorías parten desmarcadas.
+Alt+Fin usa la selección en la siguiente consulta: las marcadas sustituyen el
+recuento de categoría por recuentos de nombres nativos iguales; las demás
+conservan su número y categoría. No se inventan plurales de nombres del juego.
+Se conserva el orden de categorías y sectores, los asentamientos al final,
+los filtros, la deduplicación de puertas, las escaleras y el aviso de barrido parcial.
+La selección persiste por claves estables en `sonar-settings.cfg`, junto a la DLL;
+se escribe un temporal y se reemplaza el archivo al completar la escritura.
+Un fallo de guardado se anuncia como cambio válido solo en esta sesión.
+Reabrir el menú, cambiar de partida y reinstalar no reinician las preferencias.
+Compilación Release x64 con v100 correcta. Comprobaciones temporales fuera del
+repositorio sobre el código real: marcado con Espacio/Intro, guía circular,
+recuentos mixtos y nombres repetidos/sin nombre, guardado, lectura en otro
+proceso, fallo de escritura anunciado, cierre/reapertura y traducción española.
+El mapa real de teclas también se comprobó con los objetos compilados del plugin:
+Alt+Mayús+A para ajustes, Mayús+A para comportamiento y Alt+A para sonar.
+Instalado mediante tools/dev-install.ps1; DLL y traducción española coinciden
+con la compilación y el CFG del jugador conserva su SHA-256.
+Esto no verifica el teclado de Kenshi ni sustituye la prueba auditiva.
+Pendiente: comprobar con NVDA el marcado/desmarcado, el recuento mixto en Alt+Fin,
+los nombres repetidos, navegación y asentamientos, reinicio y restauración de pausa.
+
 **Alt+Fin: recuentos por categoría del sonar (8 sep 2026, pendiente de prueba auditiva).**
 Cada sector de pantalla cuenta las once categorías del sonar en su mismo orden,
 omitiendo las vacías: por ejemplo, «centre, 1 neutral, 2 buildings and 2 navigation

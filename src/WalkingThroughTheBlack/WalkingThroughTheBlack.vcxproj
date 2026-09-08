@@ -170,6 +170,7 @@
     <ClCompile Include="Speech.cpp" />
     <ClCompile Include="Sonar.cpp" />
     <ClCompile Include="SonarCategories.cpp" />
+    <ClCompile Include="SonarSettings.cpp" />
     <ClCompile Include="Text.cpp" />
     <ClCompile Include="Watcher.cpp" />
     <ClCompile Include="Widgets.cpp" />
@@ -204,6 +205,7 @@
     <ClInclude Include="Speech.h" />
     <ClInclude Include="Sonar.h" />
     <ClInclude Include="SonarCategories.h" />
+    <ClInclude Include="SonarSettings.h" />
     <ClInclude Include="Text.h" />
     <ClInclude Include="Version.h" />
     <ClInclude Include="Watcher.h" />

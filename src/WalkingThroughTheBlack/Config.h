@@ -165,6 +165,7 @@ namespace Config
     const std::string& SonarExcludedBuildings();
 
     const std::string& KeySonar();
+    const std::string& KeySonarSettings();
     const std::string& KeySonarCategoryPrevious();
     const std::string& KeySonarCategoryNext();
     const std::string& KeySonarItemPrevious();

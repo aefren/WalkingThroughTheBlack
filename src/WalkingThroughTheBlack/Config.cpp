@@ -87,6 +87,7 @@ namespace
     std::string g_keySneak = "e";
     std::string g_keyBehaviour = "shift+a";
     std::string g_keySonar = "alt+a";
+    std::string g_keySonarSettings = "alt+shift+a";
     std::string g_keySonarCategoryPrevious = "home";
     std::string g_keySonarCategoryNext = "end";
     std::string g_keySonarItemPrevious = "pageup";
@@ -445,6 +446,7 @@ namespace Config
             ReadText(values, "key_sneak", g_keySneak);
             ReadText(values, "key_behaviour", g_keyBehaviour);
             ReadText(values, "key_sonar",            g_keySonar);
+            ReadText(values, "key_sonar_settings", g_keySonarSettings);
             ReadText(values, "key_sonar_category_previous", g_keySonarCategoryPrevious);
             ReadText(values, "key_sonar_category_next", g_keySonarCategoryNext);
             ReadText(values, "key_sonar_item_previous", g_keySonarItemPrevious);
@@ -590,6 +592,7 @@ namespace Config
     unsigned StairOwnerRadiusMetres() { return g_stairOwnerRadiusMetres; }
     const std::string& SonarExcludedBuildings()
                                             { return g_sonarExcludedBuildings; }
+    const std::string& KeySonarSettings() { return g_keySonarSettings; }
     const std::string& KeySonar()            { return g_keySonar; }
     const std::string& KeySonarCategoryPrevious() { return g_keySonarCategoryPrevious; }
     const std::string& KeySonarCategoryNext() { return g_keySonarCategoryNext; }

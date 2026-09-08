@@ -34,6 +34,8 @@ namespace SonarCategories
     typedef std::set<RootObject*> Squad;
 
     const char* FilterName(Filter filter);
+    // Localized checkbox labels; keys also identify persisted detail preferences.
+    const char* FilterLabelKey(Filter filter);
     const char* FilterCountKey(Filter filter, unsigned count);
     CategoryRules ReadCategoryRules();
     Filter BuildingCategory(RootObject* object, const CategoryRules& rules,

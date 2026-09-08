@@ -20,6 +20,7 @@
 #include "Sheet.h"
 #include "Speech.h"
 #include "Sonar.h"
+#include "SonarSettings.h"
 #include "Watcher.h"
 #include "Text.h"
 #include "Widgets.h"
@@ -359,6 +360,7 @@ namespace
         case Keys::SneakToggle: Behaviour::ToggleSneak(mainbar); break;
         case Keys::Behaviour: Behaviour::Open(mainbar); break;
         case Keys::Sonar:           Sonar::Open(); break;
+        case Keys::SonarSettings:   SonarSettings::Open(); break;
         case Keys::Journal:         Journal::Open(); break;
         case Keys::Sheet:           Sheet::Open(); break;
         case Keys::Derived:         Sheet::OpenDerived(); break;
@@ -461,6 +463,7 @@ namespace Hud
             g_pauseWatching = false;
             g_characterStatusPending = 0;
             Sonar::Reset();
+            SonarSettings::Reset();
             Journal::Reset();
             Sheet::Reset();
             Pack::Reset();
@@ -578,6 +581,13 @@ namespace Hud
                             g_down[code] = down;
                             continue;
                         }
+                    }
+
+                    if (SonarSettings::IsOpen())
+                    {
+                        if (canQuery) SonarSettings::HandleKey(code, shift, control, alt);
+                        g_down[code] = down;
+                        continue;
                     }
 
                     if (Sonar::IsOpen())

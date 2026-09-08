@@ -68,6 +68,25 @@ namespace SonarCategories
         }
     }
 
+    const char* FilterLabelKey(Filter filter)
+    {
+        switch (filter)
+        {
+        case FilterAllies: return "sonar.category.allies";
+        case FilterNeutrals: return "sonar.category.neutrals";
+        case FilterHostiles: return "sonar.category.hostiles";
+        case FilterBuildings: return "sonar.category.buildings";
+        case FilterNavigation: return "sonar.category.navigation";
+        case FilterEnvironmental: return "sonar.category.environmental";
+        case FilterInteractables: return "sonar.category.interactables";
+        case FilterContainers: return "sonar.category.containers";
+        case FilterTrading: return "sonar.category.trading";
+        case FilterStationaryWeapons: return "sonar.category.stationary_weapons";
+        case FilterItems: return "sonar.category.items";
+        default: return "sonar.unnamed";
+        }
+    }
+
     bool IsHostile(RootObject* object)
     {
         if (object == NULL || ::ou == NULL || ::ou->player == NULL)

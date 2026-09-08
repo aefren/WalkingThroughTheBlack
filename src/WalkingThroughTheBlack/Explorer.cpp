@@ -12,6 +12,7 @@
 #include "Navigation.h"
 #include "Speech.h"
 #include "SonarCategories.h"
+#include "SonarSettings.h"
 #include "Text.h"
 #include "World.h"
 
@@ -23,6 +24,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -118,14 +120,24 @@ namespace
         if (g_viewNext == g_viewSpeech.size()) CancelViewSpeech();
     }
 
+    struct ViewGroup
+    {
+        unsigned count;
+        // Only names and numbers survive the query; never game pointers.
+        // Native names are grouped exactly, without inventing English plurals.
+        std::map<std::string, unsigned> names;
+        ViewGroup() : count(0) {}
+        void Add(const std::string& name, bool detailed)
+        {
+            ++count;
+            if (detailed) ++names[name.empty() ? L10n::T("sonar.unnamed") : name];
+        }
+    };
+
     struct ViewSector
     {
-        unsigned categories[SonarCategories::FilterCount];
-        unsigned towns;
-        ViewSector() : towns(0)
-        {
-            std::fill(categories, categories + SonarCategories::FilterCount, 0u);
-        }
+        ViewGroup categories[SonarCategories::FilterCount];
+        ViewGroup towns;
     };
 
     Character* SelectedCharacter()
@@ -1321,7 +1333,8 @@ namespace
                         : SonarCategories::FilterItems;
         if (category == SonarCategories::FilterCount) return;
         counted.insert(object);
-        ++sectors[sector].categories[category];
+        sectors[sector].categories[category].Add(object->getName(),
+            SonarSettings::Detailed(category));
         g_viewAudit += "sector " + Text::Signed(sector) + " " +
             SonarCategories::FilterName(category) + " " + object->getName() +
             " [" + object->getHandle().toString() + "] floor " +
@@ -1393,16 +1406,18 @@ namespace
             const int sector = ScreenSector(camera, position);
             if (sector < 0) continue;
             counted.insert(town);
-            ++sectors[sector].towns;
+            sectors[sector].towns.Add(town->getKnownName(), SonarSettings::DetailedTowns());
             g_viewAudit += "sector " + Text::Signed(sector) +
                           " settlement " + town->getKnownName() + "\n";
         }
     }
 
-    std::string ViewCount(unsigned count, const char* singular, const char* plural)
+    void AppendViewNames(const ViewGroup& group, std::vector<std::string>& parts)
     {
-        return count == 0 ? std::string() :
-            L10n::Format(count == 1 ? singular : plural, Text::Number(count));
+        for (std::map<std::string, unsigned>::const_iterator it = group.names.begin();
+             it != group.names.end(); ++it)
+            parts.push_back(L10n::Format("explorer.view_named_count",
+                Text::Number(it->second), it->first));
     }
 
     std::string ViewCounts(const ViewSector& sector)
@@ -1410,14 +1425,24 @@ namespace
         std::vector<std::string> parts;
         for (int i = 0; i < SonarCategories::FilterCount; ++i)
         {
-            const unsigned count = sector.categories[i];
-            if (count == 0) continue;
-            parts.push_back(L10n::Format(SonarCategories::FilterCountKey(
-                static_cast<SonarCategories::Filter>(i), count), Text::Number(count)));
+            const ViewGroup& group = sector.categories[i];
+            if (group.count == 0) continue;
+            const SonarCategories::Filter category = static_cast<SonarCategories::Filter>(i);
+            if (SonarSettings::Detailed(category))
+                AppendViewNames(group, parts);
+            else
+                parts.push_back(L10n::Format(SonarCategories::FilterCountKey(
+                    category, group.count), Text::Number(group.count)));
         }
-        if (sector.towns != 0)
-            parts.push_back(ViewCount(sector.towns,
-                "explorer.view_town", "explorer.view_towns"));
+        if (sector.towns.count != 0)
+        {
+            if (SonarSettings::DetailedTowns())
+                AppendViewNames(sector.towns, parts);
+            else
+                parts.push_back(L10n::Format(sector.towns.count == 1
+                    ? "explorer.view_town" : "explorer.view_towns",
+                    Text::Number(sector.towns.count)));
+        }
         std::string counts;
         for (size_t i = 0; i < parts.size(); ++i)
         {
@@ -1496,7 +1521,8 @@ namespace
             position.x = stairs[i].x; position.y = stairs[i].y; position.z = stairs[i].z;
             const int sector = ScreenSector(camera, position);
             if (sector < 0) continue;
-            ++sectors[sector].categories[SonarCategories::FilterNavigation];
+            sectors[sector].categories[SonarCategories::FilterNavigation].Add(stairs[i].name,
+                SonarSettings::Detailed(SonarCategories::FilterNavigation));
             g_viewAudit += "sector " + Text::Signed(sector) +
                 " navigation structure " + stairs[i].name + "\n";
         }

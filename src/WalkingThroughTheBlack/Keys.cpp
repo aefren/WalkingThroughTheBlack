@@ -317,6 +317,8 @@ namespace Keys
                  "key_sneak", false);
             Bind(g_gameplayBindings, Config::KeyBehaviour(), Behaviour,
                  "key_behaviour", false);
+            Bind(g_gameplayBindings, Config::KeySonarSettings(), SonarSettings,
+                 "key_sonar_settings", false);
             Bind(g_gameplayBindings, Config::KeySonar(), Sonar,
                  "key_sonar", false);
             // The sonar's own two verbs go in the gameplay map rather than the
@@ -521,6 +523,7 @@ namespace Keys
         case SneakToggle:     return "toggle sneak";
         case Behaviour:       return "behaviour modes";
         case Sonar:           return "sonar";
+        case SonarSettings:   return "sonar settings";
         case SonarCategoryPrevious: return "previous sonar category";
         case SonarCategoryNext: return "next sonar category";
         case SonarItemPrevious: return "previous sonar item";

@@ -267,11 +267,20 @@ still need specific verification.
   containers, trading objects, stationary weapons and pickup items. Animals use
   their ally, neutral or hostile category too. Discovered settlements follow the
   categories in each sector. Empty categories, empty regions and your selected
-  character are omitted, as are individual names and distances. For example:
+  character are omitted. By default, individual names and distances are omitted too. For example:
   "Background: centre, 1 neutral, 2 buildings and 2 navigation structures".
   Doors and recognized staircases count as navigation structures. The same
   configurable category rules and exclusions apply as in the sonar.
   Background means the top half of the view, not behind your character.
+  Alt+Shift+A opens sonar settings (`key_sonar_settings`) to control this detail.
+  Shift+A continues to open behaviour modes; Alt+A opens the sonar list.
+  Up/Down browse eleven sonar categories and settlements; Space or Enter checks
+  or unchecks a category, and Backspace closes. Checked categories read the
+  number of objects with each name: for example, "1 Small Sack, 1 Table" replaces
+  "2 buildings". Unchecked categories retain their counts. All start unchecked;
+  empty categories stay silent. Settings apply to the next Alt+End query and
+  are saved automatically across restarts. Opening the menu temporarily pauses
+  the world; closing it restores your previous pause state.
   The cursor still provides individual detail as you move it.
   The first occupied sector interrupts preceding speech; the following sectors
   are queued in order. Moving the cursor cancels the previous view report.
@@ -433,6 +442,11 @@ It is plain text, one `key = value` per line, and every setting is explained in
 place. It contains the language, speech timing and every menu key. English is
 built in; Spanish ships as `lang\es.lang`, and any other language is a copy of
 that file with the lines translated.
+
+The sonar detail menu saves its checkboxes in `sonar-settings.cfg` beside the
+DLL, using stable category keys and 1 (names) or 0 (count). Reinstalling leaves
+these choices intact. If saving fails, the menu reports that the changes apply
+only for the current session.
 
 **Reinstalling never overwrites this file**, and uninstalling keeps a copy of it
 in `%LOCALAPPDATA%\WalkingThroughTheBlack\`.

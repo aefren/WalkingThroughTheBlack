@@ -508,3 +508,25 @@ trade.smuggling = Este comerciante solo acepta mercancía de contrabando
 trade.illegal = El comerciante rechaza esta mercancía ilegal
 trade.uniforms = El comerciante rechaza este uniforme
 trade.container = Vacía el contenedor antes de venderlo
+
+# Detalle por categoría en la lectura de la vista.
+sonar.category.allies = Aliados
+sonar.category.neutrals = Neutrales
+sonar.category.hostiles = Hostiles
+sonar.category.buildings = Edificios
+sonar.category.navigation = Estructuras de navegación
+sonar.category.environmental = Objetos del entorno
+sonar.category.interactables = Objetos interactuables
+sonar.category.containers = Contenedores
+sonar.category.trading = Objetos de comercio
+sonar.category.stationary_weapons = Armas fijas
+sonar.category.items = Objetos recogibles
+sonar.category.towns = Asentamientos
+sonar.settings_guide = Ajustes del sonar, {0} categorías. Arriba y abajo recorren la lista. Espacio o {1} activa o desactiva el detalle. Las categorías marcadas leen los nombres en la vista; las desmarcadas leen recuentos. {2} cierra
+sonar.settings_state = {0}, casilla, {1}
+sonar.settings_checked = marcada, nombres
+sonar.settings_unchecked = desmarcada, solo recuento
+sonar.settings_closed = Ajustes del sonar cerrados
+sonar.settings_unavailable = Ajustes del sonar no disponibles
+sonar.settings_save_failed = No se pudieron guardar los ajustes. Se aplicarán solo durante esta sesión
+explorer.view_named_count = {0} {1}
