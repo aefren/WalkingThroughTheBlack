@@ -10,7 +10,9 @@
 namespace Modal
 {
     // Stops the world and takes gameplay input away from Kenshi, remembering
-    // what both were so they can be put back exactly as found. `owner` is a
+    // the pause and sharing GameplayInput's original input snapshot with the
+    // dialog cursor, so overlapping windows cannot save each other's block.
+    // Both are restored when their owners finish. `owner` is a
     // short name for the log and must outlive the session -- a literal.
     //
     // False means the session was not taken and nothing was changed: either

@@ -12,6 +12,56 @@
 
 ---
 
+### 8 sep 2026: controles bloqueados tras diálogo y comercio
+
+El jugador informa de silencio en flechas, Alt+Inicio y Alt+Fin. La sesión de
+18:49–19:21 confirma que el explorador funciona hasta las 18:54:02. A las
+18:54:10 se ordena hablar con Barman y aparece la conversación inmediatamente;
+a las 18:54:14 se abre el comercio, que se cierra a las 18:58:52. Desde las
+19:19:19 el HUD registra repetidamente `world key ignored; query 1, control 0,
+modal none`: recibe las teclas, pero `CanExplore` las rechaza por controles
+desactivados. El sonar modal y las consultas de hora siguen respondiendo.
+No es un fallo de Tolk ni del texto abreviado de cercanos.
+
+`Modal` y `Cursor::GameplayControl` guardaban copias independientes de
+`InputHandler::controlEnabled`. Si el diálogo aparece mientras Intro mantiene
+pendiente la devolución del menú de órdenes, Cursor guarda el `false` temporal
+del menú. Modal devuelve `true`, Cursor vuelve a bloquear mientras habla el
+personaje y, al cerrar, restaura su `false`. El comercio hereda ese estado y lo
+devuelve al salir. La coincidencia exacta entre fotogramas no estaba trazada en
+el log; la secuencia se reproduce con el código anterior y Kenshi simulado.
+
+`GameplayInput` conserva ahora una sola copia anterior al primer bloqueo y
+registra dos propietarios, pantalla y lista. Tomar control varias veces desde
+un mismo propietario es idempotente; liberar uno mantiene el bloqueo del otro.
+Solo el último devuelve el estado original. Se conserva una habilitación que
+una ventana nativa haya hecho al cerrar, y no se habilita por defecto un estado
+originalmente desactivado. Cursor y Modal conservan sus esperas hasta soltar la
+tecla; la pausa sigue bajo la gestión previa de Modal. No se elimina ninguna
+guarda de exploración, foco, edición ni modo de juego. El log registra tomas y
+devoluciones, y el rechazo del HUD añade pantalla y modo de entrada.
+
+111 comprobaciones temporales fuera del repositorio ejecutan el `Modal.cpp`
+real, la función real `Cursor::GameplayControl` extraída sin cambios y el nuevo
+`GameplayInput.cpp`, con el límite de Kenshi simulado. Incluyen el paso órdenes
+→ diálogo → comercio, ambos órdenes de liberación, teclas mantenidas,
+reapertura, confirmación sobre comercio, reset, exclusión de listas y estados
+nativos habilitado/deshabilitado, en pausa y en marcha. El código anterior
+falla 11 comprobaciones; la corrección pasa las 111. Esto no verifica el orden
+real de eventos de Kenshi ni sustituye la prueba del jugador con NVDA.
+
+Release x64 v100 con /W4 /WX compilada sin errores ni avisos. Instalada mediante
+`tools/dev-install.ps1` con Kenshi cerrado. DLL y español instalados coinciden
+por SHA-256; CFG del jugador, preferencias del sonar, `Plugins_x64.cfg`,
+`data/mods.cfg` y `RE_Kenshi.ini` conservan sus hashes anteriores.
+
+El jugador confirma que funciona y autoriza el commit el 8 sep 2026, tras
+pedirle reiniciar Kenshi, hablar con Barman, abrir y cerrar el comercio con
+Retroceso y comprobar flechas, Alt+Inicio y Alt+Fin. Su confirmación valida la
+recuperación de la exploración; no documenta por separado todos los casos de
+cámara, Espacio, diálogo sin comercio, teclas mantenidas o pausa previa en
+ambos estados.
+
 ### 8 sep 2026: cercanos del cursor sin distancia por objeto
 
 Por petición del jugador, `Explorer::NeighbourText` omite la distancia de cada

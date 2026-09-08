@@ -50,6 +50,24 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Controles tras diálogo/comercio (8 sep 2026, funcionamiento confirmado por el jugador).**
+El log de 18:49–19:21 confirma exploración antes de hablar con Barman y,
+tras cerrar comercio, teclas recibidas pero rechazadas con `control 0` y
+`modal none`. Modal y Cursor guardaban por separado `controlEnabled`: un
+diálogo inmediato podía guardar el bloqueo temporal del menú de órdenes
+mientras se esperaba soltar Intro y restaurarlo al cerrar; comercio lo heredaba.
+`GameplayInput` comparte una única copia entre pantalla y lista y devuelve
+controles al liberar el último propietario. Conserva esperas de teclas, pausa
+y guardas; añade trazas de propietarios y motivos de rechazo del HUD.
+111 comprobaciones temporales con Kenshi simulado sobre el código real:
+11 fallos antes, ninguno después. La secuencia entre fotogramas no estaba
+trazada en el log; el jugador confirma ahora que funciona y autoriza el commit.
+Release x64 v100 con /W4 /WX sin errores ni avisos; instalada por el script.
+DLL y español coinciden por SHA-256, configuración y archivos externos conservados.
+La confirmación de recuperación de la exploración no documenta por separado
+cámara, pausa en ambos estados, teclas mantenidas ni diálogo sin comercio.
+Detalles en `docs/pasos-iniciales.md`, «controles bloqueados».
+
 **Cursor: cercanos sin distancia individual (8 sep 2026, commit autorizado).**
 Por petición del jugador, el barrido y la selección individual omiten los metros
 entre cada objeto y el cursor. Conservan dirección, coincidencia con el cursor,

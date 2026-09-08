@@ -4,6 +4,7 @@
 
 #include "Modal.h"
 #include "Game.h"
+#include "GameplayInput.h"
 #include "Log.h"
 
 namespace
@@ -14,19 +15,12 @@ namespace
     // pause the player asked for does not start it again on the way out.
     bool g_pausedByUs = false;
 
-    bool g_savedControlEnabled = true;
-    bool g_savedControlValid = false;
-
     bool g_restorePending = false;
     int g_restoreKey = 0;
 
     void RestoreControl()
     {
-        if (g_savedControlValid && ::key != NULL)
-        {
-            ::key->controlEnabled = g_savedControlEnabled;
-            g_savedControlValid = false;
-        }
+        GameplayInput::Release(GameplayInput::List);
     }
 
     void RestorePause()
@@ -57,8 +51,8 @@ namespace Modal
 
         // A pending restore from the previous session is settled here rather
         // than left to race the new one: the key it was waiting on can no
-        // longer mean what it meant, and two owners of controlEnabled would
-        // put back a value that was already put back.
+        // longer mean what it meant. A dialog that still holds input keeps
+        // the shared snapshot until both owners have released it.
         RestoreControl();
         g_restorePending = false;
         g_restoreKey = 0;
@@ -68,12 +62,7 @@ namespace Modal
             ::ou->userPause(true);
             g_pausedByUs = true;
         }
-        if (::key != NULL)
-        {
-            g_savedControlEnabled = ::key->controlEnabled;
-            g_savedControlValid = true;
-            ::key->controlEnabled = false;
-        }
+        GameplayInput::Hold(GameplayInput::List);
         g_holder = owner;
         return true;
     }

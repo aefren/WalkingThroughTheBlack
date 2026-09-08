@@ -151,6 +151,7 @@
     <ClCompile Include="Cursor.cpp" />
     <ClCompile Include="Conversation.cpp" />
     <ClCompile Include="Explorer.cpp" />
+    <ClCompile Include="GameplayInput.cpp" />
     <ClCompile Include="Hooks.cpp" />
     <ClCompile Include="Hud.cpp" />
     <ClCompile Include="Journal.cpp" />
@@ -190,6 +191,7 @@
     <ClInclude Include="Explorer.h" />
     <ClInclude Include="ExplorerFeedback.h" />
     <ClInclude Include="Game.h" />
+    <ClInclude Include="GameplayInput.h" />
     <ClInclude Include="Hooks.h" />
     <ClInclude Include="Hud.h" />
     <ClInclude Include="Journal.h" />

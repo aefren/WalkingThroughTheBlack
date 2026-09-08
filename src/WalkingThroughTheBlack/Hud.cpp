@@ -712,6 +712,8 @@ namespace Hud
                             Log::Write("HUD: world key ignored; query " +
                                 Text::Number(canQuery ? 1 : 0) + ", control " +
                                 Text::Number(::key->controlEnabled ? 1 : 0) +
+                                ", screen " + Text::Number(Cursor::OwnsGameplay() ? 1 : 0) +
+                                ", mode " + Text::Signed(static_cast<int>(::key->gameMode)) +
                                 ", modal " + (Modal::Holder() != NULL
                                     ? std::string(Modal::Holder()) : std::string("none")) + ".");
                         }

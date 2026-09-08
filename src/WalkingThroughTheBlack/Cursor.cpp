@@ -5,6 +5,7 @@
 #include "Cursor.h"
 #include "Config.h"
 #include "Game.h"
+#include "GameplayInput.h"
 #include "Keys.h"
 #include "L10n.h"
 #include "Log.h"
@@ -104,8 +105,6 @@ namespace
     bool g_stoodDown = false;
     bool g_hadFocus = true;   // what the last frame made of the foreground window
     unsigned g_emptyFrames = 0;  // how long we have waited for a screen to fill
-    bool g_savedGameplayValid = false;
-    bool g_savedGameplay = true;
     int g_lastCustomKey = 0;
 
     void GameplayControl(bool own, bool forceRelease = false)
@@ -113,23 +112,14 @@ namespace
         if (::key == 0) return;
         if (own)
         {
-            if (!g_savedGameplayValid)
-            {
-                g_savedGameplay = ::key->controlEnabled;
-                g_savedGameplayValid = true;
-            }
-            ::key->controlEnabled = false;
+            GameplayInput::Hold(GameplayInput::Screen);
         }
-        else if (g_savedGameplayValid)
+        else if (GameplayInput::HeldBy(GameplayInput::Screen))
         {
             if (!forceRelease && g_lastCustomKey != 0 && ::key->keyboard != 0 &&
                 ::key->keyboard->isKeyDown(static_cast<OIS::KeyCode>(g_lastCustomKey)))
                 return;
-            // A native window may have restored its own control on closing.
-            // Do not overwrite that with an old, already-disabled state.
-            if (!::key->controlEnabled)
-                ::key->controlEnabled = g_savedGameplay;
-            g_savedGameplayValid = false;
+            GameplayInput::Release(GameplayInput::Screen);
             g_lastCustomKey = 0;
         }
     }
@@ -1126,6 +1116,7 @@ namespace Cursor
     bool OwnsGameplay()
     {
         Screen* screen = BestVisibleScreen();
-        return g_savedGameplayValid || (screen != 0 && screen->keyHandler != 0);
+        return GameplayInput::HeldBy(GameplayInput::Screen) ||
+               (screen != 0 && screen->keyHandler != 0);
     }
 }
