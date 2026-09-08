@@ -346,10 +346,6 @@ namespace
         // what happens when the two are spoken in the same breath.
         { "explorer.nearby",           "Nearby: {0}" },
         { "explorer.nearby_join",      "{0}, {1}" },
-        // One phrase for both counts on purpose: it never has to agree with
-        // the number, and it never has to pluralise a noun that belongs to
-        // Kenshi and not to us.
-        { "explorer.nearby_more",      "and {0} more" },
 
         // What the ground is made of, from Kenshi's own footstep classes --
         // the same reading that decides which sound a boot makes on it.

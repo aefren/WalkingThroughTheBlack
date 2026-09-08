@@ -273,7 +273,6 @@ explorer.order_point = {0} sale hacia {1}
 # esto dice lo que hay CERCA, que es una afirmacion mas debil.
 explorer.nearby = Cerca: {0}
 explorer.nearby_join = {0}, {1}
-explorer.nearby_more = y {0} más
 
 # De que es el suelo, leido de las mismas clases con las que Kenshi decide que
 # sonido hace una bota encima. En minuscula porque van dentro de la frase, no

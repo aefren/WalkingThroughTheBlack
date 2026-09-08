@@ -222,15 +222,17 @@ still need specific verification.
   metres across and two metres up and down, which has no notion of what is in
   the way. Each thing comes with its own distance, and with its height when it
   is well above or below you -- so pushing the cursor towards somebody reads
-  three metres, then two, then one, which is a bearing you can follow. Kenshi
-  gives its generic townsfolk one name between them, so the nearest of each
-  name is spoken and the rest counted: "and 1 more".
+  three metres, then two, then one, which is a bearing you can follow. Every
+  detected object is spoken, nearest first, including people and objects that
+  share a name. Each keeps its own distance and height; none are replaced by
+  a count of unnamed objects.
 
   Things are said before the ground: somebody two metres away matters more than
   which patch of dirt the cursor is on. The ground's elevation, the clock
   position and the distance come last, in the same words the list uses.
   `explorer_nearby_max = 0` in the settings file switches the box off and
-  leaves the ray on its own.
+  leaves the ray on its own. Any positive value reads the full Nearby list;
+  this legacy setting no longer limits how many objects are named.
 
   The explorer also tells you where in the world the cursor is -- the settlement
   and the region, in the same words the nearby-object list uses -- but only when

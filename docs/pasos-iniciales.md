@@ -1991,7 +1991,23 @@ Dos correcciones de la primera prueba. La consulta **no excluye al personaje
 seleccionado** aunque el argumento lo parezca —el sonar lo descarta a mano por su
 cuenta—, y el mod se anunció a sí mismo diez veces. Y los «duplicados» no lo eran:
 Kenshi le da **un solo nombre a todos sus genéricos**, así que dos matones distintos
-suenan igual; se dice el más cercano de cada nombre y se cuentan los demás.
+suenan igual; inicialmente se decía el más cercano de cada nombre y se contaban
+los demás.
+
+**8 sep 2026: lectura completa de Cerca, aceptada por el jugador.** A petición
+del jugador, cada objeto detectado se anuncia por separado, por distancia, aunque
+comparta nombre con otros. Se retiran la agrupación por nombre, «and N more» y el
+tope de frases. Si una consulta de personajes u objetos llena su capacidad, se
+repite con más capacidad antes de filtrar, para no perder candidatos. El ajuste
+antiguo `explorer_nearby_max = 0` sigue apagando Cerca; cualquier valor positivo
+permite la lista completa. Se mantienen radio, altura, piso, filtros e identidad:
+el personaje seleccionado y lo ya nombrado por el rayo no se repiten.
+Comprobar con NVDA varios personajes y taburetes del mismo nombre, más de tres
+nombres distintos, distancias y alturas individuales, un lugar vacío y repetición
+con F1. Confirmar también una zona densa que llene la consulta inicial.
+Compilación Release x64 con v100 correcta: cero errores y cero advertencias.
+Instalado mediante `tools/dev-install.ps1`; la DLL instalada coincide por SHA-256
+con la compilada. El jugador da por bueno el cambio y autoriza el commit.
 
 De la misma prueba salió el orden: **las cosas antes que el suelo**. La línea abría con
 «terreno despejado, nivel N» y gastaba sus primeras palabras en lo menos útil que sabía.

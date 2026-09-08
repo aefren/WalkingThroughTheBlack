@@ -348,7 +348,7 @@ namespace Config
     unsigned MovementFailureSeconds();
 
     // The box the explorer names things in, around its cursor, in metres:
-    // half-width on the flat, half-height up and down, and how many get named.
+    // half-width on the flat and half-height up and down.
     //
     // This is deliberately a BOX and not the sphere the game's own query takes,
     // because the two dimensions answer different questions. A metre across is
@@ -367,6 +367,8 @@ namespace Config
     // the discarded proximity search announce a Camp Bed over empty ground.
     unsigned ExplorerNearbyRadiusMetres();
     unsigned ExplorerNearbyHeightMetres();
+    // Legacy setting: zero disables Nearby; positive values seed the query
+    // capacity but never limit how many objects are detected or spoken.
     unsigned ExplorerNearbyMax();
 
     // Whether the explorer names the settlement and the region on every

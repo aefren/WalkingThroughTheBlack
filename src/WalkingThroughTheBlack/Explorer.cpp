@@ -22,7 +22,7 @@
 
 #include <algorithm>
 #include <cmath>
-#include <map>
+#include <limits>
 #include <set>
 #include <string>
 #include <vector>
@@ -953,17 +953,6 @@ namespace
         float distance;
         float height;
         std::string name;
-
-        // How many further things share this name, all of them further away.
-        //
-        // Kenshi gives its generic townsfolk one name between them, so a
-        // corner of a bar reads "Drunken Bar Thug, 1 metre. Drunken Bar Thug,
-        // 2 metres" -- two different people, and no way to hear that from the
-        // words. Collapsing them is not deduplication, because there is
-        // nothing duplicated: it is saying "and one more" instead of the same
-        // noun twice, which is what a person would say. It also frees the
-        // other slots in a short list for things that are actually different.
-        unsigned extra;
     };
 
     struct ByNeighbour
@@ -997,7 +986,6 @@ namespace
         }
         out.distance = std::sqrt(flat * flat + dy * dy);
         out.height = dy;
-        out.extra = 0;
         out.name = World::DescribeObject(object);
         if (out.name.empty())
         {
@@ -1066,10 +1054,24 @@ namespace
         }
     }
 
+    // A full query may have stopped before returning every candidate. Grow
+    // its capacity until the answer fits, before applying our spatial and
+    // building filters. The legacy speech limit must not hide objects here.
+    bool GrowNearbyQuery(size_t returned, int& maximum)
+    {
+        const int largest = (std::numeric_limits<int>::max)();
+        if (returned < static_cast<size_t>(maximum) || maximum == largest)
+        {
+            return false;
+        }
+        maximum = maximum > largest / 2 ? largest : maximum * 2;
+        return true;
+    }
+
     std::string DescribeNearby(RootObject* focused)
     {
-        const unsigned wanted = Config::ExplorerNearbyMax();
-        if (wanted == 0 || ::ou == NULL || ::ou->player == NULL)
+        const unsigned batch = Config::ExplorerNearbyMax();
+        if (batch == 0 || ::ou == NULL || ::ou->player == NULL)
         {
             return std::string();
         }
@@ -1085,29 +1087,41 @@ namespace
         // The game only takes a sphere, so ask for one big enough to hold the
         // box and throw away the corners here.
         const float sphere = std::sqrt(reach * reach + rise * rise);
-        const int maximum = static_cast<int>(wanted) * 8;
+        const int initialMaximum = static_cast<int>(batch) * 8;
         Character* selected = SelectedCharacter();
         const Ogre::Vector3 centre = Cursor();
 
         std::set<RootObject*> seen;
         std::vector<Neighbour> neighbours;
 
-        lektor<RootObject*> people;
-        ::ou->getCharactersWithinSphere(people, centre, sphere, sphere / 3.0f,
-                                        sphere / 10.0f, maximum, maximum,
-                                        selected);
-        Collect(people, reach, rise, focused, selected, seen, neighbours,
-                false);
+        int maximum = initialMaximum;
+        for (;;)
+        {
+            lektor<RootObject*> people;
+            ::ou->getCharactersWithinSphere(people, centre, sphere, sphere / 3.0f,
+                                            sphere / 10.0f, maximum, maximum,
+                                            selected);
+            if (GrowNearbyQuery(people.size(), maximum)) continue;
+            Collect(people, reach, rise, focused, selected, seen, neighbours,
+                    false);
+            break;
+        }
 
         const itemType kinds[] =
             { ITEM, WEAPON, CROSSBOW, ARMOUR, CONTAINER, BUILDING };
         for (size_t i = 0; i < sizeof(kinds) / sizeof(kinds[0]); ++i)
         {
-            lektor<RootObject*> found;
-            ::ou->getObjectsWithinSphere(found, centre, sphere, kinds[i],
-                                         maximum, selected);
-            Collect(found, reach, rise, focused, selected, seen, neighbours,
-                    kinds[i] == BUILDING);
+            maximum = initialMaximum;
+            for (;;)
+            {
+                lektor<RootObject*> found;
+                ::ou->getObjectsWithinSphere(found, centre, sphere, kinds[i],
+                                             maximum, selected);
+                if (GrowNearbyQuery(found.size(), maximum)) continue;
+                Collect(found, reach, rise, focused, selected, seen, neighbours,
+                        kinds[i] == BUILDING);
+                break;
+            }
         }
 
         std::vector<World::Staircase> stairs;
@@ -1127,31 +1141,10 @@ namespace
             neighbour.distance = std::sqrt(flat * flat + height * height);
             neighbour.height = height;
             neighbour.name = stairs[i].name;
-            neighbour.extra = 0;
             neighbours.push_back(neighbour);
         }
 
         std::sort(neighbours.begin(), neighbours.end(), ByNeighbour());
-
-        // Sorted by distance first, so the survivor of each name is the
-        // nearest one and the count hangs off the one worth walking to.
-        std::vector<Neighbour> named;
-        std::map<std::string, size_t> firstSeen;
-        for (size_t i = 0; i < neighbours.size(); ++i)
-        {
-            const std::map<std::string, size_t>::iterator at =
-                firstSeen.find(neighbours[i].name);
-            if (at == firstSeen.end())
-            {
-                firstSeen[neighbours[i].name] = named.size();
-                named.push_back(neighbours[i]);
-            }
-            else
-            {
-                ++named[at->second].extra;
-            }
-        }
-        neighbours.swap(named);
 
         Log::Write("Explorer: " + Text::Number(neighbours.size()) +
                    " things within " +
@@ -1164,9 +1157,9 @@ namespace
         }
 
         std::string list;
-        const size_t count = neighbours.size() < wanted
-            ? neighbours.size() : static_cast<size_t>(wanted);
-        for (size_t i = 0; i < count; ++i)
+        // Equal names can be different people or objects. Collect removes
+        // repeated identities; every remaining entry is spoken in full.
+        for (size_t i = 0; i < neighbours.size(); ++i)
         {
             // Distance and height travel with each name, and the distance is
             // what turns this from a yes-or-no into something to steer by:
@@ -1188,13 +1181,6 @@ namespace
             if (!height.empty())
             {
                 one = L10n::Format("explorer.nearby_join", one, height);
-            }
-            if (neighbours[i].extra > 0)
-            {
-                one = L10n::Format("explorer.nearby_join", one,
-                    L10n::Format("explorer.nearby_more",
-                        Text::Number(static_cast<unsigned long long>(
-                            neighbours[i].extra))));
             }
             // Entries are separated by a full stop and their own parts by
             // commas, so a listener can hear where one thing ends.
