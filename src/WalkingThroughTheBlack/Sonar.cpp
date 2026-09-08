@@ -12,6 +12,7 @@
 #include "L10n.h"
 #include "Log.h"
 #include "Loot.h"
+#include "Markers.h"
 #include "Modal.h"
 #include "Navigation.h"
 #include "Ring.h"
@@ -1312,7 +1313,7 @@ namespace Sonar
         const bool repeat = action == Keys::Repeat;
         if (!category && !item && (!g_liveActive ||
             (!repeat && verb != Keys::SonarOrder && verb != Keys::SonarActions &&
-             verb != Keys::Describe))) return false;
+             verb != Keys::Describe && verb != Keys::MarkerMenu))) return false;
         if (IsOpen() || Modal::Holder() != NULL) return false;
 
         const bool entering = !g_liveActive;
@@ -1369,7 +1370,11 @@ namespace Sonar
                 return true;
             }
             if (!RefreshLiveEntry(entries)) return true;
-            if (repeat)
+            if (verb == Keys::MarkerMenu)
+            {
+                Markers::OpenTarget(g_liveEntry.handle, g_liveEntry.name);
+            }
+            else if (repeat)
             {
                 SpeakLive(Row(entries, g_liveFilter, g_liveIndex, false));
             }
@@ -1490,6 +1495,13 @@ namespace Sonar
             if (action == Keys::Back)
             {
                 Close(true, keyCode);
+                return;
+            }
+            if (verb == Keys::MarkerMenu)
+            {
+                const Entry* entry = CurrentEntry();
+                if (entry != NULL) Markers::OpenTarget(entry->handle, entry->name, true);
+                else Speech::Say(L10n::T("markers.no_target"), Speech::Interrupt, "markers");
                 return;
             }
             if (verb == Keys::SonarOrder)

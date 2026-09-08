@@ -101,6 +101,9 @@ $modOut = Join-Path $Out 'mod'
 New-Item -ItemType Directory -Path (Join-Path $modOut 'lang') -Force | Out-Null
 
 $files = @(
+        @{ From = (Join-Path $Root 'mod\sounds\sonar\focus1.wav'); To = 'sounds\sonar\focus1.wav' },
+        @{ From = (Join-Path $Root 'mod\sounds\sonar\focus2.wav'); To = 'sounds\sonar\focus2.wav' },
+        @{ From = (Join-Path $Root 'mod\sounds\sonar\focus3.wav'); To = 'sounds\sonar\focus3.wav' },
     @{ From = $dll;                                                       To = "$ModName.dll" },
     @{ From = (Join-Path $Root "mod\$ModName.mod");                       To = "$ModName.mod" },
     @{ From = (Join-Path $Root "mod\$ModName.cfg");                       To = "$ModName.cfg" },
@@ -111,6 +114,8 @@ $files = @(
 )
 foreach ($file in $files) {
     if (-not (Test-Path -LiteralPath $file.From)) { throw "Missing from the repo: $($file.From)" }
+    $parent = Split-Path (Join-Path $modOut $file.To) -Parent
+    New-Item -ItemType Directory -Path $parent -Force | Out-Null
     Copy-Item -LiteralPath $file.From -Destination (Join-Path $modOut $file.To) -Force
     Write-Ok ("mod\" + $file.To)
 }

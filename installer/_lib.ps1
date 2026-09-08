@@ -349,6 +349,9 @@ function Get-Payload {
     # KeepExisting marks the files that become the player's the moment they are
     # installed. A reinstall must never overwrite settings somebody tuned by ear.
     $payload = @(
+        @{ From = (Join-Path $Root 'mod\sounds\sonar\focus1.wav'); To = 'sounds\sonar\focus1.wav' },
+        @{ From = (Join-Path $Root 'mod\sounds\sonar\focus2.wav'); To = 'sounds\sonar\focus2.wav' },
+        @{ From = (Join-Path $Root 'mod\sounds\sonar\focus3.wav'); To = 'sounds\sonar\focus3.wav' },
         @{ From = $dll;                                    To = "$Script:ModName.dll" },
         @{ From = (Join-Path $mod "$Script:ModName.mod");   To = "$Script:ModName.mod" },
         @{ From = (Join-Path $mod 'RE_Kenshi.json');        To = 'RE_Kenshi.json' },

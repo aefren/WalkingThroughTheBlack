@@ -14,6 +14,7 @@
 #include "Navigation.h"
 #include "Speech.h"
 #include "Sonar.h"
+#include "Markers.h"
 #include "SonarCategories.h"
 #include "SonarSettings.h"
 #include "Text.h"
@@ -1973,7 +1974,7 @@ namespace Explorer
                            action == Keys::ExplorerItemNext;
         if (!cycle && (!g_itemActive || (action != Keys::Repeat &&
             verb != Keys::SonarOrder && verb != Keys::SonarActions &&
-            verb != Keys::Describe))) return false;
+            verb != Keys::Describe && verb != Keys::MarkerMenu))) return false;
         try
         {
             Sonar::ReleaseFocus();
@@ -2013,7 +2014,9 @@ namespace Explorer
                 SayItem(L10n::Format("explorer.item_gone", item.targetName));
                 return true;
             }
-            if (verb == Keys::Describe)
+            if (verb == Keys::MarkerMenu)
+                Markers::OpenTarget(item.handle, item.targetName);
+            else if (verb == Keys::Describe)
             {
                 const std::string description = Descriptions::Read(object);
                 SayItem(description.empty() ? L10n::T("sheet.no_description") : description);

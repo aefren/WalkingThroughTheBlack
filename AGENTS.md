@@ -50,6 +50,37 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Favoritos sonoros (8 sep 2026, modelo confirmado; escalonado pendiente con NVDA).**
+Alt+F sobre un objetivo del sonar/explorador elige Focus 1/2/3 o desactiva su
+marcador; `[`/`]` recorren favoritos con órdenes, descripción y repetición.
+Suenan todos por turnos separados al menos 500 ms (`marker_stagger_ms`).
+Cadencia base desde el último inicio: 1000 ms hasta 200 m; 2000 ms por encima.
+Si coinciden, espera el más reciente listo; solo un pulso pendiente por marcador.
+Con tres o más cercanos se alarga la cadencia para que todos tengan turno.
+El jugador confirma paneo con Mercenary solo y corrige el modelo solicitado:
+paneo angular estéreo de potencia constante como Godot 4.6, 12/6 al centro,
+9 izquierda, 3 derecha; `marker_panning_strength = 1.0`. Pitch por distancia
+hacia delante/detrás, base `marker_pitch_scale = 1.0`; por elección explícita,
+una octava cada 100 m, con límite final ×0,5..2. La altura no altera el audio.
+Volumen lineal: −0,1 cada 50 m, silencio desde 500. Origen: personaje;
+orientación: cámara. Menús y pérdida de primer plano suspenden; pausa manual
+conserva sonidos. Persistencia por guardado en `markers/` dentro del mod;
+hooks de guardar/cargar/reset, sin escribir partidas. Se retiran las antiguas
+claves de metros por punto/semitono. El log incluye componentes lateral/frontal
+y controles solicitados frente a devueltos por DirectSound después de Play.
+2079 comprobaciones de lógica/almacenamiento y 28 de audio con límites simulados,
+12 escenarios de CFG y 18 lecturas con DirectSound real, sin fallos.
+Release x64 v100 /W4 /WX sin errores ni avisos e instalada por el script.
+DLL, español y Focus coinciden por SHA-256; CFG, preferencias, favoritos y
+tres archivos externos conservados.
+El jugador confirma ahora el modelo angular y pitch delante/detrás y pide
+escalonado. 2080 comprobaciones de regresión y 207 de turnos pasan sin fallos.
+La cola se descarta al suspender o invalidar objetivos; se actualiza la posición
+durante la espera y no se acumulan repeticiones. El log añade waited_ms/gap_ms.
+Falta escuchar el escalonado en Kenshi.
+El jugador autoriza el commit el 9 sep 2026; no documenta por separado la
+prueba auditiva del escalonado. Detalles y límites: `docs/marcadores.md`.
+
 **Controles tras diálogo/comercio (8 sep 2026, funcionamiento confirmado por el jugador).**
 El log de 18:49–19:21 confirma exploración antes de hablar con Barman y,
 tras cerrar comercio, teclas recibidas pero rechazadas con `control 0` y

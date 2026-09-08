@@ -122,6 +122,17 @@ namespace Config
     // The world sonar. The coordinate-to-metre ratio is deliberately exposed:
     // it is a reverse-engineered engine convention that must remain calibratable
     // rather than masquerading as an immutable fact.
+    const std::string& KeyMarkerMenu();
+    const std::string& KeyMarkerPrevious();
+    const std::string& KeyMarkerNext();
+    float MarkerPanningStrength();
+    float MarkerPitchScale();
+    unsigned MarkerPitchDistanceMetres();
+    unsigned MarkerFadeMetres();
+    unsigned MarkerNearMetres();
+    unsigned MarkerNearMs();
+    unsigned MarkerFarMs();
+    unsigned MarkerStaggerMs();
     unsigned SonarRadiusMetres();
     unsigned SonarMaxResults();
     unsigned SonarUnitsPerMetre();

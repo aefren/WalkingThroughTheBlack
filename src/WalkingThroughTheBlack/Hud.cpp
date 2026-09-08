@@ -14,6 +14,7 @@
 #include "L10n.h"
 #include "Log.h"
 #include "Loot.h"
+#include "Markers.h"
 #include "Modal.h"
 #include "Navigation.h"
 #include "Pack.h"
@@ -361,6 +362,7 @@ namespace
         case Keys::SneakToggle: Behaviour::ToggleSneak(mainbar); break;
         case Keys::Behaviour: Behaviour::Open(mainbar); break;
         case Keys::Sonar:
+            Markers::ReleaseFocus();
             Explorer::ReleaseItemFocus();
             Sonar::Open();
             break;
@@ -467,6 +469,7 @@ namespace Hud
             g_pauseWatching = false;
             g_characterStatusPending = 0;
             Sonar::Reset();
+            Markers::Reset();
             SonarSettings::Reset();
             Journal::Reset();
             Sheet::Reset();
@@ -497,6 +500,7 @@ namespace Hud
         {
             if (::key == NULL || ::key->keyboard == NULL)
             {
+                Markers::Tick(false);
                 return;
             }
 
@@ -507,6 +511,7 @@ namespace Hud
             const bool canExplore = CanExplore(mainbar);
             Camera::Tick(canExplore);
             Explorer::Tick(canExplore);
+            Markers::Tick(canExplore);
             Navigation::Tick();
             Watcher::Tick();
 
@@ -602,6 +607,13 @@ namespace Hud
                         continue;
                     }
 
+                    if (Markers::IsOpen())
+                    {
+                        if (canQuery) Markers::HandleKey(code, shift, control, alt);
+                        g_down[code] = down;
+                        continue;
+                    }
+
                     if (Sonar::IsOpen())
                     {
                         if (canQuery) Sonar::HandleKey(code, shift, control, alt);
@@ -669,11 +681,19 @@ namespace Hud
                     const Keys::Action action =
                         Keys::GameplayOf(code, shift, control, alt);
                     const bool worldVerb = action == Keys::SonarOrder ||
+                        action == Keys::MarkerMenu ||
                         action == Keys::SonarActions ||
                         action == Keys::LocationReport || action == Keys::Describe;
                     if ((action == Keys::None || worldVerb) && CanExplore(mainbar) &&
+                        Markers::HandleWorldKey(code, shift, control, alt))
+                    {
+                        g_down[code] = down;
+                        continue;
+                    }
+                    if ((action == Keys::None || worldVerb) && CanExplore(mainbar) &&
                         Explorer::HandleItemKey(code, shift, control, alt))
                     {
+                        Markers::ReleaseFocus();
                         g_down[code] = down;
                         continue;
                     }
@@ -683,12 +703,18 @@ namespace Hud
                     if ((action == Keys::None || worldVerb) && CanExplore(mainbar) &&
                         Sonar::HandleWorldKey(code, shift, control, alt))
                     {
+                        Markers::ReleaseFocus();
                         Explorer::ReleaseItemFocus();
                         Explorer::Suspend();
                         g_down[code] = down;
                         continue;
                     }
-                    if (action != Keys::None && !worldVerb)
+                    if (action == Keys::MarkerMenu)
+                    {
+                        if (CanExplore(mainbar))
+                            Speech::Say(L10n::T("markers.no_target"), Speech::Interrupt, "markers");
+                    }
+                    else if (action != Keys::None && !worldVerb)
                     {
                         Log::Write(std::string("HUD: key for ") + Keys::Name(action) +
                                    (canQuery ? " accepted." : " ignored by the UI-state filter."));
@@ -704,7 +730,10 @@ namespace Hud
                         if (CanExplore(mainbar))
                         {
                             if (Keys::WorldOf(code, shift, control, alt) != Keys::None)
+                            {
+                                Markers::ReleaseFocus();
                                 Sonar::ReleaseFocus();
+                            }
                             Explorer::HandleKey(code, shift, control, alt);
                         }
                         else

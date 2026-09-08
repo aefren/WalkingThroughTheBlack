@@ -10,6 +10,8 @@
 #include "Journal.h"
 #include "L10n.h"
 #include "Log.h"
+#include "Markers.h"
+#include "Text.h"
 #include "Version.h"
 
 #include <string>
@@ -37,6 +39,9 @@ namespace
     void (*g_dialogueText)(DialogueWindow*, const std::string&) = 0;
     void (*g_dialogueResponses)(DialogueWindow*, const Ogre::vector<std::string>::type&) = 0;
     void (*g_mainBarUpdate)(MainBarGUI*) = 0;
+    int (*g_saveGame)(SaveManager*, const std::string&, const std::string&) = 0;
+    int (*g_loadGame)(SaveManager*, const std::string&, const std::string&) = 0;
+    void (*g_resetGame)(GameWorld*) = 0;
     void (*g_addMessage)(ManagementScreen*, const std::string&,
                          const std::string&, MessageLogColor) = 0;
 
@@ -44,6 +49,41 @@ namespace
     {
         NewGameWindow* window = static_cast<NewGameWindow*>(context);
         return window != 0 && window->getVisible();
+    }
+
+    // The lower funnel includes quicksave/autosave and both public load
+    // overloads. A queued request is not a completed save. Kenshi 1.0.68's
+    // native implementations return zero on success (verified in the running
+    // RE_Kenshi executable); the return value and arguments are untouched.
+    int SaveGameHook(SaveManager* self, const std::string& location, const std::string& name)
+    {
+        const int result = g_saveGame(self, location, name);
+        try
+        {
+            Log::Write("Markers: SaveManager::saveGame result " + Text::Signed(result));
+            if (result == 0) Markers::Saved(location, name);
+        }
+        catch (...) { Log::Write("Markers: native save callback failed."); }
+        return result;
+    }
+
+    int LoadGameHook(SaveManager* self, const std::string& location, const std::string& name)
+    {
+        const int result = g_loadGame(self, location, name);
+        try
+        {
+            Log::Write("Markers: SaveManager::loadGame result " + Text::Signed(result));
+            if (result == 0) Markers::Load(location, name);
+        }
+        catch (...) { Log::Write("Markers: native load callback failed."); }
+        return result;
+    }
+
+    void ResetGameHook(GameWorld* self)
+    {
+        try { Markers::Reset(); }
+        catch (...) { Log::Write("Markers: world reset callback failed."); }
+        g_resetGame(self);
     }
 
     bool AdvancedOptionsVisible(void* context)
@@ -152,6 +192,7 @@ namespace
         try
         {
             Log::Write("Hooks: the title screen was built.");
+            Markers::Reset();
             RegisterTitleFlow(screen);
         }
         catch (...)
@@ -323,6 +364,9 @@ namespace Hooks
                 &g_dialogueResponses, "DialogueWindow::setResponses");
             Add(&MainBarGUI::_NV_update, MainBarUpdateHook,
                 &g_mainBarUpdate, "MainBarGUI::update");
+            Add(&SaveManager::saveGame, SaveGameHook, &g_saveGame, "SaveManager::saveGame");
+            Add(&SaveManager::loadGame, LoadGameHook, &g_loadGame, "SaveManager::loadGame");
+            Add(&GameWorld::resetGame, ResetGameHook, &g_resetGame, "GameWorld::resetGame");
 
             // The lock has to exist before the first line can arrive, and the
             // first line can arrive on another thread the moment the hook is

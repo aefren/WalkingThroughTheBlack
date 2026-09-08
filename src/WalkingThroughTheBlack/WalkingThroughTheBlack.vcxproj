@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Release|x64">
@@ -138,7 +138,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <AdditionalDependencies>KenshiLib.lib;MyGUIEngine_x64.lib;OgreMain_x64.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>dsound.lib;KenshiLib.lib;MyGUIEngine_x64.lib;OgreMain_x64.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
 
@@ -161,6 +161,9 @@
     <ClCompile Include="Log.cpp" />
     <ClCompile Include="Loot.cpp" />
     <ClCompile Include="InventoryAccess.cpp" />
+    <ClCompile Include="MarkerAudio.cpp" />
+    <ClCompile Include="Markers.cpp" />
+    <ClCompile Include="MarkerStore.cpp" />
     <ClCompile Include="Modal.cpp" />
     <ClCompile Include="Navigation.cpp" />
     <ClCompile Include="Pack.cpp" />
@@ -202,6 +205,10 @@
     <ClInclude Include="Loot.h" />
     <ClInclude Include="LootReceipt.h" />
     <ClInclude Include="InventoryAccess.h" />
+    <ClInclude Include="MarkerAudio.h" />
+    <ClInclude Include="Markers.h" />
+    <ClInclude Include="MarkerStore.h" />
+    <ClInclude Include="MarkerMath.h" />
     <ClInclude Include="Modal.h" />
     <ClInclude Include="Navigation.h" />
     <ClInclude Include="Pack.h" />

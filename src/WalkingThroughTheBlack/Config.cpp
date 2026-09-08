@@ -8,6 +8,9 @@
 #include "Text.h"
 
 #include <cstdlib>
+#include <float.h>
+#include <locale>
+#include <sstream>
 
 namespace
 {
@@ -87,6 +90,17 @@ namespace
     std::string g_keyWalkSpeedPrevious = "shift+w";
     std::string g_keySneak = "e";
     std::string g_keyBehaviour = "shift+a";
+    std::string g_keyMarkerMenu = "alt+f";
+    std::string g_keyMarkerPrevious = "leftbracket";
+    std::string g_keyMarkerNext = "rightbracket";
+    float g_markerPanningStrength = 1.0f;
+    float g_markerPitchScale = 1.0f;
+    unsigned g_markerPitchDistanceMetres = 100;
+    unsigned g_MarkerFadeMetres = 50;
+    unsigned g_MarkerNearMetres = 200;
+    unsigned g_MarkerNearMs = 1000;
+    unsigned g_MarkerFarMs = 2000;
+    unsigned g_markerStaggerMs = 500;
     std::string g_keySonar = "alt+a";
     std::string g_keySonarSettings = "alt+shift+a";
     std::string g_keySonarCategoryPrevious = "home";
@@ -350,6 +364,28 @@ namespace
         target = value;
     }
 
+    void ReadReal(const KeyValues::Map& values, const char* key,
+                  float lowest, float highest, float& target)
+    {
+        const KeyValues::Map::const_iterator found = values.find(key);
+        if (found == values.end()) return;
+        std::istringstream input(found->second);
+        input.imbue(std::locale::classic());
+        double parsed = 0;
+        if (!(input >> parsed) || !_finite(parsed) ||
+            input.peek() != std::char_traits<char>::eof())
+        {
+            Log::Write(std::string("Config: ") + key + " is not a finite decimal ('" +
+                found->second + "'); keeping " + Text::Decimal(target, 3) + ".");
+            return;
+        }
+        const double bounded = parsed < lowest ? lowest : parsed > highest ? highest : parsed;
+        target = static_cast<float>(bounded);
+        if (bounded != parsed)
+            Log::Write(std::string("Config: ") + key + "=" + found->second +
+                " is out of range; using " + Text::Decimal(target, 3) + ".");
+    }
+
     // Anything but "false", "no", "0" or "off" counts as on. A setting a player
     // half-edited should fail towards saying more, not towards silence.
     void ReadFlag(const KeyValues::Map& values, const char* key, bool& target)
@@ -453,6 +489,21 @@ namespace Config
             ReadText(values, "key_walk_speed_previous", g_keyWalkSpeedPrevious);
             ReadText(values, "key_sneak", g_keySneak);
             ReadText(values, "key_behaviour", g_keyBehaviour);
+            ReadText(values, "key_marker_menu", g_keyMarkerMenu);
+            ReadText(values, "key_marker_previous", g_keyMarkerPrevious);
+            ReadText(values, "key_marker_next", g_keyMarkerNext);
+            ReadReal(values, "marker_panning_strength", 0.0f, 1.0f, g_markerPanningStrength);
+            ReadReal(values, "marker_pitch_scale", 0.5f, 2.0f, g_markerPitchScale);
+            ReadNumber(values, "marker_pitch_distance_metres", 1, 10000, g_markerPitchDistanceMetres);
+            if (values.find("marker_pan_metres") != values.end() ||
+                values.find("marker_pitch_metres") != values.end())
+                Log::Write("Config: legacy marker_pan_metres/marker_pitch_metres ignored; "
+                    "markers now use angular panning and forward/back pitch.");
+            ReadNumber(values, "marker_fade_metres", 1, 10000, g_MarkerFadeMetres);
+            ReadNumber(values, "marker_near_metres", 1, 10000, g_MarkerNearMetres);
+            ReadNumber(values, "marker_near_ms", 100, 60000, g_MarkerNearMs);
+            ReadNumber(values, "marker_far_ms", 100, 60000, g_MarkerFarMs);
+            ReadNumber(values, "marker_stagger_ms", 1, 10000, g_markerStaggerMs);
             ReadText(values, "key_sonar",            g_keySonar);
             ReadText(values, "key_sonar_settings", g_keySonarSettings);
             ReadText(values, "key_sonar_category_previous", g_keySonarCategoryPrevious);
@@ -605,6 +656,17 @@ namespace Config
     const std::string& KeyWalkSpeedPrevious(){ return g_keyWalkSpeedPrevious; }
     const std::string& KeySneak()            { return g_keySneak; }
     const std::string& KeyBehaviour()        { return g_keyBehaviour; }
+    const std::string& KeyMarkerMenu() { return g_keyMarkerMenu; }
+    const std::string& KeyMarkerPrevious() { return g_keyMarkerPrevious; }
+    const std::string& KeyMarkerNext() { return g_keyMarkerNext; }
+    float MarkerPanningStrength() { return g_markerPanningStrength; }
+    float MarkerPitchScale() { return g_markerPitchScale; }
+    unsigned MarkerPitchDistanceMetres() { return g_markerPitchDistanceMetres; }
+    unsigned MarkerFadeMetres() { return g_MarkerFadeMetres; }
+    unsigned MarkerNearMetres() { return g_MarkerNearMetres; }
+    unsigned MarkerNearMs() { return g_MarkerNearMs; }
+    unsigned MarkerFarMs() { return g_MarkerFarMs; }
+    unsigned MarkerStaggerMs() { return g_markerStaggerMs; }
     unsigned SonarRadiusMetres()            { return g_sonarRadiusMetres; }
     unsigned SonarMaxResults()              { return g_sonarMaxResults; }
     unsigned SonarUnitsPerMetre()           { return g_sonarUnitsPerMetre; }

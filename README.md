@@ -107,6 +107,27 @@ rejections, Alt+D and pause restoration still need specific in-game verification
 
 ### In-game controls
 
+- Alt+F on an object or character selected in either sonar or the explorer opens
+  its favourite sound tags: Focus 1, Focus 2, Focus 3. Up/Down browse;
+  Enter/Space choose; Backspace cancels. An existing favourite also offers
+  Disable marker. Changing its sound keeps a single marker for that object.
+- `[` / `]` cycle favourites and announce current name, direction, distance and
+  sound. Enter walks there, Shift+Enter opens its orders, D describes and F1 or
+  numpad 5 repeats. An unavailable target remains listed and removable with Alt+F.
+- All available markers take turns, with at least 500 ms between starts. Their
+  base repeat interval is one second through 200 m and two seconds beyond;
+  waiting markers can extend that interval. Angular stereo panning places
+  12/6 o'clock in the centre and 9/3 at the left/right extremes, with strength
+  1.0. Pitch rises ahead and falls behind, reaching one octave at 100 m in
+  either direction, with base pitch scale 1.0. Height does not affect audio.
+  Volume loses 0.1 per 50 m and is silent from 500 m. The selected character
+  is the origin; camera heading sets the horizontal axes.
+  Manual pause keeps the sounds; menus, dialogues and loss of foreground suspend
+  them. Favourite lists are stored per save inside the mod's `markers` folder,
+  including quicksaves/autosaves. Save a new game once to store its favourites.
+  Importing starts without markers. The player has confirmed the spatial audio;
+  specific in-game verification of the new staggered timing remains pending.
+
 - 1–9: select that squad character and announce name and status. 0 selects the
   tenth. Press the same number twice to retain Kenshi's camera-focus behaviour.
 - S: selected character name, current status and goal.

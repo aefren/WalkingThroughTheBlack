@@ -12,6 +12,16 @@
 
 ---
 
+### 8 sep 2026: marcadores sonoros de favoritos
+
+La ampliación posterior de favoritos sonoros está documentada en
+[`marcadores.md`](marcadores.md): Alt+F para asignar Focus 1/2/3 o quitar un
+marcador; corchetes para recorrerlos; reproducción posicional con inicios
+escalonados cada medio segundo y persistencia por guardado dentro de la carpeta
+del mod. El jugador confirma el paneo/pitch; el nuevo escalonado está pendiente
+de verificación auditiva con NVDA. Conserva las sesiones compartidas
+de entrada y pausa descritas a continuación.
+
 ### 8 sep 2026: controles bloqueados tras diálogo y comercio
 
 El jugador informa de silencio en flechas, Alt+Inicio y Alt+Fin. La sesión de

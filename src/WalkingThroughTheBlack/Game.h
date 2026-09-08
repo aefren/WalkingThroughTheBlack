@@ -62,6 +62,7 @@
 #include <kenshi/InputHandler.h>
 #include <kenshi/Globals.h>
 #include <kenshi/GameWorld.h>
+#include <kenshi/SaveManager.h>
 #include <kenshi/PlayerInterface.h>
 #include <kenshi/Building/Building.h>
 #include <kenshi/Building/DoorStuff.h>
