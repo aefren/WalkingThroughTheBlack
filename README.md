@@ -115,7 +115,9 @@ rejections, Alt+D and pause restoration still need specific in-game verification
 - Space: pause or unpause, announcing the resulting state.
 - F2, F3 and F4: normal, fast and fastest game speed.
 - Home / End: previous / next sonar category directly during play. Categories
-  wrap through allies, buildings, others, items, resources, hostiles and neutrals,
+  wrap through allies, neutrals, hostiles, buildings, navigation structures,
+  environmental objects, interactable objects, resources, containers, trading,
+  stationary weapons and items,
   announcing the current count, including empty categories.
 - Page Up / Page Down: previous / next target in that category, wrapping at
   both ends. Each press refreshes the list, distances, directions and door
@@ -138,7 +140,7 @@ rejections, Alt+D and pause restoration still need specific in-game verification
 
   It opens on your allies. Both Left/Right here and Home/End in the integrated
   sonar cycle: allies, neutral characters, hostiles, buildings, navigation
-  structures, environmental objects, interactable objects, containers, trading,
+  structures, environmental objects, interactable objects, resources, containers, trading,
   stationary weapons, and items. Neutral characters are everybody who is
   neither yours nor hostile, including shopkeepers and townsfolk.
 
@@ -149,8 +151,8 @@ rejections, Alt+D and pause restoration still need specific in-game verification
   state, ramps and recognized staircases. Environmental objects contains Small
   Barrel, Rum Barrels, Large Basket, Wooden Barrel, Table, Torch Post, Ceiling
   Lamp and Holy Street Torch. Interactable objects contains Camp Bed, Bench,
-  Sitting Pillow, Campfire, Stool, Outhouse and Bed, plus ore deposits previously
-  in Resources. Resources is no longer a category. Containers contains Safe
+  Sitting Pillow, Campfire, Stool, Outhouse and Bed. Resources contains ore
+  deposits in its own category. Containers contains Safe
   and Weapon Cabinet; Trading contains Shop Counter; Stationary weapons contains
   Mounted Crossbow and Mounted Crossbow mkII. Items retains the existing loose
   objects. Each target belongs to one category even with the buildings use
@@ -314,7 +316,7 @@ rejections, Alt+D and pause restoration still need specific in-game verification
   regions: background and foreground, each read left, centre, right. It counts
   each occupied sonar category, in the same order: allies, neutrals, hostiles,
   buildings, navigation structures, environmental objects, interactable objects,
-  containers, trading objects, stationary weapons and pickup items. Animals use
+  resources, containers, trading objects, stationary weapons and pickup items. Animals use
   their ally, neutral or hostile category too. Discovered settlements follow the
   categories in each sector. Empty categories, empty regions and your selected
   character are omitted. By default, individual names and distances are omitted too. For example:
@@ -324,7 +326,8 @@ rejections, Alt+D and pause restoration still need specific in-game verification
   Background means the top half of the view, not behind your character.
   Alt+Shift+A opens sonar settings (`key_sonar_settings`) to control this detail.
   Shift+A continues to open behaviour modes; Alt+A opens the sonar list.
-  Up/Down browse eleven sonar categories and settlements; Space or Enter checks
+  Up/Down browse twelve sonar categories and settlements, including Resources
+  immediately after Interactable objects; Space or Enter checks
   or unchecks a category, and Backspace closes. Checked categories read the
   number of objects with each name: for example, "1 Small Sack, 1 Table" replaces
   "2 buildings". Unchecked categories retain their counts. All start unchecked;

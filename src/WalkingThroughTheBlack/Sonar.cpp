@@ -336,6 +336,7 @@ namespace
         case FilterNavigation:
         case FilterEnvironmental:
         case FilterInteractables:
+        case FilterResources:
         case FilterContainers:
         case FilterTrading:
         case FilterStationaryWeapons:

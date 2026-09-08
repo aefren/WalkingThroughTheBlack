@@ -26,6 +26,7 @@ namespace SonarCategories
         case FilterNavigation: return "navigation structures";
         case FilterEnvironmental: return "environmental objects";
         case FilterInteractables: return "interactable objects";
+        case FilterResources: return "resources";
         case FilterContainers: return "containers";
         case FilterTrading: return "trading";
         case FilterStationaryWeapons: return "stationary weapons";
@@ -54,6 +55,8 @@ namespace SonarCategories
             return count == 1 ? "sonar.count.environmental" : "sonar.count.environmentals";
         case FilterInteractables:
             return count == 1 ? "sonar.count.interactable" : "sonar.count.interactables";
+        case FilterResources:
+            return count == 1 ? "sonar.count.resource" : "sonar.count.resources";
         case FilterContainers:
             return count == 1 ? "sonar.count.container" : "sonar.count.containers";
         case FilterTrading:
@@ -82,6 +85,7 @@ namespace SonarCategories
         case FilterNavigation: return "sonar.category.navigation";
         case FilterEnvironmental: return "sonar.category.environmental";
         case FilterInteractables: return "sonar.category.interactables";
+        case FilterResources: return "sonar.category.resources";
         case FilterContainers: return "sonar.category.containers";
         case FilterTrading: return "sonar.category.trading";
         case FilterStationaryWeapons: return "sonar.category.stationary_weapons";
@@ -269,8 +273,8 @@ namespace SonarCategories
         }
         if (World::IsResource(name))
         {
-            why = "resource merged into interactable objects";
-            return building->isPhysical() ? FilterInteractables : FilterCount;
+            why = "resource";
+            return building->isPhysical() ? FilterResources : FilterCount;
         }
         // Unlisted buildings retain their previous eligibility. Switching off
         // that filter never moves explicitly assigned objects back here.

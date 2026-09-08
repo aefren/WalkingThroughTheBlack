@@ -23,6 +23,7 @@ namespace SonarCategories
         FilterNavigation,
         FilterEnvironmental,
         FilterInteractables,
+        FilterResources,
         FilterContainers,
         FilterTrading,
         FilterStationaryWeapons,

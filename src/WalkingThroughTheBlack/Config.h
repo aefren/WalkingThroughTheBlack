@@ -146,7 +146,7 @@ namespace Config
     const std::string& SonarResourceNames();
 
     // Exact names or FCS ids, comma separated, ignoring case and whitespace.
-    // Resource detection remains a name-fragment rule and feeds interactables.
+    // Resource detection uses a name-fragment rule for its own sonar category.
     const std::string& SonarNavigationStructures();
     const std::string& SonarEnvironmentalObjects();
     const std::string& SonarInteractableObjects();

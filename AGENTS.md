@@ -50,6 +50,26 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Recursos en categoría propia (8 sep 2026, funcionamiento confirmado por el jugador).**
+Alt+A, Inicio/Fin y Alt+Fin separan los yacimientos de objetos interactuables:
+Recursos va inmediatamente después, para un total de doce categorías.
+Se conserva la detección por `sonar_resource_names`, la prioridad de asignaciones
+explícitas, las exclusiones, el requisito físico y las órdenes existentes.
+Alt+Mayús+A incorpora Recursos con su propia casilla y clave persistente
+`sonar.category.resources`; las preferencias anteriores conservan su identidad.
+La nueva casilla comienza desmarcada, como las demás. Textos en inglés y español.
+Release x64 con v100 compilada sin errores ni avisos; las tres claves nuevas y
+sus parámetros coinciden en ambos idiomas. Instalada con tools/dev-install.ps1;
+DLL y traducción instalada coinciden por SHA-256. El instalador conserva el CFG.
+El jugador confirma que funciona y autoriza el commit tras revisar el log.
+La sesión de 16:19–16:27 confirma 0 interactuables, 1 recurso y selección de
+Small Copper Resource a las 16:25:59; Alt+Fin también lo cuenta como recurso.
+Sin excepciones ni fallos de Tolk registrados. Esta sesión no registra apertura
+ni cambios en ajustes; no demuestra por sí sola su persistencia o las órdenes.
+A las 16:21:34 reaparece el aviso de ruta bloqueada con pathFailed=no y
+probablyStuck=no, hallazgo previo ajeno a esta separación que sigue pendiente.
+Esta separación sustituye la fusión descrita en las notas históricas siguientes.
+
 **Saqueo de personajes caídos (8 sep 2026, apertura y recogida probadas por el jugador).**
 Loot desde las órdenes del sonar/cursor solicita `TW_LOOTING` y espera a verificar
 la pareja nativa antes de abrir la lista hablada. Incluye equipo y mochila equipada;
