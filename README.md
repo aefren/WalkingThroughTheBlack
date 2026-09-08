@@ -120,7 +120,8 @@ rejections, Alt+D and pause restoration still need specific in-game verification
   12/6 o'clock in the centre and 9/3 at the left/right extremes, with strength
   1.0. Pitch rises ahead and falls behind, reaching one octave at 100 m in
   either direction, with base pitch scale 1.0. Height does not affect audio.
-  Volume loses 0.1 per 50 m and is silent from 500 m. The selected character
+  Volume decreases continuously by 0.1 per 20 m, staying at a minimum of 0.1
+  from 180 m onwards. The selected character
   is the origin; camera heading sets the horizontal axes.
   Manual pause keeps the sounds; menus, dialogues and loss of foreground suspend
   them. Favourite lists are stored per save inside the mod's `markers` folder,

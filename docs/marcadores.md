@@ -58,8 +58,9 @@ oyente, conservando los favoritos. La distancia se mide horizontalmente y con
   la bajan. El cambio es continuo y lineal en semitonos: a +50 m es ×√2 y
   a −50 m, ×√0,5. A los lados el tono es neutro. La frecuencia final conserva
   el límite absoluto de ×0,5 a ×2, también al modificar el tono base.
-- Volumen: amplitud lineal `max(0, 1 − metros / 500)`. A 50 m es 0,9;
-  a 200 m, 0,6; desde 500 m, silencio. El favorito sigue en la lista.
+- Volumen: amplitud lineal `max(0.1, 1 - metros / 200)`.
+  Pierde 0,1 cada 20 m de forma continua: a 20 m es 0,9; a 100 m, 0,5;
+  desde 180 m permanece en 0,1. La distancia no silencia un objetivo disponible.
 
 La altura sigue disponible en la lectura hablada, pero no altera la mezcla.
 `pitch_scale` tiene el significado de multiplicador de frecuencia de Godot;
@@ -120,17 +121,47 @@ mover o renombrar el guardado fuera del juego no arrastra esa asociación.
 Valores configurables: `key_marker_menu`, `key_marker_previous`,
 `key_marker_next`, `marker_panning_strength` (1.0, de 0 a 1),
 `marker_pitch_scale` (1.0, de 0,5 a 2), `marker_pitch_distance_metres` (100 por
-octava), `marker_fade_metres` (50 por 0,1),
+octava), `marker_fade_metres` (20 por 0,1),
 `marker_near_metres` (200), `marker_near_ms` (1000), `marker_far_ms` (2000)
 y `marker_stagger_ms` (500, rango 1–10000 ms entre inicios).
-El límite de una octava en cada sentido es fijo. Las configuraciones anteriores
+El límite de una octava en cada sentido y el volumen mínimo de 0,1 son fijos.
+Un `marker_fade_metres` explícito conserva su valor; si falta, se usan 20 metros.
+Las configuraciones anteriores
 usan estos valores predeterminados sin necesidad de sobrescribirlas.
 Los decimales del CFG usan punto. Los valores inválidos conservan el valor
 predeterminado y los que exceden el rango se limitan y registran. Las claves
 anteriores `marker_pan_metres` y `marker_pitch_metres` se ignoran, con aviso
 en el log, para que una configuración antigua no recupere el modelo retirado.
 
-## Verificación
+## Volumen mínimo y atenuación revisada, 9 sep 2026
+
+Por petición del jugador, la pérdida de amplitud pasa de 0,1 cada 50 metros a
+0,1 cada 20, conservando la interpolación continua. El mínimo fijo es 0,1:
+se alcanza a 180 metros con el ajuste predeterminado y permanece al alejarse.
+Esto sustituye el silencio a 500 metros de las pruebas históricas siguientes.
+Se cambia `MarkerMath::Calculate` y el valor predeterminado y distribuido de
+`marker_fade_metres`. Los objetivos no disponibles siguen deteniéndose;
+paneo, pitch, turnos, cadencias y persistencia conservan su funcionamiento.
+
+330 comprobaciones temporales con el código real de marcadores, configuración,
+teclas y almacenamiento, sustituyendo los límites del juego/audio y el reloj,
+pasan sin fallos. Incluyen 19 distancias para cada Focus, ambos lados de 20 y
+180 metros, retorno desde lejos, actualización de volumen durante la espera,
+turnos a 500 metros, objetivos desaparecidos, guardas, errores y configuración
+personalizada. No comprueban la salida auditiva de Kenshi.
+
+Release x64 v100 con /W4 /WX compilada sin errores ni avisos e instalada mediante
+`tools/dev-install.ps1` con Kenshi cerrado. DLL, español y tres Focus coinciden
+por SHA-256. Los ocho archivos protegidos (CFG, preferencias del sonar, tres
+archivos externos y tres auxiliares de favoritos) conservan sus hashes.
+El CFG instalado no contiene `marker_fade_metres`, por lo que usa el nuevo
+valor predeterminado sin sobrescribir ajustes. Pendiente de prueba auditiva:
+marcar con Alt+F, acercarse y alejarse, comprobar volumen a 20/100/180 metros
+y que continúa al mínimo más allá de 500 metros si el objetivo está disponible.
+El jugador autoriza el commit de esta revisión el 9 sep 2026. La autorización
+no documenta por separado la prueba auditiva de estos límites.
+
+## Verificación histórica
 
 La primera batería temporal ejecutó 702 comprobaciones con el código real de
 marcadores, configuración, teclas, localización, distancias y almacenamiento,

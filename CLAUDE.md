@@ -62,7 +62,8 @@ paneo angular estéreo de potencia constante como Godot 4.6, 12/6 al centro,
 9 izquierda, 3 derecha; `marker_panning_strength = 1.0`. Pitch por distancia
 hacia delante/detrás, base `marker_pitch_scale = 1.0`; por elección explícita,
 una octava cada 100 m, con límite final ×0,5..2. La altura no altera el audio.
-Volumen lineal: −0,1 cada 50 m, silencio desde 500. Origen: personaje;
+Volumen lineal (revisado el 9 sep): −0,1 cada 20 m, mínimo 0,1 desde 180 m;
+pendiente de prueba auditiva de esta curva. Origen: personaje;
 orientación: cámara. Menús y pérdida de primer plano suspenden; pausa manual
 conserva sonidos. Persistencia por guardado en `markers/` dentro del mod;
 hooks de guardar/cargar/reset, sin escribir partidas. Se retiran las antiguas

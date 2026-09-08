@@ -15,7 +15,7 @@ namespace MarkerMath
     {
         float pan;       // -1..1, angular stereo energy balance
         float pitch;     // playback frequency ratio, one octave either way
-        float volume;    // linear amplitude, 0..1
+        float volume;    // linear amplitude, 0.1..1 for a live marker
         unsigned interval;
     };
 
@@ -43,7 +43,8 @@ namespace MarkerMath
         const float baseOctaves = std::log(pitchScale) / std::log(2.0f);
         const float octaves = Clamp(baseOctaves + forward / pitchDistanceMetres, -1.0f, 1.0f);
         mix.pitch = std::pow(2.0f, octaves);
-        mix.volume = Clamp(1.0f - distance / (10.0f * fadeMetres), 0.0f, 1.0f);
+        // Distance must not silence a live favourite: retain a 0.1 floor.
+        mix.volume = Clamp(1.0f - distance / (10.0f * fadeMetres), 0.1f, 1.0f);
         mix.interval = distance <= nearMetres ? nearMs : farMs;
         return mix;
     }

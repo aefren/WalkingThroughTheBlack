@@ -96,7 +96,7 @@ namespace
     float g_markerPanningStrength = 1.0f;
     float g_markerPitchScale = 1.0f;
     unsigned g_markerPitchDistanceMetres = 100;
-    unsigned g_MarkerFadeMetres = 50;
+    unsigned g_MarkerFadeMetres = 20;
     unsigned g_MarkerNearMetres = 200;
     unsigned g_MarkerNearMs = 1000;
     unsigned g_MarkerFarMs = 2000;
