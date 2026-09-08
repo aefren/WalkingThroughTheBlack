@@ -52,6 +52,15 @@ namespace Bearings
     // Twelve is straight ahead and three is a quarter turn to the right.
     unsigned Clock(const View& from, float targetX, float targetZ);
 
+    // Ogre uses a right-handed world with +Y up. Screen right is forward
+    // cross up: (-forwardZ, forwardX), NOT (forwardZ, -forwardX).
+    // Shared by spoken bearings and cursor movement; preserves input length.
+    void CameraRight(float forwardX, float forwardZ, float& rightX, float& rightZ);
+
+    // Clockwise degrees from +Z, without the configurable north offset.
+    // The camera controller and spoken compass must measure the same angle.
+    float HeadingDegrees(float facingX, float facingZ);
+
     // Eight directions in the camera frame, as translation keys. No horizontal
     // direction for a target within half a metre; never guess an unknown heading.
     const char* RelativeDirection(const View& from, float targetX, float targetZ);
@@ -59,11 +68,11 @@ namespace Bearings
     // Which of the eight compass points the view is looking towards, as an
     // L10n key.
     //
-    // Kenshi's recovered API names no world axis, so the mod calls +Z north and
-    // +X east: the same handedness the clock positions already use, verified by
-    // ear. That makes the heading internally consistent whatever the truth
-    // turns out to be, and sonar_north_offset_degrees turns all eight labels
-    // onto true north the day somebody can confirm it, without a new DLL.
+    // +Z is the default north reference, so -X is east in Ogre's right-handed
+    // world. The old +X-east convention mirrored the screen and was NOT
+    // validated by agreement between arrows and clocks: both were reversed.
+    // sonar_north_offset_degrees rotates the labels onto true north when that
+    // reference can be confirmed; it cannot repair a reflected compass.
     const char* Compass(const View& from);
 
     float Distance(float fromX, float fromZ, float toX, float toZ);

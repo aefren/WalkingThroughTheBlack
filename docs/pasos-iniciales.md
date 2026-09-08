@@ -1957,6 +1957,69 @@ dice «junto al cursor», no «junto a ti». Pendiente de verificar de oído y d
 la latencia nueva; no se afirma haber resuelto la diferencia entre geometría visible
 y colisión del edificio.
 
+### Direcciones: inversión lateral corregida (8 sep 2026)
+
+Implementado e instalado, pendiente de prueba auditiva. El jugador compara
+«Foreground: left, 1 resource» con «Small Copper Resource. 2 o'clock. 83 metres».
+El log de las 16:30:38–16:30:45 confirma la misma identidad
+`7-71289064-2134-11111-0` en ambas consultas. Alt+Fin proyecta las posiciones con
+las matrices de Ogre; el reloj construía el eje lateral con el signo contrario.
+Ogre usa coordenadas de mano derecha con +Y arriba: la derecha de una dirección
+horizontal `(fx, fz)` es `(-fz, fx)`. La fórmula anterior reflejaba las horas
+y las direcciones laterales; coincidir con las flechas no lo validaba porque
+estas repetían el mismo error.
+
+`Bearings::CameraRight` comparte ese eje entre `Clock`, `RelativeDirection` y
+`Explorer::MoveCursor`. Esto corrige Alt+A, el sonar integrado, los avisos de
+hostiles de `Watcher`, objetos y escaleras, las lecturas/órdenes del cursor y los
+cercanos. Las distancias, alturas y posiciones de destino se siguen midiendo
+igual; los pasos laterales del cursor pasan al lado correcto.
+
+También estaban reflejados la brújula y los giros. `HeadingDegrees` mide ahora
+el ángulo horario con `atan2(-x, z)` para brújula y cámara. +Z conserva su papel de
+referencia de norte y -X pasa a este; `sonar_north_offset_degrees` conserva su valor
+y sigue rotando las etiquetas. Esto fija la orientación de los ejes, sin afirmar
+que el norte de referencia esté calibrado contra el mapa de Kenshi.
+El signo inicial de la escala de guiñado se invierte con la medida, para que
+la primera calibración siga la dirección solicitada. El controlador conserva
+el límite de intentos, su calibración y el rechazo de cambios posteriores de signo.
+Los giros normales y finos usan la misma medida; inclinación y zoom no cambian.
+
+Alt+Fin conserva sus seis sectores: su proyección era correcta. Sus palabras
+izquierda/derecha se refieren a la pantalla completa; el reloj parte del personaje
+y los cercanos, del cursor. Si la cámara está desplazada, esos orígenes pueden
+producir diferencias legítimas de sector. La inversión corregida existía además
+de esa distinción.
+
+Verificación técnica: Release x64 v100 con /W4 /WX sin avisos ni errores.
+6.307 comprobaciones temporales fuera del repositorio compilan `Bearings.cpp`
+y los cuerpos reales de movimiento del cursor y control de giro. Se enlaza la
+biblioteca Ogre del juego: sus cuaterniones y matrices de vista proporcionan
+ejes independientes para 24 rumbos y seis inclinaciones, doce horas, ocho
+direcciones, pasos normales/largos y el caso sintético del cobre a las 10/83 m.
+Se comprueban límites de sector, coincidencia, rumbo desconocido, brújula y
+offset de norte, giros normales/finos y signo de calibración con la frontera de
+Kenshi simulada, y el formateador real con inglés/español. No se ha ejecutado
+el motor completo ni validado su teclado o su voz en esta comprobación.
+
+Instalado con `tools/dev-install.ps1`. DLL instalada y compilada idénticas por
+SHA-256; traducción española comprobada. Configuración personal, preferencias
+del sonar, `Plugins_x64.cfg`, `data/mods.cfg` y `RE_Kenshi.ini` conservan sus hashes.
+Pendiente con NVDA, antes de darlo por validado o hacer commit: repetir Alt+Fin
+y la fila del cobre sin cambiar personaje/cámara (esperado: las 10 en aquella
+posición), comparar Alt+A, probar izquierda/derecha del cursor, girar con Alt
+y flechas en ambos sentidos, repetir con Mayús para paso fino y consultar Alt+Z.
+Comprobar de nuevo el objetivo con F1 después de girar y las direcciones de cercanos.
+
+La sesión posterior del jugador (17:06–17:07 del 8 sep) corrobora la corrección
+para el recurso: a las 17:07:05 Alt+Fin dice «Foreground: left, 1 resource»;
+a las 17:07:11 el sonar dice «Small Copper Resource. 10 o'clock. 83 metres».
+Las dos lecturas registran la identidad `7-1228759808-2134-11111-0`. La captura
+no permite identificar con certeza la roca concreta. El log muestra además
+calibración de guiñado negativa y giros en ambos sentidos; eso no sustituye
+la validación auditiva de todos los controles. El jugador autoriza el commit
+tras esta revisión. El resto de los casos de prueba sigue pendiente.
+
 ### Fin: resumen de seis sectores de pantalla (7 sep 2026)
 
 Implementado, pendiente de verificación auditiva. Fin cuenta personas, objetos y

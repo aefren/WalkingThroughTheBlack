@@ -127,11 +127,10 @@ namespace Config
     unsigned SonarUnitsPerMetre();
 
     // Rotation applied to the spoken heading, in degrees. Kenshi's recovered
-    // API names no world axis, so the sonar calls +Z north and +X east -- the
-    // handedness its clock positions already use. The heading is internally
-    // consistent either way; this setting exists so that the day somebody can
-    // confirm where true north is, the eight labels move onto it without a new
-    // DLL. Same reasoning as SonarUnitsPerMetre, same kind of unknown.
+    // API names no world axis, so the sonar uses +Z as its north reference
+    // and -X as east, consistent with Ogre's right-handed camera. The offset
+    // rotates all eight labels when true north can be confirmed; the screen's
+    // left/right convention is fixed and must never depend on this setting.
     unsigned SonarNorthOffsetDegrees();
 
     // Whether unassigned buildings must pass the use/interior/shop filter.

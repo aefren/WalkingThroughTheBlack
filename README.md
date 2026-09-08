@@ -324,6 +324,10 @@ rejections, Alt+D and pause restoration still need specific in-game verification
   Doors and recognized staircases count as navigation structures. The same
   configurable category rules and exclusions apply as in the sonar.
   Background means the top half of the view, not behind your character.
+  Left and right here are screen regions. The sonar's clock measures from your
+  character using the camera's heading: 3 o'clock is right and 9 o'clock is left.
+  If the camera is off-centre, screen regions and character-relative directions
+  can differ.
   Alt+Shift+A opens sonar settings (`key_sonar_settings`) to control this detail.
   Shift+A continues to open behaviour modes; Alt+A opens the sonar list.
   Up/Down browse twelve sonar categories and settlements, including Resources

@@ -86,7 +86,7 @@ namespace
             // struct already refuses to make.
             return false;
         }
-        degrees = std::atan2(x, z) * 180.0f / kPi;
+        degrees = Bearings::HeadingDegrees(x, z);
         return true;
     }
 
@@ -164,7 +164,11 @@ namespace
     // measured value. Sign is inside the ratio, so a field that runs the other
     // way corrects itself on the first press instead of turning backwards for
     // the rest of the campaign.
-    float g_yawScale = kPi / 180.0f;
+    // The old atan2(x, z) increased counterclockwise. Clockwise heading negates
+    // that measurement, so its field-per-degree scale also changes sign.
+    // Keep the first probe in the requested direction; calibration still
+    // measures the magnitude and retains its existing sign-change guard.
+    float g_yawScale = -kPi / 180.0f;
     float g_pitchScale = kPi / 180.0f;
     bool g_yawMeasured = false;
     bool g_pitchMeasured = false;

@@ -50,6 +50,29 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Direcciones laterales corregidas (8 sep 2026, caso del recurso corroborado en el log).**
+El log de 16:30:38–16:30:45 sitúa el mismo Small Copper Resource en el sector
+izquierdo de Alt+Fin y a las 2 del sonar, a 83 metros. El reloj calculaba la derecha
+con el signo contrario al de Ogre. `Bearings::CameraRight` comparte ahora el eje
+correcto entre reloj, ocho direcciones de cercanos y flechas del explorador.
+La corrección alcanza ambos sonares, cursor/órdenes, escaleras y avisos del vigía.
+`HeadingDegrees` unifica brújula y giro de cámara: sentido horario desde +Z,
+con -X como este antes del ajuste de norte. Se invierte también el signo inicial
+de calibración del giro; se conservan sus límites y guardas. Alt+Fin ya proyectaba
+bien y no cambia. Pantalla y personaje siguen siendo orígenes distintos.
+Release x64 v100 con /W4 /WX, sin errores ni avisos. 6.307 comprobaciones temporales
+fuera del repositorio sobre código real: matrices y cuaterniones de Ogre, 24 rumbos,
+seis inclinaciones, reloj, cercanos, flechas y control de giro con Kenshi simulado.
+Instalada con tools/dev-install.ps1; DLL y español comprobados por SHA-256.
+CFG del jugador, preferencias del sonar y tres archivos externos conservan sus hashes.
+La prueba del jugador de 17:06–17:07 corrobora el caso del cobre: Alt+Fin lo sitúa
+izquierda a las 17:07:05 y el sonar dice las 10, 83 metros, a las 17:07:11;
+ambas lecturas conservan la identidad 7-1228759808-2134-11111-0. La captura no
+permite identificar inequívocamente la roca. El jugador autoriza el commit tras
+la revisión. Siguen pendientes de validación auditiva completa las flechas,
+los giros finos, las direcciones cercanas y los demás casos de la brújula.
+Detalles y límites: `docs/pasos-iniciales.md`, «Direcciones».
+
 **Recursos en categoría propia (8 sep 2026, funcionamiento confirmado por el jugador).**
 Alt+A, Inicio/Fin y Alt+Fin separan los yacimientos de objetos interactuables:
 Recursos va inmediatamente después, para un total de doce categorías.

@@ -12,6 +12,13 @@
 namespace
 {
     const float kPi = 3.14159265358979323846f;
+
+    float RelativeAngle(float fx, float fz, float dx, float dz)
+    {
+        float rightX = 0.0f, rightZ = 0.0f;
+        Bearings::CameraRight(fx, fz, rightX, rightZ);
+        return std::atan2(dx * rightX + dz * rightZ, dx * fx + dz * fz);
+    }
 }
 
 namespace Bearings
@@ -20,6 +27,17 @@ namespace Bearings
         : x(0.0f), z(0.0f), y(0.0f), facingX(0.0f), facingZ(1.0f),
           facingKnown(false), floor(0)
     {
+    }
+
+    void CameraRight(float forwardX, float forwardZ, float& rightX, float& rightZ)
+    {
+        rightX = -forwardZ;
+        rightZ = forwardX;
+    }
+
+    float HeadingDegrees(float facingX, float facingZ)
+    {
+        return std::atan2(-facingX, facingZ) * 180.0f / kPi;
     }
 
     unsigned Clock(const View& from, float targetX, float targetZ)
@@ -48,7 +66,7 @@ namespace Bearings
         dx /= targetLength;
         dz /= targetLength;
 
-        const float angle = std::atan2(dx * fz - dz * fx, dx * fx + dz * fz);
+        const float angle = RelativeAngle(fx, fz, dx, dz);
         int step = static_cast<int>(std::floor(angle * 6.0f / kPi + 0.5f));
         while (step < 0) step += 12;
         while (step >= 12) step -= 12;
@@ -63,8 +81,7 @@ namespace Bearings
         const float length = from.facingX * from.facingX + from.facingZ * from.facingZ;
         if (!from.facingKnown || length < 0.000001f)
             return "direction.unknown";
-        const float angle = std::atan2(dx * from.facingZ - dz * from.facingX,
-                                      dx * from.facingX + dz * from.facingZ);
+        const float angle = RelativeAngle(from.facingX, from.facingZ, dx, dz);
         int sector = static_cast<int>(std::floor(angle * 4.0f / kPi + 0.5f));
         if (sector < 0) sector += 8;
         static const char* const names[] =
@@ -86,7 +103,7 @@ namespace Bearings
             "compass.west",      "compass.northwest"
         };
 
-        float degrees = std::atan2(from.facingX, from.facingZ) * 180.0f / kPi +
+        float degrees = HeadingDegrees(from.facingX, from.facingZ) +
                         static_cast<float>(Config::SonarNorthOffsetDegrees());
         while (degrees < 0.0f) degrees += 360.0f;
         while (degrees >= 360.0f) degrees -= 360.0f;

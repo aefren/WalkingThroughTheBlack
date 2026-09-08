@@ -1730,7 +1730,7 @@ namespace
         Speech::Say(text, Speech::Interrupt, "explorer-location");
     }
 
-    void MoveCursor(int east, int north, bool longStep)
+    void MoveCursor(int right, int forward, bool longStep)
     {
         const unsigned metres = longStep ? Config::ExplorerLongStepMetres()
                                          : Config::ExplorerStepMetres();
@@ -1741,15 +1741,15 @@ namespace
         // by rotating the camera, and the same frame the clock now speaks.
         Bearings::View view;
         Navigation::ReadView(SelectedCharacter(), view);
-        float forwardX = view.facingKnown ? view.facingX : 0.0f;
-        float forwardZ = view.facingKnown ? view.facingZ : 1.0f;
-        const float rightX = forwardZ;
-        const float rightZ = -forwardX;
+        const float forwardX = view.facingKnown ? view.facingX : 0.0f;
+        const float forwardZ = view.facingKnown ? view.facingZ : 1.0f;
+        float rightX = 0.0f, rightZ = 0.0f;
+        Bearings::CameraRight(forwardX, forwardZ, rightX, rightZ);
 
-        g_x += (forwardX * static_cast<float>(north) +
-                rightX * static_cast<float>(east)) * step;
-        g_z += (forwardZ * static_cast<float>(north) +
-                rightZ * static_cast<float>(east)) * step;
+        g_x += (forwardX * static_cast<float>(forward) +
+                rightX * static_cast<float>(right)) * step;
+        g_z += (forwardZ * static_cast<float>(forward) +
+                rightZ * static_cast<float>(right)) * step;
         g_townKnown = false;
 
         Ogre::Vector3 point = Cursor();
