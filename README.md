@@ -119,32 +119,38 @@ still need specific verification.
   first and last entries, Left and Right change what the list is a list of, and
   Backspace closes it.
 
-  It opens on your allies, and Left and Right cycle allies, buildings, others, items,
-  resources, hostiles and neutral characters -- everybody who is neither yours
-  nor hostile, which is where shopkeepers and townsfolk are. The things come
-  first and the people last, so each kind sits next to its own.
+  It opens on your allies. Both Left/Right here and Home/End in the integrated
+  sonar cycle: allies, neutral characters, hostiles, buildings, navigation
+  structures, environmental objects, interactable objects, containers, trading,
+  stationary weapons, and items. Neutral characters are everybody who is
+  neither yours nor hostile, including shopkeepers and townsfolk.
 
-  Ore deposits have a list of their own rather than sharing the buildings one:
-  in a mining spot they are what you came for, and anywhere else there are
-  enough of them to bury everything else.
+  Buildings includes Small Shack, Storm House, Old Storm House, L House,
+  Bughouse and Residential Small. Other buildings keep their existing use,
+  interior or shop filter unless assigned to one of the following categories.
+  Navigation structures replaces Others and contains gates, doors in every
+  state, ramps and recognized staircases. Environmental objects contains Small
+  Barrel, Rum Barrels, Large Basket, Wooden Barrel, Table, Torch Post, Ceiling
+  Lamp and Holy Street Torch. Interactable objects contains Camp Bed, Bench,
+  Sitting Pillow, Campfire, Stool, Outhouse and Bed, plus ore deposits previously
+  in Resources. Resources is no longer a category. Containers contains Safe
+  and Weapon Cabinet; Trading contains Shop Counter; Stationary weapons contains
+  Mounted Crossbow and Mounted Crossbow mkII. Items retains the existing loose
+  objects. Each target belongs to one category even with the buildings use
+  filter disabled. These categories are awaiting in-game screen-reader verification.
 
-  Others contains the structural types chosen by the player: currently gates
-  and wall ramps. They appear there even when the buildings use filter is off,
-  and keep their available movement and contextual orders. Rejected scenery
-  is not added automatically.
-
-  The buildings list holds doors, beds, storage, machines, shop counters,
-  and anything you can go inside. Gates and wall ramps belong to Others.
   Doors report whether they are open, closed, opening, closing or broken.
   Doors attached to scanned buildings are included as separate targets.
   Recognized loaded staircase parts appear as separate entries, with direction,
   distance and height. Their location describes the staircase, not a verified
   entrance: Enter and Shift+Enter explain that you should choose a walking point
   in the world explorer. Staircase detection is awaiting in-game verification.
-  Kenshi files carpets, ceiling lamps and signs as buildings too, and those are
-  left out. `sonar_buildings_interactable_only` in the settings file turns that
-  judgement off if you would rather hear everything. Its first entry counts the list, which is how it tells you which of
-  the four you are in, and then says where you are: the way the camera is facing, the
+  The `sonar_*` category settings accept exact names or FCS ids, ignoring case
+  and whitespace. `sonar_resource_names` continues to recognize ore deposits
+  in existing settings files. `sonar_buildings_interactable_only` controls only
+  unassigned buildings; signs and invisible markers remain excluded.
+  The first entry counts and names the category, then says where you are:
+  the way the camera is facing, the
   town and region around you, and the floor when you are not on the ground one.
   Each row after it names one thing, where it is on a clock face relative to the
   camera heading, how far away it is, and -- when it is not on your floor --

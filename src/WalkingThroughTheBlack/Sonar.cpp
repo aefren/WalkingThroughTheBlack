@@ -44,20 +44,21 @@ namespace
     // truthfully, because getObjectsWithinSphere takes the type it is looking
     // for and the cap then applies inside one category instead of across all.
     //
-    // Allies first, because that is who you command and the only list whose
-    // every row is somebody you can give an order to. Neutrals last, which puts
-    // it next to hostiles going one way and next to allies going the other:
-    // the three lists of people end up adjacent around the cycle and the
-    // lists of things stay together in the middle.
+    // Both sonar interfaces use this order: people occupy the first three
+    // positions, followed by the exclusive categories of things.
     enum Filter
     {
         FilterAllies = 0,
-        FilterBuildings,
-        FilterOthers,
-        FilterItems,
-        FilterResources,
-        FilterHostiles,
         FilterNeutrals,
+        FilterHostiles,
+        FilterBuildings,
+        FilterNavigation,
+        FilterEnvironmental,
+        FilterInteractables,
+        FilterContainers,
+        FilterTrading,
+        FilterStationaryWeapons,
+        FilterItems,
         FilterCount
     };
 
@@ -205,9 +206,13 @@ namespace
         {
         case FilterAllies:    return "allies";
         case FilterBuildings: return "buildings";
-        case FilterOthers:    return "others";
+        case FilterNavigation: return "navigation structures";
+        case FilterEnvironmental: return "environmental objects";
+        case FilterInteractables: return "interactable objects";
+        case FilterContainers: return "containers";
+        case FilterTrading: return "trading";
+        case FilterStationaryWeapons: return "stationary weapons";
         case FilterItems:     return "items";
-        case FilterResources: return "resources";
         case FilterHostiles:  return "hostiles";
         case FilterNeutrals:  return "neutrals";
         case FilterCount:
@@ -226,12 +231,20 @@ namespace
             return count == 1 ? "sonar.count.ally" : "sonar.count.allies";
         case FilterBuildings:
             return count == 1 ? "sonar.count.building" : "sonar.count.buildings";
-        case FilterOthers:
-            return count == 1 ? "sonar.count.other" : "sonar.count.others";
+        case FilterNavigation:
+            return count == 1 ? "sonar.count.navigation" : "sonar.count.navigations";
+        case FilterEnvironmental:
+            return count == 1 ? "sonar.count.environmental" : "sonar.count.environmentals";
+        case FilterInteractables:
+            return count == 1 ? "sonar.count.interactable" : "sonar.count.interactables";
+        case FilterContainers:
+            return count == 1 ? "sonar.count.container" : "sonar.count.containers";
+        case FilterTrading:
+            return count == 1 ? "sonar.count.trading" : "sonar.count.tradings";
+        case FilterStationaryWeapons:
+            return count == 1 ? "sonar.count.stationary_weapon" : "sonar.count.stationary_weapons";
         case FilterItems:
             return count == 1 ? "sonar.count.item" : "sonar.count.items";
-        case FilterResources:
-            return count == 1 ? "sonar.count.resource" : "sonar.count.resources";
         case FilterHostiles:
             return count == 1 ? "sonar.count.hostile" : "sonar.count.hostiles";
         case FilterNeutrals:
@@ -359,17 +372,106 @@ namespace
         }
     }
 
-    // Explicit user-selected structural types, never a fallback for everything
-    // the interactable filter rejects. Classification also prevents duplicates
-    // when the buildings filter is disabled. Door leaves remain independent.
-    const char* OtherBuildingKind(Building* building)
+    // Exact identities, never substrings: "bed" must not match an invisible
+    // bed marker, or "table" an unrelated longer name. Ignore whitespace so
+    // Mounted Crossbow mkII and Mounted Crossbow mk II have the same identity.
+    std::string CategoryIdentity(const std::string& value)
     {
-        if (building == NULL || !building->isValid()) return NULL;
-        // A door leaf can forward isGate() to its parent gateway.
-        if (building->doorStuff() != NULL || building->isDoor()) return NULL;
-        if (building->isGate() != NULL) return "gate";
-        if (building->isAWallRamp()) return "wall ramp";
-        return NULL;
+        std::string identity;
+        for (size_t i = 0; i < value.size(); ++i)
+        {
+            const unsigned char c = static_cast<unsigned char>(value[i]);
+            if (!std::isspace(c)) identity += static_cast<char>(std::tolower(c));
+        }
+        return identity;
+    }
+
+    typedef std::map<std::string, Filter> CategoryRules;
+
+    void AddCategoryRules(CategoryRules& rules, const std::string& list, Filter filter)
+    {
+        size_t start = 0;
+        for (;;)
+        {
+            const size_t comma = list.find(',', start);
+            const std::string identity = CategoryIdentity(list.substr(start,
+                comma == std::string::npos ? comma : comma - start));
+            // First rule wins if the settings repeat an identity. One object
+            // still belongs to exactly one category, whatever is being queried.
+            if (!identity.empty()) rules.insert(std::make_pair(identity, filter));
+            if (comma == std::string::npos) break;
+            start = comma + 1;
+        }
+    }
+
+    CategoryRules ReadCategoryRules()
+    {
+        CategoryRules rules;
+        AddCategoryRules(rules, Config::SonarNavigationStructures(), FilterNavigation);
+        AddCategoryRules(rules, Config::SonarEnvironmentalObjects(), FilterEnvironmental);
+        AddCategoryRules(rules, Config::SonarInteractableObjects(), FilterInteractables);
+        AddCategoryRules(rules, Config::SonarContainers(), FilterContainers);
+        AddCategoryRules(rules, Config::SonarTrading(), FilterTrading);
+        AddCategoryRules(rules, Config::SonarStationaryWeapons(), FilterStationaryWeapons);
+        AddCategoryRules(rules, Config::SonarBuildings(), FilterBuildings);
+        return rules;
+    }
+
+    Filter BuildingCategory(RootObject* object, const CategoryRules& rules,
+                            std::string& why)
+    {
+        Building* building = dynamic_cast<Building*>(object);
+        if (building == NULL || !building->isValid())
+        {
+            why = "not a valid building";
+            return FilterCount;
+        }
+        GameData* data = object->getGameData();
+        const std::string name = object->getName();
+        const std::string& excluded = Config::SonarExcludedBuildings();
+        if (building->isSign() || World::MatchesList(name, excluded) ||
+            (data != NULL && World::MatchesList(data->stringID, excluded)))
+        {
+            why = "sign or excluded marker";
+            return FilterCount;
+        }
+        // Classify doors by capability before names: a leaf can carry its
+        // owner's house name, and an open leaf need not have collision.
+        if (building->doorStuff() != NULL || building->isDoor() ||
+            building->isGate() != NULL || building->isAWallRamp())
+        {
+            why = "navigation structure";
+            return FilterNavigation;
+        }
+        // Stable FCS ids take precedence over the live name and record name.
+        const std::string identities[] = {
+            data != NULL ? data->stringID : std::string(), name,
+            data != NULL ? data->name : std::string()
+        };
+        for (size_t i = 0; i < sizeof(identities) / sizeof(identities[0]); ++i)
+        {
+            CategoryRules::const_iterator match = rules.find(CategoryIdentity(identities[i]));
+            if (match != rules.end())
+            {
+                why = std::string("assigned to ") + FilterName(match->second);
+                return match->second;
+            }
+        }
+        if (World::IsResource(name))
+        {
+            why = "resource merged into interactable objects";
+            return building->isPhysical() ? FilterInteractables : FilterCount;
+        }
+        // Unlisted buildings retain their previous eligibility. Switching off
+        // that filter never moves explicitly assigned objects back here.
+        const bool interactable = World::IsInteractableBuilding(object, why);
+        if (interactable) return FilterBuildings;
+        if (!Config::SonarBuildingsInteractableOnly())
+        {
+            why = "unfiltered unassigned building";
+            return FilterBuildings;
+        }
+        return FilterCount;
     }
 
     void Query(Character* selected, Filter filter, Entries& entries,
@@ -424,50 +526,20 @@ namespace
             break;
         }
 
-        case FilterResources:
-        {
-            lektor<RootObject*> found;
-            ::ou->getObjectsWithinSphere(found, origin, radius, BUILDING,
-                                         maximum * 10, selected);
-            for (size_t i = 0; i < found.size(); ++i)
-            {
-                RootObject* object = found[static_cast<unsigned int>(i)];
-                Building* building = dynamic_cast<Building*>(object);
-                if (building != NULL && OtherBuildingKind(building) == NULL &&
-                    building->isPhysical() &&
-                    World::IsResource(object->getName()))
-                {
-                    AddObject(object, selected, from, seen, entries, audit);
-                }
-            }
-            break;
-        }
-
-        case FilterOthers:
-        {
-            lektor<RootObject*> found;
-            ::ou->getObjectsWithinSphere(found, origin, radius, BUILDING,
-                                         maximum * 10, selected);
-            for (size_t i = 0; i < found.size(); ++i)
-            {
-                RootObject* object = found[static_cast<unsigned int>(i)];
-                const char* kind = OtherBuildingKind(dynamic_cast<Building*>(object));
-                if (kind == NULL) continue;
-                if (audit && Config::LogScreens())
-                    Log::Write(std::string("Sonar: others accepted ") + kind +
-                               " " + object->getName() + " [" +
-                               object->getHandle().toString() + "].");
-                AddObject(object, selected, from, seen, entries, audit);
-            }
-            break;
-        }
-
         case FilterBuildings:
+        case FilterNavigation:
+        case FilterEnvironmental:
+        case FilterInteractables:
+        case FilterContainers:
+        case FilterTrading:
+        case FilterStationaryWeapons:
         {
+            const CategoryRules rules = ReadCategoryRules();
             std::vector<World::Staircase> stairs;
             bool partialStairs = false;
-            World::FindStaircases(origin.x, origin.y, origin.z, radius,
-                                 selected, stairs, audit && Config::LogScreens(), partialStairs);
+            if (filter == FilterNavigation)
+                World::FindStaircases(origin.x, origin.y, origin.z, radius,
+                                     selected, stairs, audit && Config::LogScreens(), partialStairs);
             for (size_t i = 0; i < stairs.size(); ++i)
             {
                 Entry entry;
@@ -506,6 +578,7 @@ namespace
                 RootObject* object = found[static_cast<unsigned int>(i)];
                 if (object == NULL || !object->isValid()) continue;
                 candidates.push_back(object);
+                if (filter != FilterNavigation) continue;
                 Building* building = dynamic_cast<Building*>(object);
                 if (building == NULL) continue;
                 for (size_t d = 0; d < building->doors.size(); ++d)
@@ -536,29 +609,10 @@ namespace
                 RootObject* object = candidates[i];
                 if (!judged.insert(object).second) continue;
                 std::string why;
-                bool wanted = World::IsInteractableBuilding(object, why);
-                if (!Config::SonarBuildingsInteractableOnly())
-                {
-                    wanted = true;
-                    why = "unfiltered";
-                }
-                Building* building = dynamic_cast<Building*>(object);
-                if (OtherBuildingKind(building) != NULL)
-                {
-                    wanted = false;
-                    why = "other category";
-                }
-                const bool door = building != NULL &&
-                    (building->doorStuff() != NULL || building->isDoor());
-                if (wanted && !door && Config::SonarBuildingsInteractableOnly() &&
-                    World::IsResource(object->getName()))
-                {
-                    // Real, useful, and not here: ore deposits have their own
-                    // list. Ninety of them buried the doors and the workbenches
-                    // this one exists to find.
-                    wanted = false;
-                    why = "resource";
-                }
+                const Filter category = BuildingCategory(object, rules, why);
+                const bool wanted = category == filter;
+                if (!wanted && category != FilterCount)
+                    why = std::string("belongs to ") + FilterName(category);
                 if (logging)
                 {
                     // The stringID goes in because it is the one name that does
@@ -581,7 +635,7 @@ namespace
                     ++dropped;
                 }
             }
-            if (audit) Log::Write("Sonar: buildings scanned " +
+            if (audit) Log::Write(std::string("Sonar: ") + FilterName(filter) + " scanned " +
                        Text::Number(found.size()) + ", with doors " +
                        Text::Number(judged.size()) + ", kept " +
                        Text::Number(kept) + ", dropped " +

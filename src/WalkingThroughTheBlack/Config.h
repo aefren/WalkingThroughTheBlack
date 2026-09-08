@@ -132,12 +132,8 @@ namespace Config
     // DLL. Same reasoning as SonarUnitsPerMetre, same kind of unknown.
     unsigned SonarNorthOffsetDegrees();
 
-    // Whether the buildings list drops everything the player cannot do
-    // anything with. Kenshi files carpets, ceiling lamps, signs and wall
-    // fittings as buildings exactly like it files doors, beds, shop counters
-    // and machines, so an unjudged list is mostly scenery. On by default; the
-    // setting exists because the judgement is ours and the player may disagree
-    // with it about some particular thing.
+    // Whether unassigned buildings must pass the use/interior/shop filter.
+    // Explicit category assignments and marker exclusions always take priority.
     bool SonarBuildingsInteractableOnly();
 
     // Name fragments that mark a building as an ore deposit, comma separated
@@ -146,6 +142,16 @@ namespace Config
     // and a name is language-shaped, which is precisely why this is a setting
     // and not a constant.
     const std::string& SonarResourceNames();
+
+    // Exact names or FCS ids, comma separated, ignoring case and whitespace.
+    // Resource detection remains a name-fragment rule and feeds interactables.
+    const std::string& SonarNavigationStructures();
+    const std::string& SonarEnvironmentalObjects();
+    const std::string& SonarInteractableObjects();
+    const std::string& SonarContainers();
+    const std::string& SonarTrading();
+    const std::string& SonarStationaryWeapons();
+    const std::string& SonarBuildings();
 
     // Buildings the list must never offer, by name fragment or by FCS id,
     // comma separated and matched without case.

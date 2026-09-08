@@ -996,6 +996,29 @@ implemente.
 
 ## 8c. Fase 2 — la partida, y por qué su orden no es negociable
 
+**Reestructuración de categorías del sonar (7 sep 2026, pendiente de prueba auditiva).**
+Alt+A e Inicio/Fin comparten once categorías: aliados → neutrales → hostiles →
+edificios → estructuras de navegación → objetos del entorno → objetos
+interactuables → contenedores → comercio → armas fijas → objetos recogibles.
+La antigua categoría Otros pasa a navegación: portones y rampas se unen a todas
+las hojas de puerta, cualquiera que sea su estado, y a las escaleras reconocidas.
+Recursos desaparece del ciclo y sus yacimientos pasan a objetos interactuables;
+`sonar_resource_names` sigue vigente para conservar la configuración existente.
+Los objetos enumerados por el usuario se asignan por nombre exacto o id FCS,
+sin distinguir mayúsculas ni espacios, con listas configurables `sonar_*`.
+Se incluyen las grafías medidas Small Shack, Rum Barrels y Mounted Crossbow mkII,
+y las variantes indicadas por el usuario. Una identidad solo tiene una categoría,
+incluso con `sonar_buildings_interactable_only` apagado; los edificios no asignados
+conservan el filtro previo y los marcadores invisibles/carteles quedan excluidos.
+Se conservan radio, límites, identidad de objetivos, estados y órdenes existentes.
+El explorador mantiene su filtro compartido; esta reorganización es del sonar.
+Verificar con NVDA el ciclo completo en ambos sentidos y en ambas interfaces,
+una categoría vacía, los objetos reasignados, recursos junto a camas, puertas
+abiertas/cerradas en navegación y ausencia de duplicados en edificios. Comprobar
+Intro/Mayús+Intro y repetición tras caminar. Compilación Release x64 con v100 correcta.
+El usuario autoriza el commit el 8 sep 2026; la instalación y la prueba auditiva siguen pendientes.
+Esta distribución sustituye a las categorías descritas en las notas históricas siguientes.
+
 **Corrección de identidad del sonar integrado (7 sep 2026, pendiente de oír).**
 La prueba de las 15:11-15:12 mantuvo 88 edificios y 37 personajes, pero rechazó
 Mounted Crossbow mkII y Dust Bandit como desaparecidos; varias páginas repetían

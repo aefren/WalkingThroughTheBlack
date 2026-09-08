@@ -281,6 +281,18 @@ namespace
     unsigned g_sonarNorthOffsetDegrees = 0;
     bool g_sonarBuildingsInteractableOnly = true;
     std::string g_sonarResourceNames = "resource";
+    std::string g_sonarNavigationStructures = "gate, gates, door, ramp, stair, stairs, staircase";
+    std::string g_sonarEnvironmentalObjects =
+        "small barrel, run barrel, rum barrel, rum barrels, large basket, wooden barrel, "
+        "table, torch post, ceiling lamp, holy street torch";
+    std::string g_sonarInteractableObjects =
+        "camp bed, bench, siting pillow, sitting pillow, campfire, stool, outhouse, bed";
+    std::string g_sonarContainers = "safe, weapon cabinet";
+    std::string g_sonarTrading = "shop counter";
+    std::string g_sonarStationaryWeapons = "mounted crossbow, mounted crossbow mk II";
+    std::string g_sonarBuildings =
+        "small sak, small shack, storm house, old storm house, L house, L-house, "
+        "bughouse, residential small";
     std::string g_stairModels =
         "Storm_House_01_InteriorStairs.mesh, Storm_House_02_InteriorStairs.mesh, "
         "Storm_House_03_Interior[Stairs].mesh, Storm_House_04_InteriorStairs.mesh, "
@@ -395,6 +407,13 @@ namespace Config
             ReadFlag(values, "sonar_buildings_interactable_only",
                      g_sonarBuildingsInteractableOnly);
             ReadText(values, "sonar_resource_names", g_sonarResourceNames);
+            ReadText(values, "sonar_navigation_structures", g_sonarNavigationStructures);
+            ReadText(values, "sonar_environmental_objects", g_sonarEnvironmentalObjects);
+            ReadText(values, "sonar_interactable_objects", g_sonarInteractableObjects);
+            ReadText(values, "sonar_containers", g_sonarContainers);
+            ReadText(values, "sonar_trading", g_sonarTrading);
+            ReadText(values, "sonar_stationary_weapons", g_sonarStationaryWeapons);
+            ReadText(values, "sonar_buildings", g_sonarBuildings);
             ReadText(values, "stair_models", g_stairModels);
             ReadNumber(values, "stair_owner_radius_metres", 1, 1000,
                        g_stairOwnerRadiusMetres);
@@ -560,6 +579,13 @@ namespace Config
     bool SonarBuildingsInteractableOnly()
                                             { return g_sonarBuildingsInteractableOnly; }
     const std::string& SonarResourceNames() { return g_sonarResourceNames; }
+    const std::string& SonarNavigationStructures() { return g_sonarNavigationStructures; }
+    const std::string& SonarEnvironmentalObjects() { return g_sonarEnvironmentalObjects; }
+    const std::string& SonarInteractableObjects() { return g_sonarInteractableObjects; }
+    const std::string& SonarContainers() { return g_sonarContainers; }
+    const std::string& SonarTrading() { return g_sonarTrading; }
+    const std::string& SonarStationaryWeapons() { return g_sonarStationaryWeapons; }
+    const std::string& SonarBuildings() { return g_sonarBuildings; }
     const std::string& StairModels() { return g_stairModels; }
     unsigned StairOwnerRadiusMetres() { return g_stairOwnerRadiusMetres; }
     const std::string& SonarExcludedBuildings()
