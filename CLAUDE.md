@@ -50,6 +50,35 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Estadísticas del objetivo con Mayús+V (9 sep 2026, funcionamiento confirmado por el jugador).**
+Mayús+V sobre un personaje seleccionado en Page Up/Down, Ctrl+Page Up/Down, favoritos
+o Alt+A abre una instantánea de texto: ataque efectivo y modificador, defensa
+efectiva y modificador, estado, salud general, sangre, todas las partes y facción.
+El jugador elige expresamente valor efectivo y modificador en la misma fila.
+Ataque usa la variante con/sin arma; defensa es bloqueo cuerpo a cuerpo.
+Arriba/abajo leen una fila sin contador ni ayuda repetida; F1/numérico 5 repite;
+Inicio/Fin van a título/facción; Mayús+V o Retroceso cierra conservando el objetivo.
+Alt+A presta su sesión modal y recupera la misma fila; el mundo devuelve su
+pausa anterior y espera a soltar la tecla de cierre. Por corrección del jugador,
+key_target_stats = shift+v separa el nuevo menú de key_derived = v: V conserva
+el HUD propio incluso con un objetivo enfocado. Ambas teclas son configurables.
+Facción y un único estado prioritario se leen en las cuatro listas y repetición:
+muerto → muriendo → inconsciente → caído → combate → acción corporal nativa.
+Datos ausentes se omiten al navegar; no se repite el estado del cursor.
+306 comprobaciones temporales del código real con Kenshi simulado, inglés y
+español, y 6 de reasignación del menú pasan sin fallos; 21 claves bilingües coinciden.
+No son una ejecución de las cuatro rutas completas de teclado en Kenshi.
+Release x64 v100 /W4 /WX sin errores ni avisos, instalada mediante el script.
+DLL y español coinciden por SHA-256; CFG, favoritos y archivos externos conservados.
+El jugador confirma que funciona y autoriza el commit tras revisar el log.
+La sesión 08:20–08:21 corrobora Slavemonger desde favoritos: facción Slave Traders,
+estado Following leader, 13 filas leídas, cierre y controles devueltos; también
+rechazo correcto al consultar Iron Resource. Sin excepciones ni fallos de Tolk.
+La sesión siguiente, revisada hasta 08:23:36, tampoco registra esos fallos.
+No se documentan por separado Alt+A, Ctrl+Page Up/Down, valores frente al HUD,
+estados críticos, animales, prótesis ni ambas pausas al cerrar.
+Detalles, fuentes nativas y límites: `docs/estadisticas-objetivo.md`.
+
 **Favoritos sonoros (8 sep 2026, modelo confirmado; escalonado pendiente con NVDA).**
 Alt+F sobre un objetivo del sonar/explorador elige Focus 1/2/3 o desactiva su
 marcador; `[`/`]` recorren favoritos con órdenes, descripción y repetición.

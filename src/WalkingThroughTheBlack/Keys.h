@@ -71,8 +71,11 @@ namespace Keys
         // own numbers rather than from the window C would have opened.
         Sheet,
 
-        // The lower HUD modifier panel (V). Keep the existing config action.
+        // The selected squad character's lower HUD modifier panel (V).
         Derived,
+
+        // Statistics of the character focused in a world list (Shift+V).
+        TargetStats,
 
         // Say the game's own description of whatever the cursor is on. Bound
         // once, shared by the character sheet and inventory.

@@ -17,6 +17,7 @@
 #include "Navigation.h"
 #include "Ring.h"
 #include "Speech.h"
+#include "TargetInfo.h"
 #include "Text.h"
 #include "World.h"
 
@@ -526,6 +527,11 @@ namespace
             entry.description,
             Bearings::Bearing(entry.clock, entry.metres, entry.floors));
         if (entry.staircase) text = Append(text, Bearings::Height(entry.height));
+
+        // Resolve only the spoken row, never every scanned character. Alt+A
+        // and the world sonar share this path and read current faction/state.
+        if (!entry.staircase && entry.handle.isValid())
+            text = Append(text, SonarCategories::DescribeCharacterDetails(entry.handle.getRootObject()));
 
         // Which floor it is on, said only when it is not the one under the
         // player's feet. "One floor up" is the instruction and stays first;
@@ -1313,7 +1319,8 @@ namespace Sonar
         const bool repeat = action == Keys::Repeat;
         if (!category && !item && (!g_liveActive ||
             (!repeat && verb != Keys::SonarOrder && verb != Keys::SonarActions &&
-             verb != Keys::Describe && verb != Keys::MarkerMenu))) return false;
+             verb != Keys::Describe && verb != Keys::MarkerMenu &&
+             verb != Keys::TargetStats))) return false;
         if (IsOpen() || Modal::Holder() != NULL) return false;
 
         const bool entering = !g_liveActive;
@@ -1367,6 +1374,15 @@ namespace Sonar
             if (repeat && !g_liveHasEntry)
             {
                 SpeakLive(LiveCategory(entries.size()));
+                return true;
+            }
+            if (verb == Keys::TargetStats)
+            {
+                // Keep the selected identity even if its current state moved
+                // it to another category. QueryLive already checked observer
+                // changes; Open validates the retained hand without retargeting.
+                if (g_liveHasEntry) TargetInfo::Open(g_liveEntry.handle);
+                else SpeakLive(L10n::T("sonar.live_needs_target"));
                 return true;
             }
             if (!RefreshLiveEntry(entries)) return true;
@@ -1495,6 +1511,12 @@ namespace Sonar
             if (action == Keys::Back)
             {
                 Close(true, keyCode);
+                return;
+            }
+            if (verb == Keys::TargetStats)
+            {
+                const Entry* entry = CurrentEntry();
+                TargetInfo::Open(entry != NULL ? entry->handle : hand(), true);
                 return;
             }
             if (verb == Keys::MarkerMenu)

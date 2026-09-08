@@ -51,10 +51,15 @@ namespace SonarCategories
     // Short, current identity for an individual character or animal: name,
     // relationship and at most one state (dead, unconscious, then down).
     // Empty means this is not a valid character; callers describe other objects.
-    std::string DescribeCharacter(RootObject* object, const Squad& squad);
+    std::string DescribeCharacter(RootObject* object, const Squad& squad,
+                                  bool withState = true);
 
-    // Extra details only for an explicitly selected individual: native faction
-    // name and the body's current action description, never a queued AI goal.
-    // Missing details stay empty; dead/unconscious characters have no activity.
+    // Extra details only for an explicitly selected individual: faction and
+    // one priority state/current body action. Missing details stay empty.
     std::string DescribeCharacterDetails(RootObject* object);
+
+    // One current state, with critical medical states before combat/activity.
+    // Empty means the game supplied no state/action; never invent idle.
+    std::string CharacterState(RootObject* object);
+    std::string CharacterFaction(RootObject* object);
 }

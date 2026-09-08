@@ -227,6 +227,7 @@ namespace Config
     // The derived statistics, and the key that asks any list for the
     // game's own description of the row it is on.
     const std::string& KeyDerived();
+    const std::string& KeyTargetStats();
     const std::string& KeyDescribe();
 
     // What the character is carrying. Kenshi's own key, taken over.

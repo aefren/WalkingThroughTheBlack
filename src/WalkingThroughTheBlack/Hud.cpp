@@ -20,6 +20,7 @@
 #include "Pack.h"
 #include "Trade.h"
 #include "Sheet.h"
+#include "TargetInfo.h"
 #include "Speech.h"
 #include "Sonar.h"
 #include "SonarSettings.h"
@@ -468,6 +469,7 @@ namespace Hud
             g_updateLogged = false;
             g_pauseWatching = false;
             g_characterStatusPending = 0;
+            TargetInfo::Reset();
             Sonar::Reset();
             Markers::Reset();
             SonarSettings::Reset();
@@ -600,6 +602,15 @@ namespace Hud
                         }
                     }
 
+                    // A target sheet opened inside Alt+A borrows its pause;
+                    // it owns keys until closing back into that same list.
+                    if (TargetInfo::IsOpen())
+                    {
+                        if (canQuery) TargetInfo::HandleKey(code, shift, control, alt);
+                        g_down[code] = down;
+                        continue;
+                    }
+
                     if (SonarSettings::IsOpen())
                     {
                         if (canQuery) SonarSettings::HandleKey(code, shift, control, alt);
@@ -681,6 +692,7 @@ namespace Hud
                     const Keys::Action action =
                         Keys::GameplayOf(code, shift, control, alt);
                     const bool worldVerb = action == Keys::SonarOrder ||
+                        action == Keys::TargetStats ||
                         action == Keys::MarkerMenu ||
                         action == Keys::SonarActions ||
                         action == Keys::LocationReport || action == Keys::Describe;
@@ -713,6 +725,11 @@ namespace Hud
                     {
                         if (CanExplore(mainbar))
                             Speech::Say(L10n::T("markers.no_target"), Speech::Interrupt, "markers");
+                    }
+                    else if (action == Keys::TargetStats)
+                    {
+                        if (CanExplore(mainbar))
+                            Speech::Say(L10n::T("target.no_character"), Speech::Interrupt, "target");
                     }
                     else if (action != Keys::None && !worldVerb)
                     {

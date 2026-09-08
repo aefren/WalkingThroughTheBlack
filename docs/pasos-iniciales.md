@@ -12,6 +12,17 @@
 
 ---
 
+### 9 sep 2026: estadísticas del objetivo y estado al seleccionarlo
+
+Mayús+V sobre un personaje del sonar, del explorador o de los favoritos abre una
+instantánea de sus estadísticas, también dentro de Alt+A. Lee una fila por
+pulsación; ataque y defensa incluyen valor efectivo y modificador por elección
+del jugador. Facción y un estado prioritario se comparten entre las cuatro
+listas. El jugador confirma que funciona y autoriza el commit tras revisar el
+log del 9 sep: lectura completa de Slavemonger desde favoritos y controles
+devueltos al cerrar, sin excepciones ni fallos de Tolk. Fuentes, alcance y prueba en
+[`estadisticas-objetivo.md`](estadisticas-objetivo.md).
+
 ### 8 sep 2026: marcadores sonoros de favoritos
 
 La ampliación posterior de favoritos sonoros está documentada en

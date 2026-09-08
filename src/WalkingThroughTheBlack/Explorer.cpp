@@ -13,6 +13,7 @@
 #include "Log.h"
 #include "Navigation.h"
 #include "Speech.h"
+#include "TargetInfo.h"
 #include "Sonar.h"
 #include "Markers.h"
 #include "SonarCategories.h"
@@ -1098,7 +1099,11 @@ namespace
                 ReadObjectNeighbour(object, item, SonarCategories::ReadSquad());
             Bearings::View from;
             Navigation::ReadView(SelectedCharacter(), from);
-            text = NeighbourText(item, from);
+            Neighbour spoken = item;
+            const std::string identity = SonarCategories::DescribeCharacter(
+                object, SonarCategories::ReadSquad(), false);
+            if (!identity.empty()) spoken.name = identity;
+            text = NeighbourText(spoken, from);
             // Only an individually selected item asks for these extra facts.
             // Never store them in item.name: arrows reuse its concise form.
             text = Bearings::Append(text, SonarCategories::DescribeCharacterDetails(object));
@@ -1974,7 +1979,8 @@ namespace Explorer
                            action == Keys::ExplorerItemNext;
         if (!cycle && (!g_itemActive || (action != Keys::Repeat &&
             verb != Keys::SonarOrder && verb != Keys::SonarActions &&
-            verb != Keys::Describe && verb != Keys::MarkerMenu))) return false;
+            verb != Keys::Describe && verb != Keys::MarkerMenu &&
+            verb != Keys::TargetStats))) return false;
         try
         {
             Sonar::ReleaseFocus();
@@ -2014,7 +2020,9 @@ namespace Explorer
                 SayItem(L10n::Format("explorer.item_gone", item.targetName));
                 return true;
             }
-            if (verb == Keys::MarkerMenu)
+            if (verb == Keys::TargetStats)
+                TargetInfo::Open(item.handle);
+            else if (verb == Keys::MarkerMenu)
                 Markers::OpenTarget(item.handle, item.targetName);
             else if (verb == Keys::Describe)
             {

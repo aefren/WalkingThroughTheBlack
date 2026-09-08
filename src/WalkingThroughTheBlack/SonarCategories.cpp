@@ -8,6 +8,7 @@
 #include "Game.h"
 #include "L10n.h"
 #include "Log.h"
+#include "Text.h"
 #include "World.h"
 
 #include <cctype>
@@ -122,7 +123,7 @@ namespace SonarCategories
         return IsHostile(object) ? FilterHostiles : FilterNeutrals;
     }
 
-    std::string DescribeCharacter(RootObject* object, const Squad& squad)
+    std::string DescribeCharacter(RootObject* object, const Squad& squad, bool withState)
     {
         const Filter category = CharacterCategory(object, squad);
         if (category == FilterCount) return std::string();
@@ -142,50 +143,55 @@ namespace SonarCategories
         else if (character->isUnconcious()) state = "character.unconscious";
         else if (character->isDown()) state = "character.down";
 
-        if (state != NULL)
+        if (withState && state != NULL)
             return L10n::Format("character.description_state", name,
                 L10n::T(relation), L10n::T(state));
         return L10n::Format("character.description", name, L10n::T(relation));
     }
 
-    std::string DescribeCharacterDetails(RootObject* object)
+    std::string CharacterFaction(RootObject* object)
     {
         if (object == NULL || !object->isValid()) return std::string();
         Character* character = dynamic_cast<Character*>(object);
         if (character == NULL) return std::string();
 
-        std::string factionName;
         Faction* faction = character->getFaction();
         if (faction != NULL && !faction->isNotARealFaction())
-            factionName = faction->getName();
+            return Text::Clean(faction->getName());
+        return std::string();
+    }
 
-        std::string activity;
-        const bool incapacitated = character->isDead() || character->isUnconcious();
-        if (!incapacitated)
-        {
-            // An AI goal can remain "heal" while the body walks to someone.
-            // Read the actual current action's native description instead.
-            // Pointers belong only to this synchronous call, never the snapshot.
-            CharBody* body = character->getBody();
-            Tasker* action = body != NULL ? body->getCurrentAction() : NULL;
-            if (action != NULL && action->getTaskData() != NULL)
-                activity = action->getDescription();
-        }
+    std::string CharacterState(RootObject* object)
+    {
+        if (object == NULL || !object->isValid()) return std::string();
+        Character* character = dynamic_cast<Character*>(object);
+        if (character == NULL) return std::string();
+        if (character->isDead()) return L10n::T("character.dead");
+        MedicalSystem* medical = character->getMedical();
+        if (medical != NULL && medical->isProbablyDying())
+            return L10n::T("character.dying");
+        if (character->isUnconcious()) return L10n::T("character.unconscious");
+        if (character->isDown()) return L10n::T("character.down");
+        if (character->isInCombatMode(true, true)) return L10n::T("character.fighting");
 
-        Log::Write("Explorer character details: " + character->getName() +
-            ", faction=\"" + factionName + "\", current body action=\"" + activity +
-            "\", incapacitated=" + (incapacitated ? "yes" : "no") + ".");
+        // A body action describes what is happening, unlike a queued AI goal.
+        CharBody* body = character->getBody();
+        Tasker* action = body != NULL ? body->getCurrentAction() : NULL;
+        return action != NULL && action->getTaskData() != NULL
+            ? Text::Clean(action->getDescription()) : std::string();
+    }
 
-        std::string details;
-        if (!factionName.empty())
-            details = L10n::Format("character.faction", factionName);
-        if (!activity.empty())
-        {
-            const std::string description = L10n::Format("character.activity", activity);
-            details = details.empty() ? description :
-                L10n::Format("sonar.append", details, description);
-        }
-        return details;
+    std::string DescribeCharacterDetails(RootObject* object)
+    {
+        if (object == NULL || !object->isValid() ||
+            dynamic_cast<Character*>(object) == NULL) return std::string();
+        const std::string faction = CharacterFaction(object);
+        const std::string state = CharacterState(object);
+        Log::Write("Character details: " + object->getName() + ", faction=\"" +
+                   faction + "\", state=\"" + state + "\".");
+        if (faction.empty()) return state;
+        if (state.empty()) return faction;
+        return L10n::Format("character.details", faction, state);
     }
 
     // Exact identities, never substrings: "bed" must not match an invisible

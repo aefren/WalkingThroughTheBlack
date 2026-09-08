@@ -17,6 +17,8 @@
 #include "Navigation.h"
 #include "Sonar.h"
 #include "Speech.h"
+#include "SonarCategories.h"
+#include "TargetInfo.h"
 #include "Text.h"
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
@@ -132,6 +134,7 @@ namespace
             text = marker.record.name + ", " + Bearings::Bearing(
                 Bearings::Clock(view, at.x, at.z), metres, object->getFloor() - view.floor);
             text = Bearings::Append(text, Bearings::Height(at.y - view.y));
+            text = Bearings::Append(text, SonarCategories::DescribeCharacterDetails(object));
         }
         text = Bearings::Append(text, Tag(marker.record.tag));
         Say(Bearings::Append(text, L10n::Format("ui.position",
@@ -270,7 +273,8 @@ namespace Markers
         const Keys::Action verb = Keys::GameplayOf(code, shift, control, alt);
         const bool cycle = action == Keys::MarkerPrevious || action == Keys::MarkerNext;
         if (!cycle && (!g_active || (action != Keys::Repeat && verb != Keys::MarkerMenu &&
-            verb != Keys::SonarOrder && verb != Keys::SonarActions && verb != Keys::Describe))) return false;
+            verb != Keys::SonarOrder && verb != Keys::SonarActions &&
+            verb != Keys::Describe && verb != Keys::TargetStats))) return false;
         try
         {
             Explorer::ReleaseItemFocus();
@@ -303,7 +307,8 @@ namespace Markers
             }
             RootObject* object = Resolve(marker);
             if (object == NULL || !object->isPhysical()) { Announce(); return true; }
-            if (verb == Keys::SonarOrder) Sonar::OrderTarget(marker.target, marker.record.name);
+            if (verb == Keys::TargetStats) TargetInfo::Open(marker.target);
+            else if (verb == Keys::SonarOrder) Sonar::OrderTarget(marker.target, marker.record.name);
             else if (verb == Keys::SonarActions) Sonar::OpenTargetActions(marker.target, marker.record.name);
             else if (verb == Keys::Describe)
             {

@@ -340,6 +340,8 @@ namespace Keys
                  "key_sheet", false);
             Bind(g_gameplayBindings, Config::KeyDerived(), Derived,
                  "key_derived", false);
+            Bind(g_gameplayBindings, Config::KeyTargetStats(), TargetStats,
+                 "key_target_stats", false);
             Bind(g_gameplayBindings, Config::KeyDescribe(), Describe,
                  "key_describe", false);
             Bind(g_gameplayBindings, Config::KeyPack(), Pack,
@@ -546,6 +548,7 @@ namespace Keys
         case Journal:         return "message log";
         case Sheet:           return "character sheet";
         case Derived:         return "derived statistics";
+        case TargetStats:     return "target statistics";
         case Describe:        return "description";
         case Pack:            return "inventory";
         case LocationReport:  return "where in the world";

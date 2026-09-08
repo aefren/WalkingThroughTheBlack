@@ -118,6 +118,7 @@ namespace
     std::string g_keyJournal = "alt+d";
     std::string g_keySheet = "c";
     std::string g_keyDerived = "v";
+    std::string g_keyTargetStats = "shift+v";
     std::string g_keyDescribe = "d";
     std::string g_keyPack = "i";
     bool g_sheetShowWindow = true;
@@ -516,6 +517,7 @@ namespace Config
             ReadText(values, "key_journal",          g_keyJournal);
             ReadText(values, "key_sheet",            g_keySheet);
             ReadText(values, "key_derived",          g_keyDerived);
+            ReadText(values, "key_target_stats",     g_keyTargetStats);
             ReadText(values, "key_describe",         g_keyDescribe);
             ReadText(values, "key_pack",             g_keyPack);
             ReadFlag(values, "sheet_show_window", g_sheetShowWindow);
@@ -697,6 +699,7 @@ namespace Config
     const std::string& KeyJournal()          { return g_keyJournal; }
     const std::string& KeySheet()            { return g_keySheet; }
     const std::string& KeyDerived()          { return g_keyDerived; }
+    const std::string& KeyTargetStats()      { return g_keyTargetStats; }
     const std::string& KeyDescribe()         { return g_keyDescribe; }
     const std::string& KeyPack()             { return g_keyPack; }
     bool SheetShowWindow()                  { return g_sheetShowWindow; }
