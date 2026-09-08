@@ -194,9 +194,9 @@ still need specific verification.
   over them, long enough that empty ground does not cost twenty presses; shift
   takes a ten-metre step. It names the object hit by Kenshi's
   real 3D picking ray, the same one a mouse click uses, and only when that hit
-  lands on the spot you are pointing at; when the ray finds nothing, or stops at
-  a wall in between, it names the surface and its elevation level instead --
-  "Open sand, level 15". That comes from Kenshi's own footstep classification,
+  lands on the spot you are pointing at. A confirmed ground surface is named
+  with its elevation level, for example "sand, level 15". An unavailable or
+  obstructed reading never establishes ground. Material comes from Kenshi's own footstep classification,
   the reading that decides which sound a boot makes, and there are nine of them:
   sand, grass, concrete, wood, metal, water, mud, snow and dirt. Water is the
   one worth listening for. The other eight tell you more about open ground;
@@ -220,8 +220,11 @@ still need specific verification.
   shack hides everyone behind it, and no amount of aiming fixes that. So the
   explorer also asks the game what occupies a box around the cursor, three
   metres across and two metres up and down, which has no notion of what is in
-  the way. Each thing comes with its own distance, and with its height when it
-  is well above or below you -- so pushing the cursor towards somebody reads
+  the way. Each thing comes with a direction (ahead, behind, left, right or a
+  diagonal), distance and significant height difference, all FROM THE CURSOR.
+  Directions follow the camera just like the arrows; no direction is invented
+  when the camera heading is unavailable. For example, "Pacifier, left, 1 metre".
+  A target directly above or below needs only distance and height. Moving closer reads
   three metres, then two, then one, which is a bearing you can follow. Every
   detected object is spoken, nearest first, including people and objects that
   share a name. Each keeps its own distance and height; none are replaced by
@@ -229,7 +232,9 @@ still need specific verification.
 
   Things are said before the ground: somebody two metres away matters more than
   which patch of dirt the cursor is on. The ground's elevation, the clock
-  position and the distance come last, in the same words the list uses.
+  position and the distance come last. After a nearby list, "Cursor" introduces
+  its clock position and distance FROM YOUR CHARACTER. Without nearby objects,
+  that label is omitted. Nearby directions and distances are FROM THE CURSOR.
   `explorer_nearby_max = 0` in the settings file switches the box off and
   leaves the ray on its own. Any positive value reads the full Nearby list;
   this legacy setting no longer limits how many objects are named.
@@ -287,8 +292,19 @@ still need specific verification.
   Nearby objects and sector counts use the cursor's selected floor; settlements
   are exempt, and staircases use their vertical span instead of their owner's
   floor. Alt+Page Up/Down changes that floor; Alt+Home returns to your character's
-  floor. Repeated "Focus obscured" or "Point unknown" warnings are omitted on
-  ordinary steps while unchanged; repeat reads the status again.
+  floor. Every uncertain point reading starts with a brief status such as
+  "Obscured", "Offscreen" or "Unconfirmed", even after
+  another arrow interrupted the previous speech. It distinguishes a point
+  outside the view, a blocked view from the camera, an unavailable reading,
+  an unconfirmed surface, an unconfirmed surface on the selected floor, and
+  disabled point detection. A blocked view does not mean the walking route is
+  blocked. Recovery advice is read ONLY with F1 or numpad 5, never automatically
+  when starting exploration, recentering or changing floors. Another key cancels
+  pending advice. Adjust the
+  camera with Alt+arrows or return the cursor to your character with Alt+Home;
+  check the viewed floor with Alt+Page Up/Down when the floor is unconfirmed.
+  These controls are configurable. The mod does not move the cursor or change
+  the camera automatically to recover a failed reading.
   Nearby candidates are searched within the sonar radius of the cursor (100
   metres by default); discovered settlements are counted up to 2 kilometres
   from your character. Hidden entities are excluded from the nearby counts,

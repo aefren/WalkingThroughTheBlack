@@ -186,6 +186,7 @@
     <ClInclude Include="Cursor.h" />
     <ClInclude Include="Conversation.h" />
     <ClInclude Include="Explorer.h" />
+    <ClInclude Include="ExplorerFeedback.h" />
     <ClInclude Include="Game.h" />
     <ClInclude Include="Hooks.h" />
     <ClInclude Include="Hud.h" />

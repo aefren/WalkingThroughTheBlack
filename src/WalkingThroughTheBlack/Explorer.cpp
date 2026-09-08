@@ -3,6 +3,7 @@
 // Licensed under the GNU General Public License v3.0 or later. See LICENSE.
 
 #include "Explorer.h"
+#include "ExplorerFeedback.h"
 #include "Bearings.h"
 #include "Config.h"
 #include "Game.h"
@@ -31,6 +32,7 @@
 
 namespace
 {
+    using namespace ExplorerFeedback;
     // The cursor itself: three world coordinates and a floor. Not an
     // Ogre::Vector3, and that is the same link-time reason the sonar records in
     // its own file -- a Vector3 that is default-built and then assigned does
@@ -56,6 +58,7 @@ namespace
     bool g_pointerLogged = false;
     bool g_stairAuditPending = false;
     bool g_projectionValid = false;
+    bool g_projectionOutside = false;
     float g_pointerX = 0.0f;
     float g_pointerY = 0.0f;
     std::string g_projectionFailure;
@@ -102,8 +105,7 @@ namespace
     std::vector<std::string> g_viewSpeech;
     size_t g_viewNext = 0;
     std::string g_viewAudit;
-    int g_lastFocusResult = -1;
-    bool g_repeatFocusStatus = true;
+    bool g_explainFocusIssue = false;
 
     void CancelViewSpeech()
     {
@@ -214,8 +216,10 @@ namespace
 
     bool ProjectPoint(const Ogre::Vector3& worldPoint,
                       float screenWidth, float screenHeight,
-                      float& pixelX, float& pixelY, std::string& failure)
+                      float& pixelX, float& pixelY, std::string& failure,
+                      bool* outsideView = NULL)
     {
+        if (outsideView != NULL) *outsideView = false;
         if (::ou == NULL || ::ou->player == NULL ||
             screenWidth <= 0.0f || screenHeight <= 0.0f)
         {
@@ -257,6 +261,9 @@ namespace
         if (_finite(clipX) == 0 || _finite(clipY) == 0 ||
             _finite(clipW) == 0 || clipW <= 0.0001f)
         {
+            if (outsideView != NULL && _finite(clipX) != 0 &&
+                _finite(clipY) != 0 && _finite(clipW) != 0 && clipW <= 0.0f)
+                *outsideView = true;
             failure =
                 "invalid clip coordinates x=" + Scaled(clipX) +
                 " y=" + Scaled(clipY) + " w=" + Scaled(clipW) +
@@ -270,6 +277,8 @@ namespace
             ndcX < -1.0f || ndcX > 1.0f ||
             ndcY < -1.0f || ndcY > 1.0f)
         {
+            if (outsideView != NULL && _finite(ndcX) != 0 && _finite(ndcY) != 0)
+                *outsideView = true;
             failure =
                 "the projected point is outside the viewport, NDC x=" +
                 Scaled(ndcX) + " y=" + Scaled(ndcY) +
@@ -321,6 +330,7 @@ namespace
     void PointMouse()
     {
         g_projectionValid = false;
+        g_projectionOutside = false;
         g_projectionFailure.clear();
         if (::key == NULL)
         {
@@ -368,7 +378,8 @@ namespace
                        ".");
         }
         if (!ProjectPoint(Cursor(), screenWidth, screenHeight,
-                          g_pointerX, g_pointerY, g_projectionFailure))
+                          g_pointerX, g_pointerY, g_projectionFailure,
+                          &g_projectionOutside))
         {
             return;
         }
@@ -508,16 +519,6 @@ namespace
         return text;
     }
 
-    // Ground requires a measured surface at the aim. A hit short of it hides
-    // the view; a miss, invalid result or disabled ray establishes nothing.
-    enum FocusResult
-    {
-        FocusUnknown,
-        FocusGround,
-        FocusObject,
-        FocusObscured
-    };
-
     // What is at the cursor, or whether that could even be asked this frame.
     //
     // The physics ray decides. Native mouseScan is not invoked: a read must
@@ -535,7 +536,7 @@ namespace
         object = NULL;
         if (::ou == NULL || ::ou->player == NULL || ::key == NULL)
         {
-            return FocusUnknown;
+            return FocusUnavailable;
         }
         if (!g_projectionValid)
         {
@@ -543,7 +544,7 @@ namespace
                        (g_projectionFailure.empty()
                             ? std::string("projection failed")
                             : g_projectionFailure) + ".");
-            return FocusUnknown;
+            return g_projectionOutside ? FocusOutsideView : FocusUnavailable;
         }
 
         const float tolerance =
@@ -556,9 +557,13 @@ namespace
         // treating the two alike is exactly the false negative a stalled
         // frame under a rapid burst of key presses produced in play.
         FocusResult result;
-        if (trace.aborted || !trace.hit || _finite(trace.offset) == 0)
+        if (trace.aborted || (trace.hit && _finite(trace.offset) == 0))
         {
-            result = FocusUnknown;
+            result = FocusUnavailable;
+        }
+        else if (!trace.hit)
+        {
+            result = FocusSurfaceUnconfirmed;
         }
         else if (Lands(trace, tolerance))
         {
@@ -573,10 +578,15 @@ namespace
                 // An unresolved object is not bare ground. An anonymous
                 // upward-facing surface can be described as ground, without
                 // claiming clearance or a walkable route. Walls/ceilings cannot.
-                result = !trace.hasObject && _finite(trace.normalY) != 0 &&
-                         trace.normalY > 0.0f &&
-                         UtilityT::getFloorNumber(trace.group) == g_floor
-                             ? FocusGround : FocusUnknown;
+                if ((trace.object != NULL && trace.object->isValid() &&
+                     trace.object->getFloor() != g_floor) ||
+                    (!trace.hasObject &&
+                     UtilityT::getFloorNumber(trace.group) != g_floor))
+                    result = FocusFloorUnconfirmed;
+                else
+                    result = !trace.hasObject && _finite(trace.normalY) != 0 &&
+                             trace.normalY > 0.0f
+                                 ? FocusGround : FocusSurfaceUnconfirmed;
             }
         }
         else if (_finite(trace.towardsCamera) != 0 &&
@@ -587,7 +597,7 @@ namespace
         else
         {
             // A hit beyond the aim does not establish what is at the aim.
-            result = FocusUnknown;
+            result = FocusSurfaceUnconfirmed;
         }
 
         Log::Write("Explorer: aimed at pixel " +
@@ -596,10 +606,8 @@ namespace
                    TraceText(trace) + "; tolerance " +
                    Text::Signed(static_cast<long long>(tolerance)) +
                    " units; result " +
-                   (result == FocusObject ? "object " + object->getName()
-                    : result == FocusGround ? std::string("ground")
-                    : result == FocusObscured ? std::string("obscured")
-                                            : std::string("unknown")) + ".");
+                    (result == FocusObject ? "object " + object->getName()
+                                           : std::string(FocusName(result))) + ".");
         return result;
     }
 
@@ -908,7 +916,7 @@ namespace
             g_floor - from.floor);
     }
 
-    std::string DescribeGround(const Bearings::View& from)
+    std::string DescribeGround()
     {
         const float metres = g_y /
             static_cast<float>(Config::SonarUnitsPerMetre());
@@ -922,16 +930,7 @@ namespace
             ? L10n::Format("explorer.empty_surface", L10n::T(ground),
                            Text::Signed(level))
             : L10n::Format("explorer.empty", Text::Signed(level));
-        return Bearings::Append(said, WhereCursor(from));
-    }
-
-    // What gets said when the retries in Tick ran out and the ray still never
-    // gave a clean answer. Never "open ground": the cursor's own position is
-    // still known and still spoken, but that is the last thing this frame is
-    // sure of.
-    std::string DescribeUnknown(const Bearings::View& from)
-    {
-        return Bearings::Append(L10n::T("explorer.unknown"), WhereCursor(from));
+        return said;
     }
 
     // What is in the box around the cursor, whatever stands in the way.
@@ -964,6 +963,8 @@ namespace
         Neighbour() : staircase(false) {}
         float distance;
         float height;
+        float x;
+        float z;
         std::string name;
     };
 
@@ -998,6 +999,8 @@ namespace
         }
         out.distance = std::sqrt(flat * flat + dy * dy);
         out.height = dy;
+        out.x = position.x;
+        out.z = position.z;
         out.name = World::DescribeObject(object);
         if (out.name.empty())
         {
@@ -1080,7 +1083,7 @@ namespace
         return true;
     }
 
-    std::string DescribeNearby(RootObject* focused)
+    std::string DescribeNearby(RootObject* focused, const Bearings::View& from)
     {
         const unsigned batch = Config::ExplorerNearbyMax();
         if (batch == 0 || ::ou == NULL || ::ou->player == NULL)
@@ -1152,6 +1155,8 @@ namespace
             neighbour.staircase = true;
             neighbour.distance = std::sqrt(flat * flat + height * height);
             neighbour.height = height;
+            neighbour.x = x;
+            neighbour.z = z;
             neighbour.name = stairs[i].name;
             neighbours.push_back(neighbour);
         }
@@ -1169,6 +1174,9 @@ namespace
         }
 
         std::string list;
+        Bearings::View cursorView = from;
+        cursorView.x = g_x;
+        cursorView.z = g_z;
         // Equal names can be different people or objects. Collect removes
         // repeated identities; every remaining entry is spoken in full.
         for (size_t i = 0; i < neighbours.size(); ++i)
@@ -1182,6 +1190,10 @@ namespace
             // no height, which is what made it a claim about the cursor
             // rather than a report about its surroundings.
             std::string one = neighbours[i].name;
+            const char* direction = Bearings::RelativeDirection(
+                cursorView, neighbours[i].x, neighbours[i].z);
+            if (direction != NULL)
+                one = L10n::Format("explorer.nearby_join", one, L10n::T(direction));
             const unsigned metres = Bearings::Metres(neighbours[i].distance);
             one = L10n::Format("explorer.nearby_join", one,
                 metres == 0
@@ -1212,57 +1224,29 @@ namespace
         return World::DescribeObject(focused);
     }
 
-    // Where the cursor is standing and what it is standing on: the ground, its
-    // height, the clock position and the distance.
-    //
-    // Said LAST, after the things. This is the setting and they are the
-    // subject: a player sweeping a cursor across a bar wants to hear that
-    // somebody is two metres away before they hear which patch of dirt the
-    // cursor is on, and a line that opens with "open ground" has spent its
-    // first words on the least useful thing it knows. The context still gets
-    // said, every time -- it is moved, not dropped.
-    std::string DescribePlace(const Bearings::View& from, FocusResult result)
-    {
-        // Status is repeated on request, or when it changes. The cursor's
-        // position remains audible on every step; silence never means ground.
-        const bool sayStatus = g_repeatFocusStatus || g_sayLocation ||
-                               g_lastFocusResult != static_cast<int>(result);
-        g_repeatFocusStatus = false;
-        g_lastFocusResult = static_cast<int>(result);
-        if (result == FocusObscured)
-        {
-            return Bearings::Append(sayStatus ? L10n::T("explorer.obscured")
-                                             : std::string(), WhereCursor(from));
-        }
-        if (result == FocusUnknown)
-        {
-            return sayStatus ? DescribeUnknown(from) : WhereCursor(from);
-        }
-        if (result == FocusGround)
-        {
-            return DescribeGround(from);
-        }
-        return WhereCursor(from);
-    }
-
     void Announce(const std::string& prefix, FocusResult result,
                   RootObject* focused)
     {
         Bearings::View from;
         Navigation::ReadView(SelectedCharacter(), from);
 
-        // Subject before setting: whatever the camera line has to say, then
-        // what the ray touched, then what is around it, and the ground and the
-        // position last.
-        //
-        // The nearby set is spoken even when the ray answered cleanly, and
-        // especially when it did not: "open ground" with three people two
-        // metres away is the case this exists for, and it is exactly the case
-        // the ray reports most confidently.
-        std::string text = Bearings::Append(prefix,
-                                            DescribeFocus(result, focused));
-        text = Bearings::Append(text, DescribeNearby(focused));
-        text = Bearings::Append(text, DescribePlace(from, result));
+        // Keep uncertainty first on EVERY request. No speech-completion signal
+        // exists here, so a previous submission cannot acknowledge this warning.
+        const char* status = FocusStatusKey(result);
+        const char* help = g_explainFocusIssue ? FocusHelpKey(result) : NULL;
+        g_explainFocusIssue = false;
+        std::string text = status != NULL ? L10n::T(status) : std::string();
+        if (help != NULL) text = Bearings::Append(text, L10n::T(help));
+        text = Bearings::Append(text, prefix);
+        text = Bearings::Append(text, DescribeFocus(result, focused));
+        const std::string nearby = DescribeNearby(focused, from);
+        text = Bearings::Append(text, nearby);
+        if (result == FocusGround) text = Bearings::Append(text, DescribeGround());
+        // Name the second origin only when a nearby list introduced the first.
+        // Bare-point readings already have one unambiguous cursor position.
+        const std::string where = WhereCursor(from);
+        text = Bearings::Append(text, nearby.empty() ? where
+            : L10n::Format("explorer.cursor_from_character", where));
 
         // Last of all, and usually not at all. The settlement and the region
         // are the widest thing said and the slowest to change, so they belong
@@ -1288,7 +1272,7 @@ namespace
             g_reportRetries = 0;
             g_pendingAnnouncement = false;
             g_pendingPrefix.clear();
-            Announce(prefix, FocusUnknown, NULL);
+            Announce(prefix, FocusDisabled, NULL);
             return;
         }
         g_pendingPrefix = prefix;
@@ -1641,7 +1625,7 @@ namespace
 
     void Recentre(bool announce)
     {
-        g_repeatFocusStatus = true;
+        g_explainFocusIssue = false;
         Character* selected = SelectedCharacter();
         if (selected == NULL)
         {
@@ -1678,7 +1662,7 @@ namespace
         // the game refused would be a lie the player has no way to check.
         const int previousFloor = g_floor;
         const float previousY = g_y;
-        g_repeatFocusStatus = true;
+        g_explainFocusIssue = false;
         ::ou->player->setCurrentFloor(g_floor + step);
         g_floor = ::ou->player->getCurrentFloor();
 
@@ -1762,7 +1746,7 @@ namespace
         g_floor = selected->getFloor();
         g_hasCursor = true;
         g_sayLocation = true;
-        g_repeatFocusStatus = true;
+        g_explainFocusIssue = false;
         g_stairAuditPending = true;
         Log::Write("Explorer: cursor initialised on " + selected->getName() + ".");
         return true;
@@ -1774,6 +1758,7 @@ namespace Explorer
     void Suspend()
     {
         CancelViewSpeech();
+        g_explainFocusIssue = false;
         g_reportPending = 0;
         g_reportRetries = 0;
         g_pendingAnnouncement = false;
@@ -1810,7 +1795,7 @@ namespace Explorer
             case Keys::SectionNext: ChangeFloor(-1); break;
             case Keys::Repeat:
                 g_sayLocation = true;
-                g_repeatFocusStatus = true;
+                g_explainFocusIssue = true;
                 ScheduleAnnouncement(std::string());
                 break;
             default: break;
@@ -1846,7 +1831,7 @@ namespace Explorer
                 PointMouse();
                 result = ReportPointer(focused);
             }
-            if (result == FocusUnknown && g_reportRetries < kFocusRetryFrames)
+            if (RetryFocus(result) && g_reportRetries < kFocusRetryFrames)
             {
                 ++g_reportRetries;
                 g_reportPending = 1;
@@ -1873,7 +1858,8 @@ namespace Explorer
         g_hasCursor = false;
         g_pointerLogged = false;
         g_projectionValid = false;
-        g_lastFocusResult = -1;
+        g_projectionOutside = false;
+        g_explainFocusIssue = false;
         g_saidTown.clear();
         g_saidRegion.clear();
         g_townHere.clear();

@@ -55,6 +55,27 @@ namespace Bearings
         return step == 0 ? 12u : static_cast<unsigned>(step);
     }
 
+    const char* RelativeDirection(const View& from, float targetX, float targetZ)
+    {
+        const float dx = targetX - from.x;
+        const float dz = targetZ - from.z;
+        if (Metres(Distance(from.x, from.z, targetX, targetZ)) == 0) return NULL;
+        const float length = from.facingX * from.facingX + from.facingZ * from.facingZ;
+        if (!from.facingKnown || length < 0.000001f)
+            return "direction.unknown";
+        const float angle = std::atan2(dx * from.facingZ - dz * from.facingX,
+                                      dx * from.facingX + dz * from.facingZ);
+        int sector = static_cast<int>(std::floor(angle * 4.0f / kPi + 0.5f));
+        if (sector < 0) sector += 8;
+        static const char* const names[] =
+        {
+            "direction.ahead", "direction.ahead_right", "direction.right",
+            "direction.behind_right", "direction.behind", "direction.behind_left",
+            "direction.left", "direction.ahead_left"
+        };
+        return names[sector];
+    }
+
     const char* Compass(const View& from)
     {
         static const char* const kPoints[8] =

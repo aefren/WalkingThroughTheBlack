@@ -52,6 +52,10 @@ namespace Bearings
     // Twelve is straight ahead and three is a quarter turn to the right.
     unsigned Clock(const View& from, float targetX, float targetZ);
 
+    // Eight directions in the camera frame, as translation keys. No horizontal
+    // direction for a target within half a metre; never guess an unknown heading.
+    const char* RelativeDirection(const View& from, float targetX, float targetZ);
+
     // Which of the eight compass points the view is looking towards, as an
     // L10n key.
     //

@@ -50,6 +50,33 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Exploración: incertidumbre y dirección de cercanos (8 sep 2026, pendiente de prueba auditiva).**
+Cada consulta incierta empieza con su estado, aunque otra flecha interrumpiera
+la anterior. Se distinguen punto fuera de encuadre, vista tapada, lectura no
+disponible, superficie sin confirmar, superficie de planta sin confirmar y
+detección desactivada. Por corrección del jugador, los avisos usan una o pocas
+palabras y los consejos se leen SOLO con F1/numérico 5. Recentrar, cambiar de
+planta o empezar a explorar no añaden ayuda. Otra tecla cancela la ayuda pendiente.
+No se deduce que una frase fue oída por haberla enviado a Tolk. Se conserva la
+interrupción de voz solicitada por el jugador, los reintentos acotados y el cursor
+explícito: no se cambian cámara, planta ni posición para recuperar una lectura.
+Cada objeto cercano conserva su nombre, distancia y altura, y añade dirección
+en ocho sectores desde el cursor con el rumbo de la cámara. Un rumbo no disponible
+se anuncia sin inventarlo; un objeto directamente encima/debajo omite la dirección
+horizontal. Las escaleras usan el punto más cercano de su volumen. «Cerca» indica
+medidas desde el cursor; «Cursor» introduce después su posición desde el personaje.
+Si no hay lista cercana, se omite esa etiqueta redundante. Todos los objetos se
+conservan: se recortan palabras de interfaz, no resultados del barrido.
+Se siguen leyendo todos los cercanos, incluidos nombres repetidos, sin cambiar
+filtros, órdenes, estados de personajes, reglas de llegada ni selección de plantas.
+Pendiente de validación con NVDA: barrido rápido con incertidumbre, F1 para ayuda,
+cambio de cámara, ocho direcciones, objetos sobre el cursor, nombres repetidos
+y escaleras. Compilación Release x64 con v100 correcta; comprobación temporal
+del código real de direcciones con 16 orientaciones de cámara, límites de sector,
+coincidencia horizontal y rumbo desconocido, y de estados de incertidumbre repetidos.
+Claves y parámetros de voz comprobados en inglés y español. Esto no sustituye
+la validación auditiva dentro del juego.
+
 **Ajustes de detalle del sonar (8 sep 2026, pendiente de prueba auditiva).**
 Alt+Mayús+A abre la nueva lista modal (`key_sonar_settings`); Mayús+A conserva
 comportamiento y Alt+A el sonar. La lista recorre las once categorías del sonar
