@@ -12,6 +12,32 @@
 
 ---
 
+### 8 sep 2026: cercanos del cursor sin distancia por objeto
+
+Por petición del jugador, `Explorer::NeighbourText` omite la distancia de cada
+objeto: «Stool, right, 1 metre» pasa a «Stool, right». Afecta al barrido con flechas,
+a Ctrl+Re/Av Pág y a la repetición del elemento seleccionado. Conserva nombre,
+dirección, indicación de coincidencia con el cursor, altura significativa y piso;
+también facción/actividad al seleccionar personajes. La posición del cursor desde
+el personaje conserva su distancia. No cambian radio, filtros, orden por distancia,
+identidades, cantidad de resultados ni órdenes. El radio horizontal predeterminado
+es 3 m y el margen vertical 2 m; ambos siguen siendo configurables.
+
+El último log revisado, del 8 sep de 18:27:54 a 18:30:26, registra a las 18:29:26
+17 objetos cercanos con distancias repetidas de 1–3 metros, y a las 18:29:36–39
+las mismas distancias al seleccionarlos individualmente. No registra excepciones
+ni respuestas falsas de Tolk. Esta revisión corresponde a la versión anterior;
+el jugador autoriza el commit de la lectura abreviada tras ambos ajustes.
+Compilación Release x64 v100 con /W4 /WX completada sin errores ni avisos.
+Instalada con `tools/dev-install.ps1`: DLL y español coinciden por SHA-256;
+CFG del jugador, preferencias del sonar y tres archivos externos conservados
+con hashes idénticos. La autorización no documenta por separado todos los casos
+de barrido, ciclo individual y repetición con NVDA.
+Esta nota sustituye la lectura de distancias individuales de las notas históricas.
+Por petición posterior, la navegación cíclica por los elementos del cursor y su
+repetición omiten también «Nearby»: «Water Jug, right, 1 metre above. 6 of 16».
+El barrido completo conserva la introducción de su lista de cercanos.
+
 ## 0. Qué es este proyecto y qué no es
 
 Un **mod de accesibilidad** para jugadores ciegos de Kenshi. Se distribuye aparte y

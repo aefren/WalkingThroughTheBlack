@@ -238,22 +238,22 @@ rejections, Alt+D and pause restoration still need specific in-game verification
   solid thing between the camera and the point, so a fallen beam laid across a
   shack hides everyone behind it, and no amount of aiming fixes that. So the
   explorer also asks the game what occupies a box around the cursor, three
-  metres across and two metres up and down, which has no notion of what is in
+  metres in radius and two metres up and down, which has no notion of what is in
   the way. Each thing comes with a direction (ahead, behind, left, right or a
-  diagonal), distance and significant height difference, all FROM THE CURSOR.
+  diagonal) and significant height difference, both FROM THE CURSOR.
   Directions follow the camera just like the arrows; no direction is invented
-  when the camera heading is unavailable. For example, "Pacifier, neutral, left, 1 metre".
-  A target directly above or below needs only distance and height. Moving closer reads
-  three metres, then two, then one, which is a bearing you can follow. Every
+  when the camera heading is unavailable. For example, "Pacifier, neutral, left".
+  A target directly above or below needs only height. Per-object distances are
+  omitted because the search radius is small. Every
   detected object is spoken, nearest first, including people and objects that
-  share a name. Each keeps its own distance and height; none are replaced by
+  share a name. Each keeps its own direction and height; none are replaced by
   a count of unnamed objects.
 
   Things are said before the ground: somebody two metres away matters more than
   which patch of dirt the cursor is on. The ground's elevation, the clock
   position and the distance come last. After a nearby list, "Cursor" introduces
   its clock position and distance FROM YOUR CHARACTER. Without nearby objects,
-  that label is omitted. Nearby directions and distances are FROM THE CURSOR.
+  that label is omitted. Nearby directions and heights are FROM THE CURSOR.
   `explorer_nearby_max = 0` in the settings file switches the box off and
   leaves the ray on its own. Any positive value reads the full Nearby list;
   this legacy setting no longer limits how many objects are named.
@@ -262,7 +262,8 @@ rejections, Alt+D and pause restoration still need specific in-game verification
   then every nearby object in spoken order, including separate objects with
   the same name. Ctrl+Page Down selects the next item; Ctrl+Page Up selects
   the previous one. They wrap around; the first press selects the first or
-  last item respectively. Each selection reads one item and its current position.
+  last item respectively. Each selection reads one item and its current position,
+  without the "Nearby" introduction. Repeating the selected item also omits it.
   Enter walks to that item, and Shift+Enter opens its available orders, just
   like the sonar. Backspace closes the orders and returns to the selected item,
   restoring your previous pause state. F1 or numpad 5 repeats its current

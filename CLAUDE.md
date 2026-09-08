@@ -50,6 +50,19 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Cursor: cercanos sin distancia individual (8 sep 2026, commit autorizado).**
+Por petición del jugador, el barrido y la selección individual omiten los metros
+entre cada objeto y el cursor. Conservan dirección, coincidencia con el cursor,
+altura significativa, piso, nombres y estados; facción/actividad al seleccionar.
+La distancia del cursor al personaje sigue leyéndose. No cambian radio, filtros,
+orden, identidades ni órdenes. El log anterior (18:27–18:30) confirma la repetición
+de 1–3 metros en 17 objetos y al seleccionarlos. Detalles: `docs/pasos-iniciales.md`,
+«cercanos del cursor sin distancia por objeto». El jugador autoriza el commit;
+no se documenta por separado la prueba auditiva de todos los casos.
+La selección cíclica y su repetición omiten también la introducción Nearby.
+Esta nota sustituye la lectura de metros individuales de las notas históricas.
+
+
 **Alt+Fin: bandas de distancia (8 sep 2026, funcionamiento confirmado por el jugador).**
 Very near (0–20 m, inclusive), Near (21–49), Medium (50–299), Far (300–499)
 y Very far (≥500) sustituyen

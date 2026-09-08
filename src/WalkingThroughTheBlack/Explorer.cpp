@@ -1022,10 +1022,11 @@ namespace
         if (direction != NULL)
             one = L10n::Format("explorer.nearby_join", one, L10n::T(direction));
         const unsigned metres = Bearings::Metres(item.distance);
-        one = L10n::Format("explorer.nearby_join", one, metres == 0
-            ? L10n::T(item.staircase ? "world.stairs_close" : "explorer.at_cursor")
-            : L10n::Format(metres == 1 ? "sonar.distance_one" : "sonar.distance_many",
-                           Text::Number(metres)));
+        // The small nearby radius makes per-object distances redundant. Keep
+        // the existing at-cursor cue and vertical information for navigation.
+        if (metres == 0)
+            one = L10n::Format("explorer.nearby_join", one,
+                L10n::T(item.staircase ? "world.stairs_close" : "explorer.at_cursor"));
         const std::string height = Bearings::Height(item.height);
         if (!height.empty()) one = L10n::Format("explorer.nearby_join", one, height);
         if (item.floor != g_floor)
@@ -1096,7 +1097,7 @@ namespace
                 ReadObjectNeighbour(object, item, SonarCategories::ReadSquad());
             Bearings::View from;
             Navigation::ReadView(SelectedCharacter(), from);
-            text = L10n::Format("explorer.nearby", NeighbourText(item, from));
+            text = NeighbourText(item, from);
             // Only an individually selected item asks for these extra facts.
             // Never store them in item.name: arrows reuse its concise form.
             text = Bearings::Append(text, SonarCategories::DescribeCharacterDetails(object));
@@ -1314,14 +1315,8 @@ namespace
         // repeated identities; every remaining entry is spoken in full.
         for (size_t i = 0; i < neighbours.size(); ++i)
         {
-            // Distance and height travel with each name, and the distance is
-            // what turns this from a yes-or-no into something to steer by:
-            // sweeping the cursor towards somebody now reads three metres,
-            // two, one. That is a bearing a blind player can follow, and it
-            // is also what keeps a roomier box honest -- the discarded
-            // proximity search said "Camp Bed" flatly, with no distance and
-            // no height, which is what made it a claim about the cursor
-            // rather than a report about its surroundings.
+            // Direction and height locate each neighbour. Distance still
+            // determines order, but is no longer spoken for every object.
             g_cursorItems.push_back(neighbours[i]);
             const std::string one = NeighbourText(neighbours[i], from);
             // Entries are separated by a full stop and their own parts by
