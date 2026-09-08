@@ -11,6 +11,7 @@
 #include "Log.h"
 #include "Navigation.h"
 #include "Speech.h"
+#include "SonarCategories.h"
 #include "Text.h"
 #include "World.h"
 
@@ -119,12 +120,12 @@ namespace
 
     struct ViewSector
     {
-        unsigned people;
-        unsigned animals;
-        unsigned objects;
+        unsigned categories[SonarCategories::FilterCount];
         unsigned towns;
-        unsigned stairs;
-        ViewSector() : people(0), animals(0), objects(0), towns(0), stairs(0) {}
+        ViewSector() : towns(0)
+        {
+            std::fill(categories, categories + SonarCategories::FilterCount, 0u);
+        }
     };
 
     Character* SelectedCharacter()
@@ -1311,42 +1312,66 @@ namespace
         return (y < 0.5f ? 0 : 3) + column;
     }
 
+    void CountViewObject(RootObject* object, bool people, bool buildings,
+                         CameraClass* camera, Character* selected,
+                         const SonarCategories::CategoryRules& rules,
+                         const SonarCategories::Squad& squad,
+                         std::set<RootObject*>& counted, ViewSector* sectors)
+    {
+        if (object == NULL || !object->isValid() || object == selected ||
+            !object->getVisible() || counted.find(object) != counted.end()) return;
+        if (object->getFloor() != g_floor)
+        {
+            g_viewAudit += "floor skipped " + object->getName() + " floor " +
+                Text::Signed(object->getFloor()) + "\n";
+            return;
+        }
+        const int sector = ScreenSector(camera, object->getPosition());
+        if (sector < 0) return;
+        std::string why;
+        const SonarCategories::Filter category = people
+            ? SonarCategories::CharacterCategory(object, squad)
+            : buildings ? SonarCategories::BuildingCategory(object, rules, why)
+                        : SonarCategories::FilterItems;
+        if (category == SonarCategories::FilterCount) return;
+        counted.insert(object);
+        ++sectors[sector].categories[category];
+        g_viewAudit += "sector " + Text::Signed(sector) + " " +
+            SonarCategories::FilterName(category) + " " + object->getName() +
+            " [" + object->getHandle().toString() + "] floor " +
+            Text::Signed(object->getFloor()) + "\n";
+    }
+
     void CountViewObjects(const lektor<RootObject*>& found, bool people,
-                          bool buildings, CameraClass* camera,
-                          Character* selected, std::set<RootObject*>& counted,
-                          ViewSector* sectors)
+                          bool buildings, CameraClass* camera, Character* selected,
+                          const SonarCategories::CategoryRules& rules,
+                          const SonarCategories::Squad& squad,
+                          const Ogre::Vector3& origin, float radius,
+                          std::set<RootObject*>& counted, ViewSector* sectors)
     {
         for (size_t i = 0; i < found.size(); ++i)
         {
             RootObject* object = found[static_cast<unsigned int>(i)];
-            if (object == NULL || !object->isValid() || object == selected ||
-                !object->getVisible() || counted.find(object) != counted.end())
+            CountViewObject(object, people, buildings, camera, selected,
+                            rules, squad, counted, sectors);
+            // As in the sonar, door leaves may exist only in their owner's list.
+            // Judge each leaf's own visibility, floor and position even when the
+            // owner itself is excluded, and deduplicate against direct hits.
+            if (!buildings || object == NULL || !object->isValid()) continue;
+            Building* building = dynamic_cast<Building*>(object);
+            if (building == NULL) continue;
+            for (size_t d = 0; d < building->doors.size(); ++d)
             {
-                continue;
+                Building* door = building->doors[static_cast<unsigned int>(d)];
+                if (door == NULL || !door->isValid()) continue;
+                const Ogre::Vector3 position = door->getPosition();
+                const float dx = position.x - origin.x;
+                const float dy = position.y - origin.y;
+                const float dz = position.z - origin.z;
+                if (dx * dx + dy * dy + dz * dz <= radius * radius)
+                    CountViewObject(door, false, true, camera, selected,
+                                    rules, squad, counted, sectors);
             }
-            if (object->getFloor() != g_floor)
-            {
-                g_viewAudit += "floor skipped " + object->getName() + " floor " +
-                    Text::Signed(object->getFloor()) + "\n";
-                continue;
-            }
-            if (buildings)
-            {
-                std::string why;
-                if (!World::IsInteractableBuilding(object, why) &&
-                    !World::IsResource(object->getName())) continue;
-            }
-            const int sector = ScreenSector(camera, object->getPosition());
-            if (sector < 0) continue;
-            counted.insert(object);
-            Character* character = people ? dynamic_cast<Character*>(object) : NULL;
-            const bool animal = character != NULL && character->isAnimal() != NULL;
-            if (animal) ++sectors[sector].animals;
-            else if (people) ++sectors[sector].people;
-            else ++sectors[sector].objects;
-            g_viewAudit += "sector " + Text::Signed(sector) +
-                       (animal ? " animal " : people ? " person " : " object ") +
-                       object->getName() + " floor " + Text::Signed(object->getFloor()) + "\n";
         }
     }
 
@@ -1394,11 +1419,27 @@ namespace
             L10n::Format(count == 1 ? singular : plural, Text::Number(count));
     }
 
-    std::string JoinViewCounts(const std::string& first, const std::string& second)
+    std::string ViewCounts(const ViewSector& sector)
     {
-        if (first.empty()) return second;
-        if (second.empty()) return first;
-        return L10n::Format("explorer.view_join", first, second);
+        std::vector<std::string> parts;
+        for (int i = 0; i < SonarCategories::FilterCount; ++i)
+        {
+            const unsigned count = sector.categories[i];
+            if (count == 0) continue;
+            parts.push_back(L10n::Format(SonarCategories::FilterCountKey(
+                static_cast<SonarCategories::Filter>(i), count), Text::Number(count)));
+        }
+        if (sector.towns != 0)
+            parts.push_back(ViewCount(sector.towns,
+                "explorer.view_town", "explorer.view_towns"));
+        std::string counts;
+        for (size_t i = 0; i < parts.size(); ++i)
+        {
+            if (i == 0) counts = parts[i];
+            else counts = L10n::Format(i + 1 == parts.size()
+                ? "explorer.view_join" : "explorer.view_list", counts, parts[i]);
+        }
+        return counts;
     }
 
     void SpeakView()
@@ -1422,6 +1463,8 @@ namespace
             return;
         }
         ViewSector sectors[6];
+        const SonarCategories::CategoryRules rules = SonarCategories::ReadCategoryRules();
+        const SonarCategories::Squad squad = SonarCategories::ReadSquad();
         std::set<RootObject*> counted;
         bool partial = false;
         const Ogre::Vector3 at = Cursor();
@@ -1437,7 +1480,8 @@ namespace
         ::ou->getCharactersWithinSphere(characters, at, radius, radius, 0.0f,
                                         cap, cap, NULL);
         partial = characters.size() >= static_cast<size_t>(cap);
-        CountViewObjects(characters, true, false, camera, selected, counted, sectors);
+        CountViewObjects(characters, true, false, camera, selected,
+                         rules, squad, at, radius, counted, sectors);
         const itemType kinds[] = { BUILDING, ITEM, WEAPON, CROSSBOW, ARMOUR, CONTAINER };
         for (size_t i = 0; i < sizeof(kinds) / sizeof(kinds[0]); ++i)
         {
@@ -1446,7 +1490,8 @@ namespace
             const int limit = buildings ? cap * 10 : cap;
             ::ou->getObjectsWithinSphere(objects, at, radius, kinds[i], limit, NULL);
             if (objects.size() >= static_cast<size_t>(limit)) partial = true;
-            CountViewObjects(objects, false, buildings, camera, selected, counted, sectors);
+            CountViewObjects(objects, false, buildings, camera, selected,
+                             rules, squad, at, radius, counted, sectors);
         }
         Bearings::View from;
         Navigation::ReadView(selected, from);
@@ -1465,8 +1510,9 @@ namespace
             position.x = stairs[i].x; position.y = stairs[i].y; position.z = stairs[i].z;
             const int sector = ScreenSector(camera, position);
             if (sector < 0) continue;
-            ++sectors[sector].stairs;
-            g_viewAudit += "sector " + Text::Signed(sector) + " " + stairs[i].name + "\n";
+            ++sectors[sector].categories[SonarCategories::FilterNavigation];
+            g_viewAudit += "sector " + Text::Signed(sector) +
+                " navigation structure " + stairs[i].name + "\n";
         }
         CountViewTowns(camera, from, sectors, partial);
 
@@ -1479,15 +1525,7 @@ namespace
             for (int column = 0; column < 3; ++column)
             {
                 const ViewSector& sector = sectors[row * 3 + column];
-                std::string counts = JoinViewCounts(
-                    ViewCount(sector.people, "explorer.view_person", "explorer.view_people"),
-                    ViewCount(sector.objects, "explorer.view_object", "explorer.view_objects"));
-                counts = JoinViewCounts(counts,
-                    ViewCount(sector.animals, "explorer.view_animal", "explorer.view_animals"));
-                counts = JoinViewCounts(counts,
-                    ViewCount(sector.stairs, "explorer.view_stair", "explorer.view_stairs"));
-                counts = JoinViewCounts(counts,
-                    ViewCount(sector.towns, "explorer.view_town", "explorer.view_towns"));
+                const std::string counts = ViewCounts(sector);
                 if (counts.empty()) continue;
                 const std::string part = L10n::Format(columns[column], counts);
                 const std::string line = firstInRow ? L10n::Format(row == 0

@@ -206,7 +206,7 @@ still need specific verification.
   being AT the cursor merely because it is nearby.
   A door hit by the ray reports its state, using the same words as the sonar.
   Recognized staircases are announced under Nearby using distance to their
-  surrounding volume, and End counts them separately in its screen sectors.
+  surrounding volume, and Alt+End counts them as navigation structures in its screen sectors.
   Proximity does not turn a staircase into a ray hit or establish whether it
   leads up or down. Initial coverage includes loaded Storm House, bravo tower
   and Ash Dome stair models; `stair_models` accepts exact model filenames or FCS
@@ -260,10 +260,16 @@ still need specific verification.
 
   Alt+Home brings the cursor back to your character. Alt+End summarises six screen
   regions: background and foreground, each read left, centre, right. It counts
-  people, objects, animals and discovered settlements, without individual names or
-  distances. Empty regions and your selected character are omitted. For example:
-  "Background: left, 3 people and 4 objects; right, 1 person. Foreground: centre,
-  2 objects". Background means the top half of the view, not behind your character.
+  each occupied sonar category, in the same order: allies, neutrals, hostiles,
+  buildings, navigation structures, environmental objects, interactable objects,
+  containers, trading objects, stationary weapons and pickup items. Animals use
+  their ally, neutral or hostile category too. Discovered settlements follow the
+  categories in each sector. Empty categories, empty regions and your selected
+  character are omitted, as are individual names and distances. For example:
+  "Background: centre, 1 neutral, 2 buildings and 2 navigation structures".
+  Doors and recognized staircases count as navigation structures. The same
+  configurable category rules and exclusions apply as in the sonar.
+  Background means the top half of the view, not behind your character.
   The cursor still provides individual detail as you move it.
   The first occupied sector interrupts preceding speech; the following sectors
   are queued in order. Moving the cursor cancels the previous view report.

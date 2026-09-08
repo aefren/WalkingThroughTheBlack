@@ -3,6 +3,7 @@
 // Licensed under the GNU General Public License v3.0 or later. See LICENSE.
 
 #include "Sonar.h"
+#include "SonarCategories.h"
 #include "Bearings.h"
 #include "Config.h"
 #include "Descriptions.h"
@@ -18,7 +19,6 @@
 #include "World.h"
 
 #include <algorithm>
-#include <cctype>
 #include <cmath>
 #include <map>
 #include <set>
@@ -32,35 +32,7 @@ namespace
     // copies of a clock face would eventually disagree in a way nobody could
     // hear.
     using Bearings::Append;
-
-    // What the list is a list OF.
-    //
-    // Not a convenience. Kenshi files every lamp, carpet, barrel and shelf as a
-    // BUILDING, so an unfiltered scan of a town fills its two hundred rows with
-    // furniture inside three metres and the twelve characters further out never
-    // make the cut -- the list then says "no hostiles" about a bubble the size
-    // of a room while claiming the radius of a hundred metres. The filter is
-    // what makes each scan ask the game a question narrow enough to answer
-    // truthfully, because getObjectsWithinSphere takes the type it is looking
-    // for and the cap then applies inside one category instead of across all.
-    //
-    // Both sonar interfaces use this order: people occupy the first three
-    // positions, followed by the exclusive categories of things.
-    enum Filter
-    {
-        FilterAllies = 0,
-        FilterNeutrals,
-        FilterHostiles,
-        FilterBuildings,
-        FilterNavigation,
-        FilterEnvironmental,
-        FilterInteractables,
-        FilterContainers,
-        FilterTrading,
-        FilterStationaryWeapons,
-        FilterItems,
-        FilterCount
-    };
+    using namespace SonarCategories;
 
     // Everything a row is measured against: where the selected character
     // stands, which way the camera faces and which floor the character is on. The
@@ -197,63 +169,6 @@ namespace
         }
     }
 
-    // For the log only, and so in English like every other line of it: what a
-    // player can count is what they HEAR, and the one thing nobody can count is
-    // which question the scan actually asked.
-    const char* FilterName(Filter filter)
-    {
-        switch (filter)
-        {
-        case FilterAllies:    return "allies";
-        case FilterBuildings: return "buildings";
-        case FilterNavigation: return "navigation structures";
-        case FilterEnvironmental: return "environmental objects";
-        case FilterInteractables: return "interactable objects";
-        case FilterContainers: return "containers";
-        case FilterTrading: return "trading";
-        case FilterStationaryWeapons: return "stationary weapons";
-        case FilterItems:     return "items";
-        case FilterHostiles:  return "hostiles";
-        case FilterNeutrals:  return "neutrals";
-        case FilterCount:
-        default:              return "unknown";
-        }
-    }
-
-    // How the guide names its own list. Singular and plural are separate keys
-    // for the same reason the distances are: a translator cannot be asked to
-    // make one string cover both.
-    const char* FilterCountKey(Filter filter, unsigned count)
-    {
-        switch (filter)
-        {
-        case FilterAllies:
-            return count == 1 ? "sonar.count.ally" : "sonar.count.allies";
-        case FilterBuildings:
-            return count == 1 ? "sonar.count.building" : "sonar.count.buildings";
-        case FilterNavigation:
-            return count == 1 ? "sonar.count.navigation" : "sonar.count.navigations";
-        case FilterEnvironmental:
-            return count == 1 ? "sonar.count.environmental" : "sonar.count.environmentals";
-        case FilterInteractables:
-            return count == 1 ? "sonar.count.interactable" : "sonar.count.interactables";
-        case FilterContainers:
-            return count == 1 ? "sonar.count.container" : "sonar.count.containers";
-        case FilterTrading:
-            return count == 1 ? "sonar.count.trading" : "sonar.count.tradings";
-        case FilterStationaryWeapons:
-            return count == 1 ? "sonar.count.stationary_weapon" : "sonar.count.stationary_weapons";
-        case FilterItems:
-            return count == 1 ? "sonar.count.item" : "sonar.count.items";
-        case FilterHostiles:
-            return count == 1 ? "sonar.count.hostile" : "sonar.count.hostiles";
-        case FilterNeutrals:
-        case FilterCount:
-        default:
-            return count == 1 ? "sonar.count.neutral" : "sonar.count.neutrals";
-        }
-    }
-
     // Where the player is, which is the other half of this list and the half
     // that has to be said first: every clock position in it is relative to the
     // heading, and a player who cannot see has no other way to learn it.
@@ -349,16 +264,6 @@ namespace
         entries.push_back(entry);
     }
 
-    bool IsHostile(RootObject* object)
-    {
-        if (object == NULL || ::ou == NULL || ::ou->player == NULL)
-        {
-            return false;
-        }
-        Character* character = dynamic_cast<Character*>(object);
-        return character != NULL && ::ou->player->isEnemy(character);
-    }
-
     void AddSphere(itemType type, const Ogre::Vector3& origin, float radius,
                    int maximum, Character* selected, const Viewpoint& from,
                    std::set<RootObject*>& seen, Entries& entries, bool audit)
@@ -370,108 +275,6 @@ namespace
         {
             AddObject(found[static_cast<unsigned int>(i)], selected, from, seen, entries, audit);
         }
-    }
-
-    // Exact identities, never substrings: "bed" must not match an invisible
-    // bed marker, or "table" an unrelated longer name. Ignore whitespace so
-    // Mounted Crossbow mkII and Mounted Crossbow mk II have the same identity.
-    std::string CategoryIdentity(const std::string& value)
-    {
-        std::string identity;
-        for (size_t i = 0; i < value.size(); ++i)
-        {
-            const unsigned char c = static_cast<unsigned char>(value[i]);
-            if (!std::isspace(c)) identity += static_cast<char>(std::tolower(c));
-        }
-        return identity;
-    }
-
-    typedef std::map<std::string, Filter> CategoryRules;
-
-    void AddCategoryRules(CategoryRules& rules, const std::string& list, Filter filter)
-    {
-        size_t start = 0;
-        for (;;)
-        {
-            const size_t comma = list.find(',', start);
-            const std::string identity = CategoryIdentity(list.substr(start,
-                comma == std::string::npos ? comma : comma - start));
-            // First rule wins if the settings repeat an identity. One object
-            // still belongs to exactly one category, whatever is being queried.
-            if (!identity.empty()) rules.insert(std::make_pair(identity, filter));
-            if (comma == std::string::npos) break;
-            start = comma + 1;
-        }
-    }
-
-    CategoryRules ReadCategoryRules()
-    {
-        CategoryRules rules;
-        AddCategoryRules(rules, Config::SonarNavigationStructures(), FilterNavigation);
-        AddCategoryRules(rules, Config::SonarEnvironmentalObjects(), FilterEnvironmental);
-        AddCategoryRules(rules, Config::SonarInteractableObjects(), FilterInteractables);
-        AddCategoryRules(rules, Config::SonarContainers(), FilterContainers);
-        AddCategoryRules(rules, Config::SonarTrading(), FilterTrading);
-        AddCategoryRules(rules, Config::SonarStationaryWeapons(), FilterStationaryWeapons);
-        AddCategoryRules(rules, Config::SonarBuildings(), FilterBuildings);
-        return rules;
-    }
-
-    Filter BuildingCategory(RootObject* object, const CategoryRules& rules,
-                            std::string& why)
-    {
-        Building* building = dynamic_cast<Building*>(object);
-        if (building == NULL || !building->isValid())
-        {
-            why = "not a valid building";
-            return FilterCount;
-        }
-        GameData* data = object->getGameData();
-        const std::string name = object->getName();
-        const std::string& excluded = Config::SonarExcludedBuildings();
-        if (building->isSign() || World::MatchesList(name, excluded) ||
-            (data != NULL && World::MatchesList(data->stringID, excluded)))
-        {
-            why = "sign or excluded marker";
-            return FilterCount;
-        }
-        // Classify doors by capability before names: a leaf can carry its
-        // owner's house name, and an open leaf need not have collision.
-        if (building->doorStuff() != NULL || building->isDoor() ||
-            building->isGate() != NULL || building->isAWallRamp())
-        {
-            why = "navigation structure";
-            return FilterNavigation;
-        }
-        // Stable FCS ids take precedence over the live name and record name.
-        const std::string identities[] = {
-            data != NULL ? data->stringID : std::string(), name,
-            data != NULL ? data->name : std::string()
-        };
-        for (size_t i = 0; i < sizeof(identities) / sizeof(identities[0]); ++i)
-        {
-            CategoryRules::const_iterator match = rules.find(CategoryIdentity(identities[i]));
-            if (match != rules.end())
-            {
-                why = std::string("assigned to ") + FilterName(match->second);
-                return match->second;
-            }
-        }
-        if (World::IsResource(name))
-        {
-            why = "resource merged into interactable objects";
-            return building->isPhysical() ? FilterInteractables : FilterCount;
-        }
-        // Unlisted buildings retain their previous eligibility. Switching off
-        // that filter never moves explicitly assigned objects back here.
-        const bool interactable = World::IsInteractableBuilding(object, why);
-        if (interactable) return FilterBuildings;
-        if (!Config::SonarBuildingsInteractableOnly())
-        {
-            why = "unfiltered unassigned building";
-            return FilterBuildings;
-        }
-        return FilterCount;
     }
 
     void Query(Character* selected, Filter filter, Entries& entries,
@@ -670,40 +473,9 @@ namespace
         }
 
         case FilterHostiles:
-        {
-            lektor<RootObject*> found;
-            ::ou->getCharactersWithinSphere(found, origin, radius,
-                                            radius / 3.0f, radius / 10.0f,
-                                            maximum, maximum, selected);
-            for (size_t i = 0; i < found.size(); ++i)
-            {
-                RootObject* object = found[static_cast<unsigned int>(i)];
-                if (IsHostile(object))
-                {
-                    AddObject(object, selected, from, seen, entries, audit);
-                }
-            }
-            break;
-        }
-
         case FilterNeutrals:
         {
-            // Everybody else: not yours, not trying to kill you. The shopkeeper
-            // you want to trade with and the townsfolk you want to talk to live
-            // here, and without this list they live nowhere -- which is why it
-            // exists, because talking to somebody is where Phase 2.5 goes.
-            //
-            // "Not yours" is asked of the same list the allies filter uses
-            // rather than guessed from factions, so the two lists cannot
-            // disagree about who is in the squad.
-            std::set<RootObject*> squad;
-            const lektor<Character*>& mine =
-                ::ou->player->getAllPlayerCharacters();
-            for (size_t i = 0; i < mine.size(); ++i)
-            {
-                squad.insert(mine[static_cast<unsigned int>(i)]);
-            }
-
+            const Squad squad = ReadSquad();
             lektor<RootObject*> found;
             ::ou->getCharactersWithinSphere(found, origin, radius,
                                             radius / 3.0f, radius / 10.0f,
@@ -711,10 +483,8 @@ namespace
             for (size_t i = 0; i < found.size(); ++i)
             {
                 RootObject* object = found[static_cast<unsigned int>(i)];
-                if (!IsHostile(object) && squad.find(object) == squad.end())
-                {
+                if (CharacterCategory(object, squad) == filter)
                     AddObject(object, selected, from, seen, entries, audit);
-                }
             }
             break;
         }

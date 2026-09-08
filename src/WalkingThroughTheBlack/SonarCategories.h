@@ -1,0 +1,47 @@
+// Walking Through the Black - accessibility mod for Kenshi
+// Copyright (C) 2026 alfred <24488209+aefren@users.noreply.github.com>
+// Licensed under the GNU General Public License v3.0 or later. See LICENSE.
+
+#pragma once
+
+#include <map>
+#include <set>
+#include <string>
+
+class RootObject;
+
+// The sonar and the screen summary share category order, eligibility and words.
+// These helpers classify a query's objects; they never retain game pointers.
+namespace SonarCategories
+{
+    enum Filter
+    {
+        FilterAllies = 0,
+        FilterNeutrals,
+        FilterHostiles,
+        FilterBuildings,
+        FilterNavigation,
+        FilterEnvironmental,
+        FilterInteractables,
+        FilterContainers,
+        FilterTrading,
+        FilterStationaryWeapons,
+        FilterItems,
+        FilterCount
+    };
+
+    typedef std::map<std::string, Filter> CategoryRules;
+    typedef std::set<RootObject*> Squad;
+
+    const char* FilterName(Filter filter);
+    const char* FilterCountKey(Filter filter, unsigned count);
+    CategoryRules ReadCategoryRules();
+    Filter BuildingCategory(RootObject* object, const CategoryRules& rules,
+                            std::string& why);
+
+    // Use the player's actual roster, including animals, rather than factions.
+    // The snapshot is valid only during the synchronous query that created it.
+    Squad ReadSquad();
+    bool IsHostile(RootObject* object);
+    Filter CharacterCategory(RootObject* object, const Squad& squad);
+}

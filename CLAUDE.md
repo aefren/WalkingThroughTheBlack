@@ -48,7 +48,33 @@ GPLv3 y exige que sus plugins también lo sean.
 | Identificador técnico: carpeta de mod, `.dll`, `.mod`, manifiesto | `WalkingThroughTheBlack` |
 | Nombres cortos: `.bak`, prefijos de log | `wttb` |
 
-## Estado actual (7 sep 2026)
+## Estado actual (8 sep 2026)
+
+**Alt+Fin: recuentos por categoría del sonar (8 sep 2026, pendiente de prueba auditiva).**
+Cada sector de pantalla cuenta las once categorías del sonar en su mismo orden,
+omitiendo las vacías: por ejemplo, «centre, 1 neutral, 2 buildings and 2 navigation
+structures». Los asentamientos descubiertos siguen al final de cada sector.
+Personas y animales se clasifican como aliados, neutrales u hostiles según la lista
+real del jugador y el juicio de enemistad de Kenshi. Puertas, portones, rampas y
+escaleras reconocidas suman en estructuras de navegación. Las hojas pertenecientes
+a edificios se consultan también, con su propio radio, piso y visibilidad, y se
+deduplican frente a las encontradas directamente por el barrido.
+`SonarCategories` comparte orden, reglas configurables, exclusiones y claves de voz
+entre ambas interfaces del sonar y Alt+Fin. Comercio y objetos recogibles dicen
+primero el número; los recuentos usan comas y una conjunción antes del último grupo.
+Se mantienen los seis sectores, radios, filtro de piso/visibilidad, aviso de recuento
+parcial y cola de voz. El cursor individual conserva su comportamiento.
+Compilación Release x64 con v100 correcta; claves de recuento comprobadas en inglés
+y español. La DLL instalada coincide por SHA-256 con la compilada. El log de la
+sesión de las 09:37-09:39 del 8 sep registra los nuevos recuentos por categoría;
+el anuncio de las 09:39:50 sitúa dos rampas y Stack al fondo a la izquierda,
+y un portón y Lone Shack al fondo en el centro. Los asentamientos se cuentan por
+su centro proyectado, sin prueba de oclusión, con radio propio de 2 km por defecto.
+El usuario solicita el commit el 8 sep 2026. La validación auditiva completa con
+NVDA de los casos siguientes continúa pendiente.
+Comprobar un sector mixto, singular/plural, aliados/neutrales/hostiles (incluidos
+animales), puertas y escaleras sin duplicados, cambios de piso, sectores vacíos y
+asentamientos al final. Contrastar las categorías con Alt+A e Inicio/Fin.
 
 **Reestructuración de categorías del sonar (7 sep 2026, pendiente de prueba auditiva).**
 Alt+A e Inicio/Fin comparten once categorías: aliados → neutrales → hostiles →

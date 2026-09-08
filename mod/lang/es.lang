@@ -103,16 +103,16 @@ sonar.count.interactable = {0} objeto interactuable
 sonar.count.interactables = {0} objetos interactuables
 sonar.count.container = {0} contenedor
 sonar.count.containers = {0} contenedores
-sonar.count.trading = Comercio. {0} objeto
-sonar.count.tradings = Comercio. {0} objetos
+sonar.count.trading = {0} objeto de comercio
+sonar.count.tradings = {0} objetos de comercio
 sonar.count.stationary_weapon = {0} arma fija
 sonar.count.stationary_weapons = {0} armas fijas
-sonar.count.item = {0} objeto
-sonar.count.items = {0} objetos
+sonar.count.item = {0} objeto recogible
+sonar.count.items = {0} objetos recogibles
 sonar.count.hostile = {0} hostil
 sonar.count.hostiles = {0} hostiles
-sonar.count.neutral = {0} personaje neutral
-sonar.count.neutrals = {0} personajes neutrales
+sonar.count.neutral = {0} neutral
+sonar.count.neutrals = {0} neutrales
 
 # Donde esta el jugador. Se dice antes de los totales porque todas las
 # posiciones de reloj de la lista se miden desde el rumbo.
@@ -260,6 +260,7 @@ explorer.view_object = {0} objeto
 explorer.view_objects = {0} objetos
 explorer.view_town = {0} asentamiento
 explorer.view_towns = {0} asentamientos
+explorer.view_list = {0}, {1}
 explorer.view_join = {0} y {1}
 explorer.view_separator = {0}; {1}
 explorer.view_partial = Recuento parcial
