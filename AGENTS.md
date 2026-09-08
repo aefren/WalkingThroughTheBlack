@@ -50,6 +50,54 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Exploración: facción y actividad al seleccionar (8 sep 2026, probada por el jugador).**
+Solo `AnnounceItem`, al seleccionar con Ctrl+Re/Av Pág o repetir ese elemento
+con F1/numérico 5, añade facción y actividad nativas. `DescribeCharacterDetails`
+lee `getFaction()->getName()` y `getBody()->getCurrentAction()->getDescription()`;
+no cambia la selección del juego ni consulta la meta de la IA. Datos ausentes
+se omiten; muerto/inconsciente no anuncia una tarea residual. Las flechas
+conservan la descripción breve. `Game.h` separa Tasker y AITaskSystem por unidad
+de compilación porque el SDK repite `taskPriority`. Claves inglés/español.
+Release x64 v100 compilada correctamente. 22 comprobaciones temporales del
+helper real con límites del juego simulados y 8 del formateador real bilingüe,
+sin fallos.
+El jugador probó la ampliación con NVDA y autoriza el commit. El log 14:16–14:35
+corrobora facciones Mercenary Guild, Trade Ninjas y Starving Bandits, actividad
+Moving, y omisión de actividad del líder bandido inconsciente. No aparecen esos
+detalles en el barrido con flechas ni excepciones/fallos de Tolk. Quedan pendientes
+mejorar el texto nativo «Stand at node» y revisar cinco avisos de ruta bloqueada
+sin indicadores de fallo de Kenshi; el log no demuestra que sean falsos.
+
+Log del 8 sep, 13:47–13:51: sin excepciones ni fallos de Tolk registrados.
+Water Jug a las 13:50:17 provoca alarma de robo después de «Pick up» sin aviso
+previo de propiedad/riesgo: omisión pendiente en las acciones del sonar.
+A las 13:51:15 el temporizador declara ruta bloqueada aunque `pathFailed` y
+`probablyStuck` son `no`; podría confundir combate/rodeos con bloqueo, pero el
+log no permite confirmarlo. Ninguno de estos dos hallazgos se corrige aquí.
+
+**Exploración: selección individual y personajes (8 sep 2026, funcionamiento confirmado por el jugador).**
+Cada lectura explícita del cursor conserva una lista temporal: objeto enfocado
+primero y todos los cercanos después, incluidos objetos distintos con igual nombre.
+Ctrl+Av Pág avanza y Ctrl+Re Pág retrocede circularmente; al empezar eligen el
+primero o el último. Intro camina al elemento y Mayús+Intro abre sus órdenes con
+las mismas funciones del sonar. Retroceso devuelve la selección y la pausa previa;
+F1/numérico 5 repite posición/estado actuales y D lee la descripción nativa.
+Flechas, recentrado y cambio de planta descartan la selección y devuelven Intro
+al terreno. Una petición de ciclo durante los reintentos se aplica a la nueva lista.
+No se repite el barrido automáticamente; se conservan identidades hasta otra
+lectura y se comprueba la validez al consultar u ordenar. Un desaparecido se
+anuncia sin sustituirlo, cambiar de personaje exige releer el cursor y navegar
+por el sonar le transfiere el foco. Las escaleras conservan su aviso de acceso
+no validado. `SonarCategories::DescribeCharacter` añade aliado/neutral/hostil y
+como máximo un estado (muerto > inconsciente > caído), también para animales;
+sin salud normal ni facción larga al barrer con flechas. Claves en inglés y español.
+Compilación Release x64 con v100 correcta. Comprobaciones temporales: 104 de
+teclas/configuración reales y 31 de selección/control con límites del juego
+simulados, sin fallos. El jugador confirma que funciona. El log 13:47–13:51
+corrobora ciclo, identidades separadas de dos Stool, llegada al Weapon Cabinet
+e ida/vuelta del menú de Water Jug manteniendo la selección. No da por probados
+todos los casos de desaparición, cambio de personaje o pausa. Commit autorizado.
+
 **Exploración: incertidumbre y dirección de cercanos (8 sep 2026, pendiente de prueba auditiva).**
 Cada consulta incierta empieza con su estado, aunque otra flecha interrumpiera
 la anterior. Se distinguen punto fuera de encuadre, vista tapada, lectura no

@@ -121,6 +121,8 @@ namespace
     Filter g_liveFilter = FilterAllies;
     bool g_liveActive = false;
     bool g_liveHasEntry = false;
+    // An action menu opened directly from a world cursor, without g_open.
+    // The caller keeps its own target/focus while this session owns input.
     bool g_liveActions = false;
     Entry g_liveEntry;
     size_t g_liveIndex = 0;
@@ -777,7 +779,7 @@ namespace
     // the accessors are the ones P2-2's building filter already leans on. Kept
     // deliberately small: an order that is offered and does nothing is worse
     // than one that is missing, because from here the two sound the same.
-    void BuildActions(RootObject* target, const Entry& entry)
+    void BuildActions(RootObject* target, const Entry& entry, Filter filter)
     {
         g_actions.clear();
 
@@ -791,7 +793,7 @@ namespace
                 (who->isDead() || who->isDown() || who->isUnconcious());
             if (who != NULL && !down)
             {
-                if ((g_filter == FilterAllies || g_filter == FilterNeutrals) &&
+                if ((filter == FilterAllies || filter == FilterNeutrals) &&
                     !IsHostile(target))
                 {
                     AddOrder(target, FOLLOW_PLAYER_ORDER, "order.follow");
@@ -956,7 +958,7 @@ namespace
 
     // What else can be done to the row under the cursor: the shifted right
     // click, without the mouse and without Kenshi's menu.
-    bool OpenActions(const Entry* entry)
+    bool OpenActions(const Entry* entry, Filter filter)
     {
         if (entry == NULL)
         {
@@ -982,7 +984,7 @@ namespace
         g_actionHandle = entry->handle;
         g_actionTarget = entry->name;
         g_actionIndex = 0;
-        BuildActions(target, *entry);
+        BuildActions(target, *entry, filter);
         ProbeAllOrders(target, entry->name);
 
         if (g_actions.empty())
@@ -1234,6 +1236,63 @@ namespace Sonar
         g_liveActive = false;
     }
 
+    bool OrderTarget(const hand& target, const std::string& name)
+    {
+        // A world shortcut must never give an order behind another list.
+        if (IsOpen() || Modal::Holder() != NULL) return false;
+        try
+        {
+            Entry entry;
+            entry.handle = target;
+            entry.name = name;
+            RootObject* object = TargetOf(entry);
+            if (object != NULL) entry.type = CanonicalType(object->getDataType());
+            return Order(&entry);
+        }
+        catch (...)
+        {
+            Log::Write("Sonar: explicit target order failed: " + name + ".");
+            Speech::Say(L10n::T("sonar.unavailable"), Speech::Interrupt,
+                        "sonar-order");
+            return false;
+        }
+    }
+
+    bool OpenTargetActions(const hand& target, const std::string& name)
+    {
+        if (IsOpen() || Modal::Holder() != NULL) return false;
+        try
+        {
+            Entry entry;
+            entry.handle = target;
+            entry.name = name;
+            RootObject* object = TargetOf(entry);
+            Filter filter = FilterItems;
+            if (object != NULL)
+            {
+                entry.type = CanonicalType(object->getDataType());
+                if (entry.type == CHARACTER)
+                    filter = CharacterCategory(object, ReadSquad());
+            }
+
+            // g_liveActions supplies the same Backspace/action cleanup as the
+            // integrated sonar, without making its live target active. The
+            // explicit caller remains the owner when this menu closes.
+            if (!Modal::Enter("the explorer target orders")) return false;
+            g_liveActions = true;
+            if (OpenActions(&entry, filter)) return true;
+            Close(false, 0);
+        }
+        catch (...)
+        {
+            if (g_liveActions) Close(false, 0);
+            Log::Write("Sonar: explicit target action menu failed: " + name + ".");
+            Speech::Say(L10n::T("sonar.unavailable"), Speech::Interrupt,
+                        "sonar-order");
+        }
+        return false;
+    }
+
     bool HandleWorldKey(int keyCode, bool shift, bool control, bool alt)
     {
         const Keys::Action action = Keys::WorldOf(keyCode, shift, control, alt);
@@ -1321,7 +1380,7 @@ namespace Sonar
                 // input. Browsing and Enter never enter a modal session.
                 if (!Modal::Enter("the sonar orders")) return true;
                 g_liveActions = true;
-                if (!OpenActions(&g_liveEntry)) Close(false, 0);
+                if (!OpenActions(&g_liveEntry, g_filter)) Close(false, 0);
             }
         }
         catch (...)
@@ -1438,7 +1497,7 @@ namespace Sonar
             }
             if (verb == Keys::SonarActions)
             {
-                OpenActions(CurrentEntry());
+                OpenActions(CurrentEntry(), g_filter);
                 return;
             }
             if (verb == Keys::Describe)

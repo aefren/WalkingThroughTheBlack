@@ -14,6 +14,11 @@ namespace Explorer
     // character; it never starts a mode or changes the pause state.
     bool HandleKey(int keyCode, bool shift, bool control, bool alt);
 
+    // The last cursor reading's objects. Cycling selects a retained identity;
+    // Enter/repeat then belong to it until another world cursor takes focus.
+    bool HandleItemKey(int keyCode, bool shift, bool control, bool alt);
+    void ReleaseItemFocus();
+
     // Finish only a reading requested by a key (including bounded ray retries).
     // No pointer writes, camera movement or speech while idle or suspended.
     void Tick(bool available);

@@ -996,6 +996,69 @@ implemente.
 
 ## 8c. Fase 2 — la partida, y por qué su orden no es negociable
 
+**Exploración: facción y actividad al seleccionar (8 sep 2026, probada por el jugador).**
+La selección con Ctrl+Re/Av Pág añade la facción y la descripción nativa de la
+acción corporal actual. F1/numérico 5 repite los detalles del elemento seleccionado.
+Solo `AnnounceItem` llama a `SonarCategories::DescribeCharacterDetails`; las
+flechas conservan nombre, relación y un estado como máximo. No hay avisos
+automáticos de cambios de actividad. Se omiten datos ausentes, facciones ficticias
+y actividad de muertos/inconscientes; no se inventa «inactivo».
+La lectura usa `getFaction()->getName()` y
+`getBody()->getCurrentAction()->getDescription()`, sin órdenes ni cambios en la
+selección del juego. No confunde el objetivo de la IA con la acción corporal.
+`Game.h` mantiene Tasker y AITaskSystem en unidades de compilación separadas:
+el SDK declara `taskPriority` en ambos. No se modifica el SDK.
+Release x64 v100 compilada correctamente. 22 comprobaciones temporales del
+helper real con límites del juego simulados cubren objetos no válidos, datos
+ausentes, facciones ficticias y actividad de muertos, inconscientes y caídos
+conscientes. Otras 8 del formateador real verifican inglés/español: sin fallos.
+El jugador probó la ampliación con NVDA y autoriza el commit. El log 14:16–14:35
+corrobora facciones Mercenary Guild, Trade Ninjas y Starving Bandits, actividad
+Moving, y omisión de actividad del líder bandido inconsciente. No aparecen esos
+detalles en el barrido con flechas ni excepciones/fallos de Tolk. Quedan pendientes
+mejorar el texto nativo «Stand at node» y revisar cinco avisos de ruta bloqueada
+sin indicadores de fallo de Kenshi; el log no demuestra que sean falsos.
+
+Revisión del log 13:47–13:51: sin excepciones ni fallos de Tolk registrados.
+Hay una omisión confirmada: «Pick up» sobre Water Jug a las 13:50:17 provoca
+alarma y «Sneaky thief!» sin que selección/menú avisen de propiedad o riesgo
+de robo. No se deduce del log la facción propietaria ni el resultado de inventario.
+Otro punto pendiente: a las 13:51:15 se cancela la ruta por falta de acercamiento
+con `pathFailed=no` y `probablyStuck=no`, en torno a un combate. Podría ser un
+falso bloqueo al rodear o pelear; falta trayectoria para afirmarlo. Estos dos
+hallazgos se documentan y no se corrigen en la ampliación de descripciones.
+
+**Exploración: selección individual y personajes (8 sep 2026, funcionamiento confirmado por el jugador).**
+Cada lectura explícita del cursor conserva una lista temporal: primero el objeto
+enfocado, después todos los cercanos en el orden anunciado, incluidos objetos
+distintos con el mismo nombre. Ctrl+Av Pág avanza y Ctrl+Re Pág retrocede de forma
+circular; la primera pulsación escoge el primero o el último, respectivamente.
+Intro camina al elegido y Mayús+Intro abre sus órdenes por las mismas funciones
+del sonar. El menú pausa temporalmente; retroceso devuelve la selección y la pausa
+previa. F1/numérico 5 repite posición y estado actuales; D pide la descripción nativa.
+
+Una flecha, recentrado o cambio de planta descarta la lista y devuelve Intro al
+punto de terreno hasta elegir otro elemento. Si se pulsa Ctrl+Re/Av Pág durante
+los reintentos del rayo, la petición se aplica a la lista resultante. La lista no
+se vuelve a barrer automáticamente: conserva sus identidades hasta la siguiente
+lectura del cursor y comprueba la validez al consultar u ordenar. Un desaparecido
+se anuncia como no disponible sin sustituirlo. Cambiar de personaje seleccionado
+exige una nueva lectura del cursor. Navegar por el sonar le transfiere el foco.
+Las escaleras siguen sin acceso validado y conservan el aviso del sonar.
+
+`SonarCategories::DescribeCharacter` comparte el juicio de aliado, neutral y hostil
+con el sonar, también para animales. Añade al nombre solo la relación y como máximo
+un estado: muerto, inconsciente o caído, en ese orden de prioridad. Se omiten
+salud normal y nombre largo de facción al barrer con flechas. Inglés en `L10n`,
+español en `es.lang`. Compilación Release x64 con v100 correcta. Comprobaciones
+temporales: 104 de teclas/configuración reales y 31 de selección/control con
+límites del juego simulados, sin fallos. El jugador confirma que funciona.
+El log 13:47–13:51 corrobora ambos sentidos, dos Stool con identidades distintas,
+llegada al Weapon Cabinet y retorno/reapertura del menú de Water Jug conservando
+la selección. `path=no(advisory)` en la orden al armario no impidió la llegada.
+No se dan por probados todos los casos de desaparición, cambio de personaje o pausa.
+El jugador autoriza el commit de esta ampliación.
+
 **Ajustes de detalle del sonar (8 sep 2026, pendiente de prueba auditiva).**
 Alt+Mayús+A abre la nueva lista modal (`key_sonar_settings`); Mayús+A conserva
 comportamiento y Alt+A el sonar. La lista recorre las once categorías del sonar

@@ -223,7 +223,7 @@ still need specific verification.
   the way. Each thing comes with a direction (ahead, behind, left, right or a
   diagonal), distance and significant height difference, all FROM THE CURSOR.
   Directions follow the camera just like the arrows; no direction is invented
-  when the camera heading is unavailable. For example, "Pacifier, left, 1 metre".
+  when the camera heading is unavailable. For example, "Pacifier, neutral, left, 1 metre".
   A target directly above or below needs only distance and height. Moving closer reads
   three metres, then two, then one, which is a bearing you can follow. Every
   detected object is spoken, nearest first, including people and objects that
@@ -238,6 +238,34 @@ still need specific verification.
   `explorer_nearby_max = 0` in the settings file switches the box off and
   leaves the ray on its own. Any positive value reads the full Nearby list;
   this legacy setting no longer limits how many objects are named.
+
+  Each cursor reading also keeps a temporary list: the focused object first,
+  then every nearby object in spoken order, including separate objects with
+  the same name. Ctrl+Page Down selects the next item; Ctrl+Page Up selects
+  the previous one. They wrap around; the first press selects the first or
+  last item respectively. Each selection reads one item and its current position.
+  Enter walks to that item, and Shift+Enter opens its available orders, just
+  like the sonar. Backspace closes the orders and returns to the selected item,
+  restoring your previous pause state. F1 or numpad 5 repeats its current
+  position and state; D reads its game description when available.
+
+  With the arrows, character and animal names add only ally, neutral or hostile,
+  followed by at most one relevant state: dead, unconscious or down. Selecting
+  one with Ctrl+Page Up/Down also reads its faction and current activity, when
+  the game provides them. F1 or numpad 5 repeats these details for the selected
+  item. Dead or unconscious characters have no activity announced; unavailable
+  details are omitted. No normal-health message is added.
+  The list keeps the same objects until another
+  cursor reading; it does not scan automatically. If an object disappears,
+  it is reported as unavailable. A change of selected character requires a new
+  cursor reading. Using sonar navigation transfers the target focus to the sonar.
+  Moving the cursor, recentering or changing floors clears the item selection
+  and prepares a new list; Enter then goes to the ground point until you select
+  an item again. Ctrl+Page Up/Down pressed while a reading finishes is applied
+  to that new list. Listed staircases retain the sonar's limitation: an entrance
+  is not yet known, so choose a ground point with the arrows to walk there.
+  The player tested the item selection and the added faction and activity
+  details in-game with NVDA.
 
   The explorer also tells you where in the world the cursor is -- the settlement
   and the region, in the same words the nearby-object list uses -- but only when
@@ -311,8 +339,8 @@ still need specific verification.
   but being inside the view does not guarantee that no wall obscures an entity.
   "Partial count" means a query limit was reached or settlement data was unavailable.
   Alt+Page Up and Alt+Page Down change the floor you are looking at.
-  Enter always sends whoever is selected to that exact ground position, even
-  when an object was named, which the list cannot do at all.
+  Enter sends whoever is selected to that exact ground position unless you
+  have explicitly selected an item with Ctrl+Page Up/Down or the sonar controls.
   Alt+Page Up raises the viewed floor and Alt+Page Down lowers it, as in Kenshi.
   Tab does not move the world cursor; it keeps Kenshi's squad-switching action.
   Space pauses or resumes the game independently. Giving an order retains the

@@ -3,6 +3,10 @@
 // Licensed under the GNU General Public License v3.0 or later. See LICENSE.
 #pragma once
 
+#include <string>
+
+class hand;
+
 // Phase 2's cursor over the world.
 //
 // Unlike the Phase 1 cursor this does not traverse MyGUI: nearby world objects
@@ -26,6 +30,14 @@ namespace Sonar
     bool HandleWorldKey(int keyCode, bool shift, bool control, bool alt);
     // Returning to world exploration hands Enter/repeat back to its cursor.
     void ReleaseFocus();
+
+    // Reuse the same orders for an explicit target held by another world
+    // cursor. These never rescan or replace sonar rows, category or live focus.
+    // Enter preserves the player's pause; the action menu borrows a modal
+    // session and restores it on Backspace or action. False means no order was
+    // given/menu opened (including an existing modal owner or a gone target).
+    bool OrderTarget(const hand& target, const std::string& name);
+    bool OpenTargetActions(const hand& target, const std::string& name);
 
     // Releases any pause/input ownership without speaking. Called when Kenshi
     // replaces the in-game HUD, including game load and return to title.

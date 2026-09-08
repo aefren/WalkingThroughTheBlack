@@ -4,7 +4,10 @@
 
 #include "SonarCategories.h"
 #include "Config.h"
+#define WTTB_GAME_CHARACTER_ACTION
 #include "Game.h"
+#include "L10n.h"
+#include "Log.h"
 #include "World.h"
 
 #include <cctype>
@@ -113,6 +116,72 @@ namespace SonarCategories
             dynamic_cast<Character*>(object) == NULL) return FilterCount;
         if (squad.find(object) != squad.end()) return FilterAllies;
         return IsHostile(object) ? FilterHostiles : FilterNeutrals;
+    }
+
+    std::string DescribeCharacter(RootObject* object, const Squad& squad)
+    {
+        const Filter category = CharacterCategory(object, squad);
+        if (category == FilterCount) return std::string();
+
+        // CharacterCategory validates the type and uses exactly the same
+        // roster/enmity judgement as the sonar, including player-owned animals.
+        Character* character = static_cast<Character*>(object);
+        const char* relation = category == FilterAllies ? "character.ally" :
+            category == FilterHostiles ? "character.hostile" : "character.neutral";
+        std::string name = character->getName();
+        if (name.empty()) name = L10n::T("sonar.unnamed");
+
+        // These states overlap in Kenshi. Only the most relevant one belongs
+        // in a cursor description; healthy/normal adds no decision to make.
+        const char* state = NULL;
+        if (character->isDead()) state = "character.dead";
+        else if (character->isUnconcious()) state = "character.unconscious";
+        else if (character->isDown()) state = "character.down";
+
+        if (state != NULL)
+            return L10n::Format("character.description_state", name,
+                L10n::T(relation), L10n::T(state));
+        return L10n::Format("character.description", name, L10n::T(relation));
+    }
+
+    std::string DescribeCharacterDetails(RootObject* object)
+    {
+        if (object == NULL || !object->isValid()) return std::string();
+        Character* character = dynamic_cast<Character*>(object);
+        if (character == NULL) return std::string();
+
+        std::string factionName;
+        Faction* faction = character->getFaction();
+        if (faction != NULL && !faction->isNotARealFaction())
+            factionName = faction->getName();
+
+        std::string activity;
+        const bool incapacitated = character->isDead() || character->isUnconcious();
+        if (!incapacitated)
+        {
+            // An AI goal can remain "heal" while the body walks to someone.
+            // Read the actual current action's native description instead.
+            // Pointers belong only to this synchronous call, never the snapshot.
+            CharBody* body = character->getBody();
+            Tasker* action = body != NULL ? body->getCurrentAction() : NULL;
+            if (action != NULL && action->getTaskData() != NULL)
+                activity = action->getDescription();
+        }
+
+        Log::Write("Explorer character details: " + character->getName() +
+            ", faction=\"" + factionName + "\", current body action=\"" + activity +
+            "\", incapacitated=" + (incapacitated ? "yes" : "no") + ".");
+
+        std::string details;
+        if (!factionName.empty())
+            details = L10n::Format("character.faction", factionName);
+        if (!activity.empty())
+        {
+            const std::string description = L10n::Format("character.activity", activity);
+            details = details.empty() ? description :
+                L10n::Format("sonar.append", details, description);
+        }
+        return details;
     }
 
     // Exact identities, never substrings: "bed" must not match an invisible

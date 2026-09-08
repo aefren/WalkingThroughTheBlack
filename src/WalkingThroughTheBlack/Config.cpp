@@ -222,6 +222,8 @@ namespace
     std::string g_keyExplorerFloorUp = "alt+pageup";
     std::string g_keyExplorerFloorDown = "alt+pagedown";
     std::string g_keyExplorerRepeat = "numpad5, f1";
+    std::string g_keyExplorerItemPrevious = "ctrl+pageup";
+    std::string g_keyExplorerItemNext = "ctrl+pagedown";
 
     // Plain Z, beside the camera's Alt+Z, and the pair is the mnemonic: Alt+Z
     // says where the camera is, Z says where in the world you are. Free in
@@ -509,6 +511,8 @@ namespace Config
             ReadText(values, "key_explorer_floor_up", g_keyExplorerFloorUp);
             ReadText(values, "key_explorer_floor_down", g_keyExplorerFloorDown);
             ReadText(values, "key_explorer_repeat", g_keyExplorerRepeat);
+            ReadText(values, "key_explorer_item_previous", g_keyExplorerItemPrevious);
+            ReadText(values, "key_explorer_item_next", g_keyExplorerItemNext);
             ReadText(values, "key_location_report", g_keyLocationReport);
             ReadText(values, "key_camera_turn_left",  g_keyCameraTurnLeft);
             ReadText(values, "key_camera_turn_right", g_keyCameraTurnRight);
@@ -641,6 +645,8 @@ namespace Config
     const std::string& KeyExplorerFloorUp() { return g_keyExplorerFloorUp; }
     const std::string& KeyExplorerFloorDown() { return g_keyExplorerFloorDown; }
     const std::string& KeyExplorerRepeat() { return g_keyExplorerRepeat; }
+    const std::string& KeyExplorerItemPrevious() { return g_keyExplorerItemPrevious; }
+    const std::string& KeyExplorerItemNext() { return g_keyExplorerItemNext; }
     const std::string& KeyLocationReport()   { return g_keyLocationReport; }
     const std::string& KeyCameraTurnLeft()   { return g_keyCameraTurnLeft; }
     const std::string& KeyCameraTurnRight()  { return g_keyCameraTurnRight; }

@@ -147,6 +147,16 @@ sonar.distance_none = justo a tu lado
 sonar.distance_one = {0} metro
 sonar.distance_many = {0} metros
 sonar.unnamed = objeto sin nombre
+character.description = {0}, {1}
+character.description_state = {0}, {1}, {2}
+character.ally = aliado
+character.neutral = neutral
+character.hostile = hostil
+character.dead = muerto
+character.unconscious = inconsciente
+character.down = caído
+character.faction = Facción: {0}
+character.activity = Actividad: {0}
 world.door_open = puerta abierta, {0}
 world.stairs = escaleras, {0}
 world.stairs_close = muy cerca
@@ -293,6 +303,10 @@ explorer.order_point = {0} sale hacia {1}
 # esto dice lo que hay CERCA, que es una afirmacion mas debil.
 explorer.nearby = Cerca: {0}
 explorer.nearby_join = {0}, {1}
+explorer.items_empty = Sin objetos en el cursor
+explorer.items_pending = Leyendo cursor
+explorer.item_gone = {0}, no disponible
+explorer.items_changed_character = Mueve el cursor para actualizar los objetos
 
 # De que es el suelo, leido de las mismas clases con las que Kenshi decide que
 # sonido hace una bota encima. En minuscula porque van dentro de la frase, no

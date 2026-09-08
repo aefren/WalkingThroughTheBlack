@@ -359,7 +359,10 @@ namespace
         case Keys::WalkSpeedPrevious: Behaviour::CycleSpeed(mainbar, true); break;
         case Keys::SneakToggle: Behaviour::ToggleSneak(mainbar); break;
         case Keys::Behaviour: Behaviour::Open(mainbar); break;
-        case Keys::Sonar:           Sonar::Open(); break;
+        case Keys::Sonar:
+            Explorer::ReleaseItemFocus();
+            Sonar::Open();
+            break;
         case Keys::SonarSettings:   SonarSettings::Open(); break;
         case Keys::Journal:         Journal::Open(); break;
         case Keys::Sheet:           Sheet::Open(); break;
@@ -659,12 +662,19 @@ namespace Hud
                     const bool worldVerb = action == Keys::SonarOrder ||
                         action == Keys::SonarActions ||
                         action == Keys::LocationReport || action == Keys::Describe;
+                    if ((action == Keys::None || worldVerb) && CanExplore(mainbar) &&
+                        Explorer::HandleItemKey(code, shift, control, alt))
+                    {
+                        g_down[code] = down;
+                        continue;
+                    }
                     // Both world cursors run below every window and the same
                     // gameplay gate. Sonar navigation updates its own focus;
                     // it does not borrow pause or move the explorer/camera.
                     if ((action == Keys::None || worldVerb) && CanExplore(mainbar) &&
                         Sonar::HandleWorldKey(code, shift, control, alt))
                     {
+                        Explorer::ReleaseItemFocus();
                         Explorer::Suspend();
                         g_down[code] = down;
                         continue;

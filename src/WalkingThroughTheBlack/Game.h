@@ -73,7 +73,16 @@
 #include <kenshi/Item.h>
 #include <kenshi/CharStats.h>
 #include <kenshi/CharMovement.h>
+// The SDK defines taskPriority in both Tasker.h and AITaskSystem.h. A reader
+// of body actions needs Tasker; order/navigation readers need AITaskSystem.
+// Keep their declarations in separate translation units without editing the SDK.
+#ifdef WTTB_GAME_CHARACTER_ACTION
+#include <kenshi/Tasker.h>
+#include <kenshi/CharBody.h>
+#include <kenshi/Faction.h>
+#else
 #include <kenshi/AI/AITaskSystem.h>
+#endif
 #include <kenshi/GameData.h>
 #include <kenshi/Town.h>
 // The other global. `ou` is the running world; `shou` is the handful of things

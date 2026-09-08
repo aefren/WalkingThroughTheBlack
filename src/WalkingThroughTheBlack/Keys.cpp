@@ -364,6 +364,10 @@ namespace Keys
                  "key_explorer_floor_down", false);
             Bind(g_worldBindings, Config::KeyExplorerRepeat(), Repeat,
                  "key_explorer_repeat", false);
+            Bind(g_worldBindings, Config::KeyExplorerItemPrevious(), ExplorerItemPrevious,
+                 "key_explorer_item_previous", false);
+            Bind(g_worldBindings, Config::KeyExplorerItemNext(), ExplorerItemNext,
+                 "key_explorer_item_next", false);
             Bind(g_worldBindings, Config::KeySonarCategoryPrevious(), SonarCategoryPrevious,
                  "key_sonar_category_previous", false);
             Bind(g_worldBindings, Config::KeySonarCategoryNext(), SonarCategoryNext,
@@ -530,6 +534,8 @@ namespace Keys
         case SonarItemNext: return "next sonar item";
         case SonarOrder:      return "sonar order";
         case SonarActions:    return "sonar actions";
+        case ExplorerItemPrevious: return "previous cursor object";
+        case ExplorerItemNext: return "next cursor object";
         case Journal:         return "message log";
         case Sheet:           return "character sheet";
         case Derived:         return "derived statistics";

@@ -46,4 +46,14 @@ namespace SonarCategories
     Squad ReadSquad();
     bool IsHostile(RootObject* object);
     Filter CharacterCategory(RootObject* object, const Squad& squad);
+
+    // Short, current identity for an individual character or animal: name,
+    // relationship and at most one state (dead, unconscious, then down).
+    // Empty means this is not a valid character; callers describe other objects.
+    std::string DescribeCharacter(RootObject* object, const Squad& squad);
+
+    // Extra details only for an explicitly selected individual: native faction
+    // name and the body's current action description, never a queued AI goal.
+    // Missing details stay empty; dead/unconscious characters have no activity.
+    std::string DescribeCharacterDetails(RootObject* object);
 }

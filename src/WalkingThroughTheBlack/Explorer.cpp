@@ -6,12 +6,14 @@
 #include "ExplorerFeedback.h"
 #include "Bearings.h"
 #include "Config.h"
+#include "Descriptions.h"
 #include "Game.h"
 #include "Keys.h"
 #include "L10n.h"
 #include "Log.h"
 #include "Navigation.h"
 #include "Speech.h"
+#include "Sonar.h"
 #include "SonarCategories.h"
 #include "SonarSettings.h"
 #include "Text.h"
@@ -960,13 +962,151 @@ namespace
     struct Neighbour
     {
         bool staircase;
-        Neighbour() : staircase(false) {}
+        Neighbour() : staircase(false), distance(0), height(0), x(0), z(0), floor(0) {}
+        hand handle;
         float distance;
         float height;
         float x;
         float z;
+        int floor;
+        std::string targetName;
         std::string name;
     };
+
+    // Membership and order belong to the last explicit cursor reading. Handles
+    // survive frames; resolved objects never do. Equal names remain separate.
+    std::vector<Neighbour> g_cursorItems;
+    hand g_itemsObserver;
+    bool g_itemsReady = false;
+    bool g_itemActive = false;
+    bool g_hasItem = false;
+    size_t g_itemIndex = 0;
+    std::vector<int> g_pendingItemSteps;
+
+    void ClearCursorItems()
+    {
+        g_cursorItems.clear();
+        g_itemsObserver.setNull();
+        g_itemsReady = false;
+        g_itemActive = false;
+        g_hasItem = false;
+        g_itemIndex = 0;
+        g_pendingItemSteps.clear();
+    }
+
+    void ReadObjectNeighbour(RootObject* object, Neighbour& out,
+                             const SonarCategories::Squad& squad)
+    {
+        const Ogre::Vector3 position = object->getPosition();
+        const float flat = Bearings::Distance(g_x, g_z, position.x, position.z);
+        out.height = position.y - g_y;
+        out.distance = std::sqrt(flat * flat + out.height * out.height);
+        out.x = position.x;
+        out.z = position.z;
+        out.floor = object->getFloor();
+        out.handle = object->getHandle();
+        out.targetName = object->getName();
+        if (out.targetName.empty()) out.targetName = L10n::T("sonar.unnamed");
+        out.name = SonarCategories::DescribeCharacter(object, squad);
+        if (out.name.empty()) out.name = World::DescribeObject(object);
+        if (out.name.empty()) out.name = out.targetName;
+    }
+
+    std::string NeighbourText(const Neighbour& item, const Bearings::View& from)
+    {
+        Bearings::View cursorView = from;
+        cursorView.x = g_x;
+        cursorView.z = g_z;
+        std::string one = item.name;
+        const char* direction = Bearings::RelativeDirection(cursorView, item.x, item.z);
+        if (direction != NULL)
+            one = L10n::Format("explorer.nearby_join", one, L10n::T(direction));
+        const unsigned metres = Bearings::Metres(item.distance);
+        one = L10n::Format("explorer.nearby_join", one, metres == 0
+            ? L10n::T(item.staircase ? "world.stairs_close" : "explorer.at_cursor")
+            : L10n::Format(metres == 1 ? "sonar.distance_one" : "sonar.distance_many",
+                           Text::Number(metres)));
+        const std::string height = Bearings::Height(item.height);
+        if (!height.empty()) one = L10n::Format("explorer.nearby_join", one, height);
+        if (item.floor != g_floor)
+            one = Bearings::Append(one, Bearings::Floor(item.floor, false));
+        return one;
+    }
+
+    void SayItem(const std::string& text)
+    {
+        Log::Write("Explorer item: " + text);
+        Speech::Say(text, Speech::Interrupt, "explorer-item");
+    }
+
+    bool CheckCursorItems()
+    {
+        if (!g_itemsReady)
+        {
+            SayItem(L10n::T(g_pendingAnnouncement ? "explorer.items_pending"
+                                                : "explorer.items_empty"));
+            return false;
+        }
+        Character* observer = g_itemsObserver.isValid()
+            ? g_itemsObserver.getCharacter() : NULL;
+        if (observer == NULL || observer != SelectedCharacter())
+        {
+            ClearCursorItems();
+            g_itemActive = true;
+            SayItem(L10n::T("explorer.items_changed_character"));
+            return false;
+        }
+        if (g_cursorItems.empty())
+        {
+            SayItem(L10n::T("explorer.items_empty"));
+            return false;
+        }
+        return true;
+    }
+
+    void SelectItem(int step)
+    {
+        const size_t count = g_cursorItems.size();
+        if (count == 0) return;
+        g_itemIndex = !g_hasItem ? (step > 0 ? 0 : count - 1)
+            : step > 0 ? (g_itemIndex + 1) % count : (g_itemIndex + count - 1) % count;
+        g_hasItem = true;
+        g_itemActive = true;
+    }
+
+    RootObject* CurrentItemObject()
+    {
+        if (!g_hasItem || g_itemIndex >= g_cursorItems.size()) return NULL;
+        const Neighbour& item = g_cursorItems[g_itemIndex];
+        RootObject* object = item.handle.isValid() ? item.handle.getRootObject() : NULL;
+        return object != NULL && object->isValid() ? object : NULL;
+    }
+
+    void AnnounceItem()
+    {
+        if (!CheckCursorItems() || !g_hasItem) return;
+        Neighbour& item = g_cursorItems[g_itemIndex];
+        RootObject* object = CurrentItemObject();
+        std::string text;
+        if (!item.staircase && object == NULL)
+            text = L10n::Format("explorer.item_gone", item.targetName);
+        else
+        {
+            if (object != NULL)
+                ReadObjectNeighbour(object, item, SonarCategories::ReadSquad());
+            Bearings::View from;
+            Navigation::ReadView(SelectedCharacter(), from);
+            text = L10n::Format("explorer.nearby", NeighbourText(item, from));
+            // Only an individually selected item asks for these extra facts.
+            // Never store them in item.name: arrows reuse its concise form.
+            text = Bearings::Append(text, SonarCategories::DescribeCharacterDetails(object));
+        }
+        text = Bearings::Append(text, L10n::Format("ui.position",
+            Text::Number(g_itemIndex + 1), Text::Number(g_cursorItems.size())));
+        Log::Write("Explorer item: selected [" +
+            (item.staircase ? std::string("staircase") : item.handle.toString()) + "].");
+        SayItem(text);
+    }
 
     struct ByNeighbour
     {
@@ -981,7 +1121,7 @@ namespace
     };
 
     bool InBox(RootObject* object, float reach, float rise,
-               Neighbour& out)
+               Neighbour& out, const SonarCategories::Squad& squad)
     {
         if (object == NULL || !object->isValid() || object->getFloor() != g_floor)
         {
@@ -997,22 +1137,15 @@ namespace
         {
             return false;
         }
-        out.distance = std::sqrt(flat * flat + dy * dy);
-        out.height = dy;
-        out.x = position.x;
-        out.z = position.z;
-        out.name = World::DescribeObject(object);
-        if (out.name.empty())
-        {
-            out.name = L10n::T("sonar.unnamed");
-        }
+        ReadObjectNeighbour(object, out, squad);
         return true;
     }
 
     void Collect(lektor<RootObject*>& found, float reach, float rise,
                  RootObject* focused, Character* selected,
                  std::set<RootObject*>& seen,
-                 std::vector<Neighbour>& out, bool judgeBuildings)
+                 std::vector<Neighbour>& out, bool judgeBuildings,
+                 const SonarCategories::Squad& squad)
     {
         // Open doors can disappear from the physical scan while remaining
         // attached to their building. They belong in Nearby, with the same
@@ -1062,7 +1195,7 @@ namespace
             }
 
             Neighbour neighbour;
-            if (InBox(object, reach, rise, neighbour))
+            if (InBox(object, reach, rise, neighbour, squad))
             {
                 out.push_back(neighbour);
             }
@@ -1083,7 +1216,8 @@ namespace
         return true;
     }
 
-    std::string DescribeNearby(RootObject* focused, const Bearings::View& from)
+    std::string DescribeNearby(RootObject* focused, const Bearings::View& from,
+                               const SonarCategories::Squad& squad)
     {
         const unsigned batch = Config::ExplorerNearbyMax();
         if (batch == 0 || ::ou == NULL || ::ou->player == NULL)
@@ -1118,7 +1252,7 @@ namespace
                                             selected);
             if (GrowNearbyQuery(people.size(), maximum)) continue;
             Collect(people, reach, rise, focused, selected, seen, neighbours,
-                    false);
+                    false, squad);
             break;
         }
 
@@ -1134,7 +1268,7 @@ namespace
                                              maximum, selected);
                 if (GrowNearbyQuery(found.size(), maximum)) continue;
                 Collect(found, reach, rise, focused, selected, seen, neighbours,
-                        kinds[i] == BUILDING);
+                        kinds[i] == BUILDING, squad);
                 break;
             }
         }
@@ -1157,6 +1291,8 @@ namespace
             neighbour.height = height;
             neighbour.x = x;
             neighbour.z = z;
+            neighbour.floor = g_floor;
+            neighbour.targetName = stairs[i].name;
             neighbour.name = stairs[i].name;
             neighbours.push_back(neighbour);
         }
@@ -1174,9 +1310,6 @@ namespace
         }
 
         std::string list;
-        Bearings::View cursorView = from;
-        cursorView.x = g_x;
-        cursorView.z = g_z;
         // Equal names can be different people or objects. Collect removes
         // repeated identities; every remaining entry is spoken in full.
         for (size_t i = 0; i < neighbours.size(); ++i)
@@ -1189,23 +1322,8 @@ namespace
             // proximity search said "Camp Bed" flatly, with no distance and
             // no height, which is what made it a claim about the cursor
             // rather than a report about its surroundings.
-            std::string one = neighbours[i].name;
-            const char* direction = Bearings::RelativeDirection(
-                cursorView, neighbours[i].x, neighbours[i].z);
-            if (direction != NULL)
-                one = L10n::Format("explorer.nearby_join", one, L10n::T(direction));
-            const unsigned metres = Bearings::Metres(neighbours[i].distance);
-            one = L10n::Format("explorer.nearby_join", one,
-                metres == 0
-                    ? L10n::T(neighbours[i].staircase ? "world.stairs_close" : "explorer.at_cursor")
-                    : L10n::Format(metres == 1 ? "sonar.distance_one"
-                                               : "sonar.distance_many",
-                                   Text::Number(metres)));
-            const std::string height = Bearings::Height(neighbours[i].height);
-            if (!height.empty())
-            {
-                one = L10n::Format("explorer.nearby_join", one, height);
-            }
+            g_cursorItems.push_back(neighbours[i]);
+            const std::string one = NeighbourText(neighbours[i], from);
             // Entries are separated by a full stop and their own parts by
             // commas, so a listener can hear where one thing ends.
             list = Bearings::Append(list, one);
@@ -1215,13 +1333,17 @@ namespace
 
     // What the ray landed on, and nothing else. Empty for ground and for a
     // frame that could not answer.
-    std::string DescribeFocus(FocusResult result, RootObject* focused)
+    std::string DescribeFocus(FocusResult result, RootObject* focused,
+                              const SonarCategories::Squad& squad)
     {
         if (result != FocusObject || focused == NULL || !focused->isValid())
         {
             return std::string();
         }
-        return World::DescribeObject(focused);
+        Neighbour item;
+        ReadObjectNeighbour(focused, item, squad);
+        g_cursorItems.push_back(item);
+        return item.name;
     }
 
     void Announce(const std::string& prefix, FocusResult result,
@@ -1238,8 +1360,24 @@ namespace
         std::string text = status != NULL ? L10n::T(status) : std::string();
         if (help != NULL) text = Bearings::Append(text, L10n::T(help));
         text = Bearings::Append(text, prefix);
-        text = Bearings::Append(text, DescribeFocus(result, focused));
-        const std::string nearby = DescribeNearby(focused, from);
+        g_cursorItems.clear();
+        g_itemsReady = false;
+        const SonarCategories::Squad squad = SonarCategories::ReadSquad();
+        text = Bearings::Append(text, DescribeFocus(result, focused, squad));
+        const std::string nearby = DescribeNearby(focused, from, squad);
+        Character* selected = SelectedCharacter();
+        if (selected != NULL) g_itemsObserver = selected->getHandle();
+        g_itemsReady = true;
+        Log::Write("Explorer: retained " + Text::Number(g_cursorItems.size()) +
+                   " cursor objects.");
+        if (!g_pendingItemSteps.empty())
+        {
+            for (size_t i = 0; i < g_pendingItemSteps.size(); ++i)
+                SelectItem(g_pendingItemSteps[i]);
+            g_pendingItemSteps.clear();
+            AnnounceItem();
+            return;
+        }
         text = Bearings::Append(text, nearby);
         if (result == FocusGround) text = Bearings::Append(text, DescribeGround());
         // Name the second origin only when a nearby list introduced the first.
@@ -1263,6 +1401,7 @@ namespace
     // and immediately interrupting it with an object name.
     void ScheduleAnnouncement(const std::string& prefix)
     {
+        ClearCursorItems();
         CancelViewSpeech();
         if (!Config::ExplorerMousePointer())
         {
@@ -1758,11 +1897,88 @@ namespace Explorer
     void Suspend()
     {
         CancelViewSpeech();
+        g_pendingItemSteps.clear();
+        if (!g_itemsReady) g_itemActive = false;
         g_explainFocusIssue = false;
         g_reportPending = 0;
         g_reportRetries = 0;
         g_pendingAnnouncement = false;
         g_pendingPrefix.clear();
+    }
+
+    void ReleaseItemFocus()
+    {
+        g_itemActive = false;
+        g_pendingItemSteps.clear();
+    }
+
+    bool HandleItemKey(int keyCode, bool shift, bool control, bool alt)
+    {
+        const Keys::Action action = Keys::WorldOf(keyCode, shift, control, alt);
+        const Keys::Action verb = Keys::GameplayOf(keyCode, shift, control, alt);
+        const bool cycle = action == Keys::ExplorerItemPrevious ||
+                           action == Keys::ExplorerItemNext;
+        if (!cycle && (!g_itemActive || (action != Keys::Repeat &&
+            verb != Keys::SonarOrder && verb != Keys::SonarActions &&
+            verb != Keys::Describe))) return false;
+        try
+        {
+            Sonar::ReleaseFocus();
+            g_itemActive = true;
+            if (g_pendingAnnouncement)
+            {
+                // Do not cancel the scan and fall back to the previous point
+                // when Ctrl+Page arrives before its bounded ray retries finish.
+                if (cycle)
+                    g_pendingItemSteps.push_back(action == Keys::ExplorerItemNext ? 1 : -1);
+                else
+                    SayItem(L10n::T("explorer.items_pending"));
+                g_explainFocusIssue = false;
+                return true;
+            }
+            Suspend();
+            g_itemActive = true;
+            if (!CheckCursorItems()) return true;
+            if (cycle)
+            {
+                SelectItem(action == Keys::ExplorerItemNext ? 1 : -1);
+                AnnounceItem();
+                return true;
+            }
+            if (!g_hasItem) return true;
+            if (action == Keys::Repeat) { AnnounceItem(); return true; }
+
+            Neighbour& item = g_cursorItems[g_itemIndex];
+            if (item.staircase)
+            {
+                SayItem(L10n::T("world.stairs_no_access"));
+                return true;
+            }
+            RootObject* object = CurrentItemObject();
+            if (object == NULL)
+            {
+                SayItem(L10n::Format("explorer.item_gone", item.targetName));
+                return true;
+            }
+            if (verb == Keys::Describe)
+            {
+                const std::string description = Descriptions::Read(object);
+                SayItem(description.empty() ? L10n::T("sheet.no_description") : description);
+            }
+            else if (verb == Keys::SonarOrder)
+                Sonar::OrderTarget(item.handle, item.targetName);
+            else if (verb == Keys::SonarActions)
+                Sonar::OpenTargetActions(item.handle, item.targetName);
+        }
+        catch (...)
+        {
+            Suspend();
+            ClearCursorItems();
+            g_itemActive = true;
+            Log::Write("Explorer: cursor object command failed; snapshot cleared.");
+            SayItem(L10n::T("explorer.items_empty"));
+        }
+        return true;
     }
 
     bool HandleKey(int keyCode, bool shift, bool control, bool alt)
@@ -1774,6 +1990,7 @@ namespace Explorer
         try
         {
             Suspend();
+            ReleaseItemFocus();
             if (!EnsureCursor()) return true;
             if (verb == Keys::SonarOrder)
             {
@@ -1804,6 +2021,7 @@ namespace Explorer
         catch (...)
         {
             Suspend();
+            ClearCursorItems();
             Log::Write("Explorer: world command failed; controls and pause unchanged.");
         }
         return true;
@@ -1848,6 +2066,7 @@ namespace Explorer
         catch (...)
         {
             Suspend();
+            ClearCursorItems();
             Log::Write("Explorer: requested reading failed; cursor retained.");
         }
     }
@@ -1855,6 +2074,7 @@ namespace Explorer
     void Reset()
     {
         Suspend();
+        ClearCursorItems();
         g_hasCursor = false;
         g_pointerLogged = false;
         g_projectionValid = false;

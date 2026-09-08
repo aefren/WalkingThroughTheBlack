@@ -233,6 +233,16 @@ namespace
         { "sonar.distance_one",        "{0} metre" },
         { "sonar.distance_many",       "{0} metres" },
         { "sonar.unnamed",             "unnamed object" },
+        { "character.description",    "{0}, {1}" },
+        { "character.description_state", "{0}, {1}, {2}" },
+        { "character.ally",           "ally" },
+        { "character.neutral",        "neutral" },
+        { "character.hostile",        "hostile" },
+        { "character.dead",           "dead" },
+        { "character.unconscious",    "unconscious" },
+        { "character.down",           "down" },
+        { "character.faction",        "Faction: {0}" },
+        { "character.activity",       "Activity: {0}" },
         { "world.door_open",           "door open, {0}" },
         { "world.stairs",              "stairs, {0}" },
         { "world.stairs_close",        "very close" },
@@ -386,6 +396,10 @@ namespace
         // what happens when the two are spoken in the same breath.
         { "explorer.nearby",           "Nearby: {0}" },
         { "explorer.nearby_join",      "{0}, {1}" },
+        { "explorer.items_empty",      "No cursor objects" },
+        { "explorer.items_pending",    "Reading cursor" },
+        { "explorer.item_gone",        "{0}, unavailable" },
+        { "explorer.items_changed_character", "Move the cursor to refresh objects" },
 
         // What the ground is made of, from Kenshi's own footstep classes --
         // the same reading that decides which sound a boot makes on it.

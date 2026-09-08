@@ -420,6 +420,8 @@ namespace Config
     const std::string& KeyExplorerFloorUp();
     const std::string& KeyExplorerFloorDown();
     const std::string& KeyExplorerRepeat();
+    const std::string& KeyExplorerItemPrevious();
+    const std::string& KeyExplorerItemNext();
 
     // Says the settlement and region at the retained world cursor on demand.
     const std::string& KeyLocationReport();
