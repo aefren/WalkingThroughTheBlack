@@ -50,6 +50,37 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Alt+Fin: bandas de distancia (8 sep 2026, funcionamiento confirmado por el jugador).**
+Very near (0–20 m, inclusive), Near (21–49), Medium (50–299), Far (300–499)
+y Very far (≥500) sustituyen
+fondo/primer plano; cada banda conserva izquierda, centro y derecha de pantalla.
+Se mide desde el personaje seleccionado, en metros horizontales redondeados como
+el sonar. Por corrección del jugador tras probarlo, cada grupo dice solo cantidad
+y nombre/categoría: «Very near: left, 1 Ninja Guard, 3 environmental objects, 1 Bench…».
+Los metros e intervalos individuales se omiten; la banda ya expresa el rango.
+Nombres/categorías respetan Alt+Mayús+A. Bandas y sectores vacíos se
+omiten; la banda solo se dice una vez, sin ayuda añadida. Asentamientos: centro;
+escaleras: punto más cercano del volumen. Se conservan radio y origen de búsqueda
+del cursor, pisos, filtros, deduplicación y cola/cancelación de voz. No se amplía
+la detección ni se mide la ruta. Umbrales configurables `explorer_view_near_metres`,
+`explorer_view_medium_metres`, `explorer_view_far_metres`; una combinación no
+creciente recupera 50/300/500 y se registra. El log añade origen y distancias.
+Por petición posterior del jugador, Very near añade el límite inclusivo configurable
+`explorer_view_very_near_metres` (20). Si alcanza Near, solo este nuevo límite baja
+a Near menos uno; se conservan los umbrales personalizados anteriores.
+La primera versión pasó 128 comprobaciones temporales con Kenshi simulado;
+la lectura individual de metros se retiró después por resultar demasiado verbosa.
+La lectura breve pasó 81 comprobaciones temporales actualizadas, sin fallos.
+La ampliación a Very near pasó 134 comprobaciones temporales del código real:
+límite inclusivo 20/21, cinco bandas, voz breve y configuración anterior conservada.
+Cinco claves de bandas en inglés/español; Alt+Fin guarda los metros solo en el log.
+Release x64 v100 con /W4 /WX sin errores ni avisos. Instalada mediante
+tools/dev-install.ps1; DLL y español coinciden por SHA-256. CFG, preferencias del
+sonar y los tres archivos externos conservan sus hashes.
+El jugador confirma que funciona bien con los cinco rangos y autoriza el commit.
+La confirmación general no documenta por separado todos los casos de cámara,
+pisos, límites o cancelación. Detalles: `docs/pasos-iniciales.md`, «Alt+Fin: bandas».
+
 **Direcciones laterales corregidas (8 sep 2026, caso del recurso corroborado en el log).**
 El log de 16:30:38–16:30:45 sitúa el mismo Small Copper Resource en el sector
 izquierdo de Alt+Fin y a las 2 del sonar, a 83 metros. El reloj calculaba la derecha

@@ -1420,24 +1420,50 @@ namespace
         g_reportRetries = 0;
     }
 
-    // Six equal screen regions, independent of label placement and of where
-    // the selected character stands. Top is background, bottom foreground.
-    // Like the old view, this is a frustum query, not an occlusion guarantee.
-    int ScreenSector(CameraClass* camera, const Ogre::Vector3& position)
+    // Bands use the same rounded horizontal metres that the sonar speaks.
+    // A spoken 50 metres therefore belongs to Medium, never to Near.
+    int ViewBand(unsigned metres)
+    {
+        return metres <= Config::ExplorerViewVeryNearMetres() ? 0
+             : metres < Config::ExplorerViewNearMetres() ? 1
+             : metres < Config::ExplorerViewMediumMetres() ? 2
+             : metres < Config::ExplorerViewFarMetres() ? 3 : 4;
+    }
+
+    bool ViewDistance(const Bearings::View& from, const Ogre::Vector3& position,
+                      unsigned& metres)
+    {
+        const float distance = Bearings::Distance(from.x, from.z, position.x, position.z);
+        const float converted = distance / static_cast<float>(Config::SonarUnitsPerMetre());
+        if (_finite(converted) == 0 || converted < 0.0f ||
+            converted >= static_cast<float>((std::numeric_limits<unsigned>::max)()))
+        {
+            g_viewAudit += "distance unavailable\n";
+            return false;
+        }
+        metres = Bearings::Metres(distance);
+        return true;
+    }
+
+    // Screen columns retain the original projection. Vertical screen position
+    // says nothing about distance: a nearby attacker may appear above a town.
+    // This remains a frustum query, not an occlusion guarantee.
+    int ScreenSector(CameraClass* camera, const Ogre::Vector3& position, unsigned metres)
     {
         if (!camera->isVisible(position)) return -1;
         float x = 0.0f, y = 0.0f;
         std::string failure;
         if (!ProjectPoint(position, 1.0f, 1.0f, x, y, failure)) return -1;
         const int column = x < 1.0f / 3.0f ? 0 : x < 2.0f / 3.0f ? 1 : 2;
-        return (y < 0.5f ? 0 : 3) + column;
+        return ViewBand(metres) * 3 + column;
     }
 
     void CountViewObject(RootObject* object, bool people, bool buildings,
                          CameraClass* camera, Character* selected,
                          const SonarCategories::CategoryRules& rules,
                          const SonarCategories::Squad& squad,
-                         std::set<RootObject*>& counted, ViewSector* sectors)
+                         const Bearings::View& from,
+                         std::set<RootObject*>& counted, ViewSector* sectors, bool& partial)
     {
         if (object == NULL || !object->isValid() || object == selected ||
             !object->getVisible() || counted.find(object) != counted.end()) return;
@@ -1447,7 +1473,14 @@ namespace
                 Text::Signed(object->getFloor()) + "\n";
             return;
         }
-        const int sector = ScreenSector(camera, object->getPosition());
+        const Ogre::Vector3 position = object->getPosition();
+        unsigned metres = 0;
+        if (!ViewDistance(from, position, metres))
+        {
+            partial = true;
+            return;
+        }
+        const int sector = ScreenSector(camera, position, metres);
         if (sector < 0) return;
         std::string why;
         const SonarCategories::Filter category = people
@@ -1461,21 +1494,22 @@ namespace
         g_viewAudit += "sector " + Text::Signed(sector) + " " +
             SonarCategories::FilterName(category) + " " + object->getName() +
             " [" + object->getHandle().toString() + "] floor " +
-            Text::Signed(object->getFloor()) + "\n";
+            Text::Signed(object->getFloor()) + " distance " +
+            Text::Number(metres) + " metres\n";
     }
 
     void CountViewObjects(const lektor<RootObject*>& found, bool people,
                           bool buildings, CameraClass* camera, Character* selected,
                           const SonarCategories::CategoryRules& rules,
                           const SonarCategories::Squad& squad,
-                          const Ogre::Vector3& origin, float radius,
-                          std::set<RootObject*>& counted, ViewSector* sectors)
+                          const Bearings::View& from, const Ogre::Vector3& origin, float radius,
+                          std::set<RootObject*>& counted, ViewSector* sectors, bool& partial)
     {
         for (size_t i = 0; i < found.size(); ++i)
         {
             RootObject* object = found[static_cast<unsigned int>(i)];
             CountViewObject(object, people, buildings, camera, selected,
-                            rules, squad, counted, sectors);
+                            rules, squad, from, counted, sectors, partial);
             // As in the sonar, door leaves may exist only in their owner's list.
             // Judge each leaf's own visibility, floor and position even when the
             // owner itself is excluded, and deduplicate against direct hits.
@@ -1492,7 +1526,7 @@ namespace
                 const float dz = position.z - origin.z;
                 if (dx * dx + dy * dy + dz * dz <= radius * radius)
                     CountViewObject(door, false, true, camera, selected,
-                                    rules, squad, counted, sectors);
+                                    rules, squad, from, counted, sectors, partial);
             }
         }
     }
@@ -1519,6 +1553,12 @@ namespace
                 town->getKnownName().empty() || counted.find(town) != counted.end())
                 continue;
             Ogre::Vector3 position = town->getPosition();
+            unsigned distanceMetres = 0;
+            if (!ViewDistance(from, position, distanceMetres))
+            {
+                partial = true;
+                continue;
+            }
             if (Bearings::Distance(from.x, from.z, position.x, position.z) > radius)
                 continue;
             if (!Navigation::PutOnFloor(position, 0))
@@ -1526,12 +1566,13 @@ namespace
                 partial = true;
                 continue;
             }
-            const int sector = ScreenSector(camera, position);
+            const int sector = ScreenSector(camera, position, distanceMetres);
             if (sector < 0) continue;
             counted.insert(town);
             sectors[sector].towns.Add(town->getKnownName(), SonarSettings::DetailedTowns());
             g_viewAudit += "sector " + Text::Signed(sector) +
-                          " settlement " + town->getKnownName() + "\n";
+                          " settlement " + town->getKnownName() + " distance " +
+                          Text::Number(distanceMetres) + " metres to centre\n";
         }
     }
 
@@ -1596,11 +1637,13 @@ namespace
                         "explorer-view");
             return;
         }
-        ViewSector sectors[6];
+        ViewSector sectors[15];
         const SonarCategories::CategoryRules rules = SonarCategories::ReadCategoryRules();
         const SonarCategories::Squad squad = SonarCategories::ReadSquad();
         std::set<RootObject*> counted;
         bool partial = false;
+        Bearings::View from;
+        Navigation::ReadView(selected, from);
         const Ogre::Vector3 at = Cursor();
         const float radius = Bearings::Units(Config::SonarRadiusMetres());
         const int cap = static_cast<int>(Config::SonarMaxResults());
@@ -1608,14 +1651,20 @@ namespace
                    Scaled(at.y) + "," + Scaled(at.z) +
                    " (thousandths), radius " +
                    Text::Number(Config::SonarRadiusMetres()) + " metres, floor " +
-                   Text::Signed(g_floor) + "\n";
+                   Text::Signed(g_floor) + "\n" +
+                   "distance origin character " + Scaled(from.x) + "," +
+                   Scaled(from.y) + "," + Scaled(from.z) + " (thousandths); very near <= " +
+                   Text::Number(Config::ExplorerViewVeryNearMetres()) + "; other bands < " +
+                   Text::Number(Config::ExplorerViewNearMetres()) + "," +
+                   Text::Number(Config::ExplorerViewMediumMetres()) + "," +
+                   Text::Number(Config::ExplorerViewFarMetres()) + " metres\n";
 
         lektor<RootObject*> characters;
         ::ou->getCharactersWithinSphere(characters, at, radius, radius, 0.0f,
                                         cap, cap, NULL);
         partial = characters.size() >= static_cast<size_t>(cap);
         CountViewObjects(characters, true, false, camera, selected,
-                         rules, squad, at, radius, counted, sectors);
+                         rules, squad, from, at, radius, counted, sectors, partial);
         const itemType kinds[] = { BUILDING, ITEM, WEAPON, CROSSBOW, ARMOUR, CONTAINER };
         for (size_t i = 0; i < sizeof(kinds) / sizeof(kinds[0]); ++i)
         {
@@ -1625,10 +1674,8 @@ namespace
             ::ou->getObjectsWithinSphere(objects, at, radius, kinds[i], limit, NULL);
             if (objects.size() >= static_cast<size_t>(limit)) partial = true;
             CountViewObjects(objects, false, buildings, camera, selected,
-                             rules, squad, at, radius, counted, sectors);
+                             rules, squad, from, at, radius, counted, sectors, partial);
         }
-        Bearings::View from;
-        Navigation::ReadView(selected, from);
         std::vector<World::Staircase> stairs;
         World::FindStaircases(g_x, g_y, g_z, radius, selected, stairs,
                              Config::LogScreens(), partial);
@@ -1642,30 +1689,41 @@ namespace
                 g_y > stairs[i].y + stairs[i].halfY + rise) continue;
             Ogre::Vector3 position = at;
             position.x = stairs[i].x; position.y = stairs[i].y; position.z = stairs[i].z;
-            const int sector = ScreenSector(camera, position);
+            Ogre::Vector3 nearest = position;
+            World::NearestStairPoint(stairs[i], from.x, from.y, from.z,
+                                     nearest.x, nearest.y, nearest.z);
+            unsigned metres = 0;
+            if (!ViewDistance(from, nearest, metres))
+            {
+                partial = true;
+                continue;
+            }
+            const int sector = ScreenSector(camera, position, metres);
             if (sector < 0) continue;
             sectors[sector].categories[SonarCategories::FilterNavigation].Add(stairs[i].name,
                 SonarSettings::Detailed(SonarCategories::FilterNavigation));
             g_viewAudit += "sector " + Text::Signed(sector) +
-                " navigation structure " + stairs[i].name + "\n";
+                " navigation structure " + stairs[i].name + " distance " +
+                Text::Number(metres) + " metres to volume\n";
         }
         CountViewTowns(camera, from, sectors, partial);
 
         const char* columns[] = { "explorer.view_left", "explorer.view_centre",
                                   "explorer.view_right" };
+        const char* bands[] = { "explorer.view_very_near", "explorer.view_near", "explorer.view_medium",
+                                "explorer.view_far", "explorer.view_very_far" };
         std::string text;
-        for (int row = 0; row < 2; ++row)
+        for (int band = 0; band < 5; ++band)
         {
-            bool firstInRow = true;
+            bool firstInBand = true;
             for (int column = 0; column < 3; ++column)
             {
-                const ViewSector& sector = sectors[row * 3 + column];
+                const ViewSector& sector = sectors[band * 3 + column];
                 const std::string counts = ViewCounts(sector);
                 if (counts.empty()) continue;
                 const std::string part = L10n::Format(columns[column], counts);
-                const std::string line = firstInRow ? L10n::Format(row == 0
-                    ? "explorer.view_background" : "explorer.view_foreground", part) : part;
-                firstInRow = false;
+                const std::string line = firstInBand ? L10n::Format(bands[band], part) : part;
+                firstInBand = false;
                 g_viewSpeech.push_back(line);
                 text = Bearings::Append(text, line);
             }

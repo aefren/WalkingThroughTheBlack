@@ -161,6 +161,10 @@ namespace
     // always meant and never was; ten is what crossing ground needs.
     unsigned g_explorerLongStepMetres = 10;
     unsigned g_explorerViewMax = 8;
+    unsigned g_explorerViewVeryNearMetres = 20;
+    unsigned g_explorerViewNearMetres = 50;
+    unsigned g_explorerViewMediumMetres = 300;
+    unsigned g_explorerViewFarMetres = 500;
 
     // Two kilometres, and three of them named.
     //
@@ -482,6 +486,26 @@ namespace Config
             ReadNumber(values, "explorer_long_step_metres", 1, 1000,
                        g_explorerLongStepMetres);
             ReadNumber(values, "explorer_view_max", 1, 100, g_explorerViewMax);
+            ReadNumber(values, "explorer_view_near_metres", 1, 20000, g_explorerViewNearMetres);
+            ReadNumber(values, "explorer_view_medium_metres", 1, 20000, g_explorerViewMediumMetres);
+            ReadNumber(values, "explorer_view_far_metres", 1, 20000, g_explorerViewFarMetres);
+            if (g_explorerViewNearMetres >= g_explorerViewMediumMetres ||
+                g_explorerViewMediumMetres >= g_explorerViewFarMetres)
+            {
+                Log::Write("Config: view distance thresholds must increase; using 50, 300, 500 metres.");
+                g_explorerViewNearMetres = 50;
+                g_explorerViewMediumMetres = 300;
+                g_explorerViewFarMetres = 500;
+            }
+            ReadNumber(values, "explorer_view_very_near_metres", 0, 20000,
+                       g_explorerViewVeryNearMetres);
+            // Preserve existing custom bands when adding this smaller one.
+            if (g_explorerViewVeryNearMetres >= g_explorerViewNearMetres)
+            {
+                g_explorerViewVeryNearMetres = g_explorerViewNearMetres - 1;
+                Log::Write("Config: Very near must end below Near; using " +
+                           Text::Number(g_explorerViewVeryNearMetres) + " metres.");
+            }
             ReadNumber(values, "explorer_landmark_radius_metres", 0, 20000,
                        g_explorerLandmarkRadiusMetres);
             ReadNumber(values, "explorer_landmark_max", 1, 20,
@@ -626,6 +650,10 @@ namespace Config
     unsigned ExplorerStepMetres()           { return g_explorerStepMetres; }
     unsigned ExplorerLongStepMetres()       { return g_explorerLongStepMetres; }
     unsigned ExplorerViewMax()              { return g_explorerViewMax; }
+    unsigned ExplorerViewVeryNearMetres()    { return g_explorerViewVeryNearMetres; }
+    unsigned ExplorerViewNearMetres()        { return g_explorerViewNearMetres; }
+    unsigned ExplorerViewMediumMetres()      { return g_explorerViewMediumMetres; }
+    unsigned ExplorerViewFarMetres()         { return g_explorerViewFarMetres; }
     unsigned ExplorerLandmarkRadiusMetres() { return g_explorerLandmarkRadiusMetres; }
     unsigned ExplorerLandmarkMax()          { return g_explorerLandmarkMax; }
     unsigned ExplorerFocusToleranceMetres()

@@ -2020,6 +2020,96 @@ calibración de guiñado negativa y giros en ambos sentidos; eso no sustituye
 la validación auditiva de todos los controles. El jugador autoriza el commit
 tras esta revisión. El resto de los casos de prueba sigue pendiente.
 
+### Alt+Fin: bandas de distancia (8 sep 2026)
+
+Implementado por petición del jugador y confirmado por él tras probarlo. Sustituye
+la división fondo/primer plano de la nota siguiente. El log de 17:22:30 registra
+seis Dust Bandit en la mitad superior y Holy Military Base/Waystation en la inferior.
+Esas mitades se llamaban «Background»/«Foreground», pero solo medían altura en
+pantalla. No permitían distinguir atacantes cercanos de asentamientos lejanos.
+
+Alt+Fin conserva izquierda/centro/derecha proyectados y agrupa en cinco bandas
+desde el personaje seleccionado: **Very near 0–20 m, inclusive; Near 21–49;
+Medium 50–299; Far 300–499;
+Very far ≥500**. Se usan los mismos metros horizontales redondeados del sonar
+para clasificar y hablar: una distancia que se anuncia como 50 ya es Medium.
+Inclinación, zoom y altura del punto en pantalla no definen la banda. La altura
+no se suma a la distancia; el filtro de piso del cursor sigue vigente.
+
+El orden es banda cercana a lejana y, dentro, izquierda/centro/derecha. Se conservan
+el orden de categorías y los asentamientos al final de cada sector. Las preferencias
+de Alt+Mayús+A siguen decidiendo si cada grupo es una categoría o un nombre nativo.
+Cada grupo mantiene solo cantidades y nombres; nombres iguales en bandas distintas
+son grupos distintos. Por corrección del jugador después de probarlo, **no se dicen
+metros ni intervalos individuales**: Very near/Near/Medium/Far/Very far ya expresan el rango.
+La primera versión los decía y resultó demasiado verbosa en un sector con mobiliario.
+Las distancias individuales siguen disponibles en el sonar y en la auditoría del log.
+
+Ejemplo de formato:
+«Very near: left, 1 Ninja Guard, 3 environmental objects, 1 Bench and 1 Outhouse.
+Medium: right, 1 resource. Far: left, 1 Holy Military Base».
+No hay cabecera de instrucciones, lista de bandas vacías ni ayuda añadida.
+Cada banda se nombra solo en su primera columna ocupada. Se mantiene la instantánea
+única, primera frase por interrupción y las demás en cola; al cancelar se descartan
+las frases pendientes. Solo sobreviven textos/números, nunca punteros al juego.
+
+Los asentamientos miden hasta su centro mundial, no su entrada o frontera; las
+escaleras, hasta el punto más cercano de su volumen. No se calcula longitud de ruta
+ni se promete visibilidad sin obstáculos. El barrido conserva los **100 m alrededor
+del cursor** y los **2 km desde el personaje para asentamientos**, configurables como
+antes. Los anillos clasifican los resultados existentes: no amplían su alcance.
+Se conservan exclusiones, categorías, hojas de puerta deduplicadas y pisos. Un dato
+de distancia no finito o no representable se omite y provoca «Partial count».
+
+Los límites superiores exclusivos son `explorer_view_near_metres` (50),
+`explorer_view_medium_metres` (300) y `explorer_view_far_metres` (500). El lector
+admite 1–20000 m y exige que aumenten; si se cruzan o coinciden recupera los tres
+valores por defecto y lo explica en el log. El CFG existente no necesita cambios.
+Cada auditoría de Alt+Fin añade origen de distancia, umbrales y metros individuales;
+la descarga al log sigue siendo única, después de encolar la primera frase.
+
+Por petición posterior del jugador se añade **Very near**, para no más de 20 metros
+en la misma medida redondeada del sonar. Su límite inclusivo es configurable con
+`explorer_view_very_near_metres` (20): 20 entra en Very near y 21 ya en Near.
+El nuevo límite admite 0–20000 m; si alcanza o supera el de Near, se reduce a Near
+menos uno y se registra, sin modificar los umbrales personalizados que ya existían.
+Son cinco bandas por tres columnas; las vacías siguen sin voz. Se mantiene el
+formato breve y se añade «Muy cerca» en español.
+
+La primera versión pasó **128 comprobaciones temporales sin fallos** fuera del
+repositorio, antes de retirar la voz de metros por petición del jugador. Compilan los
+cuerpos reales de agrupación, lectura y cola de `Explorer.cpp` y las implementaciones
+reales de Config, Bearings, L10n, Text y KeyValues con VC++ 2010. Simulan las fronteras
+de Kenshi y la proyección para comprobar límites, redondeo, independencia de la mitad
+vertical, columnas, origen, singular/plural, nombres repetidos, categorías mixtas,
+puertas, escaleras, filtros, recuentos parciales, cancelación y configuración válida/
+inválida. Se usan cinco claves de bandas, con parámetros coincidentes en inglés/
+español; se eliminan las tres claves del formato de distancia individual.
+Esto no ejecuta Kenshi ni verifica NVDA, la proyección del motor o su teclado.
+
+La revisión breve pasó **81 comprobaciones actualizadas sin fallos**, conservando
+la clasificación en bandas, filtros, cola y auditoría, y verificando las nuevas
+frases sin metros en inglés/español, antes de añadir Very near. Las claves de bandas son únicas y sus
+parámetros coinciden en ambos idiomas.
+
+La ampliación a Very near pasó **134 comprobaciones sin fallos**: 89 del resumen
+y 45 de configuración con las mismas implementaciones reales y las fronteras del
+juego simuladas. Incluyen 20 dentro/21 fuera, las quince combinaciones de banda y
+columna, omisión de bandas vacías, textos breves bilingües y conservación de límites
+anteriores incluso si Near ya era 20 m o menos. Las cinco claves de banda son únicas
+y conservan los mismos parámetros en inglés/español.
+
+Compilación Release x64 v100 con /W4 /WX, sin errores ni avisos. Instalada mediante
+`tools/dev-install.ps1`; DLL y traducción española idénticas por SHA-256. El CFG del
+jugador, `sonar-settings.cfg`, `Plugins_x64.cfg`, `data/mods.cfg` y `RE_Kenshi.ini`
+conservan sus hashes anteriores a la instalación.
+
+El jugador confirma que funciona bien con los cinco rangos y solicita el commit.
+Esta validación general no documenta por separado todos los casos de la lista de
+prueba: cobre contra sonar, atacantes y asentamientos, giro/inclinación/zoom,
+categorías detalladas/no detalladas, límites, pisos y cancelación. No se atribuyen
+esas comprobaciones específicas a su confirmación.
+
 ### Fin: resumen de seis sectores de pantalla (7 sep 2026)
 
 Implementado, pendiente de verificación auditiva. Fin cuenta personas, objetos y

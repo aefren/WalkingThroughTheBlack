@@ -318,6 +318,15 @@ namespace Config
     unsigned ExplorerLandmarkRadiusMetres();
     unsigned ExplorerLandmarkMax();
 
+    // Inclusive upper bound for Very near, below the Near upper bound.
+    unsigned ExplorerViewVeryNearMetres();
+
+    // Exclusive upper bounds, in spoken horizontal metres from the selected
+    // character. Must increase; invalid combinations restore all three defaults.
+    unsigned ExplorerViewNearMetres();
+    unsigned ExplorerViewMediumMetres();
+    unsigned ExplorerViewFarMetres();
+
     // How far from the cursor Kenshi's picking ray is allowed to land and
     // still be called "what is at the cursor", in metres.
     //

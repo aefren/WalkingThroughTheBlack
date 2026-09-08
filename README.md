@@ -312,18 +312,30 @@ rejections, Alt+D and pause restoration still need specific in-game verification
   retains the cursor's place. Menus and text fields take priority over this
   world-navigation shortcut.
 
-  Alt+Home brings the cursor back to your character. Alt+End summarises six screen
-  regions: background and foreground, each read left, centre, right. It counts
+  Alt+Home brings the cursor back to your character. Alt+End reads five distance
+  bands, nearest first: Very near (0-20 metres, inclusive), Near (21-49),
+  Medium (50-299), Far (300-499),
+  Very far (500 or more). Each band reads screen left, centre, right. It counts
   each occupied sonar category, in the same order: allies, neutrals, hostiles,
   buildings, navigation structures, environmental objects, interactable objects,
   resources, containers, trading objects, stationary weapons and pickup items. Animals use
   their ally, neutral or hostile category too. Discovered settlements follow the
-  categories in each sector. Empty categories, empty regions and your selected
-  character are omitted. By default, individual names and distances are omitted too. For example:
-  "Background: centre, 1 neutral, 2 buildings and 2 navigation structures".
+  categories in each sector. Empty bands, categories, columns and your selected
+  character are omitted. Each occupied band is named only once. Groups read only
+  counts and names/categories; no individual metres or distance ranges:
+  "Very near: centre, 1 hostile. Right, 5 hostiles. Medium: right, 1 resource."
+  Band distances are horizontal from your selected character, rounded to whole
+  metres as in the sonar; camera zoom and tilt do not change them. Town distances
+  refer to their centres and stair distances to
+  the nearest point of their volume, not the walking route or entrance.
+  `explorer_view_near_metres`, `explorer_view_medium_metres` and
+  `explorer_view_far_metres` set the exclusive upper bounds; they must increase.
+  Invalid combinations restore all three defaults (50, 300, 500).
+  `explorer_view_very_near_metres` sets the inclusive Very near limit (20).
+  If it reaches or exceeds the Near boundary, only this new limit is reduced
+  to Near minus one; existing custom boundaries are preserved.
   Doors and recognized staircases count as navigation structures. The same
   configurable category rules and exclusions apply as in the sonar.
-  Background means the top half of the view, not behind your character.
   Left and right here are screen regions. The sonar's clock measures from your
   character using the camera's heading: 3 o'clock is right and 9 o'clock is left.
   If the camera is off-centre, screen regions and character-relative directions
@@ -333,8 +345,8 @@ rejections, Alt+D and pause restoration still need specific in-game verification
   Up/Down browse twelve sonar categories and settlements, including Resources
   immediately after Interactable objects; Space or Enter checks
   or unchecks a category, and Backspace closes. Checked categories read the
-  number of objects with each name: for example, "1 Small Sack, 1 Table" replaces
-  "2 buildings". Unchecked categories retain their counts. All start unchecked;
+  number of objects with each name: for example, "1 Small Sack and 1 Table"
+  replaces "2 buildings". Unchecked categories retain their counts. All start unchecked;
   empty categories stay silent. Settings apply to the next Alt+End query and
   are saved automatically across restarts. Opening the menu temporarily pauses
   the world; closing it restores your previous pause state.
