@@ -78,6 +78,7 @@ namespace
     // path, not ours, and the mod must never announce what it asked for --
     // only what it then measured. This is how long it keeps looking.
     unsigned g_pauseSettleMs = 400;
+    unsigned g_lootWaitMs = 3000;
     std::string g_keySpeedNormal = "f2";
     std::string g_keySpeedFast = "f3";
     std::string g_keySpeedFastest = "f4";
@@ -439,6 +440,7 @@ namespace Config
             ReadText(values, "key_time_money",       g_keyTimeMoney);
             ReadText(values, "key_pause",            g_keyPause);
             ReadNumber(values, "pause_settle_ms", 0, 5000, g_pauseSettleMs);
+            ReadNumber(values, "loot_wait_ms", 250, 15000, g_lootWaitMs);
             ReadText(values, "key_speed_normal",     g_keySpeedNormal);
             ReadText(values, "key_speed_fast",       g_keySpeedFast);
             ReadText(values, "key_speed_fastest",    g_keySpeedFastest);
@@ -570,6 +572,7 @@ namespace Config
     const std::string& KeyTimeMoney()       { return g_keyTimeMoney; }
     const std::string& KeyPause()           { return g_keyPause; }
     unsigned PauseSettleMs()                { return g_pauseSettleMs; }
+    unsigned LootWaitMs()                   { return g_lootWaitMs; }
     const std::string& KeySpeedNormal()     { return g_keySpeedNormal; }
     const std::string& KeySpeedFast()       { return g_keySpeedFast; }
     const std::string& KeySpeedFastest()    { return g_keySpeedFastest; }

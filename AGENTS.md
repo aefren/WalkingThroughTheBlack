@@ -50,6 +50,28 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Saqueo de personajes caídos (8 sep 2026, apertura y recogida probadas por el jugador).**
+Loot desde las órdenes del sonar/cursor solicita `TW_LOOTING` y espera a verificar
+la pareja nativa antes de abrir la lista hablada. Incluye equipo y mochila equipada;
+izquierda/derecha alternan objetivo e inventario propio de consulta. Intro recoge
+una unidad mediante `RClickAutoTrade`, con reglas nativas de robo y espacio.
+La confirmación exige pérdida en origen y llegada compatible en destino, también
+al dividir/fusionar pilas; lee la sección real y deja el resultado en Alt+D.
+Los fallos se anuncian, incluso cuando el robo cierra las ventanas. Se conservan
+identidades, prioridad de diálogos, pausa previa y liberación de controles.
+`loot_wait_ms` limita la apertura a 3000 ms activos por defecto. Distancia
+insuficiente pide Go to y repetir Loot. No se reintentan transferencias.
+Release x64 con v100 compilada con /W4 /WX, sin avisos ni errores.
+132 comprobaciones temporales del código real con Kenshi simulado, sin fallos.
+18 claves de saqueo y sus parámetros comprobados en inglés y español.
+El jugador confirma apertura y recogida y autoriza el commit. El log de las
+15:58–16:01 confirma la pareja nativa y la transferencia de Wooden Sandals del
+Hungry bandit leader a Skins: desaparecen del origen y llegan con la misma identidad
+a Boots, equipadas. I y D corroboran ubicación y procedencia robada. Cierre sin
+excepciones ni fallos de Tolk registrados. Siguen pendientes Alt+D, pilas, mochila,
+inventario lleno, detección de robo, distancia y restauración de pausa en ambos estados.
+Diseño, límites y prueba detallada: `docs/saqueo.md`.
+
 **Exploración: facción y actividad al seleccionar (8 sep 2026, probada por el jugador).**
 Solo `AnnounceItem`, al seleccionar con Ctrl+Re/Av Pág o repetir ese elemento
 con F1/numérico 5, añade facción y actividad nativas. `DescribeCharacterDetails`

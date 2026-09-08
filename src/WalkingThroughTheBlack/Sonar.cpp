@@ -11,6 +11,7 @@
 #include "Keys.h"
 #include "L10n.h"
 #include "Log.h"
+#include "Loot.h"
 #include "Modal.h"
 #include "Navigation.h"
 #include "Ring.h"
@@ -1059,6 +1060,12 @@ namespace
             return;
         }
         Character* who = SelectedCharacter();
+        if (option.task == LOOT_TARGET)
+        {
+            Loot::Request(g_actionHandle);
+            CloseActions();
+            return;
+        }
         if (option.task == MOVE_CUS_ORDERED)
         {
             Navigation::OrderToTarget(who, g_actionHandle, g_actionTarget);

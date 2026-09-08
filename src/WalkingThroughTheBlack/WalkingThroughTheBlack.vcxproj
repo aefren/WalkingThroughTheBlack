@@ -158,6 +158,8 @@
     <ClCompile Include="Keys.cpp" />
     <ClCompile Include="L10n.cpp" />
     <ClCompile Include="Log.cpp" />
+    <ClCompile Include="Loot.cpp" />
+    <ClCompile Include="InventoryAccess.cpp" />
     <ClCompile Include="Modal.cpp" />
     <ClCompile Include="Navigation.cpp" />
     <ClCompile Include="Pack.cpp" />
@@ -195,6 +197,9 @@
     <ClInclude Include="Keys.h" />
     <ClInclude Include="L10n.h" />
     <ClInclude Include="Log.h" />
+    <ClInclude Include="Loot.h" />
+    <ClInclude Include="LootReceipt.h" />
+    <ClInclude Include="InventoryAccess.h" />
     <ClInclude Include="Modal.h" />
     <ClInclude Include="Navigation.h" />
     <ClInclude Include="Pack.h" />

@@ -6,6 +6,7 @@
 #include "Cursor.h"
 #include "Descriptions.h"
 #include "Game.h"
+#include "InventoryAccess.h"
 #include "Keys.h"
 #include "L10n.h"
 #include "Log.h"
@@ -212,42 +213,12 @@ namespace
 
     const char* Error(InventoryGUI::TradeResult::Enum value)
     {
-        switch (value)
-        {
-        case InventoryGUI::TradeResult::OUT_OF_RANGE: return "trade.range";
-        case InventoryGUI::TradeResult::NO_ROOM: return "trade.room";
-        case InventoryGUI::TradeResult::CANT_AFFORD: return "trade.cash";
-        case InventoryGUI::TradeResult::CANT_AFFORD_SHOPKEPPER: return "trade.shop_cash";
-        case InventoryGUI::TradeResult::CANT_WEAR_ITEM: return "trade.wear";
-        case InventoryGUI::TradeResult::INCOMPATIBLE_ITEM: return "trade.incompatible";
-        case InventoryGUI::TradeResult::LOCKED: return "trade.locked";
-        case InventoryGUI::TradeResult::THIEF_DETECTED: return "trade.thief";
-        case InventoryGUI::TradeResult::SELLING_STOLEN_ITEM_DETECTED: return "trade.stolen";
-        case InventoryGUI::TradeResult::ERROR_THATS_MINE: return "trade.mine";
-        case InventoryGUI::TradeResult::ERROR_TARGET_CONSCIOUS: return "trade.conscious";
-        case InventoryGUI::TradeResult::SMUGGLING_ONLY: return "trade.smuggling";
-        case InventoryGUI::TradeResult::ILLEGAL_GOODS: return "trade.illegal";
-        case InventoryGUI::TradeResult::UNIFORMS: return "trade.uniforms";
-        case InventoryGUI::TradeResult::CONTAINER_NOT_EMPTY: return "trade.container";
-        default: return "trade.unavailable";
-        }
+        return InventoryAccess::ErrorKey(value);
     }
 
     Item* ResolveRow(const Row& row, InventoryGUI* gui, int& x, int& y)
     {
-        Item* item = row.item.isValid() ? row.item.getItem() : NULL;
-        Inventory* inventory = gui == NULL ? NULL : gui->getInventory();
-        InventorySection* section = inventory == NULL ? NULL : inventory->getSection(row.section);
-        if (item == NULL || section == NULL || !section->getEnabled()) return NULL;
-        const Ogre::vector<InventorySection::SectionItem>::type& items = section->getItems();
-        for (size_t i = 0; i < items.size(); ++i)
-        {
-            if (items[i].item != item) continue;
-            x = items[i].x;
-            y = items[i].y;
-            return section->getItemAt(x, y) == item ? item : NULL;
-        }
-        return NULL;
+        return InventoryAccess::ResolveItem(row.item, row.section, gui, x, y);
     }
 
     void Execute(Session& session)

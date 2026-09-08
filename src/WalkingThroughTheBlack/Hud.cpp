@@ -13,6 +13,7 @@
 #include "Keys.h"
 #include "L10n.h"
 #include "Log.h"
+#include "Loot.h"
 #include "Modal.h"
 #include "Navigation.h"
 #include "Pack.h"
@@ -471,6 +472,7 @@ namespace Hud
             Sheet::Reset();
             Pack::Reset();
             Trade::Reset();
+            Loot::Reset();
             Behaviour::Reset();
             Explorer::Reset();
             Navigation::Reset();
@@ -501,6 +503,7 @@ namespace Hud
             Modal::Tick();
             const bool canQuery = CanQuery(mainbar);
             Trade::Tick(canQuery);
+            Loot::Tick(canQuery);
             const bool canExplore = CanExplore(mainbar);
             Camera::Tick(canExplore);
             Explorer::Tick(canExplore);
@@ -557,6 +560,12 @@ namespace Hud
                 {
                     if (Cursor::OwnsGameplay())
                     {
+                        g_down[code] = down;
+                        continue;
+                    }
+                    if (Loot::IsOpen())
+                    {
+                        if (canQuery) Loot::HandleKey(code, shift, control, alt);
                         g_down[code] = down;
                         continue;
                     }

@@ -106,6 +106,8 @@ namespace Config
     // Turn it up if the announcement ever lags the key; turning it to zero
     // restores the old single-look behaviour.
     unsigned PauseSettleMs();
+    // Active UI time allowed for the requested native loot windows to appear.
+    unsigned LootWaitMs();
 
     // Cancel the selected characters' current movement and confirm it aloud.
     // R is Kenshi's own default; the mod calls the same public operation so a

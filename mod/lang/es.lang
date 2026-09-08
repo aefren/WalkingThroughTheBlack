@@ -11,6 +11,26 @@
 # {0} = nombre del mod, {1} = version.
 plugin.loaded = {0}, versión {1}
 
+# Saqueo de personajes caidos: las ranuras de equipo forman parte de la lista.
+loot.opening = Abriendo saqueo: {0}
+loot.opened = Saqueando a {0}
+loot.target_list = {0}, {1} objetos para examinar
+loot.own_list = {0}, {1} objetos transportados
+loot.guide = Arriba y abajo recorren objetos. Izquierda y derecha alternan sus objetos y los tuyos. {0} recoge una unidad de los suyos. {1} describe. {2} cierra el saqueo
+loot.own_readonly = Tus objetos. Cambia a los suyos para recoger algo
+loot.closed = Saqueo cerrado
+loot.taken = Recogido un {0}. {1}
+loot.unconfirmed = No se pudo confirmar la recogida. Revisa los inventarios actualizados
+loot.unavailable = Saqueo no disponible
+loot.open_failed = Los inventarios de saqueo no se abrieron
+loot.bag_unavailable = No se pudo abrir la mochila para saquearla
+loot.range = Demasiado lejos para saquear. Usa Ir hasta y después Saquear de nuevo
+loot.gone = El objetivo del saqueo ya no está disponible
+loot.selection_changed = Ha cambiado el personaje seleccionado. Saqueo cancelado
+loot.awake = El objetivo ya no está caído. Saqueo cancelado
+loot.busy = Ya hay una solicitud de saqueo activa
+loot.container = El juego no puede transferir este contenedor sin vaciarlo
+
 # Nombres de pantalla. Solo estan aqui las que el juego no titula por si mismo:
 # lo que Kenshi si escribe en pantalla se lee tal cual, en el idioma en que el
 # jugador tenga el juego, y no se traduce aqui.

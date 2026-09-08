@@ -88,6 +88,23 @@ implemented. Stable opening, purchases and the revised spoken information have
 been verified with NVDA. Selling, rejection messages, backpack trading and closing
 still need specific verification.
 
+### Looting (opening and pickup verified with NVDA)
+
+Choose Loot from a downed character's contextual orders to open a spoken list
+of their items, including equipment and the equipped backpack's contents.
+Up/Down browse, Left/Right or Page Up/Page Down switch their items and yours,
+Home returns to the guide, and End goes to the last item. D describes an item;
+Enter attempts to take one unit using the game's theft and space checks.
+Your own side is read-only. F1 or numpad 5 repeats; Backspace closes and restores
+the previous pause state. If too far away, use Go to and choose Loot again.
+
+A successful pickup is announced only after checking both inventories, with its
+actual destination section. Rejections and uncertain results are spoken and saved
+in the message log (Alt+D after closing). Split and merged stacks are supported.
+Opening Loot itself does not take any items. Opening, equipment pickup and subsequent
+inventory inspection were verified by the player on September 8. Stacks, backpacks,
+rejections, Alt+D and pause restoration still need specific in-game verification.
+
 ### In-game controls
 
 - 1–9: select that squad character and announce name and status. 0 selects the
