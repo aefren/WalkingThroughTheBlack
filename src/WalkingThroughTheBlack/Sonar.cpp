@@ -687,8 +687,10 @@ namespace
         std::string label;
         unsigned percent;
         bool percentKnown;
+        bool resourceInventory;
 
-        ActionOption() : task(NULL_TASK), percent(0), percentKnown(false) { }
+        ActionOption() : task(NULL_TASK), percent(0), percentKnown(false),
+                         resourceInventory(false) { }
     };
 
     typedef std::vector<ActionOption> Actions;
@@ -869,6 +871,15 @@ namespace
         {
             AddOrder(target, OPERATE_MACHINERY, "order.use");
         }
+        if (Loot::CanOpenResource(entry.handle))
+        {
+            // Opening a window is not an AI order. In particular it must not
+            // replace the mining task, or use a made-up TaskType/probability.
+            ActionOption option;
+            option.resourceInventory = true;
+            option.label = L10n::T("order.resource_inventory");
+            g_actions.push_back(option);
+        }
         if (building->canDismantle())
         {
             AddOrder(target, DISMANTLE, "order.dismantle");
@@ -1048,6 +1059,12 @@ namespace
         }
 
         const ActionOption option = g_actions[g_actionIndex];
+        if (option.resourceInventory)
+        {
+            Loot::RequestResource(g_actionHandle);
+            CloseActions();
+            return;
+        }
         if ((option.task == FOLLOW_PLAYER_ORDER || option.task == BODYGUARD) &&
             (target->isUnconcious() || IsHostile(target) ||
              g_actionHandle.getCharacter() == NULL ||

@@ -16,6 +16,7 @@
 #include "Ring.h"
 #include "Speech.h"
 #include "Text.h"
+#include "World.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
@@ -29,6 +30,7 @@ namespace
     enum Phase { Idle, Requested, Opening, Browsing };
     const char kHolder[] = "loot";
     Phase g_phase = Idle;
+    bool g_resource = false;
     hand g_player, g_target;
     std::string g_targetName;
     bool g_issued = false;
@@ -49,12 +51,12 @@ namespace
     std::vector<Row> g_rows[2]; // target, player (read-only)
     struct Session
     {
-        Character* people[2];
+        RootObject* owners[2];
         InventoryGUI* body[2];
         InventoryGUI* bag[2];
         Session()
         {
-            for (int i = 0; i < 2; ++i) { people[i] = NULL; body[i] = bag[i] = NULL; }
+            for (int i = 0; i < 2; ++i) { owners[i] = NULL; body[i] = bag[i] = NULL; }
         }
     };
     struct Pending
@@ -62,6 +64,31 @@ namespace
         LootReceipt::Snapshot source, destination;
         std::string item, name;
     } g_transfer;
+
+    const char* SessionKey(const char* key)
+    {
+        if (!g_resource) return key;
+        const char* const keys[][2] = {
+            { "loot.opening", "resource.opening" },
+            { "loot.opened", "resource.opened" },
+            { "loot.target_list", "resource.target_list" },
+            { "loot.guide", "resource.guide" },
+            { "loot.own_readonly", "resource.own_readonly" },
+            { "loot.closed", "resource.closed" },
+            { "loot.unavailable", "resource.unavailable" },
+            { "loot.open_failed", "resource.open_failed" },
+            { "loot.bag_unavailable", "resource.bag_unavailable" },
+            { "loot.range", "resource.range" },
+            { "loot.gone", "resource.gone" },
+            { "loot.selection_changed", "resource.selection_changed" },
+            { "loot.busy", "resource.busy" }
+        };
+        for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); ++i)
+            if (std::strcmp(key, keys[i][0]) == 0) return keys[i][1];
+        return key;
+    }
+
+    std::string SessionText(const char* key) { return L10n::T(SessionKey(key)); }
 
     std::string Append(const std::string& a, const std::string& b)
     {
@@ -124,19 +151,26 @@ namespace
     {
         if (::ou == NULL || ::ou->player == NULL || ::gui == NULL)
             return "loot.unavailable";
-        session.people[0] = g_target.isValid() ? g_target.getCharacter() : NULL;
-        session.people[1] = g_player.isValid() ? g_player.getCharacter() : NULL;
-        if (session.people[0] == NULL) return "loot.gone";
-        if (session.people[1] == NULL || !session.people[1]->isPlayerCharacter() ||
-            ::ou->player->selectedCharacter.getCharacter() != session.people[1])
+        Character* player = g_player.isValid() ? g_player.getCharacter() : NULL;
+        session.owners[1] = player;
+        session.owners[0] = g_target.isValid() ? g_target.getRootObject() : NULL;
+        if (session.owners[0] == NULL) return "loot.gone";
+        if (player == NULL || !player->isPlayerCharacter() ||
+            ::ou->player->selectedCharacter.getCharacter() != player)
             return "loot.selection_changed";
-        if (session.people[0] == session.people[1]) return "loot.unavailable";
+        if (session.owners[0] == player) return "loot.unavailable";
+        if (g_resource)
+        {
+            if (!Loot::CanOpenResource(g_target)) return "loot.unavailable";
+        }
+        else
+        {
+            Character* target = g_target.getCharacter();
+            if (target == NULL) return "loot.gone";
+            if (!target->isDead() && !target->isUnconcious() && !target->isDown())
+                return "loot.awake";
+        }
         return NULL;
-    }
-
-    bool Down(Character* target)
-    {
-        return target->isDead() || target->isUnconcious() || target->isDown();
     }
 
     bool VisibleInventory(InventoryGUI* window)
@@ -150,11 +184,11 @@ namespace
         if (Participants(session) != NULL) return false;
         for (int side = 0; side < 2; ++side)
         {
-            Inventory* inventory = session.people[side]->getInventory();
+            Inventory* inventory = session.owners[side]->getInventory();
             session.body[side] = inventory == NULL ? NULL : inventory->getInventoryGUI();
             if (!VisibleInventory(session.body[side]) ||
                 session.body[side]->getInventory() != inventory ||
-                session.body[side]->getCallbackCharacter() != session.people[side])
+                session.body[side]->getCallbackObject() != session.owners[side])
             { Probe(side == 0 ? "waiting for target inventory" : "waiting for player inventory"); return false; }
             ContainerItem* backpack = session.body[side]->getBackpack();
             Inventory* contents = backpack == NULL ? NULL : backpack->getInventory();
@@ -182,7 +216,7 @@ namespace
 
     bool InRange(const Session& session)
     {
-        return session.body[0]->isWithinRangeToTrade(session.people[1],
+        return session.body[0]->isWithinRangeToTrade(session.owners[1],
             session.body[0]->isStealing(session.body[1]));
     }
 
@@ -257,7 +291,7 @@ namespace
         return true;
     }
 
-    bool Snapshot(Character* who, LootReceipt::Snapshot& out, std::vector<Row>* rows = NULL)
+    bool Snapshot(RootObject* who, LootReceipt::Snapshot& out, std::vector<Row>* rows = NULL)
     {
         out.clear();
         if (rows != NULL) rows->clear();
@@ -283,7 +317,7 @@ namespace
             ? g_rows[g_side][g_index - 1].item.toString() : std::string();
         LootReceipt::Snapshot snapshot;
         for (int side = 0; side < 2; ++side)
-            if (!Snapshot(session.people[side], snapshot, &g_rows[side])) return false;
+            if (!Snapshot(session.owners[side], snapshot, &g_rows[side])) return false;
         g_index = (std::min)(g_index, g_rows[g_side].size());
         for (size_t i = 0; !focused.empty() && i < g_rows[g_side].size(); ++i)
             if (g_rows[g_side][i].item.toString() == focused) { g_index = i + 1; break; }
@@ -303,10 +337,12 @@ namespace
         std::string text;
         if (g_index == 0)
         {
-            text = L10n::Format(g_side == 0 ? "loot.target_list" : "loot.own_list",
+            text = L10n::Format(SessionKey(g_side == 0 ? "loot.target_list" : "loot.own_list"),
                 g_side == 0 ? g_targetName : g_player.getCharacter()->getName(),
                 Text::Number(g_rows[g_side].size()));
-            text = Append(text, L10n::Format("loot.guide", Keys::KeyFor(Keys::Activate),
+            if (g_resource && g_side == 0 && g_rows[0].empty())
+                text = Append(text, L10n::T("resource.empty"));
+            text = Append(text, L10n::Format(SessionKey("loot.guide"), Keys::KeyFor(Keys::Activate),
                 Keys::KeyFor(Keys::Describe), Keys::KeyFor(Keys::Back)));
         }
         else text = Append(g_rows[g_side][g_index - 1].text,
@@ -328,12 +364,12 @@ namespace
         LootReceipt::Snapshot source, destination;
         LootReceipt::Item received;
         const bool confirmed = Participants(session) == NULL &&
-            Snapshot(session.people[0], source) && Snapshot(session.people[1], destination) &&
+            Snapshot(session.owners[0], source) && Snapshot(session.owners[1], destination) &&
             LootReceipt::Confirm(g_transfer.source, g_transfer.destination, source,
                                  destination, g_transfer.item, received);
         const std::string text = confirmed ? L10n::Format("loot.taken", g_transfer.name,
             Append(received.place, received.equipped ? L10n::T("pack.equipped") : std::string())) :
-            L10n::T("loot.unconfirmed");
+            SessionText("loot.unconfirmed");
         Log::Write(std::string("Loot: transfer ") + (confirmed ? "confirmed" : "unconfirmed") +
             " for " + g_transfer.item + "; source rows " + Text::Number(g_transfer.source.size()) +
             " -> " + Text::Number(source.size()) + ", destination rows " +
@@ -350,23 +386,23 @@ namespace
     void Execute(const Session& session)
     {
         if (g_index == 0) { Announce(); return; }
-        if (g_side != 0) { Say(L10n::T("loot.own_readonly")); return; }
+        if (g_side != 0) { Say(SessionText("loot.own_readonly")); return; }
         const Row row = g_rows[0][g_index - 1];
         InventoryGUI* from = Source(session, row);
         int x = 0, y = 0;
         Item* item = InventoryAccess::ResolveItem(row.item, row.section, from, x, y);
         if (item == NULL)
         {
-            if (!Build(session, true)) End(L10n::T("loot.unavailable"), 0, true);
+            if (!Build(session, true)) End(SessionText("loot.unavailable"), 0, true);
             else Announce(L10n::T("trade.changed"));
             return;
         }
-        if (!InRange(session)) { End(L10n::T("loot.range"), 0, true); return; }
+        if (!InRange(session)) { End(SessionText("loot.range"), 0, true); return; }
         g_transfer.item = row.item.toString();
         g_transfer.name = row.name;
-        if (!Snapshot(session.people[0], g_transfer.source) ||
-            !Snapshot(session.people[1], g_transfer.destination))
-        { End(L10n::T("loot.unavailable"), 0, true); return; }
+        if (!Snapshot(session.owners[0], g_transfer.source) ||
+            !Snapshot(session.owners[1], g_transfer.destination))
+        { End(SessionText("loot.unavailable"), 0, true); return; }
         LogSnapshot("source before", g_transfer.source);
         LogSnapshot("destination before", g_transfer.destination);
         Log::Write("Loot: attempting one " + row.name + " [" + g_transfer.item +
@@ -381,7 +417,7 @@ namespace
                 (result == InventoryGUI::TradeResult::CONTAINER_NOT_EMPTY ? "loot.container" :
                  InventoryAccess::ErrorKey(result));
             if (std::strcmp(key, "trade.unavailable") == 0) key = "loot.unavailable";
-            Event(L10n::T(key));
+            Event(SessionText(key));
             g_transfer = Pending();
             Session refreshed;
             if (!Resolve(refreshed) || !Build(refreshed, true)) End(std::string(), 0, true);
@@ -398,31 +434,42 @@ namespace Loot
 {
     bool IsOpen() { return g_phase != Idle; }
 
-    void Request(const hand& target)
+    bool CanOpenResource(const hand& target)
+    {
+        Building* building = target.isValid() ? target.getBuilding() : NULL;
+        return building != NULL && building->isPhysical() &&
+            World::IsResource(building->getName()) && building->getInventory() != NULL;
+    }
+
+    static void RequestInventory(const hand& target, bool resource)
     {
         try
         {
-            if (g_phase != Idle) { Say(L10n::T("loot.busy")); return; }
-            if (::gui != NULL && ::gui->_closeTradeWindowMsg) { Say(L10n::T("loot.busy")); return; }
-            if (::ou == NULL || ::ou->player == NULL) { Event(L10n::T("loot.unavailable")); return; }
+            if (g_phase != Idle) { Say(SessionText("loot.busy")); return; }
+            if (::gui != NULL && ::gui->_closeTradeWindowMsg) { Say(SessionText("loot.busy")); return; }
+            g_resource = resource;
+            if (::ou == NULL || ::ou->player == NULL) { Event(SessionText("loot.unavailable")); return; }
             g_player = ::ou->player->selectedCharacter;
             g_target = target;
             Session session;
             const char* error = Participants(session);
-            if (error != NULL) { End(L10n::T(error), 0, false); return; }
-            if (!Down(session.people[0])) { End(L10n::T("loot.awake"), 0, false); return; }
-            g_targetName = session.people[0]->getName();
+            if (error != NULL) { End(SessionText(error), 0, false); return; }
+            g_targetName = session.owners[0]->getName();
             g_phase = Requested;
             g_side = g_index = 0;
             g_issued = g_pending = g_suspended = g_lastEligible = false;
             g_waited = 0;
             g_lastTick = GetTickCount();
             g_lastProbe.clear();
-            Log::Write("Loot: requested " + g_player.toString() + " -> " + g_target.toString() + ".");
-            Say(L10n::Format("loot.opening", g_targetName));
+            Log::Write(std::string("Loot: requested ") + (g_resource ? "resource " : "character ") +
+                g_player.toString() + " -> " + g_target.toString() + ".");
+            Say(L10n::Format(SessionKey("loot.opening"), g_targetName));
         }
-        catch (...) { End(L10n::T("loot.unavailable"), 0, false); }
+        catch (...) { End(SessionText("loot.unavailable"), 0, false); }
     }
+
+    void Request(const hand& target) { RequestInventory(target, false); }
+    void RequestResource(const hand& target) { RequestInventory(target, true); }
 
     void Tick(bool canQuery)
     {
@@ -439,8 +486,7 @@ namespace Loot
             if (g_pending) { FinishTransfer(); return; }
             Session session;
             const char* error = Participants(session);
-            if (error != NULL) { End(L10n::T(error), 0, true); return; }
-            if (!Down(session.people[0])) { End(L10n::T("loot.awake"), 0, true); return; }
+            if (error != NULL) { End(SessionText(error), 0, true); return; }
             if (g_phase == Requested)
             {
                 if (!Modal::Enter(kHolder)) return;
@@ -448,6 +494,9 @@ namespace Loot
                 g_waited = 0;
                 g_issued = true;
                 ::gui->showTradeWindow(g_player, g_target, TW_LOOTING);
+                // Steam 1.0.65 _showTradeWindow opens both RootObjects through
+                // showInventory/createInventoryLayout, including buildings.
+                // Wait for that native pair; never register traders ourselves.
                 Log::Write("Loot: native opening requested (TW_LOOTING).");
                 return;
             }
@@ -455,40 +504,51 @@ namespace Loot
             {
                 if (Resolve(session))
                 {
-                    if (!InRange(session)) { End(L10n::T("loot.range"), 0, true); return; }
+                    if (!InRange(session)) { End(SessionText("loot.range"), 0, true); return; }
                     // Each call can rebuild windows; resolve after each one.
                     for (int side = 0; side < 2; ++side)
                     {
                         if (session.body[side]->getBackpack() != NULL && session.bag[side] == NULL)
                         {
                             session.body[side]->showBackpack(true);
-                            if (!Resolve(session)) { End(L10n::T("loot.unavailable"), 0, true); return; }
+                            if (!Resolve(session)) { End(SessionText("loot.unavailable"), 0, true); return; }
                             if (session.bag[side] == NULL)
-                            { End(L10n::T("loot.bag_unavailable"), 0, true); return; }
+                            { End(SessionText("loot.bag_unavailable"), 0, true); return; }
                         }
                     }
-                    if (!Build(session, false)) { End(L10n::T("loot.unavailable"), 0, true); return; }
+                    if (!Build(session, false)) { End(SessionText("loot.unavailable"), 0, true); return; }
                     g_phase = Browsing;
                     g_suspended = false;
+                    for (int side = 0; side < 2; ++side)
+                    {
+                        lektor<InventorySection*>& sections = session.owners[side]->getInventory()->getAllSections();
+                        for (unsigned s = 0; s < sections.size(); ++s)
+                            if (sections[s] != NULL)
+                                Log::Write("Loot: inventory side " + Text::Signed(side) +
+                                    " owner " + session.owners[side]->getHandle().toString() +
+                                    " section " + sections[s]->name +
+                                    " enabled " + (sections[s]->getEnabled() ? "yes" : "no") +
+                                    " entries " + Text::Number(sections[s]->getItems().size()) + ".");
+                    }
                     for (int side = 0; side < 2; ++side)
                         for (size_t i = 0; i < g_rows[side].size(); ++i)
                             Log::Write("Loot: side " + Text::Signed(side) + ", " +
                                 g_rows[side][i].text + " [" + g_rows[side][i].item.toString() + "].");
-                    Announce(L10n::Format("loot.opened", g_targetName));
+                    Announce(L10n::Format(SessionKey("loot.opened"), g_targetName));
                     return;
                 }
-                if (g_waited >= Config::LootWaitMs()) End(L10n::T("loot.open_failed"), 0, true);
+                if (g_waited >= Config::LootWaitMs()) End(SessionText("loot.open_failed"), 0, true);
                 return;
             }
-            if (!Resolve(session)) { End(L10n::T("loot.closed"), 0, true); return; }
+            if (!Resolve(session)) { End(SessionText("loot.closed"), 0, true); return; }
             if (g_suspended)
             {
                 g_suspended = false;
-                if (!Build(session, true)) End(L10n::T("loot.unavailable"), 0, true);
+                if (!Build(session, true)) End(SessionText("loot.unavailable"), 0, true);
                 else Announce();
             }
         }
-        catch (...) { Log::Write("Loot: exception during update."); End(L10n::T("loot.unavailable"), 0, true); }
+        catch (...) { Log::Write("Loot: exception during update."); End(SessionText("loot.unavailable"), 0, true); }
     }
 
     void HandleKey(int code, bool shift, bool control, bool alt)
@@ -498,13 +558,12 @@ namespace Loot
             if (g_phase == Idle || control || alt) return;
             const Keys::Action action = Keys::Of(code, shift);
             const Keys::Action verb = Keys::GameplayOf(code, shift, control, alt);
-            if (action == Keys::Back) { End(L10n::T("loot.closed"), code, true); return; }
+            if (action == Keys::Back) { End(SessionText("loot.closed"), code, true); return; }
             if (g_phase != Browsing || g_pending) return;
             Session session;
             const char* error = Participants(session);
-            if (error != NULL) { End(L10n::T(error), code, true); return; }
-            if (!Down(session.people[0])) { End(L10n::T("loot.awake"), code, true); return; }
-            if (!Resolve(session)) { End(L10n::T("loot.closed"), code, true); return; }
+            if (error != NULL) { End(SessionText(error), code, true); return; }
+            if (!Resolve(session)) { End(SessionText("loot.closed"), code, true); return; }
             if (action == Keys::Activate) { Execute(session); return; }
             if (verb == Keys::Describe && g_index != 0)
             {
@@ -515,13 +574,13 @@ namespace Loot
                 Say(text.empty() ? L10n::T("trade.no_description") : text);
                 return;
             }
-            if (!Build(session, true)) { End(L10n::T("loot.unavailable"), code, true); return; }
+            if (!Build(session, true)) { End(SessionText("loot.unavailable"), code, true); return; }
             if (action == Keys::Increase || action == Keys::Decrease ||
                 action == Keys::SectionNext || action == Keys::SectionPrevious)
             { g_side = 1 - g_side; g_index = 0; Announce(); }
             else if (Ring::Move(action, g_index, g_rows[g_side].size()) || action == Keys::Repeat) Announce();
         }
-        catch (...) { Log::Write("Loot: exception during key handling."); End(L10n::T("loot.unavailable"), code, true); }
+        catch (...) { Log::Write("Loot: exception during key handling."); End(SessionText("loot.unavailable"), code, true); }
     }
 
     void Reset()

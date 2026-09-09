@@ -50,6 +50,29 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Inventario de recursos (9 sep 2026, apertura y recogida confirmadas por el jugador).**
+Mayús+Intro sobre un yacimiento reconocido del sonar, explorador o favoritos
+ofrece Open inventory después de Use. Loot admite un edificio como origen y
+verifica su pareja nativa TW_LOOTING mediante getCallbackObject. Arriba/abajo
+leen nombre, cantidad y sección; Intro recoge una unidad; izquierda/derecha
+alternan recurso e inventario propio de consulta. D describe, F1 repite y
+Retroceso cierra restaurando pausa/controles. Anuncia vacío y rechazos; conserva
+la orden de minería y exige pérdida/llegada compatible antes de confirmar en voz
+y Alt+D. Mantiene las guardas de personajes caídos. 472 comprobaciones temporales
+del código real con Kenshi simulado, inglés/español y ambas pausas, sin fallos;
+15 claves bilingües coinciden. Release x64 v100 /W4 /WX sin errores ni avisos,
+instalada con tools/dev-install.ps1. DLL/español coinciden por SHA-256; nueve
+archivos protegidos (CFG, preferencias, favoritos y tres externos) conservados.
+El jugador confirma que funciona y autoriza el commit tras revisar log y captura.
+La sesión 09:10–09:11 corrobora apertura desde el explorador de Iron Resource,
+descripción con D y recogida de una unidad de Raw Iron: desaparece de out y llega
+con la misma identidad a Inventory. Cierre y controles devueltos, sin excepciones
+ni fallos de Tolk. La captura muestra el juego pausado, ventanas cerradas y Goal:
+Operating machine; no demuestra la reanudación de minería ni la venta.
+Quedan por documentar I, Alt+D, venta, anuncio de vacío, pilas de varias unidades,
+mochila, distancia, ambas pausas y las otras rutas de apertura.
+Detalles y límites: `docs/mineria-recogida.md`.
+
 **Estadísticas del objetivo con Mayús+V (9 sep 2026, funcionamiento confirmado por el jugador).**
 Mayús+V sobre un personaje seleccionado en Page Up/Down, Ctrl+Page Up/Down, favoritos
 o Alt+A abre una instantánea de texto: ataque efectivo y modificador, defensa

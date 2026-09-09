@@ -12,6 +12,22 @@
 
 ---
 
+### 9 sep 2026: inventario de recursos y recogida
+
+El jugador confirma apertura y recogida con NVDA. Mayús+Intro sobre un yacimiento
+del sonar, explorador o favoritos ofrece Open inventory después de Use.
+Se abre una pareja nativa de inventarios; arriba/abajo leen producto y cantidad,
+Intro recoge una unidad y derecha/izquierda permiten consultar el inventario
+propio. Conserva el trabajo de minería, pausa previa y controles. Reutiliza la
+confirmación de recogida del saqueo y anuncia inventario vacío y rechazos.
+El log de las 09:10–09:11 corrobora Iron Resource desde el explorador, descripción
+con D, una unidad de Raw Iron desde out hasta Inventory con la misma identidad
+y controles devueltos al cerrar. Sin excepciones ni fallos de Tolk. La captura
+muestra pausa y Goal: Operating machine. Commit autorizado; la venta, otras rutas
+de apertura y demás casos específicos siguen pendientes.
+Investigación, límites, comprobaciones y prueba del jugador:
+[`mineria-recogida.md`](mineria-recogida.md).
+
 ### 9 sep 2026: estadísticas del objetivo y estado al seleccionarlo
 
 Mayús+V sobre un personaje del sonar, del explorador o de los favoritos abre una

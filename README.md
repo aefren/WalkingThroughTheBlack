@@ -105,6 +105,25 @@ Opening Loot itself does not take any items. Opening, equipment pickup and subse
 inventory inspection were verified by the player on September 8. Stacks, backpacks,
 rejections, Alt+D and pause restoration still need specific in-game verification.
 
+### Resource inventories (opening and pickup verified with NVDA)
+
+Select an ore resource in either sonar, the world explorer, or your favourites.
+Press Shift+Enter and choose **Open inventory**, after Use. Opening the inventory
+keeps the current mining order. Up/Down browse the product and its actual quantity;
+Enter collects **one unit**. Left/Right switch the resource and your own inventory,
+D describes, and F1 or numpad 5 repeats. Home returns to the guide; End goes to the
+last item. An empty resource is announced explicitly.
+
+Backspace closes and restores the previous pause state. If too far away, use
+Go to and choose Open inventory again. Transfers use Kenshi's space and theft
+checks; success requires the item to leave the resource and arrive in your
+inventory or equipped backpack. Results are also kept in Alt+D. After closing,
+check the ore with I, then use the existing merchant dialogue and selling list.
+The player verified opening Iron Resource from the explorer, describing Raw Iron,
+collecting one unit and closing on September 9. The log confirms its arrival and
+restored controls. Selling, backpacks, larger stacks, rejections and both pause
+states still need specific in-game verification.
+
 ### In-game controls
 
 - Alt+F on an object or character selected in either sonar or the explorer opens
