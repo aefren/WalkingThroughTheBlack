@@ -12,6 +12,23 @@
 
 ---
 
+### 9 sep 2026: Inicio/Fin omiten categorías vacías
+
+Inicio/Fin desde el mundo buscan la categoría anterior/siguiente con resultados,
+con el orden circular y los filtros actuales del sonar. Se consulta cada candidata
+al pulsar, sin descripciones individuales; no se guardan recuentos entre pulsaciones.
+Una vuelta completa como máximo permite volver a la única categoría con elementos
+o anunciar que no hay objetivos si todas están vacías. Se reinicia el objetivo para
+que Av Pág/Re Pág empiecen por el primero/último. Alt+A conserva todas las categorías,
+incluidas las vacías. Esta nota sustituye ese comportamiento de las notas históricas.
+Release x64 v100 con /W4 /WX compilada sin errores ni avisos, instalada mediante
+tools/dev-install.ps1. DLL/español coinciden por SHA-256; configuración y favoritos
+conservados. 98 309 escenarios temporales de la rama real de navegación con consultas
+del juego simuladas pasan; apertura y navegación de Alt+A sin cambios. Estas
+comprobaciones no miden latencia ni sustituyen la prueba en Kenshi con NVDA.
+Pendiente de verificar con NVDA: ambos sentidos, vuelta completa, cambios al moverse,
+una sola categoría con resultados, ausencia de objetivos y categorías vacías en Alt+A.
+
 ### 9 sep 2026: favoritos conservados al reconstruir el HUD
 
 La corrección posterior de pérdida de favoritos al reconstruir el HUD y la

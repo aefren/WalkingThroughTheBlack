@@ -1139,7 +1139,7 @@ namespace
     }
 
 
-    bool QueryLive(Entries& entries, std::string& location)
+    bool QueryLive(Entries& entries, std::string& location, bool describe = true)
     {
         Character* selected = SelectedCharacter();
         if (selected == NULL)
@@ -1161,7 +1161,7 @@ namespace
             Log::Write("Sonar live: observer changed to " + selected->getName() +
                        " [" + g_liveObserver.toString() + "].");
         }
-        Query(selected, g_liveFilter, entries, location, false);
+        Query(selected, g_liveFilter, entries, location, false, describe);
         Log::Write(std::string("Sonar live: ") + FilterName(g_liveFilter) +
                    " found " + Text::Number(entries.size()) + " rows. " + location);
         return true;
@@ -1408,22 +1408,31 @@ namespace Sonar
         g_liveActive = true;
         try
         {
+            Entries entries;
+            std::string location;
             if (category)
             {
                 const int step = action == Keys::SonarCategoryNext ? 1 : -1;
-                g_liveFilter = static_cast<Filter>(
-                    (static_cast<int>(g_liveFilter) + step + FilterCount) % FilterCount);
                 g_liveHasEntry = false;
                 g_liveIndex = 0;
-            }
-            Entries entries;
-            std::string location;
-            if (!QueryLive(entries, location)) return true;
-            if (category)
-            {
-                SpeakLive(LiveCategory(entries.size()));
+                // World shortcuts skip empty categories using the current query.
+                // One full turn also handles a single populated category or none;
+                // the independent Alt+A list still visits every category.
+                for (int tried = 0; tried < FilterCount; ++tried)
+                {
+                    g_liveFilter = static_cast<Filter>(
+                        (static_cast<int>(g_liveFilter) + step + FilterCount) % FilterCount);
+                    if (!QueryLive(entries, location, false)) return true;
+                    if (!entries.empty())
+                    {
+                        SpeakLive(LiveCategory(entries.size()));
+                        return true;
+                    }
+                }
+                SpeakLive(L10n::T("sonar.live_empty"));
                 return true;
             }
+            if (!QueryLive(entries, location)) return true;
             if (item)
             {
                 const bool next = action == Keys::SonarItemNext;

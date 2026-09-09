@@ -209,6 +209,7 @@ sonar.closed = Lista de objetos cercanos cerrada
 sonar.unavailable = La lista de objetos cercanos no está disponible
 sonar.live_gone = {0} ya no está en esta categoría del sonar. Elige otro objetivo
 sonar.live_needs_target = Elige primero un objetivo del sonar
+sonar.live_empty = No hay objetivos disponibles en el sonar
 sonar.type.character = personaje
 sonar.type.building = edificio
 sonar.type.item = objeto

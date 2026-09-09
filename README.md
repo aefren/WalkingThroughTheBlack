@@ -167,7 +167,9 @@ states still need specific in-game verification.
   wrap through allies, neutrals, hostiles, buildings, navigation structures,
   environmental objects, interactable objects, resources, containers, trading,
   stationary weapons and items,
-  announcing the current count, including empty categories.
+  skipping empty categories and announcing the current count. Each press checks
+  current results; if every category is empty, it announces that no sonar targets
+  are available.
 - Page Up / Page Down: previous / next target in that category, wrapping at
   both ends. Each press refreshes the list, distances, directions and door
   states. The initial category is allies; after changing category, Page Down
@@ -191,7 +193,8 @@ states still need specific in-game verification.
   sonar cycle: allies, neutral characters, hostiles, buildings, navigation
   structures, environmental objects, interactable objects, resources, containers, trading,
   stationary weapons, and items. Neutral characters are everybody who is
-  neither yours nor hostile, including shopkeepers and townsfolk.
+  neither yours nor hostile, including shopkeepers and townsfolk. Alt+A includes
+  all categories, even those with zero targets; Home/End during play skips them.
 
   Buildings includes Small Shack, Storm House, Old Storm House, L House,
   Bughouse and Residential Small. Other buildings keep their existing use,

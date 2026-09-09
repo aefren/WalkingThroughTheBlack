@@ -333,6 +333,7 @@ namespace
         { "sonar.unavailable",         "Nearby objects are unavailable" },
         { "sonar.live_gone",           "{0} is no longer in this sonar category. Choose another target" },
         { "sonar.live_needs_target",   "Choose a sonar target first" },
+        { "sonar.live_empty",          "No sonar targets available" },
         { "sonar.type.character",      "character" },
         { "sonar.type.building",       "building" },
         { "sonar.type.item",           "item" },
