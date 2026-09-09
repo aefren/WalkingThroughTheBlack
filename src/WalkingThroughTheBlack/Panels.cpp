@@ -83,6 +83,15 @@ namespace
 
 namespace Panels
 {
+    std::string Description(MyGUI::Widget* widget)
+    {
+        if (widget == NULL) return std::string();
+        std::string result = Tooltip(widget);
+        if (result.empty() && widget->getClientWidget() != widget)
+            result = Tooltip(widget->getClientWidget());
+        return result;
+    }
+
     void ReadCurrent(DatapanelGUI* panel, Lines& out)
     {
         if (panel == NULL) return;

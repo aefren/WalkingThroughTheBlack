@@ -50,6 +50,64 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Shadow Range: validación nativa durante la escritura (9 sep 2026, confirmada).**
+El jugador informa que la selección completa tampoco permite introducir 2000.
+Cuatro ediciones del log 14:21–14:22 ya contienen 9000 antes de salir del campo.
+El ejecutable real confirma editCallback en eventEditTextChange: limita y
+reescribe cada carácter. Shadow Range tiene límites nativos 1000..9000;
+«2» pasa a 1000 y los ceros siguientes alcanzan 9000. Las pruebas anteriores
+simulaban validación al salir y no representaban este fallo. Ahora los campos
+DPL_EDIT prestan sus delegates al mod mientras se escribe; ambas firmas se
+restauran y se validan una vez al confirmar. Escape, pérdida de foco o vacío
+cancelan; destrucción descarta sin invocar. Se mantienen límites y callbacks
+nativos, sin escribir variables de ajustes directamente. 59 comprobaciones del
+código real, con delegates MyGUI reales y edición/foco simulados, pasan; sin
+aplazamiento fallan 38 de 50 comprobaciones de la transacción. Release x64
+v100 /W4 /WX instalada, DLL/español coinciden y 15 archivos protegidos conservados.
+El jugador confirma que funciona y autoriza el commit. El log 14:50–14:52
+corrobora View Distance 5000→2000, Terrain Feature Range 1.93→1 y Shadow Range
+9000→2000: texto completo, validación única y lectura final; Options se reabre
+14:52:39. Sin excepciones ni fallos de Tolk. No documenta por separado todos
+los controles, reasignación, cancelación, fuentes ni persistencia tras reiniciar.
+Los estados de las notas siguientes son históricos. docs/opciones-pausa.md.
+
+**Options: navegación confirmada, edición numérica corregida (9 sep 2026).**
+El jugador confirma el menú y comunica que los números editados terminan en 9000.
+Log 12:19–12:33: pausa/Options registrados, ediciones, cierre/reapertura y controles
+restaurados; sin excepciones ni fallos de Tolk. No guarda los números escritos.
+BeginEditing dejaba el cursor al final: los dígitos se concatenaban al valor previo.
+Ahora selecciona todo después del foco nativo solo en Options; conserva validación
+nativa y edición parcial. Añade trazas de campo/valor de entrada y salida.
+31 comprobaciones reales con edición/foco/límite simulados pasan (18 fallos antes).
+Release x64 v100 /W4 /WX instalada; DLL/español coinciden, 15 archivos protegidos
+conservados. Pendiente nueva prueba de edición con NVDA; sin commit. La cámara
+registra a las 12:33:00 un aviso de no movimiento seguido de cambio de rumbo,
+hallazgo pendiente sin diagnóstico confirmado. Detalles: docs/opciones-pausa.md.
+
+**Menú de Escape y Options (9 sep 2026, pendiente con NVDA).**
+Arriba/abajo recorren los seis botones de pausa. Intro abre Options o Resume;
+Retroceso reanuda; las otras cuatro entradas anuncian que no son accesibles aún.
+Options se registra también desde el título y cubre las cinco pestañas nativas:
+valores, casillas, descripciones con D, deslizadores, edición numérica y ambos
+huecos de cada asignación. Re/Av Pág cambian pestaña; izquierda/derecha ajustan.
+La captura espera a soltar Intro, usa el editor de Kenshi y anuncia las filas
+modificadas, incluidas asignaciones desplazadas. Escape cancela la captura;
+perder el primer plano también. Cierre nativo con Retroceso/Close, protección
+de punteros y propiedad compartida de controles. 317 comprobaciones temporales
+del código real con Kenshi/MyGUI simulados pasan; 11 claves bilingües coinciden.
+Release x64 v100 /W4 /WX sin errores ni avisos, instalada por dev-install.
+DLL/español coinciden por SHA-256; 15 archivos protegidos conservan sus hashes.
+La primera prueba del jugador (log 12:09–12:10) falla: pausa visible sin voz,
+flechas al explorador y ningún registro de screen.pause. El detector rechazaba
+los prefijos de BaseLayout con comas al usar ShortName. Corregido por sufijo
+con límite de nombre, conservando botones requeridos; registro con nombres
+originales y retorno antes de reutilizar un enumerador potencialmente invalidado.
+138 comprobaciones del descubrimiento/selección/guarda de controles reales con
+MyGUI simulado pasan; el código anterior produce 16 fallos. Las 317 pruebas de
+Options no cubrían ese descubrimiento. Corrección compilada e instalada,
+DLL/español verificados y 15 archivos protegidos conservados. Pendiente nueva
+prueba con NVDA. Sin commit. Detalles: docs/opciones-pausa.md.
+
 **Recogida limitada provisionalmente a 5 metros (9 sep 2026, funcionamiento confirmado).**
 El log 10:53 confirma recoger Raw Iron a 87,301 metros. Por petición del jugador,
 Loot limita cada recogida de recursos/personajes caídos a 5 metros espaciales

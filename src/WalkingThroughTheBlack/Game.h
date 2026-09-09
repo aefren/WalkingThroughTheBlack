@@ -47,6 +47,7 @@
 #include <kenshi/gui/NewGameOptionsWindow.h>
 #include <kenshi/gui/CharacterEditWindow.h>
 #include <kenshi/gui/OpenSaveFileDialog.h>
+#include <kenshi/gui/OptionsWindow.h>
 #include <kenshi/gui/MessageBoxManager.h>
 #include <kenshi/gui/MainBarGUI.h>
 #include <kenshi/gui/OrdersPanel.h>
@@ -99,6 +100,8 @@
 #include <mygui/MyGUI_EditBox.h>
 #include <mygui/MyGUI_ComboBox.h>
 #include <mygui/MyGUI_ListBox.h>
+#include <mygui/MyGUI_TabControl.h>
+#include <mygui/MyGUI_TabItem.h>
 #include <mygui/MyGUI_ScrollBar.h>
 #include <mygui/MyGUI_Window.h>
 #include <mygui/MyGUI_InputManager.h>

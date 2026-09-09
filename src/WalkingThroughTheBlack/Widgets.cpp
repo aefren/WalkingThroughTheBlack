@@ -7,6 +7,7 @@
 #include "Game.h"
 #include "L10n.h"
 #include "Log.h"
+#include "Panels.h"
 #include "Text.h"
 
 #include <algorithm>
@@ -749,7 +750,7 @@ namespace
 
     void Walk(MyGUI::Widget* root, MyGUI::Widget* widget, int band,
               const std::string& spokenByParent, bool isRoot,
-              std::vector<Placed>& out)
+              std::vector<Placed>& out, bool options = false)
     {
         if (widget == 0 || !widget->getVisible())
         {
@@ -757,6 +758,31 @@ namespace
         }
 
         const std::string& type = widget->getTypeName();
+        if (options && type == "TabControl")
+        {
+            MyGUI::TabControl* tabs = static_cast<MyGUI::TabControl*>(widget);
+            Placed placed;
+            placed.item.widget = widget;
+            placed.item.role = "role.tab";
+            placed.item.control = Widgets::ControlTabs;
+            placed.item.actionable = true;
+            placed.item.enabled = widget->getInheritedEnabled();
+            const size_t selected = tabs->getIndexSelected();
+            const size_t count = tabs->getItemCount();
+            if (selected < count)
+            {
+                placed.item.label = tabs->getItemNameAt(selected).asUTF8();
+                placed.item.state = L10n::Format("ui.option_position",
+                    Text::Number(selected + 1), Text::Number(count));
+            }
+            placed.row = band > 0 ? widget->getAbsoluteTop() / band : 0;
+            placed.left = widget->getAbsoluteLeft();
+            placed.order = out.size();
+            out.push_back(placed);
+            if (selected < count)
+                Walk(root, tabs->getItemAt(selected), band, std::string(), true, out, true);
+            return;
+        }
         const Role* role = RoleOf(type);
         std::string spoken = spokenByParent;
 
@@ -787,7 +813,7 @@ namespace
         const size_t children = widget->getChildCount();
         for (size_t i = 0; i < children; ++i)
         {
-            Walk(root, widget->getChildAt(i), band, spoken, false, out);
+            Walk(root, widget->getChildAt(i), band, spoken, false, out, options);
         }
     }
 
@@ -847,6 +873,67 @@ namespace
 
 namespace Widgets
 {
+    bool Read(MyGUI::Widget* root, MyGUI::Widget* widget, Item& out)
+    {
+        if (widget == NULL || !widget->getInheritedVisible()) return false;
+        const Role* role = RoleOf(widget->getTypeName());
+        if (role == NULL) return false;
+        out = Item();
+        out.widget = widget;
+        Enrich(root, *role, widget, out);
+        return true;
+    }
+
+    void ScanOptions(MyGUI::Widget* root, List& out, Sections& sections)
+    {
+        if (root == NULL) return;
+        std::vector<Placed> placed;
+        // A narrow row band keeps adjacent small-font controls in order.
+        Walk(root, root, 1, std::string(), true, placed, true);
+        std::stable_sort(placed.begin(), placed.end(), Before);
+        std::set<MyGUI::Widget*> labels;
+        for (size_t i = 0; i < placed.size(); ++i)
+        {
+            Item& item = placed[i].item;
+            item.description = Panels::Description(item.widget);
+            if (!item.actionable || item.control == ControlTabs) continue;
+            Nearby nearby(item.widget);
+            FindNearbyText(root, nearby);
+            if (nearby.best != NULL)
+            {
+                const std::string label = CaptionOf(nearby.best);
+                // Only consume the text that actually labels this control.
+                if (label == item.label)
+                {
+                    labels.insert(nearby.best);
+                    if (item.description.empty())
+                        item.description = Panels::Description(nearby.best);
+                }
+            }
+        }
+        List next;
+        MyGUI::Widget* tooltip = Find(root, "TooltipPanel");
+        for (size_t i = 0; i < placed.size(); ++i)
+        {
+            Item item = placed[i].item;
+            if (item.widget == tooltip || labels.count(item.widget) != 0) continue;
+            // Scrolling is a presentation detail, not an adjustable setting.
+            if (item.control == ControlScroll &&
+                item.widget->getTypeName() != "ListScrollBar") continue;
+            item.section = 0;
+            next.push_back(item);
+        }
+        Sections groups;
+        if (!next.empty())
+        {
+            Section section;
+            section.count = next.size();
+            groups.push_back(section);
+        }
+        out.swap(next);
+        sections.swap(groups);
+    }
+
     MyGUI::Widget* Find(MyGUI::Widget* root, const char* suffix)
     {
         if (root == NULL || suffix == NULL) return NULL;
@@ -927,6 +1014,16 @@ namespace Widgets
         }
         try
         {
+            if (item.control == ControlTabs)
+            {
+                MyGUI::TabControl* tabs = static_cast<MyGUI::TabControl*>(item.widget);
+                const size_t selected = WrappedSelection(tabs->getIndexSelected(), tabs->getItemCount(), direction);
+                if (selected == MyGUI::ITEM_NONE) return false;
+                tabs->setIndexSelected(selected);
+                tabs->eventTabChangeSelect.m_eventObsolete(tabs, selected);
+                tabs->eventTabChangeSelect.m_event(tabs, selected);
+                return true;
+            }
             if (item.control == ControlSlider)
             {
                 MyGUI::Slider* slider = static_cast<MyGUI::Slider*>(item.widget);

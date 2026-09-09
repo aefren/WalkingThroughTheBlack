@@ -12,6 +12,17 @@
 
 ---
 
+### 9 sep 2026: menú de Escape y Options
+
+Navegación hablada por los seis botones del menú de pausa, con Options y
+Resume operables. Options cubre las cinco pestañas nativas, valores, casillas,
+descripciones, números editables y ambas asignaciones de teclas. Las otras
+secciones del menú se leen pero todavía no se abren desde la navegación del mod.
+El jugador confirma navegación y edición numérica y autoriza el commit.
+El log de las 14:52 confirma Shadow Range de 9000 a 2000. Los demás casos
+pendientes se detallan junto a las fuentes y comprobaciones:
+[`opciones-pausa.md`](opciones-pausa.md).
+
 ### 9 sep 2026: avisos de navegación sin cancelar y cambios de tarea
 
 Por petición del jugador, el bloqueo avisa con `interrupt=false` cada 20
@@ -1100,9 +1111,10 @@ fallos. Es la pieza que convierte «se anuncia difficulty y para» en algo legib
 ### Lo siguiente, sin orden fijado
 
 - **Texto largo.** Discutido el 2 sep 2026 y **decidido a medias**: ver más abajo.
-- **`OPTIONS`, `LOAD GAME` e `IMPORT GAME`.** Las tres del menú inicial siguen sin
+- **`LOAD GAME` e `IMPORT GAME`.** Estas dos del menú inicial siguen sin
   registrar: al pulsarlas el cursor se queda navegando el menú de debajo, con `EXIT` a
   un Intro de distancia.
+  `OPTIONS` se registra desde el 9 sep 2026; ver `opciones-pausa.md`.
 - **Después de CONFIRM.** La partida. `Kenshi_MainPanel` son 191 widgets y 89 anclas
   de runtime; es la Fase 2 entera.
 

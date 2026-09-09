@@ -61,6 +61,35 @@ Activate an edit box to type in it. Enter finishes editing; Tab finishes it and
 continues to the next item. Every binding can be changed or given several keys
 in the settings file.
 
+### Pause menu and Options
+
+Escape opens Kenshi's pause menu. Up/Down or Tab/Shift+Tab read its six
+buttons. Enter opens **Options** or activates **Resume**; Backspace resumes.
+New Game, Save Game, Load Game and Exit are readable, but announce that their
+sections are not accessible yet when activated from this menu.
+
+Options is also available from the title screen. All five native tabs are
+covered: General, Gameplay, Graphics, Audio and Controls.
+
+- Up/Down: browse the current tab, including Close and reset buttons.
+- Page Up/Page Down: previous/next tab. Left/Right also change tabs when
+  the tab selector is focused; elsewhere they adjust the current value.
+- Enter/Space: toggle a checkbox or activate a button. Enter on the tab
+  selector enters its settings.
+- Numeric settings expose both a slider and an edit field. Enter on the
+  field selects its value for replacement. Enter or Tab validates the complete
+  number; Escape, an empty entry or losing foreground restores the previous value.
+- D: native description. F1/numpad 5: repeat. Home/End: first/last item.
+- Backspace or Close: use Kenshi's normal close-and-save action.
+
+Each control action has two separate key-binding slots. Activate a slot,
+release the activation key, then press the new key or combination. During
+capture **Escape cancels**; other keys belong to Kenshi's binding editor.
+The result also names any other binding displaced by Kenshi. Losing foreground
+cancels pending capture. Labels, values, restart notices and descriptions use
+Kenshi's own text. These controls change **Kenshi's settings**; the mod's own
+keyboard configuration remains in its CFG file.
+
 ### Conversations (awaiting in-game screen-reader verification)
 
 When a conversation opens, the mod reads the speaker, their message and the first

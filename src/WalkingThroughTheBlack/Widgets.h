@@ -36,7 +36,8 @@ namespace Widgets
         ControlCombo,
         ControlList,
         ControlScroll,
-        ControlSlider
+        ControlSlider,
+        ControlTabs
     };
 
     // One thing on screen worth hearing.
@@ -65,6 +66,7 @@ namespace Widgets
         // selected list entry, a slider value, or checked/selected state.
         std::string value;
         std::string state;
+        std::string description;
 
         // The interaction Cursor should perform without using cross-DLL RTTI.
         // Widgets assigns this only after checking getTypeName().
@@ -120,6 +122,11 @@ namespace Widgets
     // "nothing to say here", never "something went wrong" -- that goes to the
     // log.
     void Scan(MyGUI::Widget* root, List& out, Sections& sections);
+
+    // Options uses one flat list per selected native tab. Hidden tab pages
+    // are never walked; the tab selector itself exposes every page.
+    void ScanOptions(MyGUI::Widget* root, List& out, Sections& sections);
+    bool Read(MyGUI::Widget* root, MyGUI::Widget* widget, Item& out);
 
     // The rendered caption of one widget, cleaned and ready to speak. Empty
     // when the widget has no text of its own.

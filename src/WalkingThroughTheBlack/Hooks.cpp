@@ -11,8 +11,10 @@
 #include "L10n.h"
 #include "Log.h"
 #include "Markers.h"
+#include "Options.h"
 #include "Text.h"
 #include "Version.h"
+#include "Widgets.h"
 
 #include <string>
 
@@ -35,6 +37,7 @@ namespace
 
     MessageBoxManager::Box* (*g_messageBoxCtor)(MessageBoxManager::Box*) = 0;
     MainBarGUI* (*g_mainBarCtor)(MainBarGUI*) = 0;
+    void (*g_optionsCreate)(OptionsWindow*) = 0;
     DialogueWindow* (*g_dialogueCtor)(DialogueWindow*) = 0;
     void (*g_dialogueText)(DialogueWindow*, const std::string&) = 0;
     void (*g_dialogueResponses)(DialogueWindow*, const Ogre::vector<std::string>::type&) = 0;
@@ -96,6 +99,23 @@ namespace
     {
         OpenSaveFileDialog* dialog = static_cast<OpenSaveFileDialog*>(context);
         return dialog != 0 && dialog->getVisible();
+    }
+
+    bool OptionsVisible(void* context)
+    {
+        return static_cast<OptionsWindow*>(context)->isVisible();
+    }
+
+    void OptionsCreateHook(OptionsWindow* self)
+    {
+        g_optionsCreate(self);
+        try
+        {
+            Cursor::Register(self->mMainWidget, "screen.options", 0, 80, true,
+                Widgets::Find(self->mMainWidget, "CloseButton"), OptionsVisible,
+                self, std::string(), 0, 0, Cursor::OptionsMenu);
+        }
+        catch (...) { Log::Write("Hooks: failed to register Options."); }
     }
 
     bool EndsWith(const std::string& text, const char* suffix)
@@ -350,6 +370,8 @@ namespace Hooks
             // logged but does not ask Plugin to start the old greeting timer.
             Add(&CharacterEditWindow::_CONSTRUCTOR, CharacterEditHook,
                 &g_characterEditCtor, "CharacterEditWindow");
+            Add(&OptionsWindow::create, OptionsCreateHook,
+                &g_optionsCreate, "OptionsWindow::create");
             Add(&OpenSaveFileDialog::_CONSTRUCTOR, OpenSaveFileHook,
                 &g_openSaveFileCtor, "OpenSaveFileDialog");
             Add(&MessageBoxManager::Box::_CONSTRUCTOR, MessageBoxHook,

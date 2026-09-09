@@ -34,6 +34,7 @@ namespace MyGUI { class Widget; }
 //     is a crash in a game with an unsaved campaign.
 namespace Cursor
 {
+    enum Profile { Generic, PauseMenu, OptionsMenu };
     typedef bool (*VisibilityTest)(void* context);
     typedef void (*FrameHandler)(void* context, bool entering);
     typedef void (*KeyHandler)(void* context, int keyCode, bool shift);
@@ -62,7 +63,8 @@ namespace Cursor
                   const char* titleSuffix, int priority, bool modalScreen,
                   MyGUI::Widget* backWidget, VisibilityTest visibilityTest,
                   void* visibilityContext, const std::string& prologue,
-                  FrameHandler frameHandler = 0, KeyHandler keyHandler = 0);
+                  FrameHandler frameHandler = 0, KeyHandler keyHandler = 0,
+                  Profile profile = Generic);
 
     // Specialized in-game windows share focus and unlink protection, but read
     // their own content. Their keys must not also operate the gameplay HUD.

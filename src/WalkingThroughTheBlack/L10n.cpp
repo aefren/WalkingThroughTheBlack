@@ -27,6 +27,17 @@ namespace
     // phrase that turns two numbers into a position.
     const Entry kEnglish[] =
     {
+        { "screen.pause", "Pause menu" },
+        { "screen.options", "Options" },
+        { "pause.not_supported", "{0}. This section is not accessible yet" },
+        { "options.help", "{0} and {1} change tabs. Left and right adjust values. {2} reads the description" },
+        { "options.binding_slot", "{0}, binding {1}" },
+        { "options.unbound", "unassigned" },
+        { "options.release_key", "Release the key to start rebinding" },
+        { "options.press_key", "Press the new key or key combination. Escape cancels" },
+        { "options.binding_unchanged", "Key binding unchanged" },
+        { "options.binding_changed", "Key bindings changed: {0}" },
+        { "options.no_description", "No description" },
         { "character.dying", "dying" },
         { "character.fighting", "fighting" },
         { "character.details", "{0}, {1}" },

@@ -29,6 +29,8 @@ class DatapanelGUI;
 // The price is that a datapanel only exists while its window does.
 namespace Panels
 {
+    // Native stored tooltip, without moving the mouse or starting a timer.
+    std::string Description(MyGUI::Widget* widget);
     struct Line
     {
         std::string label;      // the left-hand box

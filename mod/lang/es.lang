@@ -1,4 +1,16 @@
 # Walking Through the Black - traduccion al espanol.
+# Menú de pausa y opciones nativas.
+screen.pause = Menú de pausa
+screen.options = Opciones
+pause.not_supported = {0}. Esta sección todavía no es accesible
+options.help = {0} y {1} cambian de pestaña. Izquierda y derecha ajustan valores. {2} lee la descripción
+options.binding_slot = {0}, asignación {1}
+options.unbound = sin asignar
+options.release_key = Suelta la tecla para empezar la reasignación
+options.press_key = Pulsa la nueva tecla o combinación. Escape cancela
+options.binding_unchanged = Asignación de teclas sin cambios
+options.binding_changed = Asignaciones de teclas cambiadas: {0}
+options.no_description = Sin descripción
 #
 # "clave = valor" por linea; las lineas que empiezan por # se ignoran.
 # El archivo va en UTF-8. Las claves que falten se dicen en ingles, asi que

@@ -9,6 +9,7 @@
 #include "Keys.h"
 #include "L10n.h"
 #include "Log.h"
+#include "Options.h"
 #include "Speech.h"
 #include "Text.h"
 #include "Widgets.h"
@@ -73,10 +74,17 @@ namespace
         unsigned serial;
         Cursor::FrameHandler frameHandler;
         Cursor::KeyHandler keyHandler;
+        Cursor::Profile profile;
+        MyGUI::Widget* remembered;
+        MyGUI::Widget* pendingBinding;
+        bool capturing;
+        bool releaseKeys;
+        Options::Bindings bindingsBefore;
 
         Screen() : root(0), priority(0), modalScreen(false), backWidget(0),
                    visibilityTest(0), visibilityContext(0), serial(0),
-                   frameHandler(0), keyHandler(0) { }
+                   frameHandler(0), keyHandler(0), profile(Cursor::Generic),
+                   remembered(0), pendingBinding(0), capturing(false), releaseKeys(false) { }
     };
 
     // A list rather than a vector, and the reason is a crash that has not
@@ -128,7 +136,8 @@ namespace
     void Announce(bool withScreenName, bool withSection = false);
     void Move(size_t index);
     void Step(int delta);
-    void StopEditing(bool announce);
+    void StopEditing(bool announce, bool commit = true);
+    void LogScreen(Screen* screen);
 
     std::string Join(const std::string& a, const std::string& b)
     {
@@ -267,7 +276,12 @@ namespace
     {
         MyGUI::Widget* previous = (g_index < g_items.size()) ? g_items[g_index].widget : 0;
 
-        Widgets::Scan(g_root, g_items, g_sections);
+        Screen* screen = ScreenFor(g_root);
+        if (previous == 0 && screen != 0) previous = screen->remembered;
+        if (screen != 0 && screen->profile == Cursor::OptionsMenu)
+            Options::Scan(static_cast<OptionsWindow*>(screen->visibilityContext), g_items, g_sections);
+        else
+            Widgets::Scan(g_root, g_items, g_sections);
 
         g_index = 0;
         if (previous != 0)
@@ -295,6 +309,8 @@ namespace
     {
         std::string text = Describe(g_index);
         Screen* screen = ScreenFor(g_root);
+        if (screen != 0 && g_index < g_items.size())
+            screen->remembered = g_items[g_index].widget;
 
         const std::string here = g_index < g_items.size() ? g_items[g_index].label : std::string();
         const std::string screenName = withScreenName ? ScreenName(screen) : std::string();
@@ -354,6 +370,10 @@ namespace
             text = screen->prologue + ". " + text;
             screen->prologue.clear();
         }
+        if (withScreenName && screen != 0 && screen->profile == Cursor::OptionsMenu)
+            text += ". " + L10n::Format("options.help",
+                Keys::KeyFor(Keys::SectionPrevious), Keys::KeyFor(Keys::SectionNext),
+                Keys::KeyFor(Keys::Describe));
         Speak(text, "cursor");
     }
 
@@ -424,6 +444,21 @@ namespace
     void StepSection(int delta)
     {
         Rescan();
+        Screen* screen = ScreenFor(g_root);
+        if (screen != 0 && screen->profile == Cursor::OptionsMenu)
+        {
+            for (size_t i = 0; i < g_items.size(); ++i)
+            {
+                if (g_items[i].control != Widgets::ControlTabs) continue;
+                g_index = i;
+                Widgets::Adjust(g_items[i], delta);
+                Rescan();
+                LogScreen(screen);
+                Announce(false);
+                return;
+            }
+            return;
+        }
         if (g_items.empty() || g_sections.empty())
         {
             Speak(L10n::T("ui.empty"), "cursor-empty");
@@ -452,6 +487,12 @@ namespace
             const bool shift = input != 0 && input->isShiftPressed();
             const Keys::Action action = Keys::Of(key.getValue(), shift);
 
+            if (key == MyGUI::KeyCode::Escape && Options::NumericEditing())
+            {
+                StopEditing(true, false);
+                return;
+            }
+
             // Space is an Activate binding for buttons, but while an edit box
             // owns focus it is text. Return and numpad Enter finish editing.
             if (key == MyGUI::KeyCode::Return || key == MyGUI::KeyCode::NumpadEnter)
@@ -478,6 +519,7 @@ namespace
         {
             Log::Write("Cursor: failed while leaving an edit box.");
             g_editing = 0;
+            Options::FinishNumericEdit(false);
         }
     }
 
@@ -496,6 +538,9 @@ namespace
 
         StopEditing(false);
         g_editing = static_cast<MyGUI::EditBox*>(item.widget);
+        Screen* screen = ScreenFor(g_root);
+        if (screen != 0 && screen->profile == Cursor::OptionsMenu)
+            Options::BeginNumericEdit(static_cast<OptionsWindow*>(screen->visibilityContext), item.widget);
         if (g_wiredEdits.insert(g_editing).second)
         {
             // Kept for the lifetime of the EditBox. Removing a delegate from
@@ -505,19 +550,33 @@ namespace
         }
         g_editing->setTextCursor(g_editing->getTextLength());
         input->setKeyFocusWidget(g_editing);
+        if (g_editing != 0 && screen != 0 && screen->profile == Cursor::OptionsMenu)
+        {
+            // Replacing an option must not append digits to its previous value
+            // and hit the native upper limit. Select after native focus handlers.
+            g_editing->setTextSelection(0, g_editing->getTextLength());
+            Log::Write("Options: begin editing '" + item.label + "', value '" +
+                Widgets::Caption(g_editing) + "'; selected all.");
+        }
 
         const std::string name = !item.label.empty() ? item.label : item.value;
         Speak(L10n::Format("ui.editing", name), "cursor-edit");
     }
 
-    void StopEditing(bool announce)
+    void StopEditing(bool announce, bool commit)
     {
         if (g_editing == 0)
         {
             return;
         }
 
+        Screen* screen = ScreenFor(g_root);
+        const bool optionEdit = screen != 0 && screen->profile == Cursor::OptionsMenu;
+        if (optionEdit)
+            Log::Write("Options: leaving edit '" + g_editing->getName() +
+                "', text '" + Widgets::Caption(g_editing) + "'.");
         g_editing = 0;
+        Options::FinishNumericEdit(commit);
 
         MyGUI::InputManager* input = MyGUI::InputManager::getInstancePtr();
         if (input != 0 && g_catcher != 0)
@@ -525,10 +584,13 @@ namespace
             input->setKeyFocusWidget(g_catcher);
         }
 
-        if (announce && g_root != 0)
+        if ((announce || optionEdit) && g_root != 0)
         {
             Rescan();
-            Announce(false);
+            if (optionEdit && g_index < g_items.size())
+                Log::Write("Options: after edit '" + g_items[g_index].label +
+                    "', value '" + g_items[g_index].value + "'.");
+            if (announce) Announce(false);
         }
     }
 
@@ -573,6 +635,26 @@ namespace
             Speak(Join(item.label, L10n::T("ui.unavailable")), "cursor-disabled");
             return;
         }
+        Screen* screen = ScreenFor(g_root);
+        if (screen != 0 && screen->profile == Cursor::PauseMenu &&
+            item.widget != Widgets::Find(g_root, "OptionsButton") &&
+            item.widget != Widgets::Find(g_root, "ResumeButton"))
+        {
+            Speak(L10n::Format("pause.not_supported", item.label), "pause-scope");
+            return;
+        }
+        if (screen != 0 && screen->profile == Cursor::OptionsMenu)
+        {
+            OptionsWindow* options = static_cast<OptionsWindow*>(screen->visibilityContext);
+            if (Options::IsBinding(options, item.widget))
+            {
+                screen->pendingBinding = item.widget;
+                Options::ReadBindings(options, screen->bindingsBefore);
+                Speak(L10n::T("options.release_key"), "options-key-release");
+                return;
+            }
+            if (item.control == Widgets::ControlTabs) { Step(1); return; }
+        }
         if (item.control == Widgets::ControlEdit)
         {
             BeginEditing(item);
@@ -597,7 +679,7 @@ namespace
         // The action may have destroyed or hidden this screen. OnFrame selects
         // its replacement; touching the old tree here would be a dangling
         // pointer risk.
-        if (g_root == 0 || !g_root->getInheritedVisible())
+        if (g_root == 0 || !g_root->getInheritedVisible() || BestVisibleScreen() != screen)
         {
             return;
         }
@@ -664,6 +746,28 @@ namespace
             const bool shift = input != 0 && input->isShiftPressed();
 
             Screen* screen = ScreenFor(g_root);
+            if (screen == 0 || screen != BestVisibleScreen()) return;
+            if (screen->profile != Cursor::Generic)
+            {
+                g_lastCustomKey = key.getValue();
+                if (screen->releaseKeys || screen->pendingBinding != 0 || screen->capturing)
+                    return;
+                if (screen->profile == Cursor::OptionsMenu)
+                {
+                    OptionsWindow* options = static_cast<OptionsWindow*>(screen->visibilityContext);
+                    if (options->keyConfig != 0) return; // Kenshi owns raw key capture.
+                    if (Keys::GameplayOf(key.getValue(), shift,
+                        input != 0 && input->isControlPressed(), false) == Keys::Describe)
+                    {
+                        Rescan();
+                        const std::string description = g_index < g_items.size() ?
+                            g_items[g_index].description : std::string();
+                        Speak(description.empty() ? L10n::T("options.no_description") : description,
+                              "options-description");
+                        return;
+                    }
+                }
+            }
             if (screen != 0 && screen->keyHandler != 0)
             {
                 if (input != 0 && input->isControlPressed()) return;
@@ -707,7 +811,8 @@ namespace
         MyGUI::Widget* focus = input->getKeyFocusWidget();
         Screen* screen = ScreenFor(g_root);
         if (focus == g_catcher ||
-            (IsTextEntry(focus) && (screen == 0 || screen->keyHandler == 0)))
+            (IsTextEntry(focus) && (screen == 0 ||
+                (screen->keyHandler == 0 && screen->profile == Cursor::Generic))))
         {
             return;
         }
@@ -805,6 +910,13 @@ namespace
             return;
         }
 
+        Screen* previous = ScreenFor(g_root);
+        if (previous != 0)
+        {
+            if (g_index < g_items.size()) previous->remembered = g_items[g_index].widget;
+            previous->pendingBinding = 0;
+            previous->capturing = false;
+        }
         StopEditing(false);
         ReleaseFocus();
         g_root = wanted;
@@ -816,9 +928,94 @@ namespace
 
         if (screen != 0)
         {
+            if (screen->profile != Cursor::Generic) screen->releaseKeys = true;
             Log::Write("Cursor: now following " +
                        (!screen->screenKey.empty() ? screen->screenKey : std::string("a rendered window")) + ".");
         }
+    }
+
+    void DiscoverPauseMenu()
+    {
+        static const std::string panelName("MainMenuPopupPanel");
+        MyGUI::Gui* gui = MyGUI::Gui::getInstancePtr();
+        if (gui == NULL) return;
+        MyGUI::EnumeratorWidgetPtr roots = gui->getEnumerator();
+        while (roots.next())
+        {
+            MyGUI::Widget* root = roots.current();
+            // The installed layout places this named panel directly under its
+            // root. Do not traverse the HUD or the whole world's widget tree.
+            for (size_t i = 0; i < root->getChildCount(); ++i)
+            {
+                MyGUI::Widget* panel = root->getChildAt(i);
+                // BaseLayout's address prefix is locale-formatted (including
+                // commas in the player's log). Identity uses the layout suffix,
+                // never the hexadecimal-only log abbreviation in ShortName.
+                const std::string& name = panel->getName();
+                if (name.size() < panelName.size()) continue;
+                const size_t start = name.size() - panelName.size();
+                if (name.compare(start, panelName.size(), panelName) != 0 ||
+                    (start != 0 && name[start - 1] != '_') || ScreenFor(panel) != 0)
+                    continue;
+                MyGUI::Widget* resume = Widgets::Find(panel, "ResumeButton");
+                if (resume == NULL || Widgets::Find(panel, "OptionsButton") == NULL) continue;
+                Cursor::Register(panel, "screen.pause", 0, 70, true, resume,
+                    0, 0, std::string(), 0, 0, Cursor::PauseMenu);
+                Log::Write("Cursor: discovered pause panel '" + name + "' under '" +
+                    root->getName() + "'.");
+                // Registration can create the key catcher and invalidate the
+                // root enumerator. Any further layout can wait until next frame.
+                return;
+            }
+        }
+    }
+
+    bool OptionsFrame(Screen* screen, bool foreground)
+    {
+        if (screen->profile != Cursor::OptionsMenu) return false;
+        OptionsWindow* options = static_cast<OptionsWindow*>(screen->visibilityContext);
+        if (!foreground)
+        {
+            screen->pendingBinding = 0;
+            if (options->keyConfig != NULL) options->keyConfig->cancel();
+            // Report cancellation when the player returns, after all keys lift.
+            return true;
+        }
+        if (screen->pendingBinding != NULL)
+        {
+            if (Options::KeysDown()) return true;
+            MyGUI::Widget* button = screen->pendingBinding;
+            screen->pendingBinding = NULL;
+            if (Options::IsBinding(options, button) && button->getInheritedEnabled() &&
+                button->getInheritedVisible())
+            {
+                button->_riseMouseButtonClick();
+                if (g_root == NULL || ScreenFor(g_root) != screen) return true;
+                screen->capturing = options->keyConfig != NULL;
+                Speak(L10n::T(screen->capturing ? "options.press_key" : "ui.unavailable"),
+                      "options-key-capture");
+            }
+            return true;
+        }
+        if (options->keyConfig != NULL)
+        {
+            if (!screen->capturing)
+            {
+                Options::ReadBindings(options, screen->bindingsBefore);
+                screen->capturing = true;
+                Speak(L10n::T("options.press_key"), "options-key-capture");
+            }
+            return true;
+        }
+        if (screen->capturing)
+        {
+            if (Options::KeysDown()) return true;
+            screen->capturing = false;
+            Rescan();
+            Speak(Options::ChangedBindings(options, screen->bindingsBefore), "options-key-result");
+            LogScreen(screen);
+        }
+        return false;
     }
 
     void OnFrame(float /*seconds*/)
@@ -848,13 +1045,21 @@ namespace
                 }
             }
 
+            DiscoverPauseMenu();
+            if (!foreground && Options::NumericEditing()) StopEditing(false, false);
             Screen* screen = BestVisibleScreen();
             SelectScreen(screen);
-            if (screen == 0 || screen->frameHandler == 0)
+            if (screen == 0 || (screen->frameHandler == 0 && screen->profile == Cursor::Generic))
                 GameplayControl(false);
             if (screen == 0 || g_root == 0)
             {
                 return;
+            }
+            if (screen->profile != Cursor::Generic)
+            {
+                GameplayControl(true);
+                if (screen->releaseKeys && !Options::KeysDown()) screen->releaseKeys = false;
+                if (OptionsFrame(screen, foreground)) { HoldFocus(); return; }
             }
 
             MyGUI::InputManager* input = MyGUI::InputManager::getInstancePtr();
@@ -942,6 +1147,7 @@ namespace
             {
                 g_catcher = 0;
             }
+            Options::Unlink(widget);
             if (widget == g_editing)
             {
                 // The delegate belongs to the widget and dies with it. Removing
@@ -953,6 +1159,8 @@ namespace
 
             for (Screens::iterator it = g_screens.begin(); it != g_screens.end(); )
             {
+                if (it->remembered == widget) it->remembered = 0;
+                if (it->pendingBinding == widget) it->pendingBinding = 0;
                 if (it->backWidget == widget)
                 {
                     it->backWidget = 0;
@@ -1043,7 +1251,7 @@ namespace Cursor
                   const char* titleSuffix, int priority, bool modalScreen,
                   MyGUI::Widget* backWidget, VisibilityTest visibilityTest,
                   void* visibilityContext, const std::string& prologue,
-                  FrameHandler frameHandler, KeyHandler keyHandler)
+                  FrameHandler frameHandler, KeyHandler keyHandler, Profile profile)
     {
         try
         {
@@ -1083,6 +1291,7 @@ namespace Cursor
             existing->serial = ++g_serial;
             existing->frameHandler = frameHandler;
             existing->keyHandler = keyHandler;
+            existing->profile = profile;
 
             Log::Write("Cursor: registered " +
                        (!existing->screenKey.empty() ? existing->screenKey : std::string("a rendered window")) + ".");
@@ -1117,6 +1326,6 @@ namespace Cursor
     {
         Screen* screen = BestVisibleScreen();
         return GameplayInput::HeldBy(GameplayInput::Screen) ||
-               (screen != 0 && screen->keyHandler != 0);
+               (screen != 0 && (screen->keyHandler != 0 || screen->profile != Generic));
     }
 }
