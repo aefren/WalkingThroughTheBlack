@@ -220,7 +220,7 @@ namespace
 
     void AddObject(RootObject* object, Character* selected,
                    const Viewpoint& from, std::set<RootObject*>& seen,
-                   Entries& entries, bool audit)
+                   Entries& entries, bool audit, bool describe = true)
     {
         if (object == NULL || object == selected || !object->isValid() ||
             seen.find(object) != seen.end())
@@ -237,7 +237,7 @@ namespace
             entry.name = L10n::T("sonar.unnamed");
         }
         entry.type = CanonicalType(object->getDataType());
-        entry.description = World::DescribeObject(object);
+        if (describe) entry.description = World::DescribeObject(object);
         const Ogre::Vector3 position = object->getPosition();
         entry.distance = Bearings::Distance(from.x, from.z, position.x,
                                             position.z);
@@ -271,19 +271,20 @@ namespace
 
     void AddSphere(itemType type, const Ogre::Vector3& origin, float radius,
                    int maximum, Character* selected, const Viewpoint& from,
-                   std::set<RootObject*>& seen, Entries& entries, bool audit)
+                   std::set<RootObject*>& seen, Entries& entries, bool audit,
+                   bool describe)
     {
         lektor<RootObject*> found;
         ::ou->getObjectsWithinSphere(found, origin, radius, type, maximum,
                                      selected);
         for (size_t i = 0; i < found.size(); ++i)
         {
-            AddObject(found[static_cast<unsigned int>(i)], selected, from, seen, entries, audit);
+            AddObject(found[static_cast<unsigned int>(i)], selected, from, seen, entries, audit, describe);
         }
     }
 
     void Query(Character* selected, Filter filter, Entries& entries,
-               std::string& location, bool audit = true)
+               std::string& location, bool audit = true, bool describe = true)
     {
         entries.clear();
         location.clear();
@@ -292,7 +293,7 @@ namespace
         Viewpoint from;
         Navigation::ReadView(selected, from);
 
-        location = Where(selected, from, origin);
+        if (describe) location = Where(selected, from, origin);
 
         // The character's own collision radius, which is the one length in
         // this scan whose real size is known: a person is roughly half a metre
@@ -329,7 +330,7 @@ namespace
             for (size_t i = 0; i < squad.size(); ++i)
             {
                 AddObject(squad[static_cast<unsigned int>(i)], selected, from,
-                          seen, entries, audit);
+                          seen, entries, audit, describe);
             }
             break;
         }
@@ -437,7 +438,7 @@ namespace
                 if (wanted)
                 {
                     ++kept;
-                    AddObject(object, selected, from, seen, entries, audit);
+                    AddObject(object, selected, from, seen, entries, audit, describe);
                 }
                 else
                 {
@@ -473,7 +474,7 @@ namespace
             for (size_t i = 0; i < sizeof(types) / sizeof(types[0]); ++i)
             {
                 AddSphere(types[i], origin, radius, maximum, selected, from,
-                          seen, entries, audit);
+                          seen, entries, audit, describe);
             }
             break;
         }
@@ -490,7 +491,7 @@ namespace
             {
                 RootObject* object = found[static_cast<unsigned int>(i)];
                 if (CharacterCategory(object, squad) == filter)
-                    AddObject(object, selected, from, seen, entries, audit);
+                    AddObject(object, selected, from, seen, entries, audit, describe);
             }
             break;
         }
@@ -1263,6 +1264,69 @@ namespace
 
 namespace Sonar
 {
+    void FindAvailableTargets(const std::vector<hand>& targets,
+                              std::vector<bool>& available)
+    {
+        available.assign(targets.size(), false);
+        Character* selected = SelectedCharacter();
+        if (selected == NULL || targets.empty()) return;
+        const Squad squad = ReadSquad();
+        const CategoryRules rules = ReadCategoryRules();
+        std::vector<Filter> categories(targets.size(), FilterCount);
+        bool needed[FilterCount] = {};
+        for (size_t i = 0; i < targets.size(); ++i)
+        {
+            if (!targets[i].isValid() || !targets[i].canCastToRootObject()) continue;
+            RootObject* object = targets[i].getRootObject();
+            if (object == NULL || object == selected || !object->isValid()) continue;
+            Filter category = CharacterCategory(object, squad);
+            if (category == FilterCount)
+            {
+                if (dynamic_cast<Building*>(object) != NULL)
+                {
+                    std::string why;
+                    category = BuildingCategory(object, rules, why);
+                }
+                else
+                {
+                    switch (CanonicalType(object->getDataType()))
+                    {
+                    case ITEM: case WEAPON: case CROSSBOW: case ARMOUR: case CONTAINER:
+                        category = FilterItems;
+                        break;
+                    default: break;
+                    }
+                }
+            }
+            categories[i] = category;
+            if (category != FilterCount) needed[category] = true;
+        }
+        for (int category = 0; category < FilterCount; ++category)
+        {
+            if (!needed[category]) continue;
+            Entries entries;
+            std::string location;
+            Query(selected, static_cast<Filter>(category), entries, location, false, false);
+            // Resolve only within this call. Native hand equality is unreliable
+            // for copied identifiers; null resolutions must never match.
+            std::set<RootObject*> found;
+            for (size_t row = 0; row < entries.size(); ++row)
+                if (!entries[row].staircase && entries[row].handle.isValid() &&
+                    entries[row].handle.canCastToRootObject())
+                {
+                    RootObject* object = entries[row].handle.getRootObject();
+                    if (object != NULL && object->isValid()) found.insert(object);
+                }
+            for (size_t i = 0; i < targets.size(); ++i)
+                if (categories[i] == category && targets[i].isValid() &&
+                    targets[i].canCastToRootObject())
+                {
+                    RootObject* object = targets[i].getRootObject();
+                    available[i] = object != NULL && found.find(object) != found.end();
+                }
+        }
+    }
+
     void ReleaseFocus()
     {
         g_liveActive = false;

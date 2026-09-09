@@ -324,7 +324,7 @@ namespace Markers
     {
         try
         {
-            if (!available || Selected() == NULL)
+            if (!available || Selected() == NULL || g_markers.empty())
             {
                 SuspendAudio();
                 return;
@@ -338,6 +338,11 @@ namespace Markers
             }
             float rightX = 0, rightZ = 0;
             Bearings::CameraRight(view.facingX, view.facingZ, rightX, rightZ);
+            std::vector<hand> targets;
+            for (size_t i = 0; i < g_markers.size(); ++i)
+                targets.push_back(g_markers[i].target);
+            std::vector<bool> inSonar;
+            Sonar::FindAvailableTargets(targets, inSonar);
             const float units = static_cast<float>(Config::SonarUnitsPerMetre());
             const DWORD now = GetTickCount();
             size_t next = g_markers.size();
@@ -348,11 +353,13 @@ namespace Markers
             {
                 Marker& marker = g_markers[i];
                 RootObject* object = Resolve(marker);
-                const bool live = object != NULL && object->isPhysical();
+                const bool live = object != NULL && object->isPhysical() && inSonar[i];
                 if (live != marker.available)
                 {
                     marker.available = live;
-                    Log::Write("Markers: " + marker.record.handle + (live ? " available." : " unavailable."));
+                    Log::Write("Markers: " + marker.record.handle +
+                        (live ? " available in sonar." : " unavailable; sound stopped.") +
+                        " sonar=" + (inSonar[i] ? "yes" : "no"));
                 }
                 if (!live)
                 { MarkerAudio::Stop(marker.voice); marker.pending = true; marker.waiting = false; continue; }

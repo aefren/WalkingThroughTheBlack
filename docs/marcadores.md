@@ -24,6 +24,11 @@ Un objetivo descargado, desaparecido o que ya no es físico deja de sonar.
 Conserva su puesto y se anuncia como no disponible. Alt+F permite desactivarlo
 desde la lista de favoritos. No se sustituye por otra persona u objeto, ni
 siquiera con el mismo nombre. Las escaleras geométricas sin `hand` no se marcan.
+Además, el sonido exige que el objetivo aparezca en los resultados actuales
+de su categoría del sonar. Si deja de aparecer, se corta el sonido en curso y
+se descarta su turno pendiente, aunque el objeto siga cargado y sea físico.
+El favorito se conserva y vuelve a sonar por turnos si reaparece en el sonar.
+Cambiar la categoría que se está recorriendo no silencia otros favoritos.
 
 ## Sonido
 
@@ -160,6 +165,54 @@ marcar con Alt+F, acercarse y alejarse, comprobar volumen a 20/100/180 metros
 y que continúa al mínimo más allá de 500 metros si el objetivo está disponible.
 El jugador autoriza el commit de esta revisión el 9 sep 2026. La autorización
 no documenta por separado la prueba auditiva de estos límites.
+
+## Silencio al desaparecer del sonar, 9 sep 2026
+
+El jugador informa de que un objetivo sigue sonando después de desaparecer
+de la lista del sonar. La guarda anterior solo exigía resolver el mismo
+`hand`/id FCS y que el objeto fuera físico; eso no prueba su detección actual.
+
+`Markers::Tick` consulta ahora `Sonar::FindAvailableTargets` antes de actualizar
+o iniciar sonidos, en cada actualización del mundo que permite audio. La
+consulta reutiliza `Query`: detección nativa, radio, categoría actual, puertas
+de edificios, escaleras que ocupan filas, orden y límite final de resultados.
+Los aliados conservan la excepción de radio de su lista real. No equivale a
+comprobar solo distancia ni a buscar el nombre; compara objetos resueltos
+durante la llamada, sin guardar punteros ni usar igualdad de `hand`.
+
+Se consulta una vez cada categoría representada en los favoritos, sin cambiar
+la categoría/fila/foco del jugador. Se omiten descripciones y ubicación hablada;
+sin favoritos o con audio suspendido no hay barrido. El objeto ausente detiene
+su búfer y pierde la espera, sin consumir el turno de otros. Al reaparecer
+conserva tag y favorito y vuelve con mezcla actual y separación entre inicios.
+Una excepción de consulta detiene todos los sonidos. El log registra los
+cambios de disponibilidad con `sonar=yes/no`. La navegación, órdenes y lectura
+hablada de favoritos conservan sus guardas anteriores; esta corrección limita
+su sonido.
+
+392 comprobaciones temporales del código real de marcadores, con audio,
+consulta del sonar, reloj y Kenshi simulados, pasan sin fallos. Incluyen los
+tres Focus, ambas pausas, corte de un búfer en curso, ausencia prolongada,
+cancelación de espera sin bloquear a otros, retorno, guardado/carga mientras
+está ausente, eliminación, suspensión y excepción de consulta.
+
+Otras 826 comprobaciones ejecutan las funciones reales de consulta, ordenación,
+recorte y pertenencia extraídas de Sonar.cpp, con API nativa y clasificación
+simuladas. Contrastan pertenencia frente a las doce listas, límites de 1 a 6
+filas, nombres repetidos, distancia vertical, detección perdida con objeto
+cargado, invalidez, cambio de observador/categoría, puertas y escaleras, y una
+sola consulta para varios favoritos de la misma categoría. No miden detección
+ni coste por fotograma en una partida real.
+
+Release x64 v100 /W4 /WX compilada sin errores ni avisos e instalada con
+`tools/dev-install.ps1`, con Kenshi cerrado. DLL, español y Focus comprobados
+por SHA-256; nueve archivos protegidos (CFG, preferencias, cuatro auxiliares
+de favoritos y tres externos) conservados. Pendiente de prueba con NVDA:
+marcar un personaje u objeto, dejar que salga del sonar y comprobar silencio
+completo, mientras otro favorito presente sigue sonando; volver a detectarlo
+y comprobar que recupera su sonido por turnos.
+El jugador autoriza el commit el 9 sep 2026. Esa petición no documenta
+por separado la prueba auditiva de estos casos.
 
 ## Verificación histórica
 

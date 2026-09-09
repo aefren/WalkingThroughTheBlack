@@ -50,6 +50,21 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Marcadores: silencio fuera del sonar (9 sep 2026, pendiente con NVDA).**
+El sonido exige presencia en la lista actual de la categoría del objetivo:
+reutiliza la consulta del sonar, detección nativa, radio, orden y límite.
+Si desaparece, corta el búfer y descarta su turno aunque siga cargado/físico.
+Conserva el favorito; al reaparecer recupera sonido y escalonado. Consulta
+una vez por categoría representada en cada actualización de audio, sin mover
+el foco ni hablar; no consulta sin favoritos ni durante suspensión.
+392 comprobaciones de marcadores y 826 de consulta/pertenencia reales, con
+límites del juego/audio simulados, sin fallos. No miden el coste en Kenshi.
+Release x64 v100 /W4 /WX sin errores ni avisos, instalada por el script.
+DLL/español/Focus coinciden por SHA-256; nueve archivos protegidos conservados.
+Pendiente oír salida del sonar, silencio completo, otros favoritos y regreso.
+El jugador autoriza el commit el 9 sep 2026; no documenta por separado la prueba auditiva.
+Detalles: `docs/marcadores.md`.
+
 **Inventario de recursos (9 sep 2026, apertura y recogida confirmadas por el jugador).**
 Mayús+Intro sobre un yacimiento reconocido del sonar, explorador o favoritos
 ofrece Open inventory después de Use. Loot admite un edificio como origen y

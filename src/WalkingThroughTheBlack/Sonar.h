@@ -4,6 +4,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 class hand;
 
@@ -30,6 +31,12 @@ namespace Sonar
     bool HandleWorldKey(int keyCode, bool shift, bool control, bool alt);
     // Returning to world exploration hands Enter/repeat back to its cursor.
     void ReleaseFocus();
+
+    // Fresh membership in each target's current category, including native
+    // detection and the sorted result cap. Does not change either sonar's
+    // focus/category or speak. One query per distinct category in this batch.
+    void FindAvailableTargets(const std::vector<hand>& targets,
+                              std::vector<bool>& available);
 
     // Reuse the same orders for an explicit target held by another world
     // cursor. These never rescan or replace sonar rows, category or live focus.

@@ -134,6 +134,10 @@ states still need specific in-game verification.
   sound. Enter walks there, Shift+Enter opens its orders, D describes and F1 or
   numpad 5 repeats. An unavailable target remains listed and removable with Alt+F.
 - All available markers take turns, with at least 500 ms between starts. Their
+  targets must appear in their current sonar category: leaving its results
+  stops the sound immediately and cancels the pending turn, even if the object
+  is still loaded. The favourite remains saved and resumes when detected again.
+  Browsing a different category does not silence it. Their
   base repeat interval is one second through 200 m and two seconds beyond;
   waiting markers can extend that interval. Angular stereo panning places
   12/6 o'clock in the centre and 9/3 at the left/right extremes, with strength
