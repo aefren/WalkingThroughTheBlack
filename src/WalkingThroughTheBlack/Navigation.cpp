@@ -33,6 +33,10 @@ namespace
     unsigned g_nextRemainingPercent = 75;
     DWORD g_startedAt = 0;
     DWORD g_lastProgressAt = 0;
+    DWORD g_lastWarningAt = 0;
+    DWORD g_activeTime = 0;
+    DWORD g_lastTick = 0;
+    bool g_wasPaused = true;
 
     std::string PointText(const Ogre::Vector3& point)
     {
@@ -59,6 +63,10 @@ namespace
         g_nextRemainingPercent = 75;
         g_startedAt = 0;
         g_lastProgressAt = 0;
+        g_lastWarningAt = 0;
+        g_activeTime = 0;
+        g_lastTick = 0;
+        g_wasPaused = true;
     }
 
     void Remember(Character* character, const Ogre::Vector3& destination,
@@ -71,7 +79,11 @@ namespace
         g_bestDistance = DistanceTo(character->getPosition());
         g_initialDistance = g_bestDistance;
         g_nextRemainingPercent = 75;
-        g_startedAt = GetTickCount();
+        g_activeTime = 0;
+        g_lastTick = GetTickCount();
+        g_wasPaused = ::ou == NULL || ::ou->isPaused();
+        g_lastWarningAt = 0;
+        g_startedAt = 0;
         g_lastProgressAt = g_startedAt;
         g_tracking = true;
     }
@@ -273,10 +285,17 @@ namespace Navigation
 
     void Tick()
     {
-        if (!g_tracking || ::ou == NULL || ::ou->isPaused())
+        if (!g_tracking || ::ou == NULL)
         {
             return;
         }
+        const DWORD tick = GetTickCount();
+        const bool paused = ::ou->isPaused();
+        if (!paused && !g_wasPaused)
+            g_activeTime += tick - g_lastTick;
+        g_lastTick = tick;
+        g_wasPaused = paused;
+        if (paused) return;
         Character* character = g_character.isValid()
             ? g_character.getCharacter() : NULL;
         if (character == NULL)
@@ -287,7 +306,7 @@ namespace Navigation
 
         const Ogre::Vector3 position = character->getPosition();
         const float distance = DistanceTo(position);
-        const DWORD now = GetTickCount();
+        const DWORD now = g_activeTime;
         const float progress = Bearings::Units(1);
         if (distance + progress < g_bestDistance)
         {
@@ -323,12 +342,14 @@ namespace Navigation
             // a player order. They are not a blocked route and their time must
             // not count against the no-progress window.
             g_lastProgressAt = now;
+            g_lastWarningAt = now;
             return;
         }
         const DWORD grace = Config::MovementFailureSeconds() * 1000u;
         const bool oldEnough = now - g_startedAt >= grace;
         const bool noProgress = now - g_lastProgressAt >= grace;
-        if (oldEnough && (movement->pathFailed() || noProgress))
+        if (oldEnough && now - g_lastWarningAt >= grace &&
+            (movement->pathFailed() || noProgress))
         {
             const std::string text = L10n::Format(
                 "movement.blocked", character->getName(), g_name);
@@ -338,16 +359,9 @@ namespace Navigation
                        ", probablyStuck=" +
                        (movement->isProbablyStuck() ? std::string("yes")
                                                     : std::string("no")) + ".");
-            // Stop the tracked character, not whoever happens to be selected
-            // now.  Otherwise the spoken failure would leave exactly the
-            // stale "Move order" that prompted this check, and using the
-            // current selection here could stop a different squadmate.
-            if (orders != NULL)
-            {
-                orders->clearOrders();
-            }
-            movement->halt();
-            Forget();
+            // Advisory only. The player owns cancellation; keep watching and
+            // allow at most one reminder per interval, without catch-up bursts.
+            g_lastWarningAt = now;
             Speech::Say(text, Speech::Queued, "movement-blocked");
             return;
         }

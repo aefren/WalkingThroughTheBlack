@@ -104,6 +104,8 @@ namespace
         unsigned serial;
         std::string name;
         Flag flags[SignalCount];
+        std::string goal;
+        bool goalKnown;
 
         // The lowest blood band reached so far, as an index into the
         // configured percentages. Bands rather than a raw value, so a wound
@@ -113,7 +115,7 @@ namespace
         bool bandKnown;
         bool seenThisTick;
 
-        Watched() : index(0), serial(0), band(0), bandKnown(false),
+        Watched() : index(0), serial(0), goalKnown(false), band(0), bandKnown(false),
                     seenThisTick(false) {}
     };
 
@@ -336,6 +338,29 @@ namespace
         }
 
         MedicalSystem* medical = character->getMedical();
+
+        // Read Kenshi's goal wording, including Aimless and Operating machine.
+        // Never keep a borrowed AI pointer across frames. Missing data is not
+        // a new state; first observation establishes a silent baseline.
+        AITaskSytem* tasks = dynamic_cast<AITaskSytem*>(character->getOrdersReciever());
+        const std::string goal = tasks != NULL && !character->isDead()
+            ? Text::Clean(tasks->getCurrentGoalString()) : std::string();
+        if (!goal.empty())
+        {
+            if (watched->goalKnown && watched->goal != goal)
+            {
+                const std::string text = L10n::Format("watch.goal", character->getName(), goal);
+                Log::Write("Watcher: " + character->getName() + " goal: " +
+                           watched->goal + " -> " + goal + ".");
+                // Every goal change is delivered; the burst budget for other
+                // alerts must not replace these changes with a count.
+                Journal::Note(text);
+                if (Config::WatchSpeak())
+                    Speech::Say(text, Speech::Queued, "watch-goal");
+            }
+            watched->goal = goal;
+            watched->goalKnown = true;
+        }
 
         bool observed[SignalCount];
         observed[SignalCombat] = character->isInCombatMode(true, true);

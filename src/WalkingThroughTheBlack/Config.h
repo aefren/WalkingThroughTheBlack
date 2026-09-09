@@ -108,6 +108,9 @@ namespace Config
     unsigned PauseSettleMs();
     // Active UI time allowed for the requested native loot windows to appear.
     unsigned LootWaitMs();
+    // Provisional spatial pickup limit for resources and downed characters.
+    // Reading their inventories is independent of this limit.
+    unsigned LootPickupMetres();
 
     // Cancel the selected characters' current movement and confirm it aloud.
     // R is Kenshi's own default; the mod calls the same public operation so a
@@ -366,7 +369,8 @@ namespace Config
     bool ExplorerMousePointer();
 
     // Navigation feedback. Arrival is measured horizontally; a failed or
-    // motionless path gets this many seconds before it is reported blocked.
+    // non-progressing path gets this many unpaused seconds before a queued
+    // warning, repeated at that interval. Never cancels the player's orders.
     unsigned MovementArrivalMetres();
     unsigned MovementFailureSeconds();
 

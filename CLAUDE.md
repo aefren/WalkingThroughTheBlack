@@ -50,6 +50,26 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Recogida limitada provisionalmente a 5 metros (9 sep 2026, funcionamiento confirmado).**
+El log 10:53 confirma recoger Raw Iron a 87,301 metros. Por petición del jugador,
+Loot limita cada recogida de recursos/personajes caídos a 5 metros espaciales
+inclusive, sin redondear, conservando consulta a distancia y restricciones nativas.
+El rechazo mantiene la lista y el foco; no transfiere ni reintenta. Configurable
+con loot_pickup_metres. 2.152 comprobaciones reales con frontera simulada y cinco
+del lector de configuración pasan. Compilación final conjunta por petición del
+jugador, incluidos los cambios de navegación. Confirma que funciona bien y autoriza
+el commit; no detalla todos los casos. Detalles: docs/distancia-inventarios.md.
+
+**Avisos de navegación y cambios de tarea (9 sep 2026, compilación conjunta confirmada).**
+El detector ya no borra órdenes ni detiene al personaje: avisa con
+`interrupt=false` a los 20 segundos sin progreso y repite cada 20, descontando
+pausas. R conserva la cancelación del jugador. Watcher observa la tarea nativa
+de cada personaje propio y anuncia nombre y nuevo texto, sin interrupción,
+con historial en Alt+D; primera lectura silenciosa, sin repetir estados iguales.
+75 comprobaciones temporales sobre fragmentos reales con límites simulados pasan.
+El jugador confirma el funcionamiento conjunto y autoriza el commit; no detalla
+todos los casos. Detalles y límites: `docs/navegacion-avisos.md`.
+
 **Marcadores: pérdida al reconstruir HUD y persistencia compartida (9 sep 2026, probada por el jugador).**
 El log anterior conserva carga de dos favoritos de quicksave a las 08:22:49,
 pulsos hasta las 08:23:16 y reconstrucción de HUD a las 08:23:17. Register

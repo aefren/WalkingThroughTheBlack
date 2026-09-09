@@ -90,6 +90,12 @@ still need specific verification.
 
 ### Looting (opening and pickup verified with NVDA)
 
+Provisional pickup limit: **5 metres**, including height, for downed characters
+and resources (`loot_pickup_metres`). You can inspect their inventories remotely.
+Trying to take an item too far away announces the limit and keeps the list open.
+Close with Backspace and move closer before trying again. Native restrictions
+still apply. The player confirmed the combined build works on September 9.
+
 Choose Loot from a downed character's contextual orders to open a spoken list
 of their items, including equipment and the equipped backpack's contents.
 Up/Down browse, Left/Right or Page Up/Page Down switch their items and yours,

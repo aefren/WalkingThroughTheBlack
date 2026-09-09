@@ -82,6 +82,7 @@ namespace
     // only what it then measured. This is how long it keeps looking.
     unsigned g_pauseSettleMs = 400;
     unsigned g_lootWaitMs = 3000;
+    unsigned g_lootPickupMetres = 5;
     std::string g_keySpeedNormal = "f2";
     std::string g_keySpeedFast = "f3";
     std::string g_keySpeedFastest = "f4";
@@ -228,7 +229,7 @@ namespace
     // query answered "no route" -- including to a point three metres away.
     bool g_movementCheckPath = false;
     unsigned g_movementArrivalMetres = 2;
-    unsigned g_movementFailureSeconds = 5;
+    unsigned g_movementFailureSeconds = 20;
 
     // Alt and E for explore, beside alt and A for what is around you and alt
     // and D for what you missed. Plain E is a camera key and is already out of
@@ -482,6 +483,7 @@ namespace Config
             ReadText(values, "key_pause",            g_keyPause);
             ReadNumber(values, "pause_settle_ms", 0, 5000, g_pauseSettleMs);
             ReadNumber(values, "loot_wait_ms", 250, 15000, g_lootWaitMs);
+            ReadNumber(values, "loot_pickup_metres", 1, 1000, g_lootPickupMetres);
             ReadText(values, "key_speed_normal",     g_keySpeedNormal);
             ReadText(values, "key_speed_fast",       g_keySpeedFast);
             ReadText(values, "key_speed_fastest",    g_keySpeedFastest);
@@ -650,6 +652,7 @@ namespace Config
     const std::string& KeyPause()           { return g_keyPause; }
     unsigned PauseSettleMs()                { return g_pauseSettleMs; }
     unsigned LootWaitMs()                   { return g_lootWaitMs; }
+    unsigned LootPickupMetres()             { return g_lootPickupMetres; }
     const std::string& KeySpeedNormal()     { return g_keySpeedNormal; }
     const std::string& KeySpeedFast()       { return g_keySpeedFast; }
     const std::string& KeySpeedFastest()    { return g_keySpeedFastest; }

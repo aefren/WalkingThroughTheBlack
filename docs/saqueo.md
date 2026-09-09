@@ -2,6 +2,14 @@
 
 Implementado el 8 de septiembre de 2026. Apertura y recogida probadas por el jugador con NVDA; commit autorizado.
 
+Por petición del jugador, el saqueo limita provisionalmente la recogida a
+5 metros espaciales inclusive, sin redondear. La consulta sigue disponible a
+distancia y un rechazo conserva la lista abierta. Se mantienen las restricciones
+nativas adicionales. `loot_pickup_metres = 5`; el jugador confirma que la
+compilación conjunta funciona bien y autoriza el commit el 9 sep 2026.
+La [revisión de distancia del 9 sep](distancia-inventarios.md) documenta la
+recogida distante de un recurso, la corrección y sus comprobaciones.
+
 ## Problema y comportamiento
 
 La orden nativa `LOOT_TARGET` no recogía automáticamente los objetos. Abría una

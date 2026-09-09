@@ -116,6 +116,8 @@ namespace
         { "loot.open_failed", "The loot inventories did not open" },
         { "loot.bag_unavailable", "The backpack could not be opened for looting" },
         { "loot.range", "Too far away to loot. Use Go to, then Loot again" },
+        { "loot.pickup_range", "Too far to take an item. Maximum {0} metres. Close this inventory and use Go to" },
+        { "loot.pickup_distance_unavailable", "Cannot check pickup distance. Nothing taken" },
         { "loot.gone", "The loot target is no longer available" },
         { "loot.selection_changed", "Selected character changed. Looting cancelled" },
         { "loot.awake", "The target is no longer down. Looting cancelled" },
@@ -684,6 +686,7 @@ namespace
         // read back in a list of its neighbours. That is why every line names
         // the person first -- in a squad, who it happened to is what decides
         // whether the rest of the sentence matters.
+        { "watch.goal",                "{0}: {1}" },
         { "watch.combat_entered",      "{0} is in combat" },
         { "watch.combat_left",         "{0} is out of combat" },
         { "watch.unconscious",         "{0} is unconscious" },

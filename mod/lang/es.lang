@@ -40,6 +40,8 @@ loot.unavailable = Saqueo no disponible
 loot.open_failed = Los inventarios de saqueo no se abrieron
 loot.bag_unavailable = No se pudo abrir la mochila para saquearla
 loot.range = Demasiado lejos para saquear. Usa Ir hasta y después Saquear de nuevo
+loot.pickup_range = Demasiado lejos para recoger un objeto. Máximo {0} metros. Cierra este inventario y usa Ir hasta
+loot.pickup_distance_unavailable = No se puede comprobar la distancia de recogida. No se ha recogido nada
 loot.gone = El objetivo del saqueo ya no está disponible
 loot.selection_changed = Ha cambiado el personaje seleccionado. Saqueo cancelado
 loot.awake = El objetivo ya no está caído. Saqueo cancelado
@@ -529,6 +531,7 @@ stat.medic = Medicina de campaña
 # frase tiene que servir dos veces: llegando en mitad de otra cosa, y leída
 # después entre sus vecinas. Por eso el nombre va primero: en una escuadra,
 # a quién le pasó es lo que decide si el resto de la frase importa.
+watch.goal = {0}: {1}
 watch.combat_entered = {0} está en combate
 watch.combat_left = {0} salió del combate
 watch.unconscious = {0} está inconsciente

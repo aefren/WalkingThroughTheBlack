@@ -21,7 +21,9 @@
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
 #include <algorithm>
+#include <cmath>
 #include <cstring>
+#include <float.h>
 #include <set>
 #include <vector>
 
@@ -220,6 +222,34 @@ namespace
             session.body[0]->isStealing(session.body[1]));
     }
 
+    bool InPickupRange(const Session& session)
+    {
+        // Inspection is remote; taking an item needs current physical proximity.
+        // Compare unrounded spatial distance, so height and the 5 m boundary
+        // cannot be bypassed by the sonar's horizontal/rounded announcement.
+        const Ogre::Vector3 player = session.owners[1]->getPosition();
+        const Ogre::Vector3 target = session.owners[0]->getPosition();
+        const double dx = static_cast<double>(player.x) - target.x;
+        const double dy = static_cast<double>(player.y) - target.y;
+        const double dz = static_cast<double>(player.z) - target.z;
+        const double squared = dx * dx + dy * dy + dz * dz;
+        const unsigned metres = Config::LootPickupMetres();
+        const double scale = Config::SonarUnitsPerMetre();
+        if (!_finite(squared) || scale <= 0.0 || metres == 0)
+        {
+            Log::Write("Loot: pickup distance unavailable for " + g_target.toString() + ".");
+            Event(L10n::T("loot.pickup_distance_unavailable"));
+            return false;
+        }
+        const double limit = metres * scale;
+        const bool allowed = squared <= limit * limit;
+        Log::Write("Loot: pickup distance check " + g_player.toString() + " -> " +
+            g_target.toString() + "; spatial metres=" + Text::Decimal(std::sqrt(squared) / scale, 6) +
+            ", maximum=" + Text::Number(metres) + ", allowed=" + (allowed ? "yes" : "no") + ".");
+        if (!allowed) Event(L10n::Format("loot.pickup_range", Text::Number(metres)));
+        return allowed;
+    }
+
     std::string DataKey(const GameData* data)
     {
         return data == NULL ? std::string() : data->stringID;
@@ -397,7 +427,10 @@ namespace
             else Announce(L10n::T("trade.changed"));
             return;
         }
-        if (!InRange(session)) { End(SessionText("loot.range"), 0, true); return; }
+        if (!InPickupRange(session)) return;
+        // Native theft, interior/floor and transfer checks remain additional
+        // restrictions. A refusal leaves the remote inspection available.
+        if (!InRange(session)) { Event(SessionText("loot.range")); return; }
         g_transfer.item = row.item.toString();
         g_transfer.name = row.name;
         if (!Snapshot(session.owners[0], g_transfer.source) ||
@@ -504,7 +537,7 @@ namespace Loot
             {
                 if (Resolve(session))
                 {
-                    if (!InRange(session)) { End(SessionText("loot.range"), 0, true); return; }
+                    // Range restricts pickup, not reading the verified inventory.
                     // Each call can rebuild windows; resolve after each one.
                     for (int side = 0; side < 2; ++side)
                     {

@@ -12,6 +12,15 @@
 
 ---
 
+### 9 sep 2026: avisos de navegación sin cancelar y cambios de tarea
+
+Por petición del jugador, el bloqueo avisa con `interrupt=false` cada 20
+segundos sin progreso, descontando pausas, y nunca borra órdenes ni detiene
+al personaje. Watcher anuncia nombre y cada nueva tarea nativa observada
+(Move order, Aimless, Operating machine, etc.), también sin interrupción.
+Detalles, comprobaciones y prueba auditiva pendiente:
+[`navegacion-avisos.md`](navegacion-avisos.md).
+
 ### 9 sep 2026: Inicio/Fin omiten categorías vacías
 
 Inicio/Fin desde el mundo buscan la categoría anterior/siguiente con resultados,
@@ -39,6 +48,13 @@ El jugador confirma haberlo probado y autoriza el commit el 9 sep. El log de
 09:48–09:50 corrobora dos favoritos cargados de autosave0 y audio del recurso.
 
 ### 9 sep 2026: inventario de recursos y recogida
+
+Ampliación posterior: la prueba 10:53 confirma una recogida a 87,301 metros.
+El jugador pide un máximo provisional de 5 metros para recoger de recursos y
+personajes caídos, conservando consulta remota. Compilación final conjunta con
+los cambios de navegación por petición del jugador; confirma que funciona bien
+y autoriza el commit el 9 sep 2026. La confirmación no detalla todos los casos.
+Detalles: [distancia-inventarios.md](distancia-inventarios.md).
 
 El jugador confirma apertura y recogida con NVDA. Mayús+Intro sobre un yacimiento
 del sonar, explorador o favoritos ofrece Open inventory después de Use.

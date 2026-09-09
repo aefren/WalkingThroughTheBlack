@@ -4,6 +4,14 @@
 commit autorizado tras revisar el log y la captura. La investigación original
 del log, captura y wiki queda debajo.
 
+La nueva prueba 10:53 confirma recoger Raw Iron a 87,301 metros. Por petición
+del jugador se aplica un límite provisional de 5 metros espaciales inclusive
+al recoger, sin redondear y manteniendo la consulta a distancia. Un rechazo
+conserva la lista abierta; Retroceso permite cerrar y acercarse con Go to.
+Configurable con `loot_pickup_metres = 5`. El jugador confirma el funcionamiento
+de la compilación conjunta y autoriza el commit el 9 sep 2026.
+Véase [Apertura y distancia de inventarios](distancia-inventarios.md).
+
 ## Uso implementado
 
 Seleccionar Iron Resource u otro yacimiento reconocido en el sonar integrado,
