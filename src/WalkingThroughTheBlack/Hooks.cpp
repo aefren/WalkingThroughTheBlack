@@ -81,7 +81,7 @@ namespace
 
     void ResetGameHook(GameWorld* self)
     {
-        try { Markers::Reset(); }
+        try { Markers::Reset("GameWorld::resetGame"); }
         catch (...) { Log::Write("Markers: world reset callback failed."); }
         g_resetGame(self);
     }
@@ -192,7 +192,7 @@ namespace
         try
         {
             Log::Write("Hooks: the title screen was built.");
-            Markers::Reset();
+            Markers::Reset("title screen");
             RegisterTitleFlow(screen);
         }
         catch (...)

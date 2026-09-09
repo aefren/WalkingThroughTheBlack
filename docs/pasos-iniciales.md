@@ -12,6 +12,15 @@
 
 ---
 
+### 9 sep 2026: favoritos conservados al reconstruir el HUD
+
+La corrección posterior de pérdida de favoritos al reconstruir el HUD y la
+persistencia compartida entre guardados de una misma partida se describen en
+[`marcadores.md`](marcadores.md). Instalada con recuperación de los dos favoritos
+de quicksave para sus cuatro guardados vinculados, sin modificar las partidas.
+El jugador confirma haberlo probado y autoriza el commit el 9 sep. El log de
+09:48–09:50 corrobora dos favoritos cargados de autosave0 y audio del recurso.
+
 ### 9 sep 2026: inventario de recursos y recogida
 
 El jugador confirma apertura y recogida con NVDA. Mayús+Intro sobre un yacimiento

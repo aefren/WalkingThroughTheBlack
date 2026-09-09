@@ -14,7 +14,9 @@ namespace Markers
     bool HandleWorldKey(int code, bool shift, bool control, bool alt);
     void ReleaseFocus();
     void Tick(bool available);
-    void Reset();
+    // A rebuilt HUD invalidates its menu, not the loaded world's favourites.
+    void HudRebuilt();
+    void Reset(const char* reason = "world state");
 
     // Called around the native save/load funnel, never writing game save files.
     void Load(const std::string& location, const std::string& name);

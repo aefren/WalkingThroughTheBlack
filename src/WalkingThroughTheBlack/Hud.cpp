@@ -471,7 +471,7 @@ namespace Hud
             g_characterStatusPending = 0;
             TargetInfo::Reset();
             Sonar::Reset();
-            Markers::Reset();
+            Markers::HudRebuilt();
             SonarSettings::Reset();
             Journal::Reset();
             Sheet::Reset();
@@ -485,8 +485,9 @@ namespace Hud
             // Last, and on purpose. Each list above hands back what is its
             // own -- such as the sonar's order menu -- and this
             // settles the world and the keyboard whatever state they were left
-            // in. A new HUD means a different campaign: nothing survives it,
-            // including a restore that was still waiting for a key to come up.
+            // in, including a restore waiting for a key to come up. Kenshi
+            // also rebuilds this HUD within the SAME world; persistent
+            // favourites are reset by world/title/load hooks, not this UI.
             Modal::Abandon();
             Log::Write("HUD: main bar registered.");
         }

@@ -9,6 +9,8 @@
 # first, both left alone when they already say what we want. The Plugins_x64.cfg
 # line belongs to RE_Kenshi's own installer; not touched here.
 
+param([string]$MarkerCampaignRecovery)
+
 . "$PSScriptRoot\_kenshi.ps1"
 
 $ModName = $Script:ModName
@@ -52,6 +54,13 @@ try {
 
     # 1. The mod folder.
     $target = Join-Path $game "mods\$ModName"
+    if ($MarkerCampaignRecovery) {
+        if (Get-Process -Name 'kenshi*' -ErrorAction SilentlyContinue) {
+            throw 'Close Kenshi before recovering marker lists.'
+        }
+        . "$PSScriptRoot\_marker-campaign.ps1"
+        Restore-MarkerCampaign -ModFolder $target -PlanPath $MarkerCampaignRecovery
+    }
     if (-not (Test-Path -LiteralPath $target)) {
         New-Item -ItemType Directory -Path $target -Force | Out-Null
     }

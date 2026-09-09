@@ -50,6 +50,31 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Marcadores: pérdida al reconstruir HUD y persistencia compartida (9 sep 2026, probada por el jugador).**
+El log anterior conserva carga de dos favoritos de quicksave a las 08:22:49,
+pulsos hasta las 08:23:16 y reconstrucción de HUD a las 08:23:17. Register
+borraba marcadores como si cambiara el mundo; el autoguardado de las 08:32:57
+creó la lista vacía que Continue recupera de autosave0. HudRebuilt conserva
+favoritos y asociación, cerrando menú y suspendiendo audio/esperas. Los resets
+de mundo/título/carga siguen separados y ahora registran motivo y recuento.
+El jugador elige compartir favoritos entre guardados de una misma partida:
+GUID del mod, lista común y enlaces por ubicación/nombre; cambios y bajas se
+reflejan al cargar cualquiera vinculado. Nueva partida/importación crea otro
+grupo; antiguos sin enlace migran individualmente conservando sus WTM1.
+427 comprobaciones de código real con límites simulados, sin fallos; el reset
+anterior reproduce 13. Recuperación explícita preparada desde quicksave para
+los cuatro guardados cuyo parentesco consta en save.log; mantiene los dos
+favoritos recientes, originales y partidas intactos. Script idempotente por
+dev-install, con hashes y manifiesto; 20 comprobaciones del lector real sobre
+la recuperación simulada pasan. Release x64 v100 /W4 /WX correcta.
+Instalada por dev-install con recuperación explícita: dos favoritos disponibles
+en los cuatro enlaces; 20 comprobaciones del lector sobre lo instalado pasan.
+DLL/español/Focus coinciden; 136 archivos protegidos, incluidas partidas y listas
+antiguas, conservan hashes. El jugador confirma la prueba y autoriza el commit.
+El log 09:48–09:50 corrobora carga de dos favoritos desde autosave0 y audio del
+recurso; no documenta por separado todos los casos de bajas/importación/pausas.
+Detalles: docs/marcadores.md.
+
 **Marcadores: silencio fuera del sonar (9 sep 2026, pendiente con NVDA).**
 El sonido exige presencia en la lista actual de la categoría del objetivo:
 reutiliza la consulta del sonar, detección nativa, radio, orden y límite.

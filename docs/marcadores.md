@@ -94,17 +94,17 @@ y [IDirectSoundBuffer::SetPan, Microsoft](https://learn.microsoft.com/en-us/prev
 
 ## Persistencia y configuración
 
-Los favoritos viven en `mods/WalkingThroughTheBlack/markers/`, separados por
-ubicación y nombre de guardado. Conservan `hand`, id FCS, nombre de consulta y
+Los favoritos viven en `mods/WalkingThroughTheBlack/markers/`, compartidos entre
+los guardados vinculados de una misma partida. Conservan `hand`, id FCS, nombre de consulta y
 tag. La resolución exige un objeto válido y el mismo id FCS; no usa el nombre
 como identidad ni guarda punteros. El constructor nativo `hand(GameData*, type)`
 recupera el handle serializado mediante `GameData::getHandle`.
 
 Las modificaciones se guardan al elegir o desactivar el tag. Una partida nueva
 sin guardar los conserva en memoria hasta su primer guardado. `saveGame`
-registra una copia también para guardar como, guardado rápido y autoguardado;
-`loadGame` recupera la lista de ese guardado. Son instantáneas independientes:
-cargar otro guardado recupera los favoritos de ese guardado. El reset del mundo
+vincula también guardar como, guardado rápido y autoguardado a la misma lista;
+`loadGame` recupera la versión más reciente de esa lista, incluidas eliminaciones
+y cambios de tag realizados desde otro guardado vinculado. El reset del mundo
 limpia las identidades; importar una partida empieza sin marcadores para evitar
 reutilizar identidades reconstruidas. No se escribe en archivos de guardado.
 
@@ -119,9 +119,21 @@ comprueba la clave completa además del hash del nombre de archivo. Escribe un
 temporal y lo reemplaza al terminar. Los fallos de lectura/escritura se anuncian.
 Reinstalar conserva estas listas y el CFG anterior.
 
-La asociación es por archivo de guardado, no por un identificador de campaña
-añadido al save. Guardar con otro nombre dentro del juego crea su copia auxiliar;
-mover o renombrar el guardado fuera del juego no arrastra esa asociación.
+El identificador de campaña se genera con `CoCreateGuid` y vive solo en el mod.
+Cada ubicación/nombre de guardado tiene un enlace `.dat.link`, con clave completa
+y versión WTL1, hacia un archivo WTM1 compartido. Primero se escribe la lista y
+después el enlace; ambos usan temporales y reemplazo al completar. Un enlace
+dañado o una lista compartida ausente se anuncian como error, sin recuperar
+automáticamente favoritos antiguos ni guardar una lista vacía en otro destino.
+Una partida nueva o importación obtiene otro identificador, incluso al reutilizar
+quicksave; los demás guardados conservan su campaña anterior.
+
+Los WTM1 anteriores se migran al cargarlos por primera vez y permanecen intactos.
+No se infiere parentesco por nombres de archivo, personajes u objetos: los
+guardados antiguos sin enlace empiezan separados hasta vincularlos expresamente
+o volver a guardarlos desde una sesión ya vinculada. Mover, renombrar o reemplazar
+guardados fuera del juego no actualiza estos enlaces; tampoco se detecta una
+sobrescritura realizada sin el mod activo. No se añade información a la partida.
 
 Valores configurables: `key_marker_menu`, `key_marker_previous`,
 `key_marker_next`, `marker_panning_strength` (1.0, de 0 a 1),
@@ -137,6 +149,78 @@ Los decimales del CFG usan punto. Los valores inválidos conservan el valor
 predeterminado y los que exceden el rango se limitan y registran. Las claves
 anteriores `marker_pan_metres` y `marker_pitch_metres` se ignoran, con aviso
 en el log, para que una configuración antigua no recupere el modelo retirado.
+
+## Pérdida tras reconstruir el HUD y listas compartidas, 9 sep 2026
+
+El jugador informa de dos favoritos desaparecidos al volver a cargar. El log
+actual, 09:27, muestra Continue → autosave0 → `loaded 0` → `No markers`.
+El archivo auxiliar de autosave0 contiene cero registros y fue escrito a las
+08:32:57; quicksave conserva Slavemonger e Iron Resource, ambos Focus 1.
+
+La salida de log conservada en la tarea «Investiga recoger mineral minado»
+permite recuperar el tramo anterior: a las 08:22:49 se cargan dos favoritos de
+quicksave; ambos siguen emitiendo pulsos hasta las 08:23:16. A las 08:23:17 se
+registra de nuevo el HUD. `Hud::Register` llamaba incondicionalmente a
+`Markers::Reset`, borrando favoritos y asociación de guardado. `save.log`
+registra a las 08:32:57 el autoguardado de esa sesión en autosave0. El defecto
+estaba en tratar cada reconstrucción de MainBarGUI como un cambio de mundo;
+el guardado posterior conserva el vacío creado por ese reinicio.
+
+`Markers::HudRebuilt` cierra el menú, libera su foco y suspende el audio y las
+esperas, conservando favoritos, asociación de campaña y plazo entre inicios.
+Los hooks de título/reset/carga siguen limpiando el mundo correspondiente.
+El log distingue reconstrucción con recuento conservado y reset con motivo.
+El jugador pide además compartir los favoritos dentro de una misma partida:
+la persistencia anterior por instantáneas independientes queda sustituida por
+los enlaces descritos arriba.
+
+427 comprobaciones temporales ejecutan el código real de marcadores,
+almacenamiento y `Hud::Register`, con Kenshi, audio y reloj simulados. Pasan
+sin fallos: reconstrucción antes/después de carga, ambas pausas, menú abierto,
+sonidos escalonados, autoguardado posterior, cambios y eliminación desde otro
+guardado, primer guardado y reutilización de quicksave en otra campaña.
+Con el `Markers::Reset` anterior en el mismo Register reaparecen 13 fallos
+(423 comprobaciones: desaparecen también pulsos que se habrían comprobado).
+La migración conserva originales y se rechazan destinos compartidos ausentes,
+identificadores inválidos y un guardado posterior a una carga malformada.
+La simulación no comprueba los hooks completos ni la salida de NVDA en Kenshi.
+
+La recuperación explícita usa `tools/dev-install.ps1 -MarkerCampaignRecovery`
+y `tools/_marker-campaign.ps1`: un plan con GUID, archivos auxiliares fuente y
+destinos y SHA-256 previamente revisados. Valida formato, claves y contenido
+antes de crear archivos, rechaza destinos distintos, conserva todos los WTM1
+antiguos y registra lo creado en un manifiesto `.recovery.json`. Es idempotente
+y exige Kenshi cerrado. No lee ni escribe partidas nativas. El plan de esta
+sesión toma los dos favoritos de quicksave y vincula los cuatro guardados:
+save.log documenta autosave1 → autosave2 a las 23:17, autosave2 → quicksave
+a las 23:26 y quicksave → autosave0 a las 08:32. No se unen los antiguos
+Nomad Animal Trader/Ninja Guard a la lista más reciente.
+
+La recuperación en una carpeta simulada pasa dos ejecuciones consecutivas.
+Un proceso independiente con `MarkerStore.cpp` real verifica 20 condiciones:
+los cuatro enlaces apuntan a la misma lista y devuelven las dos identidades,
+nombres y tags esperados. Release x64 v100 /W4 /WX compilada sin errores ni
+avisos. Instalada mediante dev-install con la recuperación explícita y Kenshi
+cerrado. El lector real pasa las mismas 20 condiciones sobre la carpeta instalada.
+DLL, español y tres Focus coinciden por SHA-256. Los 136 archivos protegidos
+(127 archivos de partidas, cuatro WTM1 antiguos, CFG/preferencias del mod y tres
+externos) conservan sus hashes; solo se añaden la lista compartida, cuatro
+enlaces y el manifiesto. Windows PowerShell 5.1 comprueba también repetición
+idempotente y rechazo de fuente cambiada, enlaces en conflicto y rutas inválidas.
+
+Pendiente con NVDA: Continue → recorrer con corchetes los dos favoritos,
+guardar rápido y volver a cargar; cargar otro guardado vinculado y comprobar
+que conserva modificaciones y bajas, también después de reiniciar Kenshi.
+Verificar reconstrucción del HUD sin pérdida de lista, menú abierto, ambas
+pausas y una nueva partida/importación separada. Un objetivo fuera del sonar
+debe conservarse en favoritos pero permanecer en silencio. Sin commit hasta
+la confirmación del jugador.
+
+El jugador confirma haber probado la corrección y autoriza el commit el 9 sep
+2026. La sesión 09:48–09:50 corrobora la carga de dos favoritos desde autosave0
+con el identificador compartido recuperado y pulsos de Iron Resource. Esta
+confirmación sustituye el estado pendiente general anterior; no documenta por
+separado todos los casos de reconstrucción, eliminación, importación y pausas.
 
 ## Volumen mínimo y atenuación revisada, 9 sep 2026
 

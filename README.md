@@ -147,9 +147,13 @@ states still need specific in-game verification.
   from 180 m onwards. The selected character
   is the origin; camera heading sets the horizontal axes.
   Manual pause keeps the sounds; menus, dialogues and loss of foreground suspend
-  them. Favourite lists are stored per save inside the mod's `markers` folder,
-  including quicksaves/autosaves. Save a new game once to store its favourites.
-  Importing starts without markers. The player has confirmed the spatial audio;
+  them. Saves made within the same campaign share its latest favourites,
+  including tag changes and removals, inside the mod's `markers` folder.
+  Quicksave, autosave and Save As join that shared list. Save a new game once
+  to store its favourites. Rebuilding the HUD retains them; a new game or
+  import starts a separate list. Older unlinked saves migrate individually
+  until explicitly linked or saved again from a linked session.
+  The player has confirmed the spatial audio;
   specific in-game verification of the new staggered timing remains pending.
 
 - 1–9: select that squad character and announce name and status. 0 selects the

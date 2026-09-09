@@ -5,7 +5,9 @@
 #include "Paths.h"
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
+#include <objbase.h>
 #include <fstream>
+#include <iomanip>
 #include <set>
 #include <sstream>
 
@@ -58,6 +60,11 @@ namespace
         return ReadNumber(file, magic) && magic == 0x314d5457 &&
             ReadText(file, stored) && stored == key;
     }
+    bool ValidCampaign(const std::string& campaign)
+    {
+        if (campaign.size() != 41 || campaign.substr(0, 9) != "campaign:") return false;
+        return campaign.find_first_not_of("0123456789abcdef", 9) == std::string::npos;
+    }
 }
 
 namespace MarkerStore
@@ -77,7 +84,7 @@ namespace MarkerStore
         return key;
     }
 
-    bool Read(const std::string& key, Records& records)
+    bool Read(const std::string& key, Records& records, bool required)
     {
         records.clear();
         if (key.empty()) return true;
@@ -87,7 +94,7 @@ namespace MarkerStore
             if (GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES)
             {
                 const DWORD error = GetLastError();
-                return error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND;
+                return !required && (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND);
             }
             std::ifstream file(path.c_str(), std::ios::binary);
             unsigned count = 0;
@@ -110,6 +117,70 @@ namespace MarkerStore
         catch (...) { return false; }
     }
 
+    std::string NewCampaign()
+    {
+        GUID id;
+        if (FAILED(CoCreateGuid(&id))) return std::string();
+        const unsigned char* bytes = reinterpret_cast<const unsigned char*>(&id);
+        std::ostringstream key;
+        key << "campaign:" << std::hex << std::setfill('0');
+        for (size_t i = 0; i < sizeof(id); ++i)
+            key << std::setw(2) << static_cast<unsigned>(bytes[i]);
+        return key.str();
+    }
+
+    bool ReadCampaign(const std::string& saveKey, std::string& campaign)
+    {
+        campaign.clear();
+        if (saveKey.empty()) return false;
+        try
+        {
+            const std::wstring path = FilePath(saveKey) + L".link";
+            if (GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES)
+            {
+                const DWORD error = GetLastError();
+                return error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND;
+            }
+            std::ifstream file(path.c_str(), std::ios::binary);
+            unsigned magic = 0;
+            std::string stored, loaded;
+            if (!ReadNumber(file, magic) || magic != 0x314c5457 ||
+                !ReadText(file, stored) || stored != saveKey ||
+                !ReadText(file, loaded) || !ValidCampaign(loaded) ||
+                file.peek() != std::char_traits<char>::eof()) return false;
+            campaign = loaded;
+            return true;
+        }
+        catch (...) { return false; }
+    }
+
+    bool LinkCampaign(const std::string& saveKey, const std::string& campaign)
+    {
+        if (saveKey.empty() || saveKey.size() > kMaximumString || !ValidCampaign(campaign)) return false;
+        const std::wstring path = FilePath(saveKey) + L".link";
+        const std::wstring temporary = path + L".tmp";
+        try
+        {
+            std::string existing;
+            if (!ReadCampaign(saveKey, existing)) return false;
+            if (existing == campaign) return true;
+            // The shared list must exist before a save can point to it.
+            Records records;
+            if (!Read(campaign, records, true)) return false;
+            std::ofstream file(temporary.c_str(), std::ios::binary | std::ios::trunc);
+            if (!file.is_open()) return false;
+            WriteNumber(file, 0x314c5457);
+            WriteText(file, saveKey);
+            WriteText(file, campaign);
+            file.close();
+            const bool saved = !file.fail() && MoveFileExW(temporary.c_str(), path.c_str(),
+                MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != FALSE;
+            if (!saved) DeleteFileW(temporary.c_str());
+            return saved;
+        }
+        catch (...) { DeleteFileW(temporary.c_str()); return false; }
+    }
+
     bool Write(const std::string& key, const Records& records)
     {
         if (key.empty() || key.size() > kMaximumString || records.size() > kMaximumRecords) return false;
@@ -121,8 +192,8 @@ namespace MarkerStore
             if (!CreateDirectoryW(folder.c_str(), NULL) && GetLastError() != ERROR_ALREADY_EXISTS) return false;
             if (GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES)
             {
-                std::ifstream existing(path.c_str(), std::ios::binary);
-                if (!ReadHeader(existing, key)) return false;
+                Records existing;
+                if (!Read(key, existing, true)) return false;
             }
             std::ofstream file(temporary.c_str(), std::ios::binary | std::ios::trunc);
             if (!file.is_open()) return false;

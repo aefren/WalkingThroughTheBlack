@@ -47,6 +47,7 @@ namespace
     Marker g_menuTarget;
     size_t g_menuIndex = 0;
     std::string g_saveKey;
+    std::string g_campaignKey;
     bool g_storeReadable = true;
     bool g_hasStarted = false;
     DWORD g_lastStarted = 0;
@@ -107,7 +108,12 @@ namespace
     std::string Persist()
     {
         if (g_saveKey.empty()) return L10n::T("markers.save_pending");
-        if (g_storeReadable && MarkerStore::Write(g_saveKey, Records())) return std::string();
+        if (g_storeReadable)
+        {
+            if (g_campaignKey.empty()) g_campaignKey = MarkerStore::NewCampaign();
+            if (!g_campaignKey.empty() && MarkerStore::Write(g_campaignKey, Records()) &&
+                MarkerStore::LinkCampaign(g_saveKey, g_campaignKey)) return std::string();
+        }
         Log::Write("Markers: save failed for " + g_saveKey);
         return L10n::T("markers.save_failed");
     }
@@ -433,12 +439,24 @@ namespace Markers
         catch (...) { SuspendAudio(); Log::Write("Markers: audio frame failed; stopped sounds."); }
     }
 
-    void Reset()
+    void HudRebuilt()
     {
+        Close(0);
+        g_active = false;
+        SuspendAudio();
+        Log::Write("Markers: HUD rebuilt; retained " + Text::Number(g_markers.size()) +
+            " for " + g_saveKey);
+    }
+
+    void Reset(const char* reason)
+    {
+        Log::Write(std::string("Markers: reset (") + reason + "); clearing " +
+            Text::Number(g_markers.size()) + " for " + g_saveKey);
         Close(0);
         MarkerAudio::Reset();
         g_markers.clear();
         g_saveKey.clear();
+        g_campaignKey.clear();
         g_storeReadable = true;
         g_index = 0;
         g_active = false;
@@ -450,11 +468,13 @@ namespace Markers
     {
         try
         {
-            Reset();
+            Reset("load completed");
             g_saveKey = MarkerStore::SaveKey(location, name);
             MarkerStore::Records records;
             g_storeReadable = false;
-            if (!MarkerStore::Read(g_saveKey, records))
+            if (!MarkerStore::ReadCampaign(g_saveKey, g_campaignKey) ||
+                !MarkerStore::Read(g_campaignKey.empty() ? g_saveKey : g_campaignKey,
+                    records, !g_campaignKey.empty()))
             { Say(L10n::T("markers.load_failed")); return; }
             std::vector<Marker> loaded;
             for (size_t i = 0; i < records.size(); ++i)
@@ -470,7 +490,10 @@ namespace Markers
             }
             g_markers.swap(loaded);
             g_storeReadable = true;
-            Log::Write("Markers: loaded " + Text::Number(g_markers.size()) + " for " + g_saveKey);
+            const std::string failure = Persist();
+            if (!failure.empty()) Speech::Say(failure, Speech::Queued, "markers-save");
+            Log::Write("Markers: loaded " + Text::Number(g_markers.size()) + " for " + g_saveKey +
+                ", " + g_campaignKey);
         }
         catch (...) { Say(L10n::T("markers.load_failed")); }
     }
@@ -480,11 +503,11 @@ namespace Markers
         try
         {
             const std::string nextKey = MarkerStore::SaveKey(location, name);
-            if (nextKey != g_saveKey) g_storeReadable = true;
             g_saveKey = nextKey;
             const std::string failure = Persist();
             if (!failure.empty()) Speech::Say(failure, Speech::Queued, "markers-save");
-            Log::Write("Markers: native save " + g_saveKey + ", favourites " + Text::Number(g_markers.size()));
+            Log::Write("Markers: native save " + g_saveKey + ", favourites " + Text::Number(g_markers.size()) +
+                ", " + g_campaignKey + ", persisted " + (failure.empty() ? "yes" : "no"));
         }
         catch (...) { Say(L10n::T("markers.save_failed")); }
     }
