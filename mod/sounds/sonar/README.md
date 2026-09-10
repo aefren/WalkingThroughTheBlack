@@ -7,8 +7,9 @@ Los demás sonidos del catálogo se pueden regenerar, pero no están incluidos.
 
 Correspondencias verificadas por SHA-256: Focus 1 = 20, Focus 2 = 05,
 Focus 3 = 07; Alert 1 = 01, Alert 2 = 14, Alert 3 = 17. Los tres Focus ya
-se usan en favoritos; los Alert y los seis numerados quedan como recursos
-para futuras asignaciones. La prueba de marcadores no valida esas asignaciones.
+se usan en favoritos; Alert 2 y Alert 3 se asignan al vigía de enemigos por
+círculos (más de 50 metros y hasta 50 metros, respectivamente). Alert 1 y los
+seis numerados quedan para futuras asignaciones. El jugador confirma el vigía en Kenshi el 10 de septiembre; ver [vigía de enemigos](../../../docs/vigia-enemigos.md).
 
 Todos los WAV tienen **300 ms exactos**, incluidas sus pausas internas:
 14.400 muestras, PCM lineal de **16 bits**, **48.000 Hz**, **mono**.

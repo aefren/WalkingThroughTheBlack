@@ -35,8 +35,8 @@ namespace
             lastVolume(0), lastFrequency(0) {}
     };
     IDirectSound8* g_device = NULL;
-    Wave g_waves[3];
-    std::map<unsigned, Voice> g_voices;
+    Wave g_waves[5];
+    std::map<std::pair<MarkerAudio::Owner, unsigned>, Voice> g_voices;
 
     unsigned U16(const char* bytes)
     {
@@ -52,7 +52,7 @@ namespace
     {
         Wave& wave = g_waves[tag - 1];
         if (!wave.samples.empty()) return true;
-        const wchar_t* names[] = { L"focus1.wav", L"focus2.wav", L"focus3.wav" };
+        const wchar_t* names[] = { L"focus1.wav", L"focus2.wav", L"focus3.wav", L"alert2.wav", L"alert3.wav" };
         const std::wstring path = Paths::ModuleFolder() + L"\\sounds\\sonar\\" + names[tag - 1];
         std::ifstream file(path.c_str(), std::ios::binary | std::ios::ate);
         if (!file.is_open()) return false;
@@ -98,7 +98,7 @@ namespace
             dataSize == 0 || dataSize % 2 != 0) return false;
         wave.samples.assign(bytes.begin() + dataAt, bytes.begin() + dataAt + dataSize);
         wave.format = format;
-        Log::Write("Marker audio: loaded focus" + Text::Number(tag) + ", " +
+        Log::Write("Marker audio: loaded sound " + Text::Number(tag) + ", " +
             Text::Number(format.nSamplesPerSec) + " Hz; " + Text::Number(dataSize) + " bytes.");
         return true;
     }
@@ -138,7 +138,7 @@ namespace
         if (!voice.traced || mismatch || pan != voice.lastPan ||
             volume != voice.lastVolume || frequency != voice.lastFrequency)
         {
-            Log::Write("Marker audio: voice " + Text::Number(id) + " focus" + Text::Number(voice.tag) +
+            Log::Write("Marker audio: voice " + Text::Number(id) + " sound " + Text::Number(voice.tag) +
                 "; native/requested pan " + Text::Signed(pan) + "/" + Text::Signed(requestedPan) +
                 " cB, volume " + Text::Signed(volume) + "/" + Text::Signed(requestedVolume) +
                 " cB, frequency " + Text::Number(frequency) + "/" + Text::Number(requestedFrequency) +
@@ -153,9 +153,9 @@ namespace
 
 namespace MarkerAudio
 {
-    void Remove(unsigned id)
+    void Remove(unsigned id, Owner owner)
     {
-        const std::map<unsigned, Voice>::iterator it = g_voices.find(id);
+        const std::map<std::pair<MarkerAudio::Owner, unsigned>, Voice>::iterator it = g_voices.find(std::make_pair(owner, id));
         if (it == g_voices.end()) return;
         if (it->second.buffer != NULL)
         {
@@ -165,12 +165,12 @@ namespace MarkerAudio
         g_voices.erase(it);
     }
 
-    bool Prepare(unsigned id, unsigned tag)
+    bool Prepare(unsigned id, unsigned tag, Owner owner)
     {
         try
         {
-            if (tag < 1 || tag > 3) return false;
-            const std::map<unsigned, Voice>::const_iterator it = g_voices.find(id);
+            if (tag < 1 || tag > 5) return false;
+            const std::map<std::pair<MarkerAudio::Owner, unsigned>, Voice>::const_iterator it = g_voices.find(std::make_pair(owner, id));
             if (it != g_voices.end() && it->second.tag == tag) return true;
             if (!Load(tag)) return false;
             if (g_device == NULL)
@@ -199,9 +199,9 @@ namespace MarkerAudio
             if (FAILED(g_device->CreateSoundBuffer(&desc, &voice.buffer, NULL))) return false;
             if (!Fill(voice)) { voice.buffer->Release(); return false; }
             // Do not discard a functioning tag if its replacement cannot load.
-            try { g_voices.insert(std::make_pair(id, Voice())); }
+            try { g_voices.insert(std::make_pair(std::make_pair(owner, id), Voice())); }
             catch (...) { voice.buffer->Release(); return false; }
-            Voice& destination = g_voices.find(id)->second;
+            Voice& destination = g_voices.find(std::make_pair(owner, id))->second;
             if (destination.buffer != NULL)
             {
                 destination.buffer->Stop();
@@ -213,9 +213,9 @@ namespace MarkerAudio
         catch (...) { return false; }
     }
 
-    bool Update(unsigned id, float pan, float pitch, float volume, bool play)
+    bool Update(unsigned id, float pan, float pitch, float volume, bool play, Owner owner)
     {
-        const std::map<unsigned, Voice>::iterator it = g_voices.find(id);
+        const std::map<std::pair<MarkerAudio::Owner, unsigned>, Voice>::iterator it = g_voices.find(std::make_pair(owner, id));
         if (it == g_voices.end()) return false;
         Voice& voice = it->second;
         DWORD status = 0;
@@ -241,19 +241,23 @@ namespace MarkerAudio
         return true;
     }
 
-    void Stop(unsigned id)
+    void Stop(unsigned id, Owner owner)
     {
-        const std::map<unsigned, Voice>::iterator it = g_voices.find(id);
+        const std::map<std::pair<MarkerAudio::Owner, unsigned>, Voice>::iterator it = g_voices.find(std::make_pair(owner, id));
         if (it != g_voices.end()) it->second.buffer->Stop();
     }
-    void StopAll()
+    void StopAll(Owner owner)
     {
-        for (std::map<unsigned, Voice>::iterator it = g_voices.begin(); it != g_voices.end(); ++it)
-            it->second.buffer->Stop();
+        for (std::map<std::pair<MarkerAudio::Owner, unsigned>, Voice>::iterator it = g_voices.begin(); it != g_voices.end(); ++it)
+            if (it->first.first == owner) it->second.buffer->Stop();
     }
-    void Reset()
+    void Reset(Owner owner)
     {
-        while (!g_voices.empty()) Remove(g_voices.begin()->first);
-        if (g_device != NULL) { g_device->Release(); g_device = NULL; }
+        for (std::map<std::pair<Owner, unsigned>, Voice>::iterator it = g_voices.begin(); it != g_voices.end(); )
+        {
+            const std::pair<Owner, unsigned> key = (it++)->first;
+            if (key.first == owner) Remove(key.second, owner);
+        }
+        if (g_voices.empty() && g_device != NULL) { g_device->Release(); g_device = NULL; }
     }
 }

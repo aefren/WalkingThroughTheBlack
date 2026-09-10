@@ -50,6 +50,28 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Vigía de enemigos por círculos (10 sep 2026, funcionamiento confirmado).**
+Alt+Mayús+W activa/desactiva y persiste el interruptor; Alt+W escanea y anuncia
+cantidades por nombre nativo, incluso desactivado. Cada 2 segundos configurables,
+consulta hostiles nativos hasta 100 metros y aplica greedy set cover con círculos
+de 25 metros: máxima cobertura pendiente, pertenencia única, sin dependencias.
+Un sonido por grupo desde su enemigo más cercano: Alert 3 hasta 50 m inclusive,
+Alert 2 por encima; mismo paneo, pitch y volumen de Alt+F. Turnos separados 500 ms,
+sin acumular pulsos ni reiniciar pendientes al reescanear. Favoritos y alertas
+conservan voces independientes; menús/carga/foco suspenden, pausa manual mantiene.
+El vigía anterior solo pierde la detección de enemigos; conserva los otros avisos.
+Release x64 v100 /W4 /WX, cero errores/avisos. 16.284 comprobaciones bilingües
+sobre código real con frontera de juego/audio simulada y 42 del reproductor con
+WAV reales/controlador simulado pasan; diez claves y parámetros coinciden.
+Instalada por tools/dev-install.ps1; DLL/español/Alert 2/3 coinciden por SHA-256;
+140 archivos protegidos, incluidas partidas, CFG y favoritos, conservados.
+El jugador confirma funcionamiento y autoriza el commit tras revisar el log.
+Sesión 15:23–15:43: ocho enemigos en uno/dos grupos, conteo 7 Hungry bandit y
+1 Hungry bandit leader, 92 pulsos con umbral correcto y favoritos simultáneos.
+Sin excepciones ni fallos de voz/audio registrados. No valida todos los casos
+de carga, radio exacto, multitudes ni coste de las consultas.
+Detalles: `docs/vigia-enemigos.md`.
+
 **Tiempo/clima: cierre al cargar corregido (9 sep 2026, pendiente con NVDA).**
 Volcado de las 15:40:31: acceso nulo a 0x98 en Kenshi+0x9e91b1 dentro de
 addWeatherListener, con el receptor del mod. La primera consulta confundía

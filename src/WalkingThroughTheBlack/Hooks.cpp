@@ -12,6 +12,7 @@
 #include "L10n.h"
 #include "Log.h"
 #include "Markers.h"
+#include "HostileWatcher.h"
 #include "Options.h"
 #include "Text.h"
 #include "Version.h"
@@ -61,8 +62,8 @@ namespace
     // RE_Kenshi executable); the return value and arguments are untouched.
     struct EnvironmentLoadScope
     {
-        explicit EnvironmentLoadScope(const char* reason) { Environment::BeginLoad(reason); }
-        ~EnvironmentLoadScope() { Environment::EndLoad(); }
+        explicit EnvironmentLoadScope(const char* reason) { HostileWatcher::BeginLoad(); Environment::BeginLoad(reason); }
+        ~EnvironmentLoadScope() { Environment::EndLoad(); HostileWatcher::EndLoad(); }
     };
 
     int SaveGameHook(SaveManager* self, const std::string& location, const std::string& name)
@@ -222,6 +223,7 @@ namespace
         {
             Log::Write("Hooks: the title screen was built.");
             Markers::Reset("title screen");
+            HostileWatcher::Reset();
             Environment::Reset("title screen");
             RegisterTitleFlow(screen);
         }

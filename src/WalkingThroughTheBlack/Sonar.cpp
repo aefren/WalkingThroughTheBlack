@@ -284,10 +284,12 @@ namespace
     }
 
     void Query(Character* selected, Filter filter, Entries& entries,
-               std::string& location, bool audit = true, bool describe = true)
+               std::string& location, bool audit = true, bool describe = true,
+               unsigned radiusMetres = 0, bool* partial = NULL)
     {
         entries.clear();
         location.clear();
+        if (partial != NULL) *partial = false;
 
         const Ogre::Vector3 origin = selected->getPosition();
         Viewpoint from;
@@ -310,7 +312,7 @@ namespace
                    Text::Number(Config::SonarUnitsPerMetre()) + ".");
 
         const float radius =
-            static_cast<float>(Config::SonarRadiusMetres()) *
+            static_cast<float>(radiusMetres != 0 ? radiusMetres : Config::SonarRadiusMetres()) *
             static_cast<float>(Config::SonarUnitsPerMetre());
         const int maximum = static_cast<int>(Config::SonarMaxResults());
         std::set<RootObject*> seen;
@@ -487,6 +489,7 @@ namespace
             ::ou->getCharactersWithinSphere(found, origin, radius,
                                             radius / 3.0f, radius / 10.0f,
                                             maximum, maximum, selected);
+            if (partial != NULL && found.size() >= static_cast<size_t>(maximum)) *partial = true;
             for (size_t i = 0; i < found.size(); ++i)
             {
                 RootObject* object = found[static_cast<unsigned int>(i)];
@@ -504,6 +507,7 @@ namespace
         std::sort(entries.begin(), entries.end(), ByDistance());
         if (entries.size() > Config::SonarMaxResults())
         {
+            if (partial != NULL) *partial = true;
             entries.resize(Config::SonarMaxResults());
         }
     }
@@ -1264,6 +1268,20 @@ namespace
 
 namespace Sonar
 {
+    bool FindHostiles(unsigned radiusMetres, std::vector<hand>& targets, bool& partial)
+    {
+        targets.clear();
+        partial = false;
+        Character* selected = SelectedCharacter();
+        if (selected == NULL || !selected->isValid() || ::ou == NULL || ::ou->player == NULL)
+            return false;
+        Entries entries;
+        std::string location;
+        Query(selected, FilterHostiles, entries, location, false, false, radiusMetres, &partial);
+        for (size_t i = 0; i < entries.size(); ++i) targets.push_back(entries[i].handle);
+        return true;
+    }
+
     void FindAvailableTargets(const std::vector<hand>& targets,
                               std::vector<bool>& available)
     {

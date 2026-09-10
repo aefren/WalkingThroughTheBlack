@@ -269,15 +269,15 @@ namespace Config
     // fight carries on without the player.
     unsigned WatchMaxSpoken();
 
-    // How close a hostile has to come before it is announced, in metres, and
-    // how often that question is asked. Zero metres turns the scan off.
-    //
-    // A scan is a world query rather than a field read, so it runs on a timer
-    // instead of every frame. Somebody already announced keeps their place
-    // until they are half as far again as this, which is what stops a patrol
-    // pacing the edge of the radius from being announced over and over.
-    unsigned WatchHostileMetres();
+    // Timed enemy scans and greedy fixed-radius circles. Independent of the
+    // squad's health/task watcher; audio reuses the marker spatial settings.
     unsigned WatchScanSeconds();
+    const std::string& KeyHostileWatchToggle();
+    const std::string& KeyHostileWatchScan();
+    unsigned HostileWatchRadiusMetres();
+    unsigned HostileWatchGroupMetres();
+    unsigned HostileWatchNearMetres();
+    unsigned HostileWatchStaggerMs();
 
     // Blood levels worth a word, as percentages of the character's own
     // maximum, highest first.

@@ -36,6 +36,22 @@ you, walk to objects or arbitrary ground, and choose a deliberately small set of
 contextual orders. This is still an early gameplay layer, not yet a playable
 campaign.
 
+### Enemy alerts
+
+Enemy alerts are available in the world with **Alt+Shift+W** to toggle automatic
+watching and **Alt+W** to scan immediately and hear totals per native enemy name.
+The toggle starts off and is remembered in `hostile-watch.cfg` inside the mod.
+Every two real seconds, by default, enemies within 100 metres of the selected
+character are grouped by greedy coverage with **25-metre-radius circles**.
+Each group plays one sound from its nearest live enemy: Alert 3 at 50 metres
+or less, Alert 2 farther away, with the same camera-relative panning, pitch and
+volume as favourites. Each enemy belongs to one group; lone enemies also sound.
+Rounds use staggered turns and repeat while enemies remain detected. Manual
+pause keeps the audio; menus and loss of foreground suspend it. Other squad
+health, combat and task announcements remain available. Range, circle radius,
+interval, threshold and keys are configurable. Player-confirmed in Kenshi
+with NVDA; evidence and limitations: [enemy watcher](docs/vigia-enemigos.md).
+
 ### Menu controls
 
 - Down arrow or Tab: next item. Up arrow or Shift+Tab: previous item.

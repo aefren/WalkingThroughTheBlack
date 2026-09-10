@@ -119,17 +119,6 @@ namespace
                     seenThisTick(false) {}
     };
 
-    // A hostile the player has already been told about, so a patrol standing
-    // at the edge of the radius is announced once and not on every scan.
-    struct Neighbour
-    {
-        unsigned index;
-        unsigned serial;
-        bool seenThisScan;
-
-        Neighbour() : index(0), serial(0), seenThisScan(false) {}
-    };
-
     // One thing to say, collected during a tick and dealt with at the end of
     // it. Recording happens for all of them; speaking happens for as many as
     // the budget allows, highest priority first.
@@ -143,25 +132,10 @@ namespace
     };
 
     std::vector<Watched> g_watched;
-    std::vector<Neighbour> g_neighbours;
     std::vector<Event> g_events;
     std::vector<unsigned> g_bloodBands;
     bool g_bandsParsed = false;
-    DWORD g_lastScan = 0;
     DWORD g_lastVitals = 0;
-
-    // Whether a scan has been written to the log since the last reset, and how
-    // many hostiles the previous one had in the ring.
-    //
-    // These exist because the first session's log could not answer "did the
-    // scan run and find nothing, or did it never run?" -- both looked like
-    // silence, which is the exact mistake this project already paid for once
-    // in the explorer, where a null meant "nothing there" and "could not ask"
-    // at the same time. A scan now writes a line the first time it runs and
-    // whenever the answer changes, and stays quiet only while repeating
-    // itself.
-    bool g_scanLogged = false;
-    unsigned g_lastInRing = 0;
 
     // ---------------------------------------------------------------- helpers
 
@@ -297,19 +271,6 @@ namespace
             if (g_watched[i].index == index && g_watched[i].serial == serial)
             {
                 return &g_watched[i];
-            }
-        }
-        return NULL;
-    }
-
-    Neighbour* FindNeighbour(unsigned index, unsigned serial)
-    {
-        for (std::size_t i = 0; i < g_neighbours.size(); ++i)
-        {
-            if (g_neighbours[i].index == index &&
-                g_neighbours[i].serial == serial)
-            {
-                return &g_neighbours[i];
             }
         }
         return NULL;
@@ -472,179 +433,6 @@ namespace
         }
     }
 
-    // ----------------------------------------------------------- the hostiles
-
-    // Hostiles are scanned around the SELECTED character and their bearings
-    // are given from that character, which is a limitation worth writing down:
-    // a base being approached while the player is elsewhere is not covered.
-    // One query on a timer is what this costs, and the selected character is
-    // the one the player is thinking about; scanning around every group is the
-    // next version of this function, not this one.
-    void ScanHostiles(DWORD now)
-    {
-        const unsigned reach = Config::WatchHostileMetres();
-        if (reach == 0)
-        {
-            return;
-        }
-        const DWORD interval = Config::WatchScanSeconds() * 1000u;
-        if (g_lastScan != 0 && now - g_lastScan < interval)
-        {
-            return;
-        }
-        g_lastScan = now;
-
-        Character* selected = ::ou->player->selectedCharacter.getCharacter();
-        if (selected == NULL || !selected->isValid())
-        {
-            return;
-        }
-
-        Bearings::View from;
-        Navigation::ReadView(selected, from);
-        const Ogre::Vector3 origin = selected->getPosition();
-        const float radius = Bearings::Units(reach);
-
-        for (std::size_t i = 0; i < g_neighbours.size(); ++i)
-        {
-            g_neighbours[i].seenThisScan = false;
-        }
-
-        // Asked for HALF AS FAR AGAIN as the announcing radius, and that is
-        // the hysteresis rather than a decoration on it. Somebody already
-        // announced keeps their place until they are outside this wider ring;
-        // if the query stopped at the announcing radius instead, a hostile
-        // standing on the boundary would fall out of the answer, be forgotten,
-        // and be announced again on the next scan -- every two seconds, for as
-        // long as they stood there. The forgetting has to happen further out
-        // than the announcing, so the two distances cannot be the same one.
-        const float keep = radius * 1.5f;
-        lektor<RootObject*> found;
-        ::ou->getCharactersWithinSphere(found, origin, keep, keep / 3.0f,
-                                        keep / 10.0f, 64, 64, selected);
-
-        unsigned arrivals = 0;
-        unsigned inRing = 0;
-        std::string nearestName;
-        float nearestDistance = 0.0f;
-        unsigned nearestClock = 12;
-        int nearestFloors = 0;
-
-        for (std::size_t i = 0; i < found.size(); ++i)
-        {
-            RootObject* object = found[static_cast<unsigned int>(i)];
-            if (object == NULL || !object->isValid())
-            {
-                continue;
-            }
-            Character* character = dynamic_cast<Character*>(object);
-            if (character == NULL || !::ou->player->isEnemy(character))
-            {
-                continue;
-            }
-            // Somebody already on the floor is not an approach. They are in
-            // the sonar for whoever wants them, and announcing them here would
-            // turn every walk across a battlefield into a stream of arrivals.
-            if (character->isDead() || character->isUnconcious())
-            {
-                continue;
-            }
-
-            const Ogre::Vector3 position = character->getPosition();
-            const float distance = Bearings::Distance(from.x, from.z,
-                                                      position.x, position.z);
-            const hand handle = character->getHandle();
-            Neighbour* known = FindNeighbour(handle.index, handle.serial);
-            ++inRing;
-
-            if (known != NULL)
-            {
-                if (distance <= keep)
-                {
-                    known->seenThisScan = true;
-                }
-                continue;
-            }
-            // Inside the wider ring but not yet inside the announcing one:
-            // seen, not arrived. Nothing is remembered about them either, so
-            // that walking in properly is still news.
-            if (distance > radius)
-            {
-                continue;
-            }
-
-            Neighbour fresh;
-            fresh.index = handle.index;
-            fresh.serial = handle.serial;
-            fresh.seenThisScan = true;
-            g_neighbours.push_back(fresh);
-
-            if (arrivals == 0 || distance < nearestDistance)
-            {
-                nearestName = character->getName();
-                nearestDistance = distance;
-                nearestClock = Bearings::Clock(from, position.x, position.z);
-                nearestFloors = character->getFloor() - from.floor;
-            }
-            ++arrivals;
-            Log::Write("Watcher: hostile " + character->getName() + " at " +
-                       Text::Signed(static_cast<long long>(distance)) +
-                       " units, floor " +
-                       Text::Signed(
-                           static_cast<long long>(character->getFloor())) +
-                       ".");
-        }
-
-        for (std::size_t i = g_neighbours.size(); i > 0; --i)
-        {
-            if (!g_neighbours[i - 1].seenThisScan)
-            {
-                g_neighbours.erase(g_neighbours.begin() +
-                                   static_cast<std::ptrdiff_t>(i - 1));
-            }
-        }
-
-        // The scan says so even when the answer is nothing, at least once and
-        // then whenever it changes. A watcher that only writes a line when it
-        // finds something cannot be told apart from a watcher that never ran,
-        // and the first thing anybody asks of a quiet session is which of the
-        // two it was.
-        if (!g_scanLogged || inRing != g_lastInRing || arrivals > 0)
-        {
-            g_scanLogged = true;
-            g_lastInRing = inRing;
-            Log::Write("Watcher: scanned " +
-                       Text::Number(static_cast<unsigned long long>(
-                           found.size())) +
-                       " characters within " +
-                       Text::Decimal(keep, 0) + " units of " +
-                       selected->getName() + "; " + Text::Number(inRing) +
-                       " hostile, " + Text::Number(arrivals) + " new.");
-        }
-
-        if (arrivals == 0)
-        {
-            return;
-        }
-
-        // One utterance, not one per hostile. A patrol of twelve arriving
-        // together is a single fact -- twelve hostiles -- and the list is one
-        // key away for whoever wants the rest of it. What the sentence has to
-        // carry is the count and where the nearest one of them is.
-        const std::string count = L10n::Format(
-            arrivals == 1 ? "watch.hostile_one" : "watch.hostile_many",
-            Text::Number(arrivals));
-        if (nearestName.empty())
-        {
-            nearestName = L10n::T("sonar.unnamed");
-        }
-        const std::string where = Bearings::Append(
-            nearestName,
-            Bearings::Bearing(nearestClock, Bearings::Metres(nearestDistance),
-                              nearestFloors));
-        Emit(Bearings::Append(count, where), Normal, "watch-hostiles");
-    }
-
     // ------------------------------------------------------------- the vitals
 
     // A slow trace of the selected character's raw numbers.
@@ -782,7 +570,6 @@ namespace Watcher
             const DWORD settle = Config::WatchSettleMs();
 
             ReadPeople(now, settle);
-            ScanHostiles(now);
             LogVitals(now);
             Deliver();
         }
@@ -797,12 +584,8 @@ namespace Watcher
     void Reset()
     {
         g_watched.clear();
-        g_neighbours.clear();
         g_events.clear();
-        g_lastScan = 0;
         g_lastVitals = 0;
-        g_scanLogged = false;
-        g_lastInRing = 0;
         // The bands are read from config once and survive a reload; only the
         // campaign's own state is forgotten here.
     }

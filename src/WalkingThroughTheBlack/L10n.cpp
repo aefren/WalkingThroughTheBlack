@@ -712,6 +712,16 @@ namespace
         // the person first -- in a squad, who it happened to is what decides
         // whether the rest of the sentence matters.
         { "watch.goal",                "{0}: {1}" },
+        { "hostile_watch.on",          "Enemy watcher on" },
+        { "hostile_watch.off",         "Enemy watcher off" },
+        { "hostile_watch.empty",       "No enemies detected" },
+        { "hostile_watch.partial_empty", "Partial scan. No enemies detected in the returned results" },
+        { "hostile_watch.unavailable", "Enemy scan unavailable" },
+        { "hostile_watch.audio_failed", "Enemy alert sound unavailable. Press the scan key to retry" },
+        { "hostile_watch.save_failed", "Enemy watcher preference could not be saved" },
+        { "hostile_watch.named_count", "{0} {1}" },
+        { "hostile_watch.list",        "{0}, {1}" },
+        { "hostile_watch.partial",     "Partial scan. {0}" },
         { "watch.combat_entered",      "{0} is in combat" },
         { "watch.combat_left",         "{0} is out of combat" },
         { "watch.unconscious",         "{0} is unconscious" },

@@ -52,6 +52,8 @@ namespace Keys
         MarkerMenu,
         MarkerPrevious,
         MarkerNext,
+        HostileWatchToggle,
+        HostileWatchScan,
         SonarSettings,
         SonarCategoryPrevious,
         SonarCategoryNext,

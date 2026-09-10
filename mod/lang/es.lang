@@ -559,6 +559,16 @@ stat.medic = Medicina de campaña
 # después entre sus vecinas. Por eso el nombre va primero: en una escuadra,
 # a quién le pasó es lo que decide si el resto de la frase importa.
 watch.goal = {0}: {1}
+hostile_watch.on = Vigilancia de enemigos activada
+hostile_watch.off = Vigilancia de enemigos desactivada
+hostile_watch.empty = No se detectan enemigos
+hostile_watch.partial_empty = Escaneo parcial. No se detectan enemigos en los resultados recibidos
+hostile_watch.unavailable = Escaneo de enemigos no disponible
+hostile_watch.audio_failed = Sonido de alerta de enemigos no disponible. Pulsa la tecla de escaneo para reintentar
+hostile_watch.save_failed = No se pudo guardar la preferencia de vigilancia de enemigos
+hostile_watch.named_count = {0} {1}
+hostile_watch.list = {0}, {1}
+hostile_watch.partial = Escaneo parcial. {0}
 watch.combat_entered = {0} está en combate
 watch.combat_left = {0} salió del combate
 watch.unconscious = {0} está inconsciente

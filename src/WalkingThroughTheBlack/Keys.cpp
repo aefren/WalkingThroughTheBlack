@@ -372,6 +372,10 @@ namespace Keys
                  "key_explorer_item_next", false);
             Bind(g_worldBindings, Config::KeyMarkerMenu(), MarkerMenu, "key_marker_menu", false);
             Bind(g_gameplayBindings, Config::KeyMarkerMenu(), MarkerMenu, "key_marker_menu", false);
+            Bind(g_worldBindings, Config::KeyHostileWatchToggle(), HostileWatchToggle, "key_hostile_watch_toggle", false);
+            Bind(g_gameplayBindings, Config::KeyHostileWatchToggle(), HostileWatchToggle, "key_hostile_watch_toggle", false);
+            Bind(g_worldBindings, Config::KeyHostileWatchScan(), HostileWatchScan, "key_hostile_watch_scan", false);
+            Bind(g_gameplayBindings, Config::KeyHostileWatchScan(), HostileWatchScan, "key_hostile_watch_scan", false);
             Bind(g_worldBindings, Config::KeyMarkerPrevious(), MarkerPrevious, "key_marker_previous", false);
             Bind(g_worldBindings, Config::KeyMarkerNext(), MarkerNext, "key_marker_next", false);
             Bind(g_worldBindings, Config::KeySonarCategoryPrevious(), SonarCategoryPrevious,
@@ -536,6 +540,8 @@ namespace Keys
         case MarkerMenu: return "marker_menu";
         case MarkerPrevious: return "marker_previous";
         case MarkerNext: return "marker_next";
+        case HostileWatchToggle: return "hostile_watch_toggle";
+        case HostileWatchScan: return "hostile_watch_scan";
         case SonarSettings:   return "sonar settings";
         case SonarCategoryPrevious: return "previous sonar category";
         case SonarCategoryNext: return "next sonar category";

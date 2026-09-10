@@ -12,6 +12,13 @@
 
 ---
 
+### 10 sep 2026: vigía de enemigos por círculos
+
+Alt+Mayús+W activa la detección automática y Alt+W anuncia cantidades por nombre.
+Greedy set cover de radio 25 metros, un sonido espacial por grupo, misma mezcla
+que los favoritos; conserva los demás avisos del vigía. Compilado e instalado,
+confirmado por el jugador tras la prueba con NVDA. Diseño y comprobaciones en [vigía de enemigos](vigia-enemigos.md).
+
 ### 9 sep 2026: avisos de tiempo y clima
 
 `Environment` anuncia las cuatro fronteras de seis horas y los cambios de clima

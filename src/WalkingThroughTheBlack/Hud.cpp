@@ -16,6 +16,7 @@
 #include "Log.h"
 #include "Loot.h"
 #include "Markers.h"
+#include "HostileWatcher.h"
 #include "Modal.h"
 #include "Navigation.h"
 #include "Pack.h"
@@ -474,6 +475,7 @@ namespace Hud
             TargetInfo::Reset();
             Sonar::Reset();
             Markers::HudRebuilt();
+            HostileWatcher::Reset();
             Environment::Suspend();
             SonarSettings::Reset();
             Journal::Reset();
@@ -507,6 +509,7 @@ namespace Hud
             if (::key == NULL || ::key->keyboard == NULL)
             {
                 Markers::Tick(false);
+                HostileWatcher::Suspend();
                 Environment::Suspend();
                 return;
             }
@@ -519,6 +522,7 @@ namespace Hud
             Camera::Tick(canExplore);
             Explorer::Tick(canExplore);
             Markers::Tick(canExplore);
+            HostileWatcher::Tick(canExplore);
             Navigation::Tick();
             Watcher::Tick();
             Environment::Tick(mainbar, canExplore);
@@ -727,7 +731,15 @@ namespace Hud
                         g_down[code] = down;
                         continue;
                     }
-                    if (action == Keys::MarkerMenu)
+                    if (action == Keys::HostileWatchToggle || action == Keys::HostileWatchScan)
+                    {
+                        if (CanExplore(mainbar))
+                        {
+                            if (action == Keys::HostileWatchToggle) HostileWatcher::Toggle();
+                            else HostileWatcher::Scan();
+                        }
+                    }
+                    else if (action == Keys::MarkerMenu)
                     {
                         if (CanExplore(mainbar))
                             Speech::Say(L10n::T("markers.no_target"), Speech::Interrupt, "markers");

@@ -146,11 +146,13 @@ namespace
     // arriving five seconds after the thing it describes.
     unsigned g_watchMaxSpoken = 3;
 
-    // Forty metres, which at the measured scale is 400 world units: far enough
-    // to hear a patrol before it is on top of you, close enough that a busy
-    // town is not one long announcement. Two seconds between scans because a
-    // person walks a few metres in that time.
-    unsigned g_watchHostileMetres = 40;
+    // Enemy alerts: fixed-radius circles, rescanned in real seconds.
+    std::string g_keyHostileWatchToggle = "alt+shift+w";
+    std::string g_keyHostileWatchScan = "alt+w";
+    unsigned g_hostileWatchRadiusMetres = 100;
+    unsigned g_hostileWatchGroupMetres = 25;
+    unsigned g_hostileWatchNearMetres = 50;
+    unsigned g_hostileWatchStaggerMs = 500;
     unsigned g_watchScanSeconds = 2;
 
     // Three quarters, half and a quarter. Coarse on purpose: this is meant to
@@ -537,8 +539,14 @@ namespace Config
             ReadNumber(values, "weather_settle_ms", 0, 10000, g_weatherSettleMs);
             ReadNumber(values, "watch_settle_ms", 0, 10000, g_watchSettleMs);
             ReadNumber(values, "watch_max_spoken", 1, 20, g_watchMaxSpoken);
-            ReadNumber(values, "watch_hostile_metres", 0, 500,
-                       g_watchHostileMetres);
+            ReadText(values, "key_hostile_watch_toggle", g_keyHostileWatchToggle);
+            ReadText(values, "key_hostile_watch_scan", g_keyHostileWatchScan);
+            ReadNumber(values, "hostile_watch_radius_metres", 1, 1000, g_hostileWatchRadiusMetres);
+            ReadNumber(values, "hostile_watch_group_metres", 1, 1000, g_hostileWatchGroupMetres);
+            ReadNumber(values, "hostile_watch_near_metres", 1, 1000, g_hostileWatchNearMetres);
+            ReadNumber(values, "hostile_watch_stagger_ms", 1, 10000, g_hostileWatchStaggerMs);
+            if (values.find("watch_hostile_metres") != values.end())
+                Log::Write("Config: watch_hostile_metres retired; use hostile_watch_radius_metres and Alt+Shift+W.");
             ReadNumber(values, "watch_scan_seconds", 1, 60,
                        g_watchScanSeconds);
             ReadText(values, "watch_blood_percents", g_watchBloodPercents);
@@ -723,7 +731,12 @@ namespace Config
     unsigned WeatherSettleMs()              { return g_weatherSettleMs; }
     unsigned WatchSettleMs()                { return g_watchSettleMs; }
     unsigned WatchMaxSpoken()               { return g_watchMaxSpoken; }
-    unsigned WatchHostileMetres()           { return g_watchHostileMetres; }
+    const std::string& KeyHostileWatchToggle() { return g_keyHostileWatchToggle; }
+    const std::string& KeyHostileWatchScan() { return g_keyHostileWatchScan; }
+    unsigned HostileWatchRadiusMetres() { return g_hostileWatchRadiusMetres; }
+    unsigned HostileWatchGroupMetres() { return g_hostileWatchGroupMetres; }
+    unsigned HostileWatchNearMetres() { return g_hostileWatchNearMetres; }
+    unsigned HostileWatchStaggerMs() { return g_hostileWatchStaggerMs; }
     unsigned WatchScanSeconds()             { return g_watchScanSeconds; }
     const std::string& WatchBloodPercents() { return g_watchBloodPercents; }
     unsigned WatchVitalsLogSeconds()        { return g_watchVitalsLogSeconds; }

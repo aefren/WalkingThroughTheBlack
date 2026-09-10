@@ -38,6 +38,10 @@ namespace Sonar
     void FindAvailableTargets(const std::vector<hand>& targets,
                               std::vector<bool>& available);
 
+    // Same native character query/category rules, without changing any cursor.
+    // A saturated native query is conservatively reported as partial.
+    bool FindHostiles(unsigned radiusMetres, std::vector<hand>& targets, bool& partial);
+
     // Reuse the same orders for an explicit target held by another world
     // cursor. These never rescan or replace sonar rows, category or live focus.
     // Enter preserves the player's pause; the action menu borrows a modal

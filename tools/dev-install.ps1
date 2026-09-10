@@ -30,6 +30,8 @@ try {
     # on every reinstall is how a mod loses the trust of the person using it, and
     # here the same rule stops a dev iteration from wiping the cfg being tested.
     $payload = @(
+        @{ From = (Join-Path $Repo 'mod\sounds\sonar\alert2.wav'); To = 'sounds\sonar\alert2.wav' },
+        @{ From = (Join-Path $Repo 'mod\sounds\sonar\alert3.wav'); To = 'sounds\sonar\alert3.wav' },
         @{ From = (Join-Path $Repo 'mod\sounds\sonar\focus1.wav'); To = 'sounds\sonar\focus1.wav' },
         @{ From = (Join-Path $Repo 'mod\sounds\sonar\focus2.wav'); To = 'sounds\sonar\focus2.wav' },
         @{ From = (Join-Path $Repo 'mod\sounds\sonar\focus3.wav'); To = 'sounds\sonar\focus3.wav' },
