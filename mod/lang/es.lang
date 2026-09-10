@@ -1,5 +1,20 @@
 # Walking Through the Black - traduccion al espanol.
 # Menú de pausa y opciones nativas.
+environment.time = Hora: {0}
+environment.morning = Son las 6 de la mañana
+environment.noon = Son las 12 del mediodía
+environment.evening = Son las 6 de la tarde
+environment.midnight = Son las 12 de la noche
+environment.weather = Clima: {0}
+environment.normal = normal
+environment.sandstorm = tormenta de arena
+environment.rain = lluvia
+environment.acid_rain = lluvia ácida
+environment.acid = clima ácido
+environment.burning = clima abrasador
+environment.gas = gas
+environment.unavailable = Clima no disponible
+
 screen.pause = Menú de pausa
 screen.options = Opciones
 pause.not_supported = {0}. Esta sección todavía no es accesible

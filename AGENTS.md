@@ -50,6 +50,25 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Tiempo/clima: cierre al cargar corregido (9 sep 2026, pendiente con NVDA).**
+Volcado de las 15:40:31: acceso nulo a 0x98 en Kenshi+0x9e91b1 dentro de
+addWeatherListener, con el receptor del mod. La primera consulta confundía
+bioma del terreno con región meteorológica; la búsqueda nativa devuelve nulo
+sin comprobarlo. Las 378 pruebas simuladas no reproducían ese contrato.
+Se eliminan registro/receptor/retirada. Ahora ZoneMap del seleccionado → sector
+→ grupo → WeatherRegion obtiene la instancia existente, sin mutaciones ni
+punteros retenidos. Dos enlaces opacos se leen con ReadProcessMemory y guarda
+PE del ejecutable Steam 1.0.65 comprobado; faltantes/otros ejecutables devuelven
+clima no disponible. Comprueba límites del sector y vínculo inverso regional.
+Conserva los cuatro horarios y Mayús+T; hora/clima NO van a Alt+D.
+Release x64 v100 /W4 /WX instalada sin errores ni avisos. 402 comprobaciones
+bilingües y 28 de compatibilidad del ejecutable, con frontera de juego simulada,
+pasan; memoria válida/no legible usa ReadProcessMemory real. 14 claves coinciden;
+DLL/español verificados y 20 archivos protegidos conservados. Pendiente repetir
+Continue y escuchar Mayús+T/avisos en Kenshi. El 10 sep el jugador autoriza el commit;
+los avisos de cambio de clima siguen sin comprobar porque no ha cambiado el clima.
+Detalles y límites: `docs/tiempo-clima.md`.
+
 **Shadow Range: validación nativa durante la escritura (9 sep 2026, confirmada).**
 El jugador informa que la selección completa tampoco permite introducir 2000.
 Cuatro ediciones del log 14:21–14:22 ya contienen 9000 antes de salir del campo.

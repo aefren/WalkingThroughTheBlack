@@ -181,6 +181,7 @@
     <ClCompile Include="SonarSettings.cpp" />
     <ClCompile Include="Text.cpp" />
     <ClCompile Include="Watcher.cpp" />
+    <ClCompile Include="Environment.cpp" />
     <ClCompile Include="Widgets.cpp" />
     <ClCompile Include="World.cpp" />
   </ItemGroup>
@@ -228,6 +229,7 @@
     <ClInclude Include="Text.h" />
     <ClInclude Include="Version.h" />
     <ClInclude Include="Watcher.h" />
+    <ClInclude Include="Environment.h" />
     <ClInclude Include="Widgets.h" />
     <ClInclude Include="World.h" />
   </ItemGroup>

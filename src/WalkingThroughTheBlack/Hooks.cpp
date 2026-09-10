@@ -7,6 +7,7 @@
 #include "Conversation.h"
 #include "Game.h"
 #include "Hud.h"
+#include "Environment.h"
 #include "Journal.h"
 #include "L10n.h"
 #include "Log.h"
@@ -58,6 +59,12 @@ namespace
     // overloads. A queued request is not a completed save. Kenshi 1.0.68's
     // native implementations return zero on success (verified in the running
     // RE_Kenshi executable); the return value and arguments are untouched.
+    struct EnvironmentLoadScope
+    {
+        explicit EnvironmentLoadScope(const char* reason) { Environment::BeginLoad(reason); }
+        ~EnvironmentLoadScope() { Environment::EndLoad(); }
+    };
+
     int SaveGameHook(SaveManager* self, const std::string& location, const std::string& name)
     {
         const int result = g_saveGame(self, location, name);
@@ -72,6 +79,7 @@ namespace
 
     int LoadGameHook(SaveManager* self, const std::string& location, const std::string& name)
     {
+        EnvironmentLoadScope environmentLoad("SaveManager::loadGame");
         const int result = g_loadGame(self, location, name);
         try
         {
@@ -84,6 +92,7 @@ namespace
 
     void ResetGameHook(GameWorld* self)
     {
+        EnvironmentLoadScope environmentLoad("GameWorld::resetGame");
         try { Markers::Reset("GameWorld::resetGame"); }
         catch (...) { Log::Write("Markers: world reset callback failed."); }
         g_resetGame(self);
@@ -213,6 +222,7 @@ namespace
         {
             Log::Write("Hooks: the title screen was built.");
             Markers::Reset("title screen");
+            Environment::Reset("title screen");
             RegisterTitleFlow(screen);
         }
         catch (...)

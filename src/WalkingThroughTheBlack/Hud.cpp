@@ -3,6 +3,7 @@
 // Licensed under the GNU General Public License v3.0 or later. See LICENSE.
 
 #include "Hud.h"
+#include "Environment.h"
 #include "Behaviour.h"
 #include "Cursor.h"
 #include "Camera.h"
@@ -275,6 +276,7 @@ namespace
         {
             text = L10n::T("hud.time_unavailable");
         }
+        text = Join(text, Environment::WeatherText());
         Log::Write("HUD: time and money: " + text);
         Speech::Say(text, Speech::Interrupt, "hud-time-money");
     }
@@ -472,6 +474,7 @@ namespace Hud
             TargetInfo::Reset();
             Sonar::Reset();
             Markers::HudRebuilt();
+            Environment::Suspend();
             SonarSettings::Reset();
             Journal::Reset();
             Sheet::Reset();
@@ -504,6 +507,7 @@ namespace Hud
             if (::key == NULL || ::key->keyboard == NULL)
             {
                 Markers::Tick(false);
+                Environment::Suspend();
                 return;
             }
 
@@ -517,6 +521,7 @@ namespace Hud
             Markers::Tick(canExplore);
             Navigation::Tick();
             Watcher::Tick();
+            Environment::Tick(mainbar, canExplore);
 
             WatchPause();
 

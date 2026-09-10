@@ -195,7 +195,16 @@ states still need specific in-game verification.
   tenth. Press the same number twice to retain Kenshi's camera-focus behaviour.
 - S: selected character name, current status and goal.
 - H: hunger and health by body part.
-- Shift+T: day, time and money.
+- Shift+T: day, time, money and the weather at your selected character's location.
+  Time is also announced automatically at 6 AM, 12 PM, 6 PM and 12 AM.
+  Weather is announced when it changes, after a short settling delay. Initial
+  readings introduce the current time and weather. Automatic speech pauses
+  with the game, in menus and when Kenshi loses focus. These notices are not
+  added to Alt+D; use Shift+T to check them again, including while paused.
+  `time_speak` and `weather_speak` independently disable automatic speech.
+  A crash in the first weather query after loading has been corrected;
+  in-game screen-reader verification of the fix is pending. Weather currently
+  requires the verified Steam 1.0.65 executable; other builds retain the clock.
 - Space: pause or unpause, announcing the resulting state.
 - F2, F3 and F4: normal, fast and fastest game speed.
 - Home / End: previous / next sonar category directly during play. Categories

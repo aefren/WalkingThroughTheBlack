@@ -18,6 +18,10 @@
 // never a failure. Out-of-range numbers are clamped, not rejected.
 namespace Config
 {
+    bool TimeSpeak();
+    bool WeatherSpeak();
+    unsigned EnvironmentPollMs();
+    unsigned WeatherSettleMs();
     // Exact FCS ids or model basenames, comma-separated. No substring matching.
     const std::string& StairModels();
     unsigned StairOwnerRadiusMetres();

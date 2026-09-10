@@ -12,6 +12,23 @@
 
 ---
 
+### 9 sep 2026: avisos de tiempo y clima
+
+`Environment` anuncia las cuatro fronteras de seis horas y los cambios de clima
+regional del personaje seleccionado. Mayús+T conserva día/hora/dinero y añade
+clima, incluso en pausa. Por petición expresa, estos avisos no van a Alt+D.
+La primera instalación cerró Kenshi al consultar el clima después de Continue:
+volcado de las 15:40:31, nulo en `addWeatherListener` al confundir bioma de terreno
+con región meteorológica. Se retira la suscripción. La corrección consulta el
+sector → grupo → región del seleccionado, con enlaces nulos protegidos y
+compatibilidad limitada al ejecutable Steam 1.0.65 examinado. Otros ejecutables
+conservan el reloj; el clima queda no disponible. Release x64 v100 `/W4 /WX`
+instalada sin errores ni avisos; 402 comprobaciones bilingües y 28 de cabecera
+con frontera de juego simulada pasan; 14 claves coinciden. DLL/español verificados;
+20 archivos protegidos conservados. Pendiente repetir la carga y prueba con NVDA;
+commit autorizado el 10 sep, con avisos por cambio de clima pendientes porque
+el jugador aún no ha observado un cambio. Causa, corrección y límites: [`tiempo-clima.md`](tiempo-clima.md).
+
 ### 9 sep 2026: menú de Escape y Options
 
 Navegación hablada por los seis botones del menú de pausa, con Options y

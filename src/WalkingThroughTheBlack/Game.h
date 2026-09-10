@@ -42,6 +42,22 @@
 
 #include <core/Functions.h>
 
+#ifdef WTTB_GAME_ENVIRONMENT
+// PhysicsCollection.h also defines WeatherRegion. Keep the weather reader
+// separate, like the two SDK definitions of taskPriority below.
+class Weather;
+class WeatherRegion;
+class Season;
+#include <kenshi/Globals.h>
+#include <kenshi/GameWorld.h>
+#include <kenshi/PlayerInterface.h>
+#include <kenshi/Character.h>
+#include <kenshi/GameData.h>
+#include <kenshi/SharedKing.h>
+#include <kenshi/ZoneManager.h>
+#include <kenshi/gui/MainBarGUI.h>
+#include <kenshi/Weather.h>
+#else
 #include <kenshi/gui/TitleScreen.h>
 #include <kenshi/gui/NewGameWindow.h>
 #include <kenshi/gui/NewGameOptionsWindow.h>
@@ -92,6 +108,7 @@
 // GameWorld has no route to it at all.
 #include <kenshi/SharedKing.h>
 #include <kenshi/ZoneManager.h>
+#endif
 
 #include <mygui/MyGUI_Gui.h>
 #include <mygui/MyGUI_Widget.h>

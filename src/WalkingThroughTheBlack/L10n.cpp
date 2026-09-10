@@ -27,6 +27,20 @@ namespace
     // phrase that turns two numbers into a position.
     const Entry kEnglish[] =
     {
+        { "environment.time", "Time: {0}" },
+        { "environment.morning", "It is 6 AM" },
+        { "environment.noon", "It is 12 PM" },
+        { "environment.evening", "It is 6 PM" },
+        { "environment.midnight", "It is 12 AM" },
+        { "environment.weather", "Weather: {0}" },
+        { "environment.normal", "normal" },
+        { "environment.sandstorm", "sandstorm" },
+        { "environment.rain", "rain" },
+        { "environment.acid_rain", "acid rain" },
+        { "environment.acid", "acidic weather" },
+        { "environment.burning", "burning weather" },
+        { "environment.gas", "gas" },
+        { "environment.unavailable", "Weather unavailable" },
         { "screen.pause", "Pause menu" },
         { "screen.options", "Options" },
         { "pause.not_supported", "{0}. This section is not accessible yet" },

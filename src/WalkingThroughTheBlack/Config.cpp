@@ -131,6 +131,10 @@ namespace
     unsigned g_journalHistory = 100;
 
     bool g_watchSpeak = true;
+    bool g_timeSpeak = true;
+    bool g_weatherSpeak = true;
+    unsigned g_environmentPollMs = 500;
+    unsigned g_weatherSettleMs = 1500;
 
     // A second and a half. Long enough that Kenshi's combat mode can flicker
     // twice without producing a word, short enough that a squadmate hitting
@@ -527,6 +531,10 @@ namespace Config
             ReadNumber(values, "journal_history", 1, 1000, g_journalHistory);
 
             ReadFlag(values, "watch_speak", g_watchSpeak);
+            ReadFlag(values, "time_speak", g_timeSpeak);
+            ReadFlag(values, "weather_speak", g_weatherSpeak);
+            ReadNumber(values, "environment_poll_ms", 100, 5000, g_environmentPollMs);
+            ReadNumber(values, "weather_settle_ms", 0, 10000, g_weatherSettleMs);
             ReadNumber(values, "watch_settle_ms", 0, 10000, g_watchSettleMs);
             ReadNumber(values, "watch_max_spoken", 1, 20, g_watchMaxSpoken);
             ReadNumber(values, "watch_hostile_metres", 0, 500,
@@ -709,6 +717,10 @@ namespace Config
     bool JournalSpeak()                     { return g_journalSpeak; }
     unsigned JournalHistory()               { return g_journalHistory; }
     bool WatchSpeak()                       { return g_watchSpeak; }
+    bool TimeSpeak()                        { return g_timeSpeak; }
+    bool WeatherSpeak()                     { return g_weatherSpeak; }
+    unsigned EnvironmentPollMs()            { return g_environmentPollMs; }
+    unsigned WeatherSettleMs()              { return g_weatherSettleMs; }
     unsigned WatchSettleMs()                { return g_watchSettleMs; }
     unsigned WatchMaxSpoken()               { return g_watchMaxSpoken; }
     unsigned WatchHostileMetres()           { return g_watchHostileMetres; }
