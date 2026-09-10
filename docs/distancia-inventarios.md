@@ -1,10 +1,14 @@
 # Apertura de inventarios y alcance de transferencia
 
+Actualización del 9 sep 2026: el jugador solicita ampliar el límite compartido de recogida de recursos y personajes caídos a **15 metros espaciales inclusive**. El predeterminado y el CFG distribuido usan ahora `loot_pickup_metres = 15`; se conservan altura, comparación sin redondear y restricciones nativas. Los valores personalizados siguen prevaleciendo. Las referencias a 5 metros y sus pruebas más abajo son históricas. Pendiente de validación del nuevo alcance en Kenshi con NVDA.
+
 Revisión del 9 de septiembre de 2026. Se investigan los commits `5a583d9`
 (saqueo de personajes) y `971eb50` (inventario de recursos), el código actual,
 el log instalado y el ejecutable de Kenshi 1.0.65 que carga RE_Kenshi.
 La revisión inicial fue de lectura. La prueba posterior y el límite provisional
 solicitado por el jugador se documentan a continuación.
+
+Verificación de la ampliación: Release x64 v100 /W4 /WX compilada sin errores ni avisos e instalada mediante tools/dev-install.ps1. DLL instalada idéntica por SHA-256; 15 archivos protegidos conservados. El lector real de configuración confirma 15 metros y escala 10 con el CFG instalado. Pendiente de prueba auditiva; sin commit.
 
 ## Límite provisional de recogida: 5 metros
 

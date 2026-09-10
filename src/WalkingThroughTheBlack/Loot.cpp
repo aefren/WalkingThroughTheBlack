@@ -225,7 +225,7 @@ namespace
     bool InPickupRange(const Session& session)
     {
         // Inspection is remote; taking an item needs current physical proximity.
-        // Compare unrounded spatial distance, so height and the 5 m boundary
+        // Compare unrounded spatial distance, so height and the configured boundary
         // cannot be bypassed by the sonar's horizontal/rounded announcement.
         const Ogre::Vector3 player = session.owners[1]->getPosition();
         const Ogre::Vector3 target = session.owners[0]->getPosition();

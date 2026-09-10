@@ -1,5 +1,7 @@
 # Saqueo accesible
 
+Actualización del 9 sep 2026: el jugador solicita ampliar el límite compartido de recogida de recursos y personajes caídos a **15 metros espaciales inclusive**. El predeterminado y el CFG distribuido usan ahora `loot_pickup_metres = 15`; se conservan altura, comparación sin redondear y restricciones nativas. Los valores personalizados siguen prevaleciendo. Las referencias a 5 metros y sus pruebas más abajo son históricas. Pendiente de validación del nuevo alcance en Kenshi con NVDA.
+
 Implementado el 8 de septiembre de 2026. Apertura y recogida probadas por el jugador con NVDA; commit autorizado.
 
 Por petición del jugador, el saqueo limita provisionalmente la recogida a

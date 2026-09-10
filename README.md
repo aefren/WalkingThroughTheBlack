@@ -135,7 +135,7 @@ still need specific verification.
 
 ### Looting (opening and pickup verified with NVDA)
 
-Provisional pickup limit: **5 metres**, including height, for downed characters
+Provisional pickup limit: **15 metres**, including height, for downed characters
 and resources (`loot_pickup_metres`). You can inspect their inventories remotely.
 Trying to take an item too far away announces the limit and keeps the list open.
 Close with Backspace and move closer before trying again. Native restrictions

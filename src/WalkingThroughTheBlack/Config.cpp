@@ -82,7 +82,7 @@ namespace
     // only what it then measured. This is how long it keeps looking.
     unsigned g_pauseSettleMs = 400;
     unsigned g_lootWaitMs = 3000;
-    unsigned g_lootPickupMetres = 5;
+    unsigned g_lootPickupMetres = 15;
     std::string g_keySpeedNormal = "f2";
     std::string g_keySpeedFast = "f3";
     std::string g_keySpeedFastest = "f4";

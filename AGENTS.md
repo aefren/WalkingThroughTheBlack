@@ -149,6 +149,12 @@ Options no cubrían ese descubrimiento. Corrección compilada e instalada,
 DLL/español verificados y 15 archivos protegidos conservados. Pendiente nueva
 prueba con NVDA. Sin commit. Detalles: docs/opciones-pausa.md.
 
+**Recogida ampliada a 15 metros (9 sep 2026, pendiente con NVDA).**
+Por petición del jugador, el límite compartido de recursos/personajes caídos
+pasa de 5 a 15 metros espaciales inclusive. Predeterminado y CFG distribuido
+actualizados; conserva valores personalizados y restricciones nativas.
+La nota siguiente y sus comprobaciones corresponden al límite anterior.
+
 **Recogida limitada provisionalmente a 5 metros (9 sep 2026, funcionamiento confirmado).**
 El log 10:53 confirma recoger Raw Iron a 87,301 metros. Por petición del jugador,
 Loot limita cada recogida de recursos/personajes caídos a 5 metros espaciales
