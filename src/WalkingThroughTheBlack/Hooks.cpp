@@ -15,9 +15,14 @@
 #include "HostileWatcher.h"
 #include "Options.h"
 #include "ResearchAccess.h"
+#include "BuildAccess.h"
 #include "Text.h"
 #include "Version.h"
 #include "Widgets.h"
+#pragma warning(push)
+#pragma warning(disable: 4099)
+#include <kenshi/util/UtilityT.h>
+#pragma warning(pop)
 
 #include <string>
 
@@ -42,6 +47,14 @@ namespace
 
     MessageBoxManager::Box* (*g_messageBoxCtor)(MessageBoxManager::Box*) = 0;
     MainBarGUI* (*g_mainBarCtor)(MainBarGUI*) = 0;
+    BuildModeWindow* (*g_buildCtor)(BuildModeWindow*, PlayerBuildMode*, bool) = 0;
+    void (*g_buildDtor)(BuildModeWindow*) = 0;
+    void (*g_buildUpdate)(BuildModeWindow*) = 0;
+    void (*g_playerUpdate)(PlayerInterface*) = 0;
+    bool (*g_isBuildMode)(const PlayerInterface*) = 0;
+    void (*g_buildTrace)(physHit&, const Ogre::Vector2&, unsigned) = 0;
+    void (*g_buildPreview)(PreviewBuilding*, physHit&, bool&, bool&) = 0;
+    void (*g_buildPlaced)(PreviewBuilding*) = 0;
     void (*g_optionsCreate)(OptionsWindow*) = 0;
     DialogueWindow* (*g_dialogueCtor)(DialogueWindow*) = 0;
     void (*g_dialogueText)(DialogueWindow*, const std::string&) = 0;
@@ -65,8 +78,8 @@ namespace
     // RE_Kenshi executable); the return value and arguments are untouched.
     struct EnvironmentLoadScope
     {
-        explicit EnvironmentLoadScope(const char* reason) { ResearchAccess::BeginLoad(); HostileWatcher::BeginLoad(); Environment::BeginLoad(reason); }
-        ~EnvironmentLoadScope() { Environment::EndLoad(); HostileWatcher::EndLoad(); ResearchAccess::EndLoad(); }
+        explicit EnvironmentLoadScope(const char* reason) { BuildAccess::BeginLoad(); ResearchAccess::BeginLoad(); HostileWatcher::BeginLoad(); Environment::BeginLoad(reason); }
+        ~EnvironmentLoadScope() { Environment::EndLoad(); HostileWatcher::EndLoad(); ResearchAccess::EndLoad(); BuildAccess::EndLoad(); }
     };
 
     int SaveGameHook(SaveManager* self, const std::string& location, const std::string& name)
@@ -226,6 +239,7 @@ namespace
         {
             Log::Write("Hooks: the title screen was built.");
             ResearchAccess::Reset();
+            BuildAccess::Reset();
             Markers::Reset("title screen");
             HostileWatcher::Reset();
             Environment::Reset("title screen");
@@ -353,6 +367,35 @@ namespace
         return mainbar;
     }
 
+    BuildModeWindow* BuildCtorHook(BuildModeWindow* self, PlayerBuildMode* mode, bool editor)
+    {
+        BuildModeWindow* window = g_buildCtor(self, mode, editor);
+        BuildAccess::Register(window);
+        return window;
+    }
+    void BuildDtorHook(BuildModeWindow* self)
+    {
+        BuildAccess::Destroy(self);
+        g_buildDtor(self);
+    }
+    void BuildUpdateHook(BuildModeWindow* self)
+    {
+        g_buildUpdate(self);
+        BuildAccess::Tick();
+    }
+    void PlayerUpdateHook(PlayerInterface* self) { BuildAccess::PlayerUpdate(self, g_playerUpdate); }
+    bool IsBuildModeHook(const PlayerInterface* self)
+    {
+        const bool result = g_isBuildMode(self);
+        if (result) BuildAccess::SuppressNativeClicks(self);
+        return result;
+    }
+    void BuildTraceHook(physHit& hit, const Ogre::Vector2& mouse, unsigned mask)
+    { BuildAccess::Trace(hit, mouse, mask, g_buildTrace); }
+    void BuildPreviewHook(PreviewBuilding* self, physHit& hit, bool& right, bool& left)
+    { BuildAccess::Preview(self, hit, right, left, g_buildPreview); }
+    void BuildPlacedHook(PreviewBuilding* self) { BuildAccess::Placed(self, g_buildPlaced); }
+
     void MainBarUpdateHook(MainBarGUI* self)
     {
         g_mainBarUpdate(self);
@@ -435,6 +478,15 @@ namespace Hooks
                 &g_dialogueResponses, "DialogueWindow::setResponses");
             Add(&MainBarGUI::_NV_update, MainBarUpdateHook,
                 &g_mainBarUpdate, "MainBarGUI::update");
+            bool build = Add(&BuildModeWindow::_CONSTRUCTOR, BuildCtorHook, &g_buildCtor, "BuildModeWindow");
+            build = Add(&BuildModeWindow::_DESTRUCTOR, BuildDtorHook, &g_buildDtor, "BuildModeWindow destructor") && build;
+            build = Add(&BuildModeWindow::update, BuildUpdateHook, &g_buildUpdate, "BuildModeWindow::update") && build;
+            build = Add(&PlayerInterface::update, PlayerUpdateHook, &g_playerUpdate, "PlayerInterface::update") && build;
+            build = Add(&PlayerInterface::isBuildMode, IsBuildModeHook, &g_isBuildMode, "construction input gate") && build;
+            build = Add(&UtilityT::mouseTrace, BuildTraceHook, &g_buildTrace, "construction mouseTrace") && build;
+            build = Add(&PreviewBuilding::_NV_buildingPlacementUpdate, BuildPreviewHook, &g_buildPreview, "PreviewBuilding placement") && build;
+            build = Add(&PreviewBuilding::_NV_placeFinalPreviewBuilding, BuildPlacedHook, &g_buildPlaced, "PreviewBuilding provisional placement") && build;
+            BuildAccess::Ready(build);
             Add(&SaveManager::saveGame, SaveGameHook, &g_saveGame, "SaveManager::saveGame");
             Add(&SaveManager::loadGame, LoadGameHook, &g_loadGame, "SaveManager::loadGame");
             Add(&GameWorld::resetGame, ResetGameHook, &g_resetGame, "GameWorld::resetGame");

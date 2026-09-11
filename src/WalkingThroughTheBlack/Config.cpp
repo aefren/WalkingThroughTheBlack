@@ -123,6 +123,32 @@ namespace
     std::string g_keyDescribe = "d";
     std::string g_keyPack = "i";
     std::string g_keyResearch = "t";
+    std::string g_keyBuild = "b";
+    std::string g_keyBuildSectionNext = "pagedown";
+    std::string g_keyBuildSectionPrevious = "pageup";
+    std::string g_keyBuildNext = "arrowdown";
+    std::string g_keyBuildPrevious = "arrowup";
+    std::string g_keyBuildLeft = "arrowleft";
+    std::string g_keyBuildRight = "arrowright";
+    std::string g_keyBuildActivate = "return,numpadenter";
+    std::string g_keyBuildDescribe = "d";
+    std::string g_keyBuildRepeat = "f1,numpad5";
+    std::string g_keyBuildClose = "escape";
+    std::string g_keyBuildUndo = "backspace";
+    std::string g_keyBuildFloorUp = "alt+pageup";
+    std::string g_keyBuildFloorDown = "alt+pagedown";
+    std::string g_keyBuildRotateLeft = "comma";
+    std::string g_keyBuildRotateRight = "period";
+    std::string g_keyBuildHeightUp = "equals";
+    std::string g_keyBuildHeightDown = "minus";
+    std::string g_keyBuildTiltUp = "rightbracket,add";
+    std::string g_keyBuildTiltDown = "leftbracket,subtract";
+    std::string g_keyBuildHome = "home";
+    unsigned g_buildStepMetres = 1;
+    unsigned g_buildWaitMs = 2000;
+    float g_buildRotationDegrees = 15.0f;
+    float g_buildHeightStep = 0.1f;
+    float g_buildTiltDegrees = 1.0f;
     std::string g_keyResearchRemove = "delete";
     std::string g_keyResearchUp = "ctrl+arrowup";
     std::string g_keyResearchDown = "ctrl+arrowdown";
@@ -533,6 +559,32 @@ namespace Config
             ReadText(values, "key_describe",         g_keyDescribe);
             ReadText(values, "key_pack",             g_keyPack);
             ReadText(values, "key_research",         g_keyResearch);
+            ReadText(values, "key_build", g_keyBuild);
+            ReadText(values, "key_build_section_next", g_keyBuildSectionNext);
+            ReadText(values, "key_build_section_previous", g_keyBuildSectionPrevious);
+            ReadText(values, "key_build_next", g_keyBuildNext);
+            ReadText(values, "key_build_previous", g_keyBuildPrevious);
+            ReadText(values, "key_build_left", g_keyBuildLeft);
+            ReadText(values, "key_build_right", g_keyBuildRight);
+            ReadText(values, "key_build_activate", g_keyBuildActivate);
+            ReadText(values, "key_build_describe", g_keyBuildDescribe);
+            ReadText(values, "key_build_repeat", g_keyBuildRepeat);
+            ReadText(values, "key_build_close", g_keyBuildClose);
+            ReadText(values, "key_build_undo", g_keyBuildUndo);
+            ReadText(values, "key_build_floor_up", g_keyBuildFloorUp);
+            ReadText(values, "key_build_floor_down", g_keyBuildFloorDown);
+            ReadText(values, "key_build_rotate_left", g_keyBuildRotateLeft);
+            ReadText(values, "key_build_rotate_right", g_keyBuildRotateRight);
+            ReadText(values, "key_build_height_up", g_keyBuildHeightUp);
+            ReadText(values, "key_build_height_down", g_keyBuildHeightDown);
+            ReadText(values, "key_build_tilt_up", g_keyBuildTiltUp);
+            ReadText(values, "key_build_tilt_down", g_keyBuildTiltDown);
+            ReadText(values, "key_build_home", g_keyBuildHome);
+            ReadNumber(values, "build_step_metres", 1, 10, g_buildStepMetres);
+            ReadNumber(values, "build_wait_ms", 250, 10000, g_buildWaitMs);
+            ReadReal(values, "build_rotation_degrees", 1.0f, 90.0f, g_buildRotationDegrees);
+            ReadReal(values, "build_height_step", 0.01f, 1.0f, g_buildHeightStep);
+            ReadReal(values, "build_tilt_degrees", 0.1f, 15.0f, g_buildTiltDegrees);
             ReadText(values, "key_research_remove",  g_keyResearchRemove);
             ReadText(values, "key_research_up",      g_keyResearchUp);
             ReadText(values, "key_research_down",    g_keyResearchDown);
@@ -730,6 +782,32 @@ namespace Config
     const std::string& KeyDescribe()         { return g_keyDescribe; }
     const std::string& KeyPack()             { return g_keyPack; }
     const std::string& KeyResearch()         { return g_keyResearch; }
+    const std::string& KeyBuild() { return g_keyBuild; }
+    const std::string& KeyBuildSectionNext() { return g_keyBuildSectionNext; }
+    const std::string& KeyBuildSectionPrevious() { return g_keyBuildSectionPrevious; }
+    const std::string& KeyBuildNext() { return g_keyBuildNext; }
+    const std::string& KeyBuildPrevious() { return g_keyBuildPrevious; }
+    const std::string& KeyBuildLeft() { return g_keyBuildLeft; }
+    const std::string& KeyBuildRight() { return g_keyBuildRight; }
+    const std::string& KeyBuildActivate() { return g_keyBuildActivate; }
+    const std::string& KeyBuildDescribe() { return g_keyBuildDescribe; }
+    const std::string& KeyBuildRepeat() { return g_keyBuildRepeat; }
+    const std::string& KeyBuildClose() { return g_keyBuildClose; }
+    const std::string& KeyBuildUndo() { return g_keyBuildUndo; }
+    const std::string& KeyBuildFloorUp() { return g_keyBuildFloorUp; }
+    const std::string& KeyBuildFloorDown() { return g_keyBuildFloorDown; }
+    const std::string& KeyBuildRotateLeft() { return g_keyBuildRotateLeft; }
+    const std::string& KeyBuildRotateRight() { return g_keyBuildRotateRight; }
+    const std::string& KeyBuildHeightUp() { return g_keyBuildHeightUp; }
+    const std::string& KeyBuildHeightDown() { return g_keyBuildHeightDown; }
+    const std::string& KeyBuildTiltUp() { return g_keyBuildTiltUp; }
+    const std::string& KeyBuildTiltDown() { return g_keyBuildTiltDown; }
+    const std::string& KeyBuildHome() { return g_keyBuildHome; }
+    unsigned BuildStepMetres() { return g_buildStepMetres; }
+    unsigned BuildWaitMs() { return g_buildWaitMs; }
+    float BuildRotationDegrees() { return g_buildRotationDegrees; }
+    float BuildHeightStep() { return g_buildHeightStep; }
+    float BuildTiltDegrees() { return g_buildTiltDegrees; }
     const std::string& KeyResearchRemove()   { return g_keyResearchRemove; }
     const std::string& KeyResearchUp()       { return g_keyResearchUp; }
     const std::string& KeyResearchDown()     { return g_keyResearchDown; }

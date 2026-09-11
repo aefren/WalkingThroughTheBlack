@@ -87,6 +87,8 @@ namespace Keys
         // the same way C was.
         Pack,
         Research,
+        Build, BuildUndo, BuildFloorUp, BuildFloorDown,
+        BuildRotateLeft, BuildRotateRight, BuildHeightUp, BuildHeightDown, BuildTiltUp, BuildTiltDown,
         ResearchRemove,
         ResearchUp,
         ResearchDown,
@@ -130,6 +132,8 @@ namespace Keys
     Action WorldOf(int keyCode, bool shift, bool control, bool alt);
     bool IsWorldKey(int keyCode);
     Action ResearchOf(int keyCode, bool shift, bool control, bool alt);
+    Action BuildOf(int keyCode, bool shift, bool control, bool alt);
+    bool IsBuildOpenKey(int keyCode);
     bool IsResearchOpenKey(int keyCode);
 
     // The action's name, for the log. Never NULL.

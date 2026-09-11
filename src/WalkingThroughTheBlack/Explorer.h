@@ -10,6 +10,8 @@
 // Windows suspend pending reads without losing the cursor position.
 namespace Explorer
 {
+    // Shared world-to-viewport projection [0,1], including the floating origin.
+    bool ProjectWorld(float x, float y, float z, float& screenX, float& screenY);
     // False for an unrelated key. First use anchors silently on the selected
     // character; it never starts a mode or changes the pause state.
     bool HandleKey(int keyCode, bool shift, bool control, bool alt);

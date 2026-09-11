@@ -83,6 +83,7 @@ class Season;
 #include <kenshi/SaveManager.h>
 #include <kenshi/PlayerInterface.h>
 #include <kenshi/Building/Building.h>
+#include <kenshi/gui/BuildModeWindow.h>
 #include <kenshi/Building/DoorStuff.h>
 #include <kenshi/PhysicsCollection.h>
 #include <ogre/OgreMovableObject.h>

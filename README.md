@@ -36,6 +36,23 @@ you, walk to objects or arbitrary ground, and choose a deliberately small set of
 contextual orders. This is still an early gameplay layer, not yet a playable
 campaign.
 
+### Construction (Torch Post confirmed in game)
+
+**B** opens native construction and spoken navigation together. **Page Down/Page Up**
+cycle its visual panels; **Up/Down** apply categories and building selections.
+**Left/Right** change variants; **D** reads native details and materials.
+Opening construction and **F1/numpad 5** read the configured mod controls.
+**Enter** on a selected building enters placement. Arrows move the preview;
+comma/period rotate, minus/equals change height, brackets tilt, and Alt+Page Up/Down
+change floor. **Enter** requests one provisional plan. **Page Up/Down** returns to the menu;
+**Backspace** undoes, and the native **Confirm** action submits construction.
+**B/Escape** cancels pending plans and closes. Space is not menu activation here.
+
+Normal previews have a keyboard placement path; chained walls are not supported
+yet. The player confirmed building a Torch Post; other building types and the full
+control set still need in-game verification. Controls and limitations:
+[Construction](docs/construccion-accesibilidad.md).
+
 ### Research
 
 **T** opens the native Research window and its spoken menu together. Left/right
@@ -45,8 +62,8 @@ research. **D** reads the description and requirements. In Queue, **Delete**
 removes an entry and **Ctrl+Up/Down** requests a change of order through Kenshi's
 own validation. Names, times and progress come from the game.
 **T or Backspace** closes both interfaces and restores the previous pause state.
-Shift+T keeps the time/weather report. This makes the research menu reachable;
-it does not yet provide accessible construction of a research bench.
+Shift+T keeps the time/weather report. The new construction path for reaching
+a research bench still needs in-game verification.
 Opening, category navigation, descriptions and closing are player-confirmed with NVDA. Successful queue operations still need in-game verification. Evidence and remaining checks: [Research](docs/research-accesibilidad.md).
 
 ### Enemy alerts

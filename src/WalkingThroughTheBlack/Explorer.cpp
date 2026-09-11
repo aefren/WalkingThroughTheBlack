@@ -1953,6 +1953,13 @@ namespace
 
 namespace Explorer
 {
+    bool ProjectWorld(float x, float y, float z, float& screenX, float& screenY)
+    {
+        // UtilityT::mouseTrace reads InputHandler::mPos and passes it directly
+        // to Ogre::Camera::getCameraToViewportRay: normalised [0,1], not pixels.
+        std::string failure;
+        return ProjectPoint(Ogre::Vector3(x, y, z), 1.0f, 1.0f, screenX, screenY, failure);
+    }
     void Suspend()
     {
         CancelViewSpeech();

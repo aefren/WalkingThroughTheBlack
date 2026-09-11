@@ -21,6 +21,7 @@
 #include "Navigation.h"
 #include "Pack.h"
 #include "ResearchAccess.h"
+#include "BuildAccess.h"
 #include "Trade.h"
 #include "Sheet.h"
 #include "TargetInfo.h"
@@ -377,6 +378,7 @@ namespace
         case Keys::Derived:         Sheet::OpenDerived(); break;
         case Keys::Pack:            Pack::Open(); break;
         case Keys::Research:        ResearchAccess::Open(); break;
+        case Keys::Build:           BuildAccess::Open(mainbar); break;
         default: break;
         }
     }
@@ -448,7 +450,7 @@ namespace
         // OIS still supplies the presses to menus and the world cursor.
         for (int code = 0; code < 256; ++code)
         {
-            if (Keys::IsWorldKey(code) || Keys::IsResearchOpenKey(code))
+            if (Keys::IsWorldKey(code) || Keys::IsResearchOpenKey(code) || Keys::IsBuildOpenKey(code))
             {
                 ::key->unbind(code, InputHandler::GLOBAL);
                 ++blocked;
@@ -484,6 +486,7 @@ namespace Hud
             Sheet::Reset();
             Pack::Reset();
             ResearchAccess::Reset();
+            BuildAccess::HudRebuilt();
             Trade::Reset();
             Loot::Reset();
             Behaviour::Reset();
@@ -518,6 +521,7 @@ namespace Hud
             }
 
             Modal::Tick();
+            BuildAccess::Tick();
             const bool canQuery = CanQuery(mainbar);
             Trade::Tick(canQuery);
             Loot::Tick(canQuery);
@@ -580,6 +584,11 @@ namespace Hud
                     static_cast<OIS::KeyCode>(code));
                 if (down && !g_down[code])
                 {
+                    if (BuildAccess::IsOpen())
+                    {
+                        g_down[code] = down;
+                        continue;
+                    }
                     if (Cursor::OwnsGameplay())
                     {
                         g_down[code] = down;

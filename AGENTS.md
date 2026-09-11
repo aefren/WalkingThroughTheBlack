@@ -50,6 +50,96 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Construcción de Torch Post confirmada (12 sep 2026; commit autorizado).**
+El jugador confirma que construyó una antorcha. Log 23:59–00:05: categorías
+nativas, selección de Torch Post, obstáculo por personaje, movimiento a 1 y 2 m,
+plano provisional a 23:59:50 y Confirmar a 00:00:14. Se liberan los controles,
+la tarea cambia a Building y el sonar encuentra Torch Post a 2 m. Después hay
+comercio y dos quicksaves correctos. Sin excepciones ni fallos de voz registrados.
+La vista previa difiere del cursor solicitado y se anuncia por separado; esta
+prueba no valida precisión en todos los terrenos, otros edificios, pisos ni
+todas las rutas de cancelación. Paredes encadenadas siguen sin soporte.
+Las notas siguientes conservan el historial anterior a esta confirmación.
+
+**Torch Post: cursor y motivos de rechazo (11 sep 2026, pendiente NVDA).**
+Log 23:10–23:14: la vista previa conserva -51543.137,694.876,-2447.747 con
+flechas sucesivas y repite 0 metros. La consulta nativa mouseTrace (Steam 1.0.65
+RVA 0x9b6710) lee 0x213241c/0x2132420: son key (0x2132320) +0xfc/0x100,
+mPos, y llama getCameraToViewportRay, cuyo contrato Ogre es [0,1]. La versión
+anterior escribía píxeles en mPosAbs (+0x104), campo que esa consulta no lee.
+La interpretación anterior y su simulación eran incorrectas; esta nota las sustituye.
+La proyección compartida con construcción devuelve ahora [0,1]; la consulta presta
+mPos, restaura por RAII y deja intacto mPosAbs. No cambia los controles del explorador.
+Las flechas conservan el cursor horizontal solicitado incluso si el modelo no se
+mueve; se distingue su posición de la vista previa cuando difieren. Rechazo y D
+incluyen estados nativos de colisión, personajes, piso, interior/exterior, pendiente,
+suelo, nodos y espacio vertical, y el mensaje disponible del propietario. Modelo
+sin entidades se anuncia sin validar; motivo ausente se reconoce explícitamente.
+Se registran coordenadas normalizadas, intersección física, posición de vista previa,
+cursor y entidades. 249 comprobaciones con frontera simulada pasan; la frontera
+corregida reproduce dos fallos de movimiento en la versión anterior. 46 claves
+bilingües coinciden. No confirma aún la colocación de Torch Post en Kenshi ni el
+motivo concreto del rechazo de esa captura. Pendiente prueba auditiva; sin commit.
+
+
+**Ayuda de construcción (11 sep 2026, pendiente NVDA).** El log 16:07:59 muestra
+que los comandos nativos Left-Click/Right-Click interrumpen la guía inicial y se
+duplican en el panel de comandos. Al abrir y con F1/numérico 5 se lee ahora la
+misma guía de teclas configuradas del mod, también durante colocación. Se sustituye
+la fila de comandos hablada, conservando la distribución visual. Se guarda el
+texto estático original al registrar la ventana y se omite cuando aparece como
+mensaje; los avisos nativos distintos siguen leyéndose y deduplicándose. No se
+modifican los widgets visuales. 183 comprobaciones con frontera simulada pasan;
+35 claves bilingües y sus parámetros coinciden. Prueba auditiva pendiente, sin commit.
+
+
+**Segundo cierre, 11 sep 2026, 15:58:16.** El volcado registra lectura de 0x28
+(c0000005) en WalkingThroughTheBlack.dll+0x64601, RestoreBindings, al evaluar
+empty() sobre la referencia 0x18 devuelta por getBoundCommand para una tecla
+sin asignación. Es un fallo distinto del cambio de variantes. Se sustituye esa
+consulta por find en map/editMap nativos, sin insertar entradas y respetando
+los huecos ocupados por otros cambios. La simulación anterior devolvía un string
+vacío para una tecla ausente: contrato incorrecto. Al corregirla, el código
+anterior falla la restauración; la corrección pasa 172 comprobaciones, incluidas
+restauración y conservación de asignaciones en ambos modos. Pendiente NVDA.
+
+
+**Cierre en construcción, 11 sep 2026, 15:50:27.** El volcado registra
+EXCEPTION_INT_DIVIDE_BY_ZERO (0xc0000094), Kenshi Steam 1.0.65 +0x4e18dc:
+changeCurrentIndex divide por el número de variantes de currentBuildingGroup,
+que era cero (r8=0). El log anterior solo registra categorías, sin edificio
+seleccionado. Variant permitía llamar buildingTypePrev/Next solo por visibilidad
+y habilitación del botón, sin exigir grupo ni selección. La tecla exacta no
+quedó registrada; la ruta vulnerable se confirma en código y ejecutable.
+Se exige currentBuildingInfo y grupo no vacío antes de ambos callbacks y se
+registra el rechazo. 160 comprobaciones temporales con frontera simulada pasan;
+la versión anterior falla seis comprobaciones del caso nuevo. No reproducen
+la ejecución completa en Kenshi. Pendiente repetir la prueba con NVDA; sin commit.
+
+
+**Construcción con B (11 sep 2026, pendiente con NVDA por petición del jugador).**
+B abre el modo nativo mediante MainBarGUI::buildButton. Seis secciones visuales
+con Av Pág/Re Pág; flechas aplican categorías y edificios, izquierda/derecha
+cambian variantes con refresco diferido. D lee materiales/descripción nativos.
+Intro entra en colocación y otra pulsación solicita un plano provisional:
+flechas mueven, coma/punto giran, menos/igual cambian altura, corchetes inclinan
+y Re/Av Pág cambian piso. Rayo nativo con máscara/pisos conservados y proyección
+compartida con Explorer; el propietario valida y coloca. Retroceso deshace,
+Confirmar solicita confirmar; B/Escape cancelan los planos pendientes y cierran.
+Modal, foco MyGUI, préstamo de asignaciones nativas y barrera de cierre evitan
+entrada doble. Foco/carga/destrucción descartan peticiones sin reintentar.
+No hay escritura de la lista opaca ni del juego original. Colocación por teclado
+solo para PREVIEW_NORMAL; paredes encadenadas pendientes. Confirmar se anuncia
+como solicitud, sin afirmar edificio terminado ni rastrear toda la creación.
+149 comprobaciones temporales de construcción con frontera simulada pasan,
+incluido un rayo que ignora el argumento mouse y lee el puntero vivo, como el
+ejecutable instalado. mPosAbs se presta/restaura por RAII; se conserva el veto
+del callback de vista previa. Las 192 regresiones de Research también pasan.
+Release x64 v100 /W4 /WX compilada/enlazada sin errores ni avisos e instalada
+por dev-install; DLL/español coinciden por SHA-256 y 144 archivos protegidos
+conservan sus hashes. Falta toda la comprobación en juego.
+Sin commit. Detalles, controles y límites: docs/construccion-accesibilidad.md.
+
 **Research: funcionamiento confirmado (11 sep 2026; commit autorizado).**
 El jugador confirma que funciona tras corregir categorías. Sesión 13:14:59–13:17:48:
 apertura nativa, ocho categorías, planos distintos en Electrics/Farming/Industry/

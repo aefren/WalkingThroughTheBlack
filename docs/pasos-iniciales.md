@@ -12,6 +12,24 @@
 
 ---
 
+### 12 sep 2026: construcción accesible, Torch Post confirmado
+
+B activa el modo nativo y la navegación hablada, conservando seis secciones.
+Av Pág/Re Pág cambian paneles; flechas aplican categorías y edificios; variantes,
+materiales y descripción vienen del juego. Intro entra en colocación y otra
+pulsación solicita un plano provisional por el propietario nativo. Movimiento,
+rotación, altura, inclinación, piso, deshacer y botones Confirmar/Cancelar.
+Rayo y máscaras nativos, proyección compartida y barreras de teclado. Solo
+PREVIEW_NORMAL; paredes encadenadas pendientes. Confirmar se anuncia como
+solicitud, sin afirmar que el edificio esté terminado. La versión corregida pasa
+249 comprobaciones temporales con frontera simulada. El jugador confirma que
+construyó un Torch Post y autoriza el commit. Log 23:59–00:05: plano provisional,
+Confirmar, controles devueltos, tarea Building, antorcha detectada por sonar y
+quicksaves correctos; sin excepciones ni fallos de voz registrados. Otros edificios,
+precisión del cursor en distintos terrenos y todas las rutas de cierre no quedan
+validados por esta sesión.
+Controles, evidencia y límites: [construcción](construccion-accesibilidad.md).
+
 ### 11 sep 2026: accesibilidad de Research
 
 El jugador confirma el funcionamiento y autoriza commit tras revisar la sesión

@@ -132,6 +132,7 @@ namespace
     Bindings g_gameplayBindings;
     Bindings g_worldBindings;
     Bindings g_researchBindings;
+    Bindings g_buildBindings;
     FirstNames g_firstName;
     bool g_ready = false;
 
@@ -349,6 +350,29 @@ namespace Keys
             Bind(g_gameplayBindings, Config::KeyPack(), Pack,
                  "key_pack", false);
             Bind(g_gameplayBindings, Config::KeyResearch(), Research, "key_research", false);
+            g_buildBindings.clear();
+            Bind(g_gameplayBindings, Config::KeyBuild(), Build, "key_build", false);
+            Bind(g_buildBindings, Config::KeyBuild(), Build, "key_build", false);
+            Bind(g_buildBindings, Config::KeyBuildSectionNext(), SectionNext, "key_build_section_next", false);
+            Bind(g_buildBindings, Config::KeyBuildSectionPrevious(), SectionPrevious, "key_build_section_previous", false);
+            Bind(g_buildBindings, Config::KeyBuildNext(), Next, "key_build_next", false);
+            Bind(g_buildBindings, Config::KeyBuildPrevious(), Previous, "key_build_previous", false);
+            Bind(g_buildBindings, Config::KeyBuildLeft(), Decrease, "key_build_left", false);
+            Bind(g_buildBindings, Config::KeyBuildRight(), Increase, "key_build_right", false);
+            Bind(g_buildBindings, Config::KeyBuildActivate(), Activate, "key_build_activate", false);
+            Bind(g_buildBindings, Config::KeyBuildDescribe(), Describe, "key_build_describe", false);
+            Bind(g_buildBindings, Config::KeyBuildRepeat(), Repeat, "key_build_repeat", false);
+            Bind(g_buildBindings, Config::KeyBuildClose(), Back, "key_build_close", false);
+            Bind(g_buildBindings, Config::KeyBuildUndo(), BuildUndo, "key_build_undo", false);
+            Bind(g_buildBindings, Config::KeyBuildFloorUp(), BuildFloorUp, "key_build_floor_up", false);
+            Bind(g_buildBindings, Config::KeyBuildFloorDown(), BuildFloorDown, "key_build_floor_down", false);
+            Bind(g_buildBindings, Config::KeyBuildRotateLeft(), BuildRotateLeft, "key_build_rotate_left", false);
+            Bind(g_buildBindings, Config::KeyBuildRotateRight(), BuildRotateRight, "key_build_rotate_right", false);
+            Bind(g_buildBindings, Config::KeyBuildHeightUp(), BuildHeightUp, "key_build_height_up", false);
+            Bind(g_buildBindings, Config::KeyBuildHeightDown(), BuildHeightDown, "key_build_height_down", false);
+            Bind(g_buildBindings, Config::KeyBuildTiltUp(), BuildTiltUp, "key_build_tilt_up", false);
+            Bind(g_buildBindings, Config::KeyBuildTiltDown(), BuildTiltDown, "key_build_tilt_down", false);
+            Bind(g_buildBindings, Config::KeyBuildHome(), First, "key_build_home", false);
             Bind(g_researchBindings, Config::KeyResearch(), Research, "key_research", false);
             Bind(g_researchBindings, Config::KeyResearchRemove(), ResearchRemove, "key_research_remove", false);
             Bind(g_researchBindings, Config::KeyResearchUp(), ResearchUp, "key_research_up", false);
@@ -500,6 +524,21 @@ namespace Keys
         return found == g_researchBindings.end() ? None : found->second;
     }
 
+    bool IsBuildOpenKey(int code)
+    {
+        for (Bindings::const_iterator it = g_buildBindings.begin(); it != g_buildBindings.end(); ++it)
+            if ((it->first & 0xff) == code && it->second == Build) return true;
+        return false;
+    }
+
+    Action BuildOf(int code, bool shift, bool control, bool alt)
+    {
+        const int modifiers = (shift ? kShiftBinding : 0) |
+            (control ? kControlBinding : 0) | (alt ? kAltBinding : 0);
+        const Bindings::const_iterator found = g_buildBindings.find(code | modifiers);
+        return found == g_buildBindings.end() ? None : found->second;
+    }
+
     bool IsResearchOpenKey(int code)
     {
         for (Bindings::const_iterator it = g_researchBindings.begin(); it != g_researchBindings.end(); ++it)
@@ -531,6 +570,8 @@ namespace Keys
         }
         if (found != g_gameplayBindings.end() && found->second == Research &&
             ResearchOf(keyCode, shift, control, alt) != Research) return None;
+        if (found != g_gameplayBindings.end() && found->second == Build &&
+            BuildOf(keyCode, shift, control, alt) != Build) return None;
         return found != g_gameplayBindings.end() ? found->second : None;
     }
 
@@ -583,6 +624,7 @@ namespace Keys
         case Describe:        return "description";
         case Pack:            return "inventory";
         case Research:        return "research";
+        case Build:           return "construction";
         case ResearchRemove:  return "remove research";
         case ResearchUp:      return "move research up";
         case ResearchDown:    return "move research down";
