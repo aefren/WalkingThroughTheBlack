@@ -35,6 +35,7 @@ namespace Widgets
         ControlEdit,
         ControlCombo,
         ControlList,
+        ControlTableRow,
         ControlScroll,
         ControlSlider,
         ControlTabs
@@ -75,9 +76,10 @@ namespace Widgets
         // Which section of the screen this belongs to. Index into the Sections
         // list Scan fills alongside the items.
         size_t section;
+        size_t row;
 
         Item() : widget(0), role("role.panel"), actionable(false), enabled(true),
-                 control(ControlNone), section(0) { }
+                 control(ControlNone), section(0), row(0) { }
     };
 
     typedef std::vector<Item> List;

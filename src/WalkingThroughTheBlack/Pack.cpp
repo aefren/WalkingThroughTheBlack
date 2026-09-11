@@ -12,6 +12,7 @@
 #include "Ring.h"
 #include "Speech.h"
 #include "Text.h"
+#include "Widgets.h"
 
 #include <set>
 #include <algorithm>
@@ -52,6 +53,8 @@ namespace
     bool g_open = false;
     bool g_logged = false;
     hand g_owner;
+    bool g_native = false;
+    void RefreshWeightSummary();
     struct Choice
     {
         std::string text;
@@ -190,7 +193,6 @@ namespace
 
         std::set<Item*> equipped;
         EquippedItems(inventory, equipped);
-        float carried = 0.0f;
 
         lektor<InventorySection*>& sections = inventory->getAllSections();
         Log::Write("Pack: " + who->getName() + " has " +
@@ -231,7 +233,6 @@ namespace
             // answer to a question somebody asked, and a list that hid its
             // empty slots would make the player count to work out which ones
             // were missing.
-            carried += out.weight;
             g_sections.push_back(out);
         }
 
@@ -280,21 +281,15 @@ namespace
             return false;
         }
 
-        // Added up from the sections just read, rather than taken from
-        // Inventory::totalWeight. That member answered 0.0 the first time the
-        // inventory was opened and 4.4 every time after -- on an unchanged
-        // character carrying an iron club and a loincloth, whose own sections
-        // reported 3.4 and 1.0 correctly on that very first reading. It is
-        // maintained lazily, so it is right eventually and wrong exactly once:
-        // the first time anybody asks. Adding up the parts is also the answer
-        // a listener can check, because the parts are what they just heard.
-        g_subject = L10n::Format("pack.subject", who->getName(),
-                                 Text::Decimal(carried, 1));
+        // The total/capacity and burden class come from the visible native
+        // summary when Guide reads it, not from a sum of inventory sections.
+        g_subject = who->getName();
         return true;
     }
 
     std::string Guide()
     {
+        RefreshWeightSummary();
         const Section& section = g_sections[g_section];
         const std::string count = section.rows.empty()
             ? L10n::Format("pack.count_none", section.name)
@@ -528,10 +523,111 @@ namespace
         SayResult(L10n::Format("pack.append", result, g_index == 0 ? Guide() : RowText(g_index - 1)));
     }
 
-    void Close(bool announce, int closingKey)
+    // Resolve through the native registry every time; no window pointer survives
+    // a callback or a frame. Its inventory and callback must name our owner.
+    InventoryGUI* NativeWindow()
+    {
+        Character* who = g_owner.isValid() ? g_owner.getCharacter() : NULL;
+        if (::gui == NULL || who == NULL) return NULL;
+        InventoryGUI* window = ::gui->getInventoryWindow(g_owner);
+        return window != NULL && window->getInventory() == who->getInventory() &&
+            window->getCallbackObject() == who ? window : NULL;
+    }
+
+    struct WeightLine
+    {
+        int top;
+        std::string label;
+        std::string value;
+    };
+
+    bool WeightLineAbove(const WeightLine& left, const WeightLine& right)
+    {
+        return left.top < right.top;
+    }
+
+    void RefreshWeightSummary()
+    {
+        Character* who = g_owner.isValid() ? g_owner.getCharacter() : NULL;
+        std::string summary;
+        try
+        {
+            InventoryGUI* window = NativeWindow();
+            // InventoryGUI's constructor stores layoutMgr at 0x30 in the
+            // installed executable, matching the SDK. Use the layout's native
+            // accessor; its BaseLayout-derived data members have a different ABI.
+            InventoryLayout* layout = window == NULL ? NULL : window->layoutMgr;
+            DatapanelGUI* panel = layout == NULL ? NULL : layout->getDatapanel();
+            if (who != NULL && window != NULL && window->isVisible() && panel != NULL)
+            {
+                const int category = panel->getCurrentCategory();
+                // This is a native category identifier, not a translated label.
+                if (category != 15) throw std::runtime_error("unexpected inventory summary category");
+                // Character::getGUIData's inventory category emits total / load
+                // capacity first and the burden class second, before disguise.
+                // Refresh via that same producer so moving/dropping/equipping
+                // cannot leave either the visible panel or speech one frame old.
+                who->getGUIData(panel, category);
+                // getLineByNum enumerates the map of string keys, not the
+                // vertical display order. Blank keys sort before Total Weight.
+                // Copy visible captions and sort by geometry, as the player
+                // sees them, without depending on translated labels.
+                std::vector<WeightLine> lines;
+                const int count = panel->getNumLines(category);
+                for (int i = 0; i < count; ++i)
+                {
+                    DataPanelLine* line = panel->getLineByNum(category, i);
+                    if (line == NULL || line->w2 == NULL ||
+                        !line->w2->getInheritedVisible()) continue;
+                    WeightLine row;
+                    row.top = line->w2->getAbsoluteTop();
+                    row.label = Text::Clean(Widgets::Caption(line->w1));
+                    row.value = Text::Clean(Widgets::Caption(line->w2));
+                    lines.push_back(row);
+                }
+                std::sort(lines.begin(), lines.end(), WeightLineAbove);
+                for (size_t i = 0; i < lines.size(); ++i)
+                    Log::Write("Pack: summary row y=" + Text::Signed(lines[i].top) +
+                        " '" + lines[i].label + "' = '" + lines[i].value + "'.");
+                // Reject an incomplete or ambiguous layout instead of speaking
+                // a burden class and a disguise placeholder as if they were weight.
+                if (lines.size() < 2 || lines[0].top == lines[1].top ||
+                    lines[0].label.empty() || lines[0].value.find('/') == std::string::npos ||
+                    !lines[1].label.empty() || lines[1].value.empty() || lines[1].value == "-")
+                    throw std::runtime_error("incomplete inventory weight summary");
+                for (size_t i = 0; i < 2; ++i)
+                {
+                    const std::string row = lines[i].label.empty() ? lines[i].value :
+                        lines[i].label + " " + lines[i].value;
+                    summary = summary.empty() ? row : L10n::Format("pack.append", summary, row);
+                }
+            }
+        }
+        catch (...)
+        {
+            summary.clear();
+            Log::Write("Pack: could not read the native weight summary.");
+        }
+        if (summary.empty()) summary = L10n::T("pack.weight_unavailable");
+        g_subject = who == NULL ? summary : L10n::Format("pack.append", who->getName(), summary);
+        Log::Write("Pack: native weight summary: " + summary);
+    }
+
+    void Close(bool announce, int closingKey, bool closeNative = true)
     {
         if (!g_open) return;
         g_open = false;
+        const bool native = g_native;
+        g_native = false;
+        try
+        {
+            if (closeNative && native && NativeWindow() != NULL)
+            {
+                ::gui->closeInventory(g_owner);
+                Log::Write("Pack: native inventory closed for " + g_owner.toString() + ".");
+            }
+        }
+        catch (...) { Log::Write("Pack: native close failed; releasing accessible controls."); }
         g_actions = false;
         g_choices.clear();
         g_owner = hand();
@@ -570,16 +666,26 @@ namespace Pack
 
             if (!Modal::Enter("the inventory")) return;
 
+            // Mark the session before calling native code so any failure uses
+            // the same cleanup path, including a partially opened window.
+            g_open = true;
             g_owner = Selected()->getHandle();
 
             if (!Build())
             {
-                Modal::Abandon();
-                g_sections.clear();
+                Close(false, 0);
                 Speech::Say(L10n::T("pack.unavailable"), Speech::Interrupt,
                             "pack-unavailable");
                 return;
             }
+
+            if (::gui == NULL) throw std::runtime_error("inventory GUI unavailable");
+            g_native = true;
+            ::gui->showInventory(g_owner, true, 0.0f, 0.0f);
+            InventoryGUI* window = NativeWindow();
+            if (window == NULL || !window->isVisible())
+                throw std::runtime_error("native inventory did not become visible");
+            Log::Write("Pack: native inventory visible for " + g_owner.toString() + ".");
 
             // Always the same section, for the sonar's reason: one remembered
             // across openings would mean I answered a question asked ten
@@ -599,13 +705,30 @@ namespace Pack
         }
         catch (...)
         {
-            Modal::Abandon();
-            g_sections.clear();
-            g_subject.clear();
-            g_open = false;
-            Log::Write("Pack: failed while reading the inventory.");
+            Close(false, 0);
+            Log::Write("Pack: failed while opening the accessible/native inventory.");
             Speech::Say(L10n::T("pack.unavailable"), Speech::Interrupt,
                         "pack-unavailable");
+        }
+    }
+
+    void Tick(bool eligible)
+    {
+        if (!g_open || !eligible) return;
+        try
+        {
+            InventoryGUI* window = NativeWindow();
+            Character* who = g_owner.isValid() ? g_owner.getCharacter() : NULL;
+            if (who == NULL || who != Selected() || window == NULL || !window->isVisible())
+            {
+                Log::Write("Pack: native inventory closed or owner changed; ending the list.");
+                Close(true, 0);
+            }
+        }
+        catch (...)
+        {
+            Log::Write("Pack: native inventory check failed; releasing the list.");
+            Close(false, 0, false);
         }
     }
 
@@ -681,7 +804,8 @@ namespace Pack
 
     void Reset()
     {
-        Close(false, 0);
+        // HUD/world replacement owns destruction of the old native windows.
+        Close(false, 0, false);
         g_logged = false;
     }
 }

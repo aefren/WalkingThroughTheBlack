@@ -8,6 +8,8 @@ de Options. Las otras secciones quedan fuera de esta implementación.
 
 Escape abre el menú nativo. Arriba/abajo o Tab/Mayús+Tab recorren New Game,
 Save Game, Load Game, Options, Exit y Resume, leyendo los rótulos del juego.
+Desde el 10 sep, Save Game y Load Game también se abren: [guardar y cargar](guardar-cargar.md).
+La descripción siguiente conserva el alcance inicial de Options.
 Intro abre Options o activa Resume; Retroceso activa Resume. Las otras cuatro
 entradas se leen pero su activación anuncia que aún no son accesibles.
 No se abre una ventana que dejaría al jugador sin navegación.

@@ -50,6 +50,41 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Inventario visual (11 sep 2026, funcionamiento confirmado; commit autorizado).**
+El jugador confirma que funciona y autoriza incluir todos los cambios pendientes.
+Log 11:21:49–11:23:31: ventana visible, filas y=104 Total Weight: 20/16 e y=122
+-Lightweight; ambos textos se anuncian al abrir y repetir. Cierre a 11:22:21,
+controles devueltos y favoritos reanudados. Sin excepciones ni fallos de voz
+registrados. No valida por separado todas las rutas de cierre ni guardar/cargar.
+Las notas siguientes conservan el historial de correcciones.
+La prueba de 11:13–11:14 falla en pesos: dice -Lightweight y un guion, sin 20/16.
+getLineByNum enumera claves, no orden visual. Corregido con captions visibles
+ordenados por coordenada vertical y guardas de filas completas; log con posiciones.
+1.461 comprobaciones con frontera simulada pasan y reproducen el fallo anterior;
+pendiente nueva prueba. Las 17 anteriores no modelaban el orden del mapa.
+La captura posterior confirma ventana visible; el log decía carrying 20.0 frente
+a Total Weight: 20/16 y -Lightweight. El resumen lee ahora ambas filas del panel
+nativo, refrescadas con getGUIData, sin suma propia ni redondeo añadido.
+17 comprobaciones de la función real con frontera simulada pasan; pendiente en juego.
+I abre también la ventana nativa y verifica visibilidad/inventario/dueño antes
+de anunciar. Cierre con I/Retroceso sincronizado; cierre visual o cambio de
+personaje termina la lista. Conserva Modal y barrera de teclas; reset de HUD
+no toca ventanas antiguas. 25 comprobaciones del código real con frontera
+simulada pasan. Detalles y prueba pendiente: `docs/inventario-visual.md`.
+
+**Guardar/cargar (10 sep 2026, pendiente con NVDA).**
+Save Game/Load Game se abren desde pausa; Load también desde el título.
+Arriba/abajo seleccionan filas nativas con nombre/fecha; Intro pasa a controles,
+Re/Av Pág cambian sección y D lee detalles. Nombre editable con selección completa;
+Intro termina la edición, Save guarda. Casilla Reset squad positions y botones
+nativos. Retroceso cierra, sin usar el borrado nativo de partidas. Confirmaciones
+con lectura y selección de respuesta; barrera de teclas e inhibición de la
+aceptación paralela por OIS. 1.340 comprobaciones temporales de código real con
+frontera simulada pasan; nueve claves bilingües coinciden. Release x64 v100
+/W4 /WX compilada sin errores ni avisos e instalada por dev-install. DLL/español
+coinciden por SHA-256; 202 archivos protegidos conservados. Pendiente NVDA; sin commit.
+Fuentes, uso y límites: `docs/guardar-cargar.md`.
+
 **Vigía de enemigos por círculos (10 sep 2026, funcionamiento confirmado).**
 Alt+Mayús+W activa/desactiva y persiste el interruptor; Alt+W escanea y anuncia
 cantidades por nombre nativo, incluso desactivado. Cada 2 segundos configurables,

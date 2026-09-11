@@ -12,6 +12,30 @@
 
 ---
 
+### 11 sep 2026: inventario visual sincronizado con I
+
+I abre la ventana nativa junto con la lista hablada y comprueba visibilidad y
+dueño antes de anunciarla. Cerrar cualquiera termina la sesión; conserva pausa
+y barrera de teclas. 25 comprobaciones con frontera simulada pasan; pendiente
+de prueba completa con NVDA. La nueva captura confirma la ventana visible.
+Se corrige también el resumen: lee total/capacidad y clasificación del panel
+nativo (20/16 y Lightweight en la captura); 17 comprobaciones con frontera
+simulada pasan. Detalles: [inventario-visual.md](inventario-visual.md).
+
+Confirmado por el jugador el 11 sep tras corregir el orden de las filas:
+getLineByNum recorre claves, por lo que ahora se ordenan captions por posición
+vertical. 1.461 comprobaciones simuladas pasan; el log de 11:22 confirma 20/16
+y Lightweight al abrir y repetir, cierre y controles devueltos, sin fallos de
+voz registrados. El jugador autoriza el commit de todos los cambios pendientes.
+
+### 10 sep 2026: guardar y cargar partidas
+
+Save Game y Load Game ya se abren desde la navegación del menú de pausa.
+Lista de partidas, nombre editable, datos nativos, casilla de reposicionar,
+botones y confirmaciones por teclado y voz. Load también desde el título.
+Implementación compilada e instalada; pendiente de validación con NVDA. Fuentes, controles,
+comprobaciones y límites: [guardar y cargar](guardar-cargar.md).
+
 ### 10 sep 2026: vigía de enemigos por círculos
 
 Alt+Mayús+W activa la detección automática y Alt+W anuncia cantidades por nombre.

@@ -34,7 +34,7 @@ namespace MyGUI { class Widget; }
 //     is a crash in a game with an unsaved campaign.
 namespace Cursor
 {
-    enum Profile { Generic, PauseMenu, OptionsMenu };
+    enum Profile { Generic, PauseMenu, OptionsMenu, SaveLoadMenu, Confirmation };
     typedef bool (*VisibilityTest)(void* context);
     typedef void (*FrameHandler)(void* context, bool entering);
     typedef void (*KeyHandler)(void* context, int keyCode, bool shift);
@@ -69,6 +69,7 @@ namespace Cursor
     // Specialized in-game windows share focus and unlink protection, but read
     // their own content. Their keys must not also operate the gameplay HUD.
     bool OwnsGameplay();
+    bool OwnsConfirmation();
 
     // Forgets every registered screen and gives the keyboard back to the game.
     // Never speaks.

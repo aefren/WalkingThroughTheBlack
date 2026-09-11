@@ -28,8 +28,11 @@ namespace Pack
     bool IsOpen();
 
     // Takes a reading of what the selected character carries and starts
-    // reading it out.
+    // reading it out alongside its native inventory window.
     void Open();
+
+    // End the spoken session if its native window closes or selection changes.
+    void Tick(bool eligible);
 
     void HandleKey(int keyCode, bool shift, bool control, bool alt);
 

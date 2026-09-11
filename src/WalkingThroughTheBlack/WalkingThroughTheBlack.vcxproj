@@ -150,6 +150,7 @@
     <ClCompile Include="Config.cpp" />
     <ClCompile Include="Cursor.cpp" />
     <ClCompile Include="Options.cpp" />
+    <ClCompile Include="SaveLoad.cpp" />
     <ClCompile Include="Conversation.cpp" />
     <ClCompile Include="Explorer.cpp" />
     <ClCompile Include="GameplayInput.cpp" />
@@ -195,6 +196,7 @@
     <ClInclude Include="Config.h" />
     <ClInclude Include="Cursor.h" />
     <ClInclude Include="Options.h" />
+    <ClInclude Include="SaveLoad.h" />
     <ClInclude Include="Conversation.h" />
     <ClInclude Include="Explorer.h" />
     <ClInclude Include="ExplorerFeedback.h" />

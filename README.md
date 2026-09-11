@@ -80,8 +80,8 @@ in the settings file.
 ### Pause menu and Options
 
 Escape opens Kenshi's pause menu. Up/Down or Tab/Shift+Tab read its six
-buttons. Enter opens **Options** or activates **Resume**; Backspace resumes.
-New Game, Save Game, Load Game and Exit are readable, but announce that their
+buttons. Enter opens **Save Game**, **Load Game**, **Options**, or activates
+**Resume**; Backspace resumes. New Game and Exit are readable, but announce that their
 sections are not accessible yet when activated from this menu.
 
 Options is also available from the title screen. All five native tabs are
@@ -105,6 +105,26 @@ The result also names any other binding displaced by Kenshi. Losing foreground
 cancels pending capture. Labels, values, restart notices and descriptions use
 Kenshi's own text. These controls change **Kenshi's settings**; the mod's own
 keyboard configuration remains in its CFG file.
+
+### Save and load games (awaiting in-game screen-reader verification)
+
+Open Save Game or Load Game from Escape; Load Game also works from the title.
+
+- Up/Down: select a saved game and hear its name and date. Home/End jump to
+  the first/last entry. Enter selects the game and moves to the controls.
+- Page Up/Page Down: move between saved games, controls and available details.
+- In Save Game, Enter on **Save name** selects the whole name for editing.
+  Type the name, press Enter to finish, then move to **Save** and press Enter.
+  Escape while editing or losing foreground restores the previous name.
+- In Load Game, the controls include **Reset squad positions**, **Load** and
+  **Cancel**, with their native states. Enter activates the focused control.
+- D reads details of the selected game. F1/numpad 5 repeats the current item.
+- Backspace closes the menu. In the name field, it deletes text normally.
+
+Overwrite and other native messages read their text and buttons. Use Up/Down
+to choose a response and Enter to activate it; Backspace takes the native
+cancel response. Release Enter between actions. Finishing a name does not
+save until you activate **Save**. The mod does not expose save deletion here.
 
 ### Conversations (awaiting in-game screen-reader verification)
 
@@ -532,7 +552,10 @@ states still need specific in-game verification.
   the question "what is in my way". Oblique is the ordinary playing angle in
   between. `camera_presets` in the settings file changes all three.
 
-- C opens the character sheet; I opens the inventory. Up and Down
+- C opens the character sheet; I opens the spoken inventory together with
+  Kenshi's inventory window. Closing the list also closes that window; closing
+  the window ends the spoken list. The inventory guide reads the native total
+  weight/capacity and burden classification as shown on screen. Up and Down
   move through entries, Left and Right change groups or inventory sections,
   and Backspace closes the list. Press D on a stat to hear its description,
   or on an item to hear its tooltip. D on the guide or an empty slot says

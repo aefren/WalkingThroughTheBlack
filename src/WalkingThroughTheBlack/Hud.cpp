@@ -518,6 +518,7 @@ namespace Hud
             const bool canQuery = CanQuery(mainbar);
             Trade::Tick(canQuery);
             Loot::Tick(canQuery);
+            Pack::Tick(canQuery);
             const bool canExplore = CanExplore(mainbar);
             Camera::Tick(canExplore);
             Explorer::Tick(canExplore);

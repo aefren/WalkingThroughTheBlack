@@ -10,6 +10,7 @@
 #include "L10n.h"
 #include "Log.h"
 #include "Options.h"
+#include "SaveLoad.h"
 #include "Speech.h"
 #include "Text.h"
 #include "Widgets.h"
@@ -76,6 +77,7 @@ namespace
         Cursor::KeyHandler keyHandler;
         Cursor::Profile profile;
         MyGUI::Widget* remembered;
+        size_t rememberedRow;
         MyGUI::Widget* pendingBinding;
         bool capturing;
         bool releaseKeys;
@@ -84,7 +86,7 @@ namespace
         Screen() : root(0), priority(0), modalScreen(false), backWidget(0),
                    visibilityTest(0), visibilityContext(0), serial(0),
                    frameHandler(0), keyHandler(0), profile(Cursor::Generic),
-                   remembered(0), pendingBinding(0), capturing(false), releaseKeys(false) { }
+                   remembered(0), rememberedRow(0), pendingBinding(0), capturing(false), releaseKeys(false) { }
     };
 
     // A list rather than a vector, and the reason is a crash that has not
@@ -275,11 +277,18 @@ namespace
     void Rescan()
     {
         MyGUI::Widget* previous = (g_index < g_items.size()) ? g_items[g_index].widget : 0;
+        size_t row = g_index < g_items.size() ? g_items[g_index].row : 0;
 
         Screen* screen = ScreenFor(g_root);
-        if (previous == 0 && screen != 0) previous = screen->remembered;
+        if (previous == 0 && screen != 0)
+        {
+            previous = screen->remembered;
+            row = screen->rememberedRow;
+        }
         if (screen != 0 && screen->profile == Cursor::OptionsMenu)
             Options::Scan(static_cast<OptionsWindow*>(screen->visibilityContext), g_items, g_sections);
+        else if (screen != 0 && screen->profile == Cursor::SaveLoadMenu)
+            SaveLoad::Scan(g_root, g_items, g_sections);
         else
             Widgets::Scan(g_root, g_items, g_sections);
 
@@ -288,7 +297,7 @@ namespace
         {
             for (size_t i = 0; i < g_items.size(); ++i)
             {
-                if (g_items[i].widget == previous)
+                if (g_items[i].widget == previous && g_items[i].row == row)
                 {
                     g_index = i;
                     break;
@@ -310,7 +319,10 @@ namespace
         std::string text = Describe(g_index);
         Screen* screen = ScreenFor(g_root);
         if (screen != 0 && g_index < g_items.size())
+        {
             screen->remembered = g_items[g_index].widget;
+            screen->rememberedRow = g_items[g_index].row;
+        }
 
         const std::string here = g_index < g_items.size() ? g_items[g_index].label : std::string();
         const std::string screenName = withScreenName ? ScreenName(screen) : std::string();
@@ -374,7 +386,30 @@ namespace
             text += ". " + L10n::Format("options.help",
                 Keys::KeyFor(Keys::SectionPrevious), Keys::KeyFor(Keys::SectionNext),
                 Keys::KeyFor(Keys::Describe));
+        if (withScreenName && screen != 0 && screen->profile == Cursor::SaveLoadMenu)
+            text += ". " + L10n::Format("saveload.help",
+                Keys::KeyFor(Keys::SectionPrevious), Keys::KeyFor(Keys::SectionNext),
+                Keys::KeyFor(Keys::Describe));
+        if (withScreenName && screen != 0 && screen->profile == Cursor::Confirmation)
+        {
+            const std::string message = Widgets::CaptionBySuffix(g_root, "MessageText");
+            if (!message.empty() && here != message) text = message + ". " + text;
+        }
         Speak(text, "cursor");
+    }
+
+    void SelectSaveRow()
+    {
+        if (g_index >= g_items.size() || g_items[g_index].control != Widgets::ControlTableRow) return;
+        const Widgets::Item item = g_items[g_index];
+        Screen* screen = ScreenFor(g_root);
+        if (screen != NULL)
+        {
+            screen->remembered = item.widget;
+            screen->rememberedRow = item.row;
+        }
+        SaveLoad::Select(item);
+        if (g_root != NULL) Rescan();
     }
 
     // The bounds of the panel the cursor is standing in. Everything the arrows,
@@ -408,6 +443,7 @@ namespace
         }
 
         g_index = first + (offset < count ? offset : count - 1);
+        SelectSaveRow();
         Announce(false);
     }
 
@@ -438,6 +474,7 @@ namespace
         while (next >= span) next -= span;
 
         g_index = first + static_cast<size_t>(next);
+        SelectSaveRow();
         Announce(false);
     }
 
@@ -472,6 +509,7 @@ namespace
 
         g_section = static_cast<size_t>(next);
         g_index = g_sections[g_section].first;
+        SelectSaveRow();
         Announce(false, true);
     }
 
@@ -486,8 +524,10 @@ namespace
             MyGUI::InputManager* input = MyGUI::InputManager::getInstancePtr();
             const bool shift = input != 0 && input->isShiftPressed();
             const Keys::Action action = Keys::Of(key.getValue(), shift);
+            Screen* screen = ScreenFor(g_root);
+            if (screen != NULL && screen->profile == Cursor::SaveLoadMenu && screen->releaseKeys) return;
 
-            if (key == MyGUI::KeyCode::Escape && Options::NumericEditing())
+            if (key == MyGUI::KeyCode::Escape && (Options::NumericEditing() || SaveLoad::Editing()))
             {
                 StopEditing(true, false);
                 return;
@@ -520,6 +560,7 @@ namespace
             Log::Write("Cursor: failed while leaving an edit box.");
             g_editing = 0;
             Options::FinishNumericEdit(false);
+            SaveLoad::FinishEdit(false);
         }
     }
 
@@ -541,6 +582,11 @@ namespace
         Screen* screen = ScreenFor(g_root);
         if (screen != 0 && screen->profile == Cursor::OptionsMenu)
             Options::BeginNumericEdit(static_cast<OptionsWindow*>(screen->visibilityContext), item.widget);
+        if (screen != 0 && screen->profile == Cursor::SaveLoadMenu)
+        {
+            SaveLoad::BeginEdit(item.widget);
+            screen->releaseKeys = true;
+        }
         if (g_wiredEdits.insert(g_editing).second)
         {
             // Kept for the lifetime of the EditBox. Removing a delegate from
@@ -550,12 +596,14 @@ namespace
         }
         g_editing->setTextCursor(g_editing->getTextLength());
         input->setKeyFocusWidget(g_editing);
-        if (g_editing != 0 && screen != 0 && screen->profile == Cursor::OptionsMenu)
+        if (g_editing != 0 && screen != 0 &&
+            (screen->profile == Cursor::OptionsMenu || screen->profile == Cursor::SaveLoadMenu))
         {
             // Replacing an option must not append digits to its previous value
             // and hit the native upper limit. Select after native focus handlers.
             g_editing->setTextSelection(0, g_editing->getTextLength());
-            Log::Write("Options: begin editing '" + item.label + "', value '" +
+            Log::Write(std::string(screen->profile == Cursor::OptionsMenu ? "Options" : "Save/load") +
+                ": begin editing '" + item.label + "', value '" +
                 Widgets::Caption(g_editing) + "'; selected all.");
         }
 
@@ -577,6 +625,8 @@ namespace
                 "', text '" + Widgets::Caption(g_editing) + "'.");
         g_editing = 0;
         Options::FinishNumericEdit(commit);
+        SaveLoad::FinishEdit(commit);
+        if (screen != NULL && screen->profile == Cursor::SaveLoadMenu) screen->releaseKeys = true;
 
         MyGUI::InputManager* input = MyGUI::InputManager::getInstancePtr();
         if (input != 0 && g_catcher != 0)
@@ -638,9 +688,20 @@ namespace
         Screen* screen = ScreenFor(g_root);
         if (screen != 0 && screen->profile == Cursor::PauseMenu &&
             item.widget != Widgets::Find(g_root, "OptionsButton") &&
+            item.widget != Widgets::Find(g_root, "SaveGameButton") &&
+            item.widget != Widgets::Find(g_root, "LoadGameButton") &&
             item.widget != Widgets::Find(g_root, "ResumeButton"))
         {
             Speak(L10n::Format("pause.not_supported", item.label), "pause-scope");
+            return;
+        }
+        if (screen != NULL && screen->profile == Cursor::SaveLoadMenu &&
+            item.control == Widgets::ControlTableRow)
+        {
+            SelectSaveRow();
+            StepSection(1);
+            screen = ScreenFor(g_root);
+            if (screen != NULL) screen->releaseKeys = true;
             return;
         }
         if (screen != 0 && screen->profile == Cursor::OptionsMenu)
@@ -669,6 +730,7 @@ namespace
 
         Log::Write("Cursor: activating " +
                    (item.label.empty() ? std::string("(unlabelled)") : item.label));
+        if (screen != NULL && screen->profile != Cursor::Generic) screen->releaseKeys = true;
 
         if (!Widgets::Activate(item))
         {
@@ -722,6 +784,11 @@ namespace
     void Back()
     {
         Screen* screen = ScreenFor(g_root);
+        if (screen != NULL && screen->profile == Cursor::Confirmation)
+        {
+            MessageBoxManager::hideMessageBox(false);
+            return;
+        }
         if (screen != 0 && screen->backWidget != 0 &&
             screen->backWidget->getInheritedVisible() &&
             screen->backWidget->getInheritedEnabled())
@@ -752,6 +819,14 @@ namespace
                 g_lastCustomKey = key.getValue();
                 if (screen->releaseKeys || screen->pendingBinding != 0 || screen->capturing)
                     return;
+                if (screen->profile == Cursor::SaveLoadMenu &&
+                    Keys::GameplayOf(key.getValue(), shift,
+                        input != 0 && input->isControlPressed(), false) == Keys::Describe)
+                {
+                    SelectSaveRow();
+                    Speak(SaveLoad::Details(g_root), "save-details");
+                    return;
+                }
                 if (screen->profile == Cursor::OptionsMenu)
                 {
                     OptionsWindow* options = static_cast<OptionsWindow*>(screen->visibilityContext);
@@ -913,7 +988,11 @@ namespace
         Screen* previous = ScreenFor(g_root);
         if (previous != 0)
         {
-            if (g_index < g_items.size()) previous->remembered = g_items[g_index].widget;
+            if (g_index < g_items.size())
+            {
+                previous->remembered = g_items[g_index].widget;
+                previous->rememberedRow = g_items[g_index].row;
+            }
             previous->pendingBinding = 0;
             previous->capturing = false;
         }
@@ -1046,7 +1125,8 @@ namespace
             }
 
             DiscoverPauseMenu();
-            if (!foreground && Options::NumericEditing()) StopEditing(false, false);
+            if (!foreground && (Options::NumericEditing() || SaveLoad::Editing())) StopEditing(false, false);
+            if (!Options::KeysDown()) SaveLoad::RestoreEdit();
             Screen* screen = BestVisibleScreen();
             SelectScreen(screen);
             if (screen == 0 || (screen->frameHandler == 0 && screen->profile == Cursor::Generic))
@@ -1148,6 +1228,7 @@ namespace
                 g_catcher = 0;
             }
             Options::Unlink(widget);
+            SaveLoad::Unlink(widget);
             if (widget == g_editing)
             {
                 // The delegate belongs to the widget and dies with it. Removing
@@ -1327,5 +1408,11 @@ namespace Cursor
         Screen* screen = BestVisibleScreen();
         return GameplayInput::HeldBy(GameplayInput::Screen) ||
                (screen != 0 && (screen->keyHandler != 0 || screen->profile != Generic));
+    }
+
+    bool OwnsConfirmation()
+    {
+        Screen* screen = BestVisibleScreen();
+        return screen != NULL && screen->profile == Confirmation;
     }
 }

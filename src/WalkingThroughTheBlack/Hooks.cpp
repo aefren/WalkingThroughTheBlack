@@ -36,6 +36,8 @@ namespace
         CharacterEditWindow*, const lektor<Character*>&, CharacterEditMode,
         const Ogre::vector<GameDataReference>::type*) = 0;
     OpenSaveFileDialog* (*g_openSaveFileCtor)(OpenSaveFileDialog*, MyGUI::Widget*) = 0;
+    LoadSaveWindow* (*g_loadSaveCtor)(LoadSaveWindow*, const std::string&) = 0;
+    bool (*g_hideMessageBox)(bool) = 0;
 
     MessageBoxManager::Box* (*g_messageBoxCtor)(MessageBoxManager::Box*) = 0;
     MainBarGUI* (*g_mainBarCtor)(MainBarGUI*) = 0;
@@ -273,6 +275,34 @@ namespace
         return dialog;
     }
 
+    LoadSaveWindow* LoadSaveHook(LoadSaveWindow* self, const std::string& layout)
+    {
+        LoadSaveWindow* window = g_loadSaveCtor(self, layout);
+        try
+        {
+            // Import shares this base; register only the requested save/load layouts.
+            if (EndsWith(layout, "Kenshi_SaveGamePanel.layout") ||
+                EndsWith(layout, "Kenshi_LoadGamePanel.layout"))
+            {
+                MyGUI::Widget* root = LayoutRoot(window, "save/load games");
+                Cursor::Register(root, "screen.saveload", "lbTitle", 85, true,
+                    Widgets::Find(root, "CancelButton"), 0, 0, std::string(),
+                    0, 0, Cursor::SaveLoadMenu);
+                Log::Write("Save/load: registered native layout '" + layout + "'.");
+            }
+        }
+        catch (...) { Log::Write("Hooks: failed to register save/load games."); }
+        return window;
+    }
+
+    bool HideMessageBoxHook(bool enter)
+    {
+        // Kenshi also handles Return through OIS and chooses the FIRST button,
+        // irrespective of our focus. Accessible confirmation uses button clicks.
+        if (enter && Cursor::OwnsConfirmation()) return true;
+        return g_hideMessageBox(enter);
+    }
+
     MessageBoxManager::Box* MessageBoxHook(MessageBoxManager::Box* self)
     {
         MessageBoxManager::Box* box = g_messageBoxCtor(self);
@@ -283,7 +313,8 @@ namespace
             // isolated here instead of leaking the reversed layout elsewhere.
             wraps::BaseLayout* layout = reinterpret_cast<wraps::BaseLayout*>(box);
             Cursor::Register(LayoutRoot(layout, "a message box"), 0, 0,
-                             kMessagePriority, true, 0, 0, 0, std::string());
+                             kMessagePriority, true, 0, 0, 0, std::string(),
+                             0, 0, Cursor::Confirmation);
         }
         catch (...)
         {
@@ -386,6 +417,10 @@ namespace Hooks
                 &g_optionsCreate, "OptionsWindow::create");
             Add(&OpenSaveFileDialog::_CONSTRUCTOR, OpenSaveFileHook,
                 &g_openSaveFileCtor, "OpenSaveFileDialog");
+            Add(&LoadSaveWindow::_CONSTRUCTOR, LoadSaveHook,
+                &g_loadSaveCtor, "LoadSaveWindow");
+            Add(&MessageBoxManager::hideMessageBox, HideMessageBoxHook,
+                &g_hideMessageBox, "MessageBoxManager::hideMessageBox");
             Add(&MessageBoxManager::Box::_CONSTRUCTOR, MessageBoxHook,
                 &g_messageBoxCtor, "MessageBoxManager::Box");
             Add(&MainBarGUI::_CONSTRUCTOR, MainBarHook,
