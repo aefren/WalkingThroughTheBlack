@@ -86,6 +86,10 @@ namespace Keys
         // What the character is carrying. Kenshi's own key for it, taken over
         // the same way C was.
         Pack,
+        Research,
+        ResearchRemove,
+        ResearchUp,
+        ResearchDown,
 
         // The camera, which until now was a parameter of everything the mod
         // says and had no keys at all. These live beside the doors Alt opens
@@ -125,6 +129,8 @@ namespace Keys
     // explicit world bindings, so modified arrows remain camera commands.
     Action WorldOf(int keyCode, bool shift, bool control, bool alt);
     bool IsWorldKey(int keyCode);
+    Action ResearchOf(int keyCode, bool shift, bool control, bool alt);
+    bool IsResearchOpenKey(int keyCode);
 
     // The action's name, for the log. Never NULL.
     const char* Name(Action action);

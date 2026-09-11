@@ -169,6 +169,7 @@
     <ClCompile Include="Modal.cpp" />
     <ClCompile Include="Navigation.cpp" />
     <ClCompile Include="Pack.cpp" />
+    <ClCompile Include="ResearchAccess.cpp" />
     <ClCompile Include="Trade.cpp" />
     <ClCompile Include="Panels.cpp" />
     <ClCompile Include="Paths.cpp" />
@@ -219,6 +220,7 @@
     <ClInclude Include="Modal.h" />
     <ClInclude Include="Navigation.h" />
     <ClInclude Include="Pack.h" />
+    <ClInclude Include="ResearchAccess.h" />
     <ClInclude Include="Trade.h" />
     <ClInclude Include="Panels.h" />
     <ClInclude Include="Paths.h" />

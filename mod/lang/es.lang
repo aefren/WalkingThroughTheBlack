@@ -1,5 +1,20 @@
 # Walking Through the Black - traduccion al espanol.
 # Menú de pausa y opciones nativas.
+research.join = {0}. {1}
+research.section = {0}: {1}
+research.empty = Vacío
+research.progress = Progreso: {0} por ciento
+research.closed = Investigación cerrada
+research.unavailable = Investigación no disponible
+research.no_description = No hay descripción disponible
+research.changed = La cola de investigación ha cambiado. Revísala antes de intentarlo otra vez
+research.already_queued = Ya está en la cola de investigación
+research.edge = Ya está en el extremo de la cola
+research.order_rejected = Kenshi no permite ese orden de investigación
+research.added = Añadido a la cola de investigación: {0}
+research.removed = Retirado de la cola de investigación: {0}
+research.moved = Movido en la cola de investigación: {0}
+research.rejected = No se ha confirmado la acción. Pulsa la tecla de descripción para consultar los requisitos
 environment.time = Hora: {0}
 environment.morning = Son las 6 de la mañana
 environment.noon = Son las 12 del mediodía

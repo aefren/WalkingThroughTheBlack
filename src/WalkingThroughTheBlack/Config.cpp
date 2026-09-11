@@ -122,6 +122,10 @@ namespace
     std::string g_keyTargetStats = "shift+v";
     std::string g_keyDescribe = "d";
     std::string g_keyPack = "i";
+    std::string g_keyResearch = "t";
+    std::string g_keyResearchRemove = "delete";
+    std::string g_keyResearchUp = "ctrl+arrowup";
+    std::string g_keyResearchDown = "ctrl+arrowdown";
     bool g_sheetShowWindow = true;
     bool g_journalSpeak = true;
 
@@ -528,6 +532,10 @@ namespace Config
             ReadText(values, "key_target_stats",     g_keyTargetStats);
             ReadText(values, "key_describe",         g_keyDescribe);
             ReadText(values, "key_pack",             g_keyPack);
+            ReadText(values, "key_research",         g_keyResearch);
+            ReadText(values, "key_research_remove",  g_keyResearchRemove);
+            ReadText(values, "key_research_up",      g_keyResearchUp);
+            ReadText(values, "key_research_down",    g_keyResearchDown);
             ReadFlag(values, "sheet_show_window", g_sheetShowWindow);
             ReadFlag(values, "journal_speak", g_journalSpeak);
             ReadNumber(values, "journal_history", 1, 1000, g_journalHistory);
@@ -721,6 +729,10 @@ namespace Config
     const std::string& KeyTargetStats()      { return g_keyTargetStats; }
     const std::string& KeyDescribe()         { return g_keyDescribe; }
     const std::string& KeyPack()             { return g_keyPack; }
+    const std::string& KeyResearch()         { return g_keyResearch; }
+    const std::string& KeyResearchRemove()   { return g_keyResearchRemove; }
+    const std::string& KeyResearchUp()       { return g_keyResearchUp; }
+    const std::string& KeyResearchDown()     { return g_keyResearchDown; }
     bool SheetShowWindow()                  { return g_sheetShowWindow; }
     bool JournalSpeak()                     { return g_journalSpeak; }
     unsigned JournalHistory()               { return g_journalHistory; }

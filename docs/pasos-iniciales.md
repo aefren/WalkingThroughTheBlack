@@ -12,6 +12,26 @@
 
 ---
 
+### 11 sep 2026: accesibilidad de Research
+
+El jugador confirma el funcionamiento y autoriza commit tras revisar la sesión
+13:14:59–13:17:48: categorías y planos correctos, descripción, cierre, controles
+y favoritos restaurados; sin excepciones ni fallos de voz. Operaciones de cola
+con banco/materiales todavía no validadas. Las notas siguientes son históricas.
+
+Corrección posterior a la prueba parcial: el resaltado cambiaba pero los planos
+seguían en Core. Arriba/abajo ejecutan ahora `researchTypeSelect` y verifican la
+categoría nativa antes de leer sus planos. 192 comprobaciones con frontera corregida
+pasan; la versión anterior falla 12. Pendiente repetir con NVDA.
+
+T abre la ventana nativa y la navegación hablada juntas; T/Retroceso cierran ambas.
+Tres secciones, categorías nativas, planos en orden visual, cola completa y D para
+descripción/requisitos. Intro añade; Suprimir retira; Ctrl+arriba/abajo reordenan
+por delegates nativos con resultado comprobado. Identidad estable, pausa y controles
+compartidos, barreras y limpieza al cargar. Mayús+T se conserva. 174 comprobaciones
+con frontera simulada pasan. Uso, evidencia y límites en
+[Research](research-accesibilidad.md). Pendiente de prueba real con NVDA.
+
 ### 11 sep 2026: inventario visual sincronizado con I
 
 I abre la ventana nativa junto con la lista hablada y comprueba visibilidad y

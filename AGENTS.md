@@ -50,6 +50,47 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Research: funcionamiento confirmado (11 sep 2026; commit autorizado).**
+El jugador confirma que funciona tras corregir categorías. Sesión 13:14:59–13:17:48:
+apertura nativa, ocho categorías, planos distintos en Electrics/Farming/Industry/
+Smithing/Training, descripción de Simple Training Dummies, cierre a 13:17:37,
+controles restaurados y favoritos reanudados; reapertura a 13:17:42.
+Captura: Farming con seis planos y descripción/requisitos de Cotton Farming.
+Sin excepciones ni fallos de voz registrados. Dos solicitudes de Cotton Farming
+quedan sin confirmar y con cola vacía, coherentes con ausencia de banco; no
+demuestran altas exitosas, retirada, progreso ni reordenación de una cola activa.
+La confirmación no valida por separado todas las rutas de cierre, cargas ni
+ambas pausas. Detalles y pruebas anteriores: docs/research-accesibilidad.md.
+
+**Research: selección de categorías corregida (11 sep 2026, pendiente con NVDA).**
+Prueba parcial del jugador: cambia el nombre/resaltado, pero conserva los planos
+de Core. Log 13:02–13:05 y captura de Smithing lo corroboran. SelectCategory usaba
+eventListChangePosition; ahora llama researchTypeSelect, que actualiza techCategory
+y refresca los planos nativos. Verifica la categoría aplicada, reinicia el foco de
+Blueprints y registra el cambio; repara también el resaltado ya desincronizado.
+La frontera anterior simulaba incorrectamente la conexión del evento y no probaba
+el contenido resultante. 192 comprobaciones actualizadas en inglés/español pasan;
+la versión anterior produce 12 fallos. Pendiente prueba real y sin commit.
+Release x64 v100 /W4 /WX compilada sin errores/avisos e instalada mediante
+tools/dev-install.ps1; DLL/español coinciden y 170 archivos protegidos conservados.
+Detalles: `docs/research-accesibilidad.md`.
+
+**Research con T (11 sep 2026, pendiente con NVDA).**
+T abre la ventana nativa y la navegación hablada; T/Retroceso cierran ambas.
+Izquierda/derecha alternan Types, Blueprints y Queue; arriba/abajo seleccionan.
+Categorías nativas, planos en orden visual, cola completa con tiempo/progreso;
+D lee ambos paneles de descripción y requisitos después de refrescar el foco.
+Intro añade; Suprimir retira; Ctrl+arriba/abajo reordenan por delegates nativos,
+con verificación posterior de identidad/orden. No reconstruye ResearchItem/deque.
+Conserva Mayús+T, pausa, propiedad compartida de controles y barreras de tecla;
+limpia sesión al cerrar, destruir raíz, cambiar pestaña, cargar o rehacer HUD.
+174 comprobaciones temporales del código real con frontera de juego/voz simulada
+pasan; 15 claves bilingües y parámetros coinciden. Release x64 v100 /W4 /WX
+compilada sin errores/avisos e instalada por tools/dev-install.ps1. DLL/español
+coinciden por SHA-256; 200 archivos protegidos, incluidas partidas, conservados.
+Pendiente apertura/lectura/cierre con NVDA y operaciones reales de cola con mesa
+y materiales. Sin commit. Fuentes, teclas y límites: `docs/research-accesibilidad.md`.
+
 **V: nueva sección de atributos y carga (11 sep 2026, funcionamiento confirmado).**
 Izquierda/derecha alternan Modifiers y Current attributes and encumbrance;
 arriba/abajo recorren las filas. Nueva sección: Encumbrance del StateText y

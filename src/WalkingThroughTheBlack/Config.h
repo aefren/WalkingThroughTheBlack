@@ -239,6 +239,10 @@ namespace Config
 
     // What the character is carrying. Kenshi's own key, taken over.
     const std::string& KeyPack();
+    const std::string& KeyResearch();
+    const std::string& KeyResearchRemove();
+    const std::string& KeyResearchUp();
+    const std::string& KeyResearchDown();
 
     // Whether reading the sheet also puts Kenshi's own stats window on screen.
     //

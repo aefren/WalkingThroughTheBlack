@@ -36,6 +36,19 @@ you, walk to objects or arbitrary ground, and choose a deliberately small set of
 contextual orders. This is still an early gameplay layer, not yet a playable
 campaign.
 
+### Research
+
+**T** opens the native Research window and its spoken menu together. Left/right
+or Page Up/Down switch Types, Blueprints and Queue; up/down select entries.
+Enter on a category opens its blueprints; Enter on a blueprint requests native
+research. **D** reads the description and requirements. In Queue, **Delete**
+removes an entry and **Ctrl+Up/Down** requests a change of order through Kenshi's
+own validation. Names, times and progress come from the game.
+**T or Backspace** closes both interfaces and restores the previous pause state.
+Shift+T keeps the time/weather report. This makes the research menu reachable;
+it does not yet provide accessible construction of a research bench.
+Opening, category navigation, descriptions and closing are player-confirmed with NVDA. Successful queue operations still need in-game verification. Evidence and remaining checks: [Research](docs/research-accesibilidad.md).
+
 ### Enemy alerts
 
 Enemy alerts are available in the world with **Alt+Shift+W** to toggle automatic

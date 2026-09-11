@@ -20,6 +20,7 @@
 #include "Modal.h"
 #include "Navigation.h"
 #include "Pack.h"
+#include "ResearchAccess.h"
 #include "Trade.h"
 #include "Sheet.h"
 #include "TargetInfo.h"
@@ -375,6 +376,7 @@ namespace
         case Keys::Sheet:           Sheet::Open(); break;
         case Keys::Derived:         Sheet::OpenDerived(); break;
         case Keys::Pack:            Pack::Open(); break;
+        case Keys::Research:        ResearchAccess::Open(); break;
         default: break;
         }
     }
@@ -446,7 +448,7 @@ namespace
         // OIS still supplies the presses to menus and the world cursor.
         for (int code = 0; code < 256; ++code)
         {
-            if (Keys::IsWorldKey(code))
+            if (Keys::IsWorldKey(code) || Keys::IsResearchOpenKey(code))
             {
                 ::key->unbind(code, InputHandler::GLOBAL);
                 ++blocked;
@@ -481,6 +483,7 @@ namespace Hud
             Journal::Reset();
             Sheet::Reset();
             Pack::Reset();
+            ResearchAccess::Reset();
             Trade::Reset();
             Loot::Reset();
             Behaviour::Reset();
@@ -519,6 +522,7 @@ namespace Hud
             Trade::Tick(canQuery);
             Loot::Tick(canQuery);
             Pack::Tick(canQuery);
+            ResearchAccess::Tick(canQuery);
             const bool canExplore = CanExplore(mainbar);
             Camera::Tick(canExplore);
             Explorer::Tick(canExplore);
@@ -618,6 +622,17 @@ namespace Hud
                     if (TargetInfo::IsOpen())
                     {
                         if (canQuery) TargetInfo::HandleKey(code, shift, control, alt);
+                        g_down[code] = down;
+                        continue;
+                    }
+                    if (ResearchAccess::IsOpen())
+                    {
+                        if (canQuery)
+                        {
+                            if (Keys::GameplayOf(code, shift, control, alt) == Keys::TimeMoney)
+                                Handle(Keys::TimeMoney, mainbar);
+                            else ResearchAccess::HandleKey(code, shift, control, alt);
+                        }
                         g_down[code] = down;
                         continue;
                     }

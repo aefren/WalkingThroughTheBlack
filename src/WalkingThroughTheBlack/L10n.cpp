@@ -27,6 +27,21 @@ namespace
     // phrase that turns two numbers into a position.
     const Entry kEnglish[] =
     {
+        { "research.join", "{0}. {1}" },
+        { "research.section", "{0}: {1}" },
+        { "research.empty", "Empty" },
+        { "research.progress", "Progress: {0} percent" },
+        { "research.closed", "Research closed" },
+        { "research.unavailable", "Research is not available" },
+        { "research.no_description", "No description available" },
+        { "research.changed", "The research queue changed. Review it before trying again" },
+        { "research.already_queued", "Already in the research queue" },
+        { "research.edge", "Already at the end of the queue" },
+        { "research.order_rejected", "Kenshi does not allow that research order" },
+        { "research.added", "Added to research queue: {0}" },
+        { "research.removed", "Removed from research queue: {0}" },
+        { "research.moved", "Moved in research queue: {0}" },
+        { "research.rejected", "Research action was not confirmed. Press the description key for requirements" },
         { "environment.time", "Time: {0}" },
         { "environment.morning", "It is 6 AM" },
         { "environment.noon", "It is 12 PM" },

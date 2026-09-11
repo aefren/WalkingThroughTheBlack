@@ -131,6 +131,7 @@ namespace
     Bindings g_bindings;
     Bindings g_gameplayBindings;
     Bindings g_worldBindings;
+    Bindings g_researchBindings;
     FirstNames g_firstName;
     bool g_ready = false;
 
@@ -278,6 +279,7 @@ namespace Keys
             g_bindings.clear();
             g_gameplayBindings.clear();
             g_worldBindings.clear();
+            g_researchBindings.clear();
             g_firstName.clear();
             Bind(g_bindings, Config::KeyNext(),     Next,     "key_next", true);
             Bind(g_bindings, Config::KeyPrevious(), Previous, "key_previous", true);
@@ -346,6 +348,11 @@ namespace Keys
                  "key_describe", false);
             Bind(g_gameplayBindings, Config::KeyPack(), Pack,
                  "key_pack", false);
+            Bind(g_gameplayBindings, Config::KeyResearch(), Research, "key_research", false);
+            Bind(g_researchBindings, Config::KeyResearch(), Research, "key_research", false);
+            Bind(g_researchBindings, Config::KeyResearchRemove(), ResearchRemove, "key_research_remove", false);
+            Bind(g_researchBindings, Config::KeyResearchUp(), ResearchUp, "key_research_up", false);
+            Bind(g_researchBindings, Config::KeyResearchDown(), ResearchDown, "key_research_down", false);
             // The world cursor is always available below windows and global
             // shortcuts. Menu aliases (especially Tab) never enter this map.
             Bind(g_worldBindings, Config::KeyExplorerForward(), Previous,
@@ -430,6 +437,7 @@ namespace Keys
             g_bindings.clear();
             g_gameplayBindings.clear();
             g_worldBindings.clear();
+            g_researchBindings.clear();
             g_firstName.clear();
         }
     }
@@ -484,6 +492,21 @@ namespace Keys
         return false;
     }
 
+    Action ResearchOf(int code, bool shift, bool control, bool alt)
+    {
+        const int modifiers = (shift ? kShiftBinding : 0) |
+            (control ? kControlBinding : 0) | (alt ? kAltBinding : 0);
+        const Bindings::const_iterator found = g_researchBindings.find(code | modifiers);
+        return found == g_researchBindings.end() ? None : found->second;
+    }
+
+    bool IsResearchOpenKey(int code)
+    {
+        for (Bindings::const_iterator it = g_researchBindings.begin(); it != g_researchBindings.end(); ++it)
+            if ((it->first & 0xff) == code && it->second == Research) return true;
+        return false;
+    }
+
     Action GameplayOf(int keyCode, bool shift, bool control, bool alt)
     {
         const int modifiers = (shift ? kShiftBinding : 0) |
@@ -506,6 +529,8 @@ namespace Keys
                 keyCode | (control ? kControlBinding : 0) |
                 (alt ? kAltBinding : 0));
         }
+        if (found != g_gameplayBindings.end() && found->second == Research &&
+            ResearchOf(keyCode, shift, control, alt) != Research) return None;
         return found != g_gameplayBindings.end() ? found->second : None;
     }
 
@@ -557,6 +582,10 @@ namespace Keys
         case TargetStats:     return "target statistics";
         case Describe:        return "description";
         case Pack:            return "inventory";
+        case Research:        return "research";
+        case ResearchRemove:  return "remove research";
+        case ResearchUp:      return "move research up";
+        case ResearchDown:    return "move research down";
         case LocationReport:  return "where in the world";
         case CameraTurnLeft:  return "turn the camera left";
         case CameraTurnRight: return "turn the camera right";
