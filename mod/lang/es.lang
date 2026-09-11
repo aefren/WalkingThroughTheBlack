@@ -473,6 +473,7 @@ sheet.group_athletics = Atletismo
 sheet.group_sciences = Ciencias
 sheet.group_trades = Oficios
 sheet.group_derived = Modificadores
+sheet.group_current = Atributos actuales y carga
 sheet.modifiers_closed = Modificadores cerrados
 sheet.described = {0}. {1}
 sheet.no_description = Sin descripción

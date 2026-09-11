@@ -617,6 +617,7 @@ namespace
         { "sheet.group_sciences",      "Sciences" },
         { "sheet.group_trades",        "Trades" },
         { "sheet.group_derived",       "Modifiers" },
+        { "sheet.group_current",       "Current attributes and encumbrance" },
         { "sheet.modifiers_closed",    "Modifiers closed" },
         { "sheet.described",           "{0}. {1}" },
         { "sheet.no_description",      "No description" },

@@ -17,6 +17,7 @@
 
 #include <string>
 #include <vector>
+#include <algorithm>
 
 namespace
 {
@@ -182,6 +183,54 @@ namespace
     // V reads the HUD modifiers and their tooltip breakdowns as a separate
     // frozen list. The internal Derived action is retained for existing cfgs.
     bool g_derived = false;
+    std::vector<Row> g_modifierSections[2];
+    size_t g_modifierSection = 0;
+
+    struct HudRow
+    {
+        Row text;
+        int top;
+    };
+
+    bool HudRowAbove(const HudRow& a, const HudRow& b)
+    {
+        return a.top < b.top;
+    }
+
+    // Map enumeration is not display order. Use rendered captions and geometry,
+    // including when an ancestor panel is folded. Retain only text afterwards.
+    void ReadHudRows(Character* who, const char* name, std::vector<HudRow>& rows)
+    {
+        DatapanelGUI* panel = ::gui->mainbar->getDatapanel(name);
+        if (panel == NULL) return;
+        const int category = panel->getCurrentCategory();
+        who->getGUIData(panel, category);
+        const int count = panel->getNumLines(category);
+        for (int i = 0; i < count; ++i)
+        {
+            DataPanelLine* line = panel->getLineByNum(category, i);
+            if (line == NULL || line->w1 == NULL || line->w2 == NULL)
+            {
+                // An incomplete earlier row must not shift Encumbrance's slot.
+                rows.clear();
+                Log::Write("Sheet: incomplete HUD row in " + std::string(name) + ".");
+                return;
+            }
+            HudRow row;
+            row.text.name = Text::Clean(Widgets::Caption(line->w1));
+            row.text.value = Text::Clean(Widgets::Caption(line->w2));
+            row.top = line->w2->getAbsoluteTop();
+            row.text.description = Panels::Description(line->w2);
+            if (row.text.description.empty())
+                row.text.description = Panels::Description(line->w1);
+            rows.push_back(row);
+        }
+        std::sort(rows.begin(), rows.end(), HudRowAbove);
+        for (size_t i = 0; i < rows.size(); ++i)
+            Log::Write("Sheet: " + std::string(name) + " y=" +
+                Text::Signed(rows[i].top) + " '" + rows[i].text.name +
+                "' = '" + rows[i].text.value + "'.");
+    }
 
     // Kenshi's window, opened and closed explicitly rather than toggled. A
     // toggle would need us to know what state it is in, and the player can
@@ -504,19 +553,16 @@ namespace
     // Ask the panel for its category instead of baking that number in here.
     bool BuildDerived()
     {
+        g_modifierSections[0].clear();
+        g_modifierSections[1].clear();
         Character* who = Selected();
         if (who == NULL || ::gui == NULL || ::gui->mainbar == NULL) return false;
         DatapanelGUI* panel = ::gui->mainbar->getDatapanel("ExtendedStatsText");
-        if (panel == NULL)
-        {
-            Log::Write("Sheet: the HUD has no ExtendedStatsText datapanel.");
-            return false;
-        }
 
         // Refresh through the same producer the panel normally calls. This
         // also fills it when the visual panel is folded or selection has just
         // changed. The game's own formatting and tooltip breakdowns survive.
-        who->getGUIData(panel, panel->getCurrentCategory());
+        if (panel != NULL) who->getGUIData(panel, panel->getCurrentCategory());
         Panels::Lines lines;
         Panels::ReadCurrent(panel, lines);
         g_rows.clear();
@@ -527,16 +573,34 @@ namespace
             row.name = lines[i].label;
             row.value = lines[i].value;
             row.description = lines[i].description;
-            g_rows.push_back(row);
+            g_modifierSections[0].push_back(row);
         }
+        std::vector<HudRow> state;
+        ReadHudRows(who, "StateText", state);
+        // The fixed StateText layout is State, Goal, Encumbrance, Athletics.
+        // Preserve blank rows while sorting so a missing caption cannot shift it.
+        if (state.size() >= 3 && state[0].top < state[1].top &&
+            state[1].top < state[2].top &&
+            (state.size() == 3 || state[2].top < state[3].top) &&
+            !state[2].text.name.empty() && !state[2].text.value.empty())
+            g_modifierSections[1].push_back(state[2].text);
+        else
+            Log::Write("Sheet: StateText has no unambiguous encumbrance row.");
+        std::vector<HudRow> stats;
+        ReadHudRows(who, "StatsText", stats);
+        for (size_t i = 0; i < stats.size(); ++i)
+            if (!stats[i].text.name.empty() && !stats[i].text.value.empty())
+                g_modifierSections[1].push_back(stats[i].text);
+        g_rows = g_modifierSections[g_modifierSection];
         g_subject = who->getName();
-        return !g_rows.empty();
+        return !g_modifierSections[0].empty() || !g_modifierSections[1].empty();
     }
     std::string Guide()
     {
         const std::string count = L10n::Format(
             g_rows.size() == 1 ? "sheet.count_one" : "sheet.count_many",
-            L10n::T(g_derived ? "sheet.group_derived" : kGroups[g_group].key),
+            L10n::T(g_derived ? (g_modifierSection == 0 ? "sheet.group_derived" :
+                "sheet.group_current") : kGroups[g_group].key),
             Text::Number(g_rows.size()));
         return L10n::Format("sheet.append",
                             L10n::Format("sheet.append", count, g_subject),
@@ -569,6 +633,8 @@ namespace
         g_subject.clear();
         g_index = 0;
         g_derived = false;
+        g_modifierSections[0].clear();
+        g_modifierSections[1].clear();
         Log::Write("Sheet: closed.");
         if (announce)
         {
@@ -656,7 +722,8 @@ namespace Sheet
             if (!Modal::Enter("the derived statistics")) return;
 
             g_derived = true;
-            if (!BuildDerived() || g_rows.empty())
+            g_modifierSection = 0;
+            if (!BuildDerived())
             {
                 g_derived = false;
                 HideWindow();
@@ -758,8 +825,16 @@ namespace Sheet
                 return;
             }
 
-            // The derived statistics are one list with nothing beside them, so
-            // left and right have nothing to change.
+            if (g_derived &&
+                (action == Keys::Increase || action == Keys::Decrease))
+            {
+                g_modifierSection = 1 - g_modifierSection;
+                g_rows = g_modifierSections[g_modifierSection];
+                g_index = 0;
+                Announce();
+                return;
+            }
+
             if (!g_derived &&
                 (action == Keys::Increase || action == Keys::Decrease))
             {

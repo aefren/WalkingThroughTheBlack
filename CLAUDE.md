@@ -50,6 +50,20 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**V: nueva sección de atributos y carga (11 sep 2026, funcionamiento confirmado).**
+Izquierda/derecha alternan Modifiers y Current attributes and encumbrance;
+arriba/abajo recorren las filas. Nueva sección: Encumbrance del StateText y
+Attack, Defense, Strength, Dexterity, Toughness, Dodge del StatsText nativo.
+Captions y tooltips refrescados, orden visual y dos instantáneas de texto;
+sin punteros retenidos ni cálculos propios. 325 comprobaciones temporales
+del código real con frontera simulada pasan. Release x64 v100 /W4 /WX
+compilada e instalada; DLL/español coinciden y 200 archivos protegidos conservados.
+El jugador confirma funcionamiento y autoriza el commit tras revisar el log.
+Sesión 11:58:55–12:00:24: siete filas, carga 19%, ataque/defensa 0 (-1),
+descripciones de ataque, defensa, fuerza y esquiva; cierre, controles devueltos
+y favoritos reanudados. Sin excepciones ni fallos de voz registrados.
+No documenta por separado ambas direcciones, todas las descripciones, ambas
+rutas de cierre ni cambios de carga/equipo/personaje. `docs/modificadores-secciones.md`.
 **Inventario visual (11 sep 2026, funcionamiento confirmado; commit autorizado).**
 El jugador confirma que funciona y autoriza incluir todos los cambios pendientes.
 Log 11:21:49–11:23:31: ventana visible, filas y=104 Total Weight: 20/16 e y=122

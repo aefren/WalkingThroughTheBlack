@@ -590,6 +590,10 @@ states still need specific in-game verification.
   specific in-game verification.
 
 - V opens your own lower HUD modifier list.
+  Left and Right switch between the original modifiers and a new current
+  attributes and encumbrance section: Encumbrance, Attack, Defense, Strength,
+  Dexterity, Toughness and Dodge, using the values shown by Kenshi.
+  The player has confirmed the new section works with a screen reader.
   Up and Down move through the entries,
   Home and End jump to its ends, and D reads the current modifier's tooltip.
   V or Backspace closes it. The game is paused while reading. The list and
