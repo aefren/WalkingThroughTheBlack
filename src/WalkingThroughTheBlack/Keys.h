@@ -54,6 +54,8 @@ namespace Keys
         MarkerNext,
         HostileWatchToggle,
         HostileWatchScan,
+        CombatWatchToggle,
+        CombatWatchScan,
         SonarSettings,
         SonarCategoryPrevious,
         SonarCategoryNext,

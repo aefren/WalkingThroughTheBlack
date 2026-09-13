@@ -35,7 +35,7 @@ namespace
             lastVolume(0), lastFrequency(0) {}
     };
     IDirectSound8* g_device = NULL;
-    Wave g_waves[5];
+    Wave g_waves[MarkerAudio::SoundCount - 1];
     std::map<std::pair<MarkerAudio::Owner, unsigned>, Voice> g_voices;
 
     unsigned U16(const char* bytes)
@@ -52,7 +52,7 @@ namespace
     {
         Wave& wave = g_waves[tag - 1];
         if (!wave.samples.empty()) return true;
-        const wchar_t* names[] = { L"focus1.wav", L"focus2.wav", L"focus3.wav", L"alert2.wav", L"alert3.wav" };
+        const wchar_t* names[] = { L"focus1.wav", L"focus2.wav", L"focus3.wav", L"alert2.wav", L"alert3.wav", L"combat1.wav" };
         const std::wstring path = Paths::ModuleFolder() + L"\\sounds\\sonar\\" + names[tag - 1];
         std::ifstream file(path.c_str(), std::ios::binary | std::ios::ate);
         if (!file.is_open()) return false;
@@ -169,7 +169,7 @@ namespace MarkerAudio
     {
         try
         {
-            if (tag < 1 || tag > 5) return false;
+            if (tag < 1 || tag >= SoundCount) return false;
             const std::map<std::pair<MarkerAudio::Owner, unsigned>, Voice>::const_iterator it = g_voices.find(std::make_pair(owner, id));
             if (it != g_voices.end() && it->second.tag == tag) return true;
             if (!Load(tag)) return false;

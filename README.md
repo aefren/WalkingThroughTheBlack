@@ -82,6 +82,25 @@ health, combat and task announcements remain available. Range, circle radius,
 interval, threshold and keys are configurable. Player-confirmed in Kenshi
 with NVDA; evidence and limitations: [enemy watcher](docs/vigia-enemigos.md).
 
+### Combat radar
+
+**Alt+C** scans nearby characters of any faction and speaks totals by name and
+state: fighting, dead, unconscious or dying. **Alt+Shift+C** toggles automatic
+scanning, initially off and remembered in `combat-watch.cfg`. The selected
+observer is excluded. Overlapping states count once, with death, dying and
+unconsciousness taking precedence over combat. Casualties already present when
+loading a save are included when detected by Kenshi.
+
+Defaults: 100 metres, 25-metre-radius groups, scans every two real seconds and
+sound starts at least 500 ms apart. Every group uses **combat1.wav**, positioned
+at its nearest qualifying member, with the same camera-relative panning, pitch
+and volume as favourites. Manual scans play one round even with automatic
+scanning off. Menus, loading and loss of foreground suspend it; manual pause
+keeps the radar available. It has separate audio and settings from Alt+W.
+An in-game NVDA log confirms manual and automatic scans of unconscious and dying
+units, spatial audio and coexistence with favourites. Active combat and dead
+units still need in-game verification. [Details](docs/radar-combates.md).
+
 ### Menu controls
 
 - Down arrow or Tab: next item. Up arrow or Shift+Tab: previous item.

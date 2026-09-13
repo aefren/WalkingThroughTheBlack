@@ -17,6 +17,7 @@
 #include "Loot.h"
 #include "Markers.h"
 #include "HostileWatcher.h"
+#include "CombatWatcher.h"
 #include "Modal.h"
 #include "Navigation.h"
 #include "Pack.h"
@@ -480,6 +481,7 @@ namespace Hud
             Sonar::Reset();
             Markers::HudRebuilt();
             HostileWatcher::Reset();
+            CombatWatcher::Reset();
             Environment::Suspend();
             SonarSettings::Reset();
             Journal::Reset();
@@ -516,6 +518,7 @@ namespace Hud
             {
                 Markers::Tick(false);
                 HostileWatcher::Suspend();
+                CombatWatcher::Suspend();
                 Environment::Suspend();
                 return;
             }
@@ -532,6 +535,7 @@ namespace Hud
             Explorer::Tick(canExplore);
             Markers::Tick(canExplore);
             HostileWatcher::Tick(canExplore);
+            CombatWatcher::Tick(canExplore);
             Navigation::Tick();
             Watcher::Tick();
             Environment::Tick(mainbar, canExplore);
@@ -756,7 +760,15 @@ namespace Hud
                         g_down[code] = down;
                         continue;
                     }
-                    if (action == Keys::HostileWatchToggle || action == Keys::HostileWatchScan)
+                    if (action == Keys::CombatWatchToggle || action == Keys::CombatWatchScan)
+                    {
+                        if (CanExplore(mainbar))
+                        {
+                            if (action == Keys::CombatWatchToggle) CombatWatcher::Toggle();
+                            else CombatWatcher::Scan();
+                        }
+                    }
+                    else if (action == Keys::HostileWatchToggle || action == Keys::HostileWatchScan)
                     {
                         if (CanExplore(mainbar))
                         {

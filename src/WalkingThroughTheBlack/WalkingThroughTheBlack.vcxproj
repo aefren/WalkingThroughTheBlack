@@ -186,6 +186,7 @@
     <ClCompile Include="Text.cpp" />
     <ClCompile Include="Watcher.cpp" />
     <ClCompile Include="HostileWatcher.cpp" />
+    <ClCompile Include="CombatWatcher.cpp" />
     <ClCompile Include="Environment.cpp" />
     <ClCompile Include="Widgets.cpp" />
     <ClCompile Include="World.cpp" />
@@ -239,6 +240,7 @@
     <ClInclude Include="Version.h" />
     <ClInclude Include="Watcher.h" />
     <ClInclude Include="HostileWatcher.h" />
+    <ClInclude Include="CombatWatcher.h" />
     <ClInclude Include="HostileGroups.h" />
     <ClInclude Include="Environment.h" />
     <ClInclude Include="Widgets.h" />

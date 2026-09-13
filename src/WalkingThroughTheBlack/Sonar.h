@@ -41,6 +41,9 @@ namespace Sonar
     // Same native character query/category rules, without changing any cursor.
     // A saturated native query is conservatively reported as partial.
     bool FindHostiles(unsigned radiusMetres, std::vector<hand>& targets, bool& partial);
+    // Unfiltered native nearby characters, including casualties and every
+    // faction. Skips the observer; callers filter states and cap final results.
+    bool FindCharacters(unsigned radiusMetres, std::vector<hand>& targets, bool& partial);
 
     // Reuse the same orders for an explicit target held by another world
     // cursor. These never rescan or replace sonar rows, category or live focus.

@@ -32,6 +32,7 @@ try {
     $payload = @(
         @{ From = (Join-Path $Repo 'mod\sounds\sonar\alert2.wav'); To = 'sounds\sonar\alert2.wav' },
         @{ From = (Join-Path $Repo 'mod\sounds\sonar\alert3.wav'); To = 'sounds\sonar\alert3.wav' },
+        @{ From = (Join-Path $Repo 'mod\sounds\sonar\combat1.wav'); To = 'sounds\sonar\combat1.wav' },
         @{ From = (Join-Path $Repo 'mod\sounds\sonar\focus1.wav'); To = 'sounds\sonar\focus1.wav' },
         @{ From = (Join-Path $Repo 'mod\sounds\sonar\focus2.wav'); To = 'sounds\sonar\focus2.wav' },
         @{ From = (Join-Path $Repo 'mod\sounds\sonar\focus3.wav'); To = 'sounds\sonar\focus3.wav' },

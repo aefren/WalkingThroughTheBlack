@@ -304,6 +304,12 @@ namespace Config
     unsigned WatchScanSeconds();
     const std::string& KeyHostileWatchToggle();
     const std::string& KeyHostileWatchScan();
+    const std::string& KeyCombatWatchToggle();
+    const std::string& KeyCombatWatchScan();
+    unsigned CombatWatchRadiusMetres();
+    unsigned CombatWatchGroupMetres();
+    unsigned CombatWatchStaggerMs();
+    unsigned CombatWatchScanSeconds();
     unsigned HostileWatchRadiusMetres();
     unsigned HostileWatchGroupMetres();
     unsigned HostileWatchNearMetres();

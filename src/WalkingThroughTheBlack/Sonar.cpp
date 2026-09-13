@@ -1270,6 +1270,32 @@ namespace
 
 namespace Sonar
 {
+    bool FindCharacters(unsigned radiusMetres, std::vector<hand>& targets, bool& partial)
+    {
+        targets.clear();
+        partial = false;
+        Character* selected = SelectedCharacter();
+        if (selected == NULL || !selected->isValid() || ::ou == NULL || ::ou->player == NULL)
+            return false;
+        const float radius = static_cast<float>(radiusMetres) *
+            static_cast<float>(Config::SonarUnitsPerMetre());
+        const int maximum = static_cast<int>(Config::SonarMaxResults());
+        lektor<RootObject*> found;
+        ::ou->getCharactersWithinSphere(found, selected->getPosition(), radius,
+            radius / 3.0f, radius / 10.0f, maximum, maximum, selected);
+        partial = found.size() >= static_cast<size_t>(maximum);
+        std::set<RootObject*> seen;
+        for (size_t i = 0; i < found.size(); ++i)
+        {
+            RootObject* object = found[static_cast<unsigned int>(i)];
+            if (object == NULL || object == selected || !object->isValid() ||
+                !object->isPhysical() || !seen.insert(object).second) continue;
+            Character* character = dynamic_cast<Character*>(object);
+            if (character != NULL) targets.push_back(character->getHandle());
+        }
+        return true;
+    }
+
     bool FindHostiles(unsigned radiusMetres, std::vector<hand>& targets, bool& partial)
     {
         targets.clear();

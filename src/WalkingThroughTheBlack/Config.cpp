@@ -184,6 +184,12 @@ namespace
     unsigned g_hostileWatchNearMetres = 50;
     unsigned g_hostileWatchStaggerMs = 500;
     unsigned g_watchScanSeconds = 2;
+    std::string g_keyCombatWatchToggle = "alt+shift+c";
+    std::string g_keyCombatWatchScan = "alt+c";
+    unsigned g_combatWatchRadiusMetres = 100;
+    unsigned g_combatWatchGroupMetres = 25;
+    unsigned g_combatWatchStaggerMs = 500;
+    unsigned g_combatWatchScanSeconds = 2;
 
     // Three quarters, half and a quarter. Coarse on purpose: this is meant to
     // be the difference between "hurt", "in trouble" and "get out", not a
@@ -601,6 +607,12 @@ namespace Config
             ReadNumber(values, "watch_max_spoken", 1, 20, g_watchMaxSpoken);
             ReadText(values, "key_hostile_watch_toggle", g_keyHostileWatchToggle);
             ReadText(values, "key_hostile_watch_scan", g_keyHostileWatchScan);
+            ReadText(values, "key_combat_watch_toggle", g_keyCombatWatchToggle);
+            ReadText(values, "key_combat_watch_scan", g_keyCombatWatchScan);
+            ReadNumber(values, "combat_watch_radius_metres", 1, 1000, g_combatWatchRadiusMetres);
+            ReadNumber(values, "combat_watch_group_metres", 1, 1000, g_combatWatchGroupMetres);
+            ReadNumber(values, "combat_watch_stagger_ms", 1, 10000, g_combatWatchStaggerMs);
+            ReadNumber(values, "combat_watch_scan_seconds", 1, 60, g_combatWatchScanSeconds);
             ReadNumber(values, "hostile_watch_radius_metres", 1, 1000, g_hostileWatchRadiusMetres);
             ReadNumber(values, "hostile_watch_group_metres", 1, 1000, g_hostileWatchGroupMetres);
             ReadNumber(values, "hostile_watch_near_metres", 1, 1000, g_hostileWatchNearMetres);
@@ -823,6 +835,12 @@ namespace Config
     unsigned WatchMaxSpoken()               { return g_watchMaxSpoken; }
     const std::string& KeyHostileWatchToggle() { return g_keyHostileWatchToggle; }
     const std::string& KeyHostileWatchScan() { return g_keyHostileWatchScan; }
+    const std::string& KeyCombatWatchToggle() { return g_keyCombatWatchToggle; }
+    const std::string& KeyCombatWatchScan() { return g_keyCombatWatchScan; }
+    unsigned CombatWatchRadiusMetres() { return g_combatWatchRadiusMetres; }
+    unsigned CombatWatchGroupMetres() { return g_combatWatchGroupMetres; }
+    unsigned CombatWatchStaggerMs() { return g_combatWatchStaggerMs; }
+    unsigned CombatWatchScanSeconds() { return g_combatWatchScanSeconds; }
     unsigned HostileWatchRadiusMetres() { return g_hostileWatchRadiusMetres; }
     unsigned HostileWatchGroupMetres() { return g_hostileWatchGroupMetres; }
     unsigned HostileWatchNearMetres() { return g_hostileWatchNearMetres; }

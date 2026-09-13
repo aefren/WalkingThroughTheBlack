@@ -407,6 +407,10 @@ namespace Keys
             Bind(g_gameplayBindings, Config::KeyHostileWatchToggle(), HostileWatchToggle, "key_hostile_watch_toggle", false);
             Bind(g_worldBindings, Config::KeyHostileWatchScan(), HostileWatchScan, "key_hostile_watch_scan", false);
             Bind(g_gameplayBindings, Config::KeyHostileWatchScan(), HostileWatchScan, "key_hostile_watch_scan", false);
+            Bind(g_worldBindings, Config::KeyCombatWatchToggle(), CombatWatchToggle, "key_combat_watch_toggle", false);
+            Bind(g_gameplayBindings, Config::KeyCombatWatchToggle(), CombatWatchToggle, "key_combat_watch_toggle", false);
+            Bind(g_worldBindings, Config::KeyCombatWatchScan(), CombatWatchScan, "key_combat_watch_scan", false);
+            Bind(g_gameplayBindings, Config::KeyCombatWatchScan(), CombatWatchScan, "key_combat_watch_scan", false);
             Bind(g_worldBindings, Config::KeyMarkerPrevious(), MarkerPrevious, "key_marker_previous", false);
             Bind(g_worldBindings, Config::KeyMarkerNext(), MarkerNext, "key_marker_next", false);
             Bind(g_worldBindings, Config::KeySonarCategoryPrevious(), SonarCategoryPrevious,
@@ -608,6 +612,8 @@ namespace Keys
         case MarkerNext: return "marker_next";
         case HostileWatchToggle: return "hostile_watch_toggle";
         case HostileWatchScan: return "hostile_watch_scan";
+        case CombatWatchToggle: return "combat_watch_toggle";
+        case CombatWatchScan: return "combat_watch_scan";
         case SonarSettings:   return "sonar settings";
         case SonarCategoryPrevious: return "previous sonar category";
         case SonarCategoryNext: return "next sonar category";

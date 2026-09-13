@@ -1,0 +1,163 @@
+# Radar de combates
+
+Implementación del 13 de septiembre de 2026. Prueba en Kenshi/NVDA revisada;
+el jugador autoriza el commit si la revisión no encuentra bugs. El alcance
+comprobado y las rutas pendientes se detallan al final.
+
+## Uso
+
+- **Alt+C** escanea alrededor del personaje seleccionado, anuncia cantidades por
+  nombre y estado y solicita una ronda sonora, incluso con el automático apagado.
+- **Alt+Mayús+C** activa o desactiva el escaneo automático. Comienza desactivado y
+  recuerda la elección en `combat-watch.cfg`, dentro de la carpeta del mod.
+- Incluye personajes de cualquier facción, también animales y otros miembros
+  propios que devuelva la consulta nativa. Excluye al personaje observador.
+- Entran unidades **en combate, muertas, inconscientes o muriendo**. Una unidad
+  cuenta una sola vez, con prioridad muerto → muriendo → inconsciente → combate.
+  No exige haber presenciado el combate: incluye bajas presentes al cargar.
+- Todos los grupos usan **`sounds/sonar/combat1.wav`**, el archivo del jugador.
+
+No cambia los avisos del Watcher ni el radar de enemigos de Alt+W. Un bandido
+consciente que persigue sin estar en modo de combate puede sonar en Alt+W y no
+en este radar. Un cadáver puede sonar aquí sin representar un combate activo.
+
+## Consulta y estados
+
+`Sonar::FindCharacters` llama a `GameWorld::getCharactersWithinSphere` con el
+mismo origen, escala, anillos de detección y cupos que el sonar de personajes:
+radio solicitado, radio/3, radio/10, `sonar_max_results` para ambos cupos y el
+observador como exclusión. No aplica el filtro `player->isEnemy` ni cambia el
+foco o la categoría de las listas existentes. Descarta identidades inválidas,
+objetos sin presencia física, objetos que no sean personajes y duplicados.
+
+`CombatWatcher` consulta los indicadores que ya lee el mod:
+
+| Estado | Lectura nativa |
+|---|---|
+| Muerto | `Character::isDead()` |
+| Muriendo | `MedicalSystem::isProbablyDying()` |
+| Inconsciente | `Character::isUnconcious()` |
+| Combate | `Character::isInCombatMode(true, true)`, cuerpo a cuerpo y distancia |
+
+Muriendo es el juicio médico nativo, no una garantía de muerte futura. Un personaje
+simplemente caído no entra por ese hecho; debe cumplir uno de los cuatro estados.
+Sin sistema médico aún pueden leerse muerte, inconsciencia y combate.
+
+Se conservan handles e identidad de base; los punteros del juego se resuelven
+durante cada consulta o actualización. Entre escaneos se comprueban nuevamente
+validez, identidad, presencia física, estado y radio. La recuperación a un estado
+no admitido corta el sonido; la muerte o inconsciencia conservan la pertenencia.
+La pérdida de detección nativa se incorpora en el siguiente escaneo.
+
+La consulta nativa limita qué unidades se pueden detectar. Si alcanza su cupo,
+el anuncio manual se declara parcial aunque luego descarte unidades. Después
+de filtrar y ordenar por distancia e identidad, se conservan como máximo
+`sonar_max_results` unidades (200 por defecto); un recorte también se anuncia.
+Un error de consulta se distingue de un resultado vacío.
+
+## Agrupación y audio
+
+Reutiliza `HostileGroups::Cover`, la cobertura greedy por círculos del vigía,
+y `MarkerMath`/`MarkerAudio`. Cada unidad pertenece a un solo grupo. El sonido
+parte del miembro válido más cercano de ese grupo. Paneo, pitch y volumen siguen
+las opciones de favoritos: origen en el personaje y orientación de cámara.
+
+Los cambios de estado no duplican unidades ni crean un segundo sonido. El
+reescanéo conserva las voces por solapamiento de identidades y la antigüedad de
+los turnos pendientes. Solo hay un pulso pendiente por grupo, sin acumular rondas.
+Los grupos numerosos pueden alargar la cadencia. La agrupación tiene coste
+cuadrático acotado por el cupo; no se ha medido su coste real en Kenshi.
+
+`MarkerAudio::Combat` separa las voces de favoritos y enemigos, aunque coincidan
+sus números. Detener o reiniciar un propietario no corta los otros. Las rondas
+de los tres propietarios son independientes y pueden coincidir en el tiempo.
+
+Menús, pérdida de primer plano, cargas anidadas y título descartan objetivos y
+turnos. Al volver al mundo, cambiar de personaje o rehacer el HUD, un radar
+activado vuelve a escanear. La pausa manual mantiene el radar. Los fallos de
+audio se anuncian una vez; el escaneo manual permite reintentarlos.
+
+## Configuración e instalación
+
+| Clave | Predeterminado | Límites |
+|---|---|---|
+| `key_combat_watch_scan` | `alt+c` | Asignación configurable |
+| `key_combat_watch_toggle` | `alt+shift+c` | Asignación configurable |
+| `combat_watch_radius_metres` | 100 | 1..1000 metros |
+| `combat_watch_group_metres` | 25 | 1..1000 metros de radio |
+| `combat_watch_scan_seconds` | 2 | 1..60 segundos reales |
+| `combat_watch_stagger_ms` | 500 | 1..10000 milisegundos |
+
+Los valores ausentes usan los predeterminados, sin sobrescribir el CFG del
+jugador. El interruptor persistente pertenece al mod, no a la partida.
+Instalación de desarrollo, instalación distribuible y empaquetado incluyen
+`combat1.wav`. No se regeneran ni sustituyen los otros sonidos del jugador.
+
+## Evidencia
+
+El log anterior a esta implementación registra `combat -> yes` de alffredin a
+13:33:53.919 y `combat -> no` a 13:34:17.307. El vigía llega a cero enemigos a
+13:34:23.234. Entre 13:34:32 y 13:34:49 el sonar conserva diez hostiles y lee
+cuatro Hungry bandit distintos en estado `dying`, a 1, 10, 13 y 14 metros.
+Es evidencia de moribundos detectables, no de diez muertes ni del nuevo radar.
+
+Comprobaciones temporales en `build/combat-watch-check` (fuera de control de
+versiones), con v100, `/W4 /WX` y código real:
+
+- 8.482 en inglés y 8.482 en español, sin fallos. Incluyen agrupación, filtros,
+  todas las combinaciones de los indicadores, prioridades, duplicados,
+  recuentos, teclas, origen/anillos/cupos de la llamada nativa, radio inclusivo,
+  datos ausentes, cambios de estado, pérdida de detección, multitudes, turnos,
+  cargas anidadas, pausas, persistencia y aislamiento entre propietarios.
+- La función `Sonar::FindCharacters` se extrae del archivo real; el mundo, sus
+  resultados, personajes, reloj y salida de voz/audio son simulados. Esto no
+  demuestra el comportamiento interno de la consulta nativa de Kenshi.
+- 55 comprobaciones del reproductor real con los WAV reales, incluido combat1,
+  y controlador DirectSound simulado, sin fallos. Combat1 es PCM mono de
+  48.000 Hz y 16 bits, con 14.400 muestras (300 ms). Se comprueban mezcla,
+  restauración del búfer, fallos y separación de los tres propietarios.
+- Regresión del vigía de enemigos: 8.142 comprobaciones en cada idioma, sin fallos.
+
+Release x64 v100 `/W4 /WX` compilada y enlazada sin errores ni avisos; instalada
+mediante `tools/dev-install.ps1`. Las diez claves nuevas y sus parámetros
+coinciden en inglés/español. Los tres scripts de instalación/empaquetado pasan
+la comprobación sintáctica. DLL, traducción y combat1 instalados coinciden por
+SHA-256; 162 archivos protegidos, incluidas partidas y preferencias, conservan
+sus hashes. El CFG existente se conserva y las nuevas opciones toman sus
+predeterminados. SHA-256 de la DLL instalada:
+`5E6B4D65C0F286B045741C49FA37483EB32C5E35385EC6A42CF575B730143882`.
+
+## Revisión de la prueba en juego, 13 sep 2026
+
+Sesión 15:22:19–15:45:22, NVDA activo. El jugador pide revisar el log y autoriza
+el commit si no se encuentran bugs. No se encuentran fallos en lo registrado.
+
+- 15:34:41: Alt+C anuncia un Hungry bandit inconsciente a 51,873 m y reproduce
+  combat1 con el automático aún apagado.
+- 15:34:54: activa el radar automático. A 15:35:59 la lectura manual distingue
+  «1 Hungry bandit, dying; 1 Hungry bandit, unconscious».
+- 187 escaneos y 302 pulsos combat1. Se verificaron recuentos por instantánea,
+  ausencia de duplicados entre grupos, pertenencia del representante y límites
+  de radio/mezcla: ninguna inconsistencia. Distancias de 0 a 96,491 m.
+- 83 trazas DirectSound de sound 6 registran coincidencia de paneo, frecuencia
+  y volumen nativos con los solicitados. Se observan uno y dos grupos y cambios
+  de agrupación. Las marcas de tiempo del log no son un reloj exacto de inicios
+  del dispositivo y no se usan para certificar el umbral de 500 ms.
+- Los menús suspenden el radar y el cierre lo reanuda; los favoritos continúan
+  emitiendo. El vigía de Alt+W también se ejecuta, aunque esta parte de la prueba
+  no demuestra tres sonidos simultáneos con un enemigo activo.
+- Un objetivo transportado se localiza a 0 m, compatible con la posición del
+  personaje que lo lleva. El otro grupo desaparece de la consulta al alejarse,
+  después de registrar 95,136 m: no demuestra por separado qué filtro nativo
+  causó su desaparición.
+- El interruptor queda guardado como `enabled = 1`. Quicksave a 15:45:18 devuelve
+  éxito; la sesión sigue hasta perder el primer plano a 15:45:22. Sin excepciones
+  ni fallos de consulta, Tolk o audio registrados. Los avisos de favoritos
+  «unavailable» corresponden a objetivos no disponibles y no prueban un bug.
+- La DLL instalada y la compilada conservan el SHA-256 documentado arriba.
+
+No se registran estados `character.fighting` ni `character.dead` en las listas
+del radar de esta sesión. Siguen pendientes combate activo entre terceros,
+muertos, recuperación, multitudes/cupo parcial, desactivación, reinicio con la
+preferencia activa y cargas anidadas con el radar encendido. La prueba del juego
+no sustituye todos estos casos ni mide el coste de las consultas.

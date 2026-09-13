@@ -50,6 +50,33 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Radar de combates con combat1 (13 sep 2026, prueba revisada; commit autorizado).**
+Alt+C escanea; Alt+Mayús+C activa/desactiva y persiste en combat-watch.cfg.
+Consulta nativa de personajes cercanos de cualquier facción, excepto observador,
+sin filtro de enemigos. Incluye combate cuerpo a cuerpo/distancia, muertos,
+inconscientes y moribundos; prioridad muerto → muriendo → inconsciente → combate,
+sin duplicar identidades. Incluye bajas existentes al cargar sin presenciar su caída.
+100 m, grupos de radio 25 m, revisión cada 2 s y turnos de 500 ms, configurables.
+Todos los grupos usan combat1 del jugador, desde el miembro válido más cercano,
+con mezcla de favoritos y propietario de audio independiente de Alt+W/Alt+F.
+Reutiliza HostileGroups/MarkerMath/MarkerAudio; conserva pausas, cupo parcial,
+guardas de mundo, cargas anidadas y reescaneo tras reconstrucción del HUD.
+8.482 comprobaciones temporales por idioma, con frontera de juego/voz simulada,
+55 del reproductor con WAV reales/controlador simulado y 8.142 regresiones del
+vigía por idioma pasan. Diez claves y parámetros bilingües coinciden. Release
+x64 v100 /W4 /WX compilada sin errores ni avisos e instalada por dev-install.
+DLL/español/combat1 coinciden por SHA-256; 162 archivos protegidos, incluidas
+partidas y preferencias, conservan sus hashes. El jugador autoriza el commit si
+la revisión del log no encuentra bugs. Sesión NVDA 15:22:19–15:45:22: escaneo
+manual de un inconsciente a 51,873 m, activación automática y recuento separado
+de un moribundo y un inconsciente. 187 escaneos y 302 pulsos combat1, sin
+inconsistencias de recuento, identidad, pertenencia ni límites de mezcla/radio;
+83 trazas DirectSound coinciden con los controles solicitados. Menús suspenden
+y reanudan, favoritos siguen sonando, guardado final correcto. Sin excepciones
+ni fallos de voz/audio registrados. No documenta combate activo, muertos,
+desactivación, reinicio con preferencia activa ni cargas con radar encendido.
+Evidencia previa, implementación y límites: docs/radar-combates.md.
+
 **Desmontaje por personajes: aviso de éxito (13 sep 2026, funcionamiento confirmado).**
 Solo la orden contextual DISMANTLE; el jugador excluye el desmontaje instantáneo.
 Se registra identidad completa del objetivo antes de enviar la orden. El hook
