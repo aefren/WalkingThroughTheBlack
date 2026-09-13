@@ -350,6 +350,7 @@ namespace Keys
             Bind(g_gameplayBindings, Config::KeyPack(), Pack,
                  "key_pack", false);
             Bind(g_gameplayBindings, Config::KeyResearch(), Research, "key_research", false);
+            Bind(g_gameplayBindings, Config::KeySquad(), Squad, "key_squad", false);
             g_buildBindings.clear();
             Bind(g_gameplayBindings, Config::KeyBuild(), Build, "key_build", false);
             Bind(g_buildBindings, Config::KeyBuild(), Build, "key_build", false);
@@ -547,6 +548,13 @@ namespace Keys
         return found == g_buildBindings.end() ? None : found->second;
     }
 
+    bool IsSquadOpenKey(int code)
+    {
+        for (Bindings::const_iterator it = g_gameplayBindings.begin(); it != g_gameplayBindings.end(); ++it)
+            if ((it->first & 0xff) == code && it->second == Squad) return true;
+        return false;
+    }
+
     bool IsResearchOpenKey(int code)
     {
         for (Bindings::const_iterator it = g_researchBindings.begin(); it != g_researchBindings.end(); ++it)
@@ -562,7 +570,7 @@ namespace Keys
         Bindings::const_iterator found =
             g_gameplayBindings.find(keyCode | modifiers);
         // Shift alone falls through: an explicitly shifted binding wins,
-        // otherwise Shift+S still asks for status. Control and Alt never fall
+        // otherwise shifted queries keep their ordinary meaning. Control and Alt never fall
         // through, because Alt+F4 must not become plain F4 -- and note that
         // only SHIFT is dropped here, so Shift+Alt+F4 becomes Alt+F4, which is
         // bound to nothing, rather than becoming plain F4.
@@ -636,6 +644,7 @@ namespace Keys
         case Describe:        return "description";
         case Pack:            return "inventory";
         case Research:        return "research";
+        case Squad:           return "squads";
         case Build:           return "construction";
         case ResearchRemove:  return "remove research";
         case ResearchUp:      return "move research up";

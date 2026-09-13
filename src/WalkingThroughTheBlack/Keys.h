@@ -91,6 +91,7 @@ namespace Keys
         // the same way C was.
         Pack,
         Research,
+        Squad,
         Build, BuildUndo, BuildFloorUp, BuildFloorDown,
         BuildRotateLeft, BuildRotateRight, BuildHeightUp, BuildHeightDown, BuildTiltUp, BuildTiltDown,
         ResearchRemove,
@@ -139,6 +140,7 @@ namespace Keys
     Action BuildOf(int keyCode, bool shift, bool control, bool alt);
     bool IsBuildOpenKey(int keyCode);
     bool IsResearchOpenKey(int keyCode);
+    bool IsSquadOpenKey(int keyCode);
 
     // The action's name, for the log. Never NULL.
     const char* Name(Action action);

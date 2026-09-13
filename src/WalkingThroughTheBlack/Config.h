@@ -240,6 +240,7 @@ namespace Config
     // What the character is carrying. Kenshi's own key, taken over.
     const std::string& KeyPack();
     const std::string& KeyResearch();
+    const std::string& KeySquad();
     const std::string& KeyBuild();
     const std::string& KeyBuildSectionNext();
     const std::string& KeyBuildSectionPrevious();

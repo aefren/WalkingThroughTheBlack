@@ -42,7 +42,18 @@
 
 #include <core/Functions.h>
 
-#ifdef WTTB_GAME_ENVIRONMENT
+#if defined(WTTB_GAME_SQUAD)
+// Platoon.h and Building.h independently define BuildingDesignation in this
+// SDK. Squad management needs only the former; keep them in separate units.
+#include <kenshi/Globals.h>
+#include <kenshi/GameWorld.h>
+#include <kenshi/PlayerInterface.h>
+#include <kenshi/Character.h>
+#include <kenshi/Platoon.h>
+#include <kenshi/InputHandler.h>
+#include <kenshi/gui/ManagementScreen.h>
+#include <kenshi/gui/MainBarGUI.h>
+#elif defined(WTTB_GAME_ENVIRONMENT)
 // PhysicsCollection.h also defines WeatherRegion. Keep the weather reader
 // separate, like the two SDK definitions of taskPriority below.
 class Weather;

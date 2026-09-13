@@ -50,6 +50,86 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Squad: funcionamiento confirmado (13 sep 2026; commit autorizado).**
+El jugador confirma el funcionamiento. Log 23:07–23:15: Jaffar y Mike pasan
+por el arrastre nativo a Exploradores, con identidad nueva y verificación de
+origen/destino; Miembros anuncia la fila actualizada y permite navegar de
+inmediato. Cierre nativo a las 23:08:12. Tab alterna Exploradores (2) y
+Sinnombre_0 (3); seleccionar todos confirma ambos grupos y se repite para
+Exploradores. Sin excepciones ni fallos de voz registrados en esta prueba.
+117 comprobaciones por idioma con frontera simulada; Release x64 v100 /W4 /WX
+sin errores/avisos e instalada, DLL/español verificados y 91 archivos protegidos
+únicos conservados. No valida por separado intercambio, despedida, multitudes,
+asignaciones cambiadas ni todas las rutas de carga/cierre. Las notas inferiores
+conservan el historial de diagnóstico. Detalles: docs/squad-accesibilidad.md.
+
+**Squad: avisos de Tab y seleccionar todos (13 sep 2026, pendiente NVDA).**
+En el mundo, change_squad (Tab) lee escuadrón activo/número de miembros y
+select_all (GRAVE) confirma los seleccionados reales del escuadrón actual.
+Asociación nativa consultada sin insertar; espera al siguiente HUD actualizado,
+sin reenviar comandos ni cambiar selección. Distingue selección parcial/vacía;
+menús, foco, cargas/título/HUD descartan pendientes. 117 comprobaciones por
+idioma con frontera simulada pasan y 40 claves bilingües coinciden. Release
+x64 v100 /W4 /WX sin errores/avisos e instalada por dev-install; DLL/español
+coinciden por SHA-256 y 91 archivos protegidos únicos conservan hashes. Pendiente
+probar las dos teclas en Kenshi; sin commit. docs/squad-accesibilidad.md.
+
+**Squad: refresco de Miembros tras mover (13 sep 2026, pendiente NVDA).**
+El usuario confirma que mueve personajes; Miembros exige salir y volver. Log
+22:33–22:34: Jaffar y Mike llegan a Exploradores; la comprobación posterior
+busca el handle anterior y anuncia rechazo, dejando el submenú pendiente.
+Se verifica el resultado con los personajes resueltos antes del callback solo
+durante esa llamada, leyendo handles y pertenencia actuales de ambas listas.
+El handle nuevo restaura el foco; se reconstruye Miembros, se revela el retrato
+y se anuncia resultado/fila. No se repite el arrastre. 92 comprobaciones por
+idioma pasan; con handles regenerados, la versión previa falla cinco. La
+frontera anterior conservaba esos identificadores. Release x64 v100 /W4 /WX
+sin errores/avisos e instalada por dev-install; DLL/español coinciden por
+SHA-256 y 91 archivos protegidos únicos conservan hashes. Pendiente repetir refresco
+y movimientos consecutivos en Kenshi; sin commit. docs/squad-accesibilidad.md.
+
+**Squad: identidad corregida y destinos con Intro (13 sep 2026, pendiente NVDA).**
+Los intentos de las 22:00 y 22:01 se detenían antes de Drop. El SDK/v100
+compila hand::operator==(hand) mediante slot 0, que el ejecutable Steam 1.0.65
+resuelve a la comparación con bool; el slot 8 contiene la comparación con hand.
+SameMember exige identidad completa serializada y personaje resuelto no nulo,
+sin ese despacho virtual. Intro sobre un miembro abre los otros escuadrones;
+arriba/abajo elige e Intro ejecuta inicio/validación/final de arrastre nativos.
+Un único escuadrón se anuncia sin abrir submenú. La ventana nativa permanece
+visible; Retroceso cancela y el éxito enfoca al personaje en destino. Acciones
+conserva intercambio y gestión. Con igualdad simulada que rechaza copias, la
+versión anterior falla 9/70 casos por idioma; la nueva pasa 83 por idioma.
+35 claves bilingües coinciden. Release x64 v100 /W4 /WX sin errores/avisos,
+instalada por dev-install; DLL/español coinciden por SHA-256 y los 91 archivos
+protegidos conservan hashes. Pendiente nueva prueba en Kenshi, sin commit.
+Detalles y límites: docs/squad-accesibilidad.md.
+
+**Squad: movimiento revisado (13 sep 2026, pendiente repetir NVDA).**
+Log 21:17–21:20: Jaffar sigue en Sinnombre_0, Exploradores vacío; también
+fallan bajar miembro y despedir. Jugador confirma rechazo genérico, no aviso
+de paneles reciclados. Las celdas/wrappers nativos existían al leer la UI;
+el log anterior no distinguía la etapa del rechazo. Ahora se llaman las
+funciones de inicio/validación/final de SquadManagementScreen directamente,
+con guardas e identidad conservadas, y se registra cada etapa y su resultado.
+Guía de destino explícita para confirmar con Intro, incluido escuadrón vacío.
+70 comprobaciones por idioma con frontera simulada pasan; 32 claves bilingües.
+La simulación anterior no verificaba la intermediación de eventos en el juego.
+Pendiente repetir transferencia real; sin commit. docs/squad-accesibilidad.md.
+**Menú de escuadrones con Mayús+S (13 sep 2026, pendiente NVDA).**
+Abre la pestaña nativa Squads y la navegación hablada juntas. Escuadrones,
+Miembros y Acciones; selección por teclado, creación, nombre editable nativo,
+eliminación de vacíos, reordenación, movimiento/intercambio y confirmación de
+despedida. Callbacks y restricciones nativas; handles/identidades revalidados,
+celdas recicladas rechazadas, pausa/foco/barreras y cargas anidadas protegidas.
+66 comprobaciones por idioma del código real con frontera de juego simulada
+pasan. Transferencias requieren ambos paneles nativos materializados a la vez;
+si se reciclan, acercar escuadrones y reintentar. Pendiente toda la prueba
+auditiva en Kenshi; sin commit. Release x64 v100 /W4 /WX sin errores/avisos,
+instalada por dev-install. DLL/español coinciden por SHA-256, 29 claves bilingües
+y parámetros coinciden y 101 archivos protegidos conservan hashes.
+Detalles: docs/squad-accesibilidad.md.
+
+
 **Radar de neutrales (13 sep 2026, funcionamiento confirmado).**
 Alt+U escanea; Alt+Mayús+U activa/desactiva y persiste en neutral-watch.cfg.
 Reutiliza Query/FilterNeutrals y CharacterCategory: ajenos al registro propio

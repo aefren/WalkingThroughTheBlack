@@ -66,6 +66,31 @@ Shift+T keeps the time/weather report. The new construction path for reaching
 a research bench still needs in-game verification.
 Opening, category navigation, descriptions and closing are player-confirmed with NVDA. Successful queue operations still need in-game verification. Evidence and remaining checks: [Research](docs/research-accesibilidad.md).
 
+### Squads
+
+In the world, **Tab** announces the active squad and its member count after
+Kenshi switches squads. **Grave** (`` ` ``) announces the selection of all characters
+in the current squad, reporting the actual count if selection is partial.
+These announcements follow the native command bindings and stay silent in menus.
+
+**Shift+S** opens the native Squads tab and its spoken menu together.
+Up/down browse; left/right or Page Up/Down switch Squads, Members and Actions.
+Enter on a squad opens its members. Enter on a member opens the other squads;
+choose one with up/down and press Enter to move there through Kenshi's native
+drag-and-drop callbacks. With only one squad, the mod explains that another is
+needed. After a successful move, Members refreshes and focuses the moved
+character in the destination squad. Backspace cancels the destination submenu. Actions remain accessible
+by changing section and include creating,
+renaming, deleting empty squads, reordering, moving/exchanging members and the
+native dismissal confirmation. Rename uses the native text field: Enter applies,
+Escape cancels. **Shift+S or Backspace** closes; during destination selection,
+Backspace first cancels the move. S alone still reports character status.
+
+The player has confirmed transfers, immediate Members refresh, squad-change
+announcements and select-all announcements with NVDA. Transfers require both native squad panels to remain
+available together; if the game recycles one, move the squads next to each other
+and retry. Controls, evidence and limitations: [Squads](docs/squad-accesibilidad.md).
+
 ### Enemy alerts
 
 Enemy alerts are available in the world with **Alt+Shift+W** to toggle automatic

@@ -17,6 +17,7 @@
 #include "NeutralWatcher.h"
 #include "Options.h"
 #include "ResearchAccess.h"
+#include "SquadAccess.h"
 #include "BuildAccess.h"
 #include "Dismantle.h"
 #include "Text.h"
@@ -47,6 +48,7 @@ namespace
     OpenSaveFileDialog* (*g_openSaveFileCtor)(OpenSaveFileDialog*, MyGUI::Widget*) = 0;
     LoadSaveWindow* (*g_loadSaveCtor)(LoadSaveWindow*, const std::string&) = 0;
     bool (*g_hideMessageBox)(bool) = 0;
+    void (*g_dismissCharacter)(SquadManagementScreen*, int) = 0;
 
     MessageBoxManager::Box* (*g_messageBoxCtor)(MessageBoxManager::Box*) = 0;
     MainBarGUI* (*g_mainBarCtor)(MainBarGUI*) = 0;
@@ -81,8 +83,8 @@ namespace
     // RE_Kenshi executable); the return value and arguments are untouched.
     struct EnvironmentLoadScope
     {
-        explicit EnvironmentLoadScope(const char* reason) { Dismantle::BeginLoad(); BuildAccess::BeginLoad(); ResearchAccess::BeginLoad(); HostileWatcher::BeginLoad(); CombatWatcher::BeginLoad(); NeutralWatcher::BeginLoad(); Environment::BeginLoad(reason); }
-        ~EnvironmentLoadScope() { Environment::EndLoad(); NeutralWatcher::EndLoad(); CombatWatcher::EndLoad(); HostileWatcher::EndLoad(); ResearchAccess::EndLoad(); BuildAccess::EndLoad(); Dismantle::EndLoad(); }
+        explicit EnvironmentLoadScope(const char* reason) { Dismantle::BeginLoad(); BuildAccess::BeginLoad(); ResearchAccess::BeginLoad(); SquadAccess::BeginLoad(); HostileWatcher::BeginLoad(); CombatWatcher::BeginLoad(); NeutralWatcher::BeginLoad(); Environment::BeginLoad(reason); }
+        ~EnvironmentLoadScope() { Environment::EndLoad(); NeutralWatcher::EndLoad(); CombatWatcher::EndLoad(); HostileWatcher::EndLoad(); SquadAccess::EndLoad(); ResearchAccess::EndLoad(); BuildAccess::EndLoad(); Dismantle::EndLoad(); }
     };
 
     int SaveGameHook(SaveManager* self, const std::string& location, const std::string& name)
@@ -241,6 +243,7 @@ namespace
         try
         {
             Log::Write("Hooks: the title screen was built.");
+            SquadAccess::Reset();
             ResearchAccess::Reset();
             BuildAccess::Reset();
             Dismantle::Reset();
@@ -315,6 +318,12 @@ namespace
         }
         catch (...) { Log::Write("Hooks: failed to register save/load games."); }
         return window;
+    }
+
+    void DismissCharacterHook(SquadManagementScreen* screen, int result)
+    {
+        if (!SquadAccess::AllowDismiss(screen, result)) result = 0;
+        g_dismissCharacter(screen, result);
     }
 
     bool HideMessageBoxHook(bool enter)
@@ -470,6 +479,8 @@ namespace Hooks
                 &g_openSaveFileCtor, "OpenSaveFileDialog");
             Add(&LoadSaveWindow::_CONSTRUCTOR, LoadSaveHook,
                 &g_loadSaveCtor, "LoadSaveWindow");
+            Add(&SquadManagementScreen::dismissCharacter, DismissCharacterHook,
+                &g_dismissCharacter, "SquadManagementScreen::dismissCharacter");
             Add(&MessageBoxManager::hideMessageBox, HideMessageBoxHook,
                 &g_hideMessageBox, "MessageBoxManager::hideMessageBox");
             Add(&MessageBoxManager::Box::_CONSTRUCTOR, MessageBoxHook,

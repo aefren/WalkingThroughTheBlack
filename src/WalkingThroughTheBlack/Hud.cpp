@@ -23,6 +23,7 @@
 #include "Navigation.h"
 #include "Pack.h"
 #include "ResearchAccess.h"
+#include "SquadAccess.h"
 #include "BuildAccess.h"
 #include "Trade.h"
 #include "Sheet.h"
@@ -380,6 +381,7 @@ namespace
         case Keys::Derived:         Sheet::OpenDerived(); break;
         case Keys::Pack:            Pack::Open(); break;
         case Keys::Research:        ResearchAccess::Open(); break;
+        case Keys::Squad:           SquadAccess::Open(); break;
         case Keys::Build:           BuildAccess::Open(mainbar); break;
         default: break;
         }
@@ -452,7 +454,7 @@ namespace
         // OIS still supplies the presses to menus and the world cursor.
         for (int code = 0; code < 256; ++code)
         {
-            if (Keys::IsWorldKey(code) || Keys::IsResearchOpenKey(code) || Keys::IsBuildOpenKey(code))
+            if (Keys::IsWorldKey(code) || Keys::IsSquadOpenKey(code) || Keys::IsResearchOpenKey(code) || Keys::IsBuildOpenKey(code))
             {
                 ::key->unbind(code, InputHandler::GLOBAL);
                 ++blocked;
@@ -489,6 +491,7 @@ namespace Hud
             Journal::Reset();
             Sheet::Reset();
             Pack::Reset();
+            SquadAccess::Reset();
             ResearchAccess::Reset();
             BuildAccess::HudRebuilt();
             Trade::Reset();
@@ -518,6 +521,7 @@ namespace Hud
         {
             if (::key == NULL || ::key->keyboard == NULL)
             {
+                SquadAccess::WorldTick(false);
                 Markers::Tick(false);
                 HostileWatcher::Suspend();
                 CombatWatcher::Suspend();
@@ -533,7 +537,9 @@ namespace Hud
             Loot::Tick(canQuery);
             Pack::Tick(canQuery);
             ResearchAccess::Tick(canQuery);
+            SquadAccess::Tick(canQuery);
             const bool canExplore = CanExplore(mainbar);
+            SquadAccess::WorldTick(canExplore);
             Camera::Tick(canExplore);
             Explorer::Tick(canExplore);
             Markers::Tick(canExplore);
@@ -642,6 +648,12 @@ namespace Hud
                         g_down[code] = down;
                         continue;
                     }
+                    if (SquadAccess::IsOpen())
+                    {
+                        if (canQuery) SquadAccess::HandleKey(code, shift, control, alt);
+                        g_down[code] = down;
+                        continue;
+                    }
                     if (ResearchAccess::IsOpen())
                     {
                         if (canQuery)
@@ -712,6 +724,13 @@ namespace Hud
                         continue;
                     }
 
+                    if (CanExplore(mainbar) && SquadAccess::ObserveWorldKey(code, shift, control, alt))
+                    {
+                        Explorer::Suspend();
+                        g_characterStatusPending = 0;
+                        g_down[code] = down;
+                        continue;
+                    }
                     const int characterSlot = CharacterSlot(code);
                     if (characterSlot != 0 && !shift && !control && !alt)
                     {

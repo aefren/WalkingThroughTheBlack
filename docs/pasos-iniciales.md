@@ -12,6 +12,33 @@
 
 ---
 
+### 13 sep 2026: menú de escuadrones con Mayús+S
+
+Funcionamiento confirmado y commit autorizado. Log 23:07–23:15: traslado de
+Jaffar y Mike a Exploradores, nueva identidad y refresco inmediato de Miembros,
+cierre nativo y avisos de Tab/seleccionar todos para escuadrones de dos y tres
+personajes. Sin excepciones ni fallos de voz registrados. Las notas siguientes
+conservan el historial de implementación; límites en la documentación enlazada.
+
+Tab anuncia el escuadrón activo después del cambio nativo; GRAVE anuncia la
+selección real de todos sus miembros. Siguen las asignaciones nativas y se
+suspenden en menús/carga/foco. 117 comprobaciones por idioma con frontera
+simulada pasan; pendiente oír los avisos nuevos en Kenshi, sin commit.
+
+SquadAccess abre también la pestaña nativa Squads. Tres secciones, edición del
+nombre, creación/eliminación, reordenación, movimiento/intercambio de miembros
+y confirmación nativa de despedida. Pausa, foco, barreras e identidades protegidas.
+La prueba de traslado 22:00–22:01 falló antes del arrastre: la comparación virtual
+de handles del SDK llamaba a la sobrecarga bool, contrastado con v100 y la tabla
+nativa. Se sustituye por identidad completa y personaje resuelto. Intro sobre un
+miembro abre los otros escuadrones; arriba/abajo elige e Intro ejecuta el arrastre
+nativo. Un único escuadrón se anuncia sin abrir submenú. El jugador confirma
+traslados y pide refrescar Miembros. La revisión usa el handle nuevo después
+del arrastre para verificar/focalizar el destino y anuncia su fila actualizada.
+92 comprobaciones por idioma pasan; pendiente repetir el refresco con NVDA,
+sin commit. Las transferencias requieren paneles
+nativos simultáneamente disponibles. [Controles y límites](squad-accesibilidad.md).
+
 ### 13 sep 2026: radar de unidades neutrales
 
 Actualización del 13 sep: radar de neutrales con Alt+U y Alt+Mayús+U,

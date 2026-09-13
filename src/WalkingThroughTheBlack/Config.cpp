@@ -123,6 +123,7 @@ namespace
     std::string g_keyDescribe = "d";
     std::string g_keyPack = "i";
     std::string g_keyResearch = "t";
+    std::string g_keySquad = "shift+s";
     std::string g_keyBuild = "b";
     std::string g_keyBuildSectionNext = "pagedown";
     std::string g_keyBuildSectionPrevious = "pageup";
@@ -571,6 +572,7 @@ namespace Config
             ReadText(values, "key_describe",         g_keyDescribe);
             ReadText(values, "key_pack",             g_keyPack);
             ReadText(values, "key_research",         g_keyResearch);
+            ReadText(values, "key_squad",            g_keySquad);
             ReadText(values, "key_build", g_keyBuild);
             ReadText(values, "key_build_section_next", g_keyBuildSectionNext);
             ReadText(values, "key_build_section_previous", g_keyBuildSectionPrevious);
@@ -806,6 +808,7 @@ namespace Config
     const std::string& KeyDescribe()         { return g_keyDescribe; }
     const std::string& KeyPack()             { return g_keyPack; }
     const std::string& KeyResearch()         { return g_keyResearch; }
+    const std::string& KeySquad()            { return g_keySquad; }
     const std::string& KeyBuild() { return g_keyBuild; }
     const std::string& KeyBuildSectionNext() { return g_keyBuildSectionNext; }
     const std::string& KeyBuildSectionPrevious() { return g_keyBuildSectionPrevious; }
