@@ -247,7 +247,7 @@ states still need specific in-game verification.
 ### In-game controls
 
 - Alt+F on an object or character selected in either sonar or the explorer opens
-  its favourite sound tags: Focus 1, Focus 2, Focus 3. Up/Down browse;
+  its favourite sound tags: Focus 1, Focus 2, Focus 3, Focus 4, Focus 5. Up/Down browse;
   Enter/Space choose; Backspace cancels. An existing favourite also offers
   Disable marker. Changing its sound keeps a single marker for that object.
 - `[` / `]` cycle favourites and announce current name, direction, distance and

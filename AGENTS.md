@@ -50,6 +50,19 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Focus 4/5 y lectura del sonar (13 sep 2026, funcionamiento confirmado).**
+Alt+F ofrece cinco Focus y desactivación como sexta opción de un favorito.
+El lector admite tags 1–5; los anteriores conservan significado. Instalación
+y empaquetado incluyen ambos WAV del jugador, adaptados a PCM mono 16 bits
+48 kHz con originales conservados localmente. Re/Av Pág y Alt+A leen nombre,
+tarea/estado, «faction, nombre», rumbo, distancia y posición; campos ausentes
+se omiten. Cuatro claves bilingües y parámetros coinciden, formatos WAV y
+sintaxis de distribución comprobados. Release x64 v100 /W4 /WX compilada con
+cero errores/avisos e instalada por dev-install. DLL/español/Focus 4/5 coinciden
+por SHA-256 y 151 archivos protegidos conservan hashes. El jugador confirma
+funcionamiento y autoriza el commit. No documenta por separado guardar/cargar
+ni desactivación. Detalles: docs/focus45-lectura-sonar.md.
+
 **Radar de combates con combat1 (13 sep 2026, prueba revisada; commit autorizado).**
 Alt+C escanea; Alt+Mayús+C activa/desactiva y persiste en combat-watch.cfg.
 Consulta nativa de personajes cercanos de cualquier facción, excepto observador,

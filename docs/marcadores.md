@@ -9,7 +9,7 @@ confirmación auditiva específica del escalonado a las pruebas documentadas.
 
 1. Seleccionar un objetivo en Alt+A, con Re/Av Pág en el sonar integrado o con
    Ctrl+Re/Av Pág en los objetos del explorador.
-2. Alt+F abre sus sonidos: Focus 1, Focus 2 y Focus 3. Arriba/abajo recorren
+2. Alt+F abre sus sonidos: Focus 1, Focus 2, Focus 3, Focus 4 y Focus 5. Arriba/abajo recorren
    las opciones; Intro o Espacio eligen; Retroceso cancela. Si el objetivo ya
    tiene marcador, aparece también Desactivar marcador. Cambiar el sonido no
    añade otro favorito para la misma identidad.

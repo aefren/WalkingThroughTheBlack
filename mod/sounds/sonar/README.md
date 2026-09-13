@@ -1,5 +1,16 @@
 # Banco de sonidos del sonar
 
+## Ampliación del 13 sep 2026
+
+Focus 4 y Focus 5, aportados por el jugador, se incluyen en Alt+F.
+Se convierten con FFmpeg a PCM mono de 16 bits y 48.000 Hz, el formato
+admitido por MarkerAudio, sin recortar su duración. Los originales de esta
+conversión se conservan localmente en `build/focus45-originals/`.
+Las medidas y el catálogo siguientes describen el banco sintetizado original,
+no estos sonidos añadidos.
+
+## Banco original
+
 El generador y `catalogo.csv` conservan el banco original de 20 sonidos creado
 el 8 de septiembre de 2026. La carpeta contiene una selección de 12 WAV:
 seis mantienen sus nombres numerados y seis usan los nombres Focus/Alert.

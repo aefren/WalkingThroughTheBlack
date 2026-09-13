@@ -529,15 +529,15 @@ namespace
                     bool withGuide = true)
     {
         const Entry& entry = entries[entryIndex];
-        std::string text = Bearings::Append(
-            entry.description,
-            Bearings::Bearing(entry.clock, entry.metres, entry.floors));
-        if (entry.staircase) text = Append(text, Bearings::Height(entry.height));
+        std::string text = entry.description;
 
         // Resolve only the spoken row, never every scanned character. Alt+A
         // and the world sonar share this path and read current faction/state.
         if (!entry.staircase && entry.handle.isValid())
             text = Append(text, SonarCategories::DescribeCharacterDetails(entry.handle.getRootObject()));
+
+        text = Append(text, Bearings::Bearing(entry.clock, entry.metres, entry.floors));
+        if (entry.staircase) text = Append(text, Bearings::Height(entry.height));
 
         // Which floor it is on, said only when it is not the one under the
         // player's feet. "One floor up" is the instruction and stays first;

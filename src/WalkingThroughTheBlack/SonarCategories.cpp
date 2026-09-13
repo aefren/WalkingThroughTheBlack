@@ -190,7 +190,7 @@ namespace SonarCategories
         Log::Write("Character details: " + object->getName() + ", faction=\"" +
                    faction + "\", state=\"" + state + "\".");
         if (faction.empty()) return state;
-        if (state.empty()) return faction;
+        if (state.empty()) return L10n::Format("character.faction", faction);
         return L10n::Format("character.details", faction, state);
     }
 

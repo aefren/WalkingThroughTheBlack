@@ -36,6 +36,8 @@ try {
         @{ From = (Join-Path $Repo 'mod\sounds\sonar\focus1.wav'); To = 'sounds\sonar\focus1.wav' },
         @{ From = (Join-Path $Repo 'mod\sounds\sonar\focus2.wav'); To = 'sounds\sonar\focus2.wav' },
         @{ From = (Join-Path $Repo 'mod\sounds\sonar\focus3.wav'); To = 'sounds\sonar\focus3.wav' },
+        @{ From = (Join-Path $Repo 'mod\sounds\sonar\focus4.wav'); To = 'sounds\sonar\focus4.wav' },
+        @{ From = (Join-Path $Repo 'mod\sounds\sonar\focus5.wav'); To = 'sounds\sonar\focus5.wav' },
         @{ From = $dll;                                              To = "$ModName.dll" },
         @{ From = (Join-Path $Repo "mod\$ModName.mod");              To = "$ModName.mod" },
         @{ From = (Join-Path $Repo 'mod\RE_Kenshi.json');            To = 'RE_Kenshi.json' },
