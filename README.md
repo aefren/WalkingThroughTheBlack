@@ -365,6 +365,14 @@ states still need specific in-game verification.
   with the actual character and target names, once, interrupting speech. This
   completion is not stored in Alt+D. Confirmed in game by the player with Torch Post.
 
+- In a downed character's actions, Carry is offered only while nobody is
+  carrying them. When your selected character carries them, Put down replaces
+  Carry in the same position. Press Enter to request the release, then let the
+  game run. This applies only to that carrier, including with multiple characters
+  selected. A character carried by somebody else offers neither action.
+  Put down is available even if the passenger wakes up. Releasing Hungry bandit
+  and the return of Carry are confirmed in game by the player.
+
 - R: cancel the selected characters' movement and confirm it aloud. Arrival, or
   a route that turns out to be blocked, is announced after the list closes.
   While walking, the mod says the metres left when 75%, 50% and 25% of the

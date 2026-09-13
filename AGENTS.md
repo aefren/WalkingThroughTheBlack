@@ -50,6 +50,22 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Put down sustituye Carry (13 sep 2026, funcionamiento confirmado).**
+Carry solo se ofrece para caídos que nadie carga. Si lo lleva el personaje
+propio seleccionado, Put down ocupa su posición; si lo lleva otro, se omiten
+ambas. Admite pasajero despierto. Revalida estado y enlaces recíprocos al
+confirmar. Orden nativa PUT_DOWN_OBJECT al portador mediante Character::addOrder,
+sin difundirla a otros seleccionados ni soltar directamente. Voz de solicitud,
+sin afirmar finalización. Contrato de menú/despacho contrastado en Steam 1.0.65.
+39 comprobaciones temporales por idioma con frontera simulada pasan; tres claves
+bilingües y parámetros coinciden. Release x64 v100 /W4 /WX sin errores/avisos,
+instalada por dev-install; DLL/español coinciden por SHA-256 y 154 archivos
+protegidos conservan hashes. El jugador confirma funcionamiento y autoriza commit.
+Log 16:20: Put down tercero, solicitud nativa, Putting down -> Aimless y regreso
+de Carry al reabrir sobre Hungry bandit. Sin excepciones ni fallos de voz.
+No valida por separado varios seleccionados, otros pisos ni guardar/cargar.
+Detalles y límites: docs/soltar-personajes.md.
+
 **Focus 4/5 y lectura del sonar (13 sep 2026, funcionamiento confirmado).**
 Alt+F ofrece cinco Focus y desactivación como sexta opción de un favorito.
 El lector admite tags 1–5; los anteriores conservan significado. Instalación

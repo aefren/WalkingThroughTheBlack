@@ -790,6 +790,43 @@ namespace
         return available;
     }
 
+    // The handle at Character::carryingObject is reciprocal: on the passenger
+    // it names the carrier. Steam 1.0.65 ContextMenu::showContextMenu checks
+    // isBeingCarried before offering PUT_DOWN_OBJECT (69).
+    TaskType CarryOrder(Character* actor, Character* target)
+    {
+        if (actor == NULL || target == NULL || actor == target ||
+            !actor->isPlayerCharacter()) return NULL_TASK;
+        if (target->isBeingCarried())
+        {
+            if (actor->isBeingCarried() || actor->isDead() || actor->isDown() ||
+                actor->isUnconcious() || !actor->isCarryingSomething)
+                return NULL_TASK;
+            const hand passenger = actor->getCarryingObject();
+            const hand carrier = target->getCarryingObject();
+            return passenger.isValid() && carrier.isValid() &&
+                passenger.getCharacter() == target && carrier.getCharacter() == actor
+                ? PUT_DOWN_OBJECT : NULL_TASK;
+        }
+        return target->isDead() || target->isDown() || target->isUnconcious()
+            ? LIFT_PERSON : NULL_TASK;
+    }
+
+    // Use the native order entry point for this carrier only. The selection
+    // dispatcher would also order other selected carriers to drop passengers.
+    // Its false addDontClear translates to true clear in Character::addOrder.
+    bool RequestPutDown(Character* actor, Character* target)
+    {
+        if (CarryOrder(actor, target) != PUT_DOWN_OBJECT) return false;
+        const Ogre::Vector3 position = actor->getPosition();
+        Building* indoors = Navigation::IndoorsFor(actor, actor, position);
+        Log::Write("Sonar: requesting Put down [task 69], carrier " +
+                   actor->getHandle().toString() + ", passenger " +
+                   target->getHandle().toString() + ".");
+        actor->addOrder(indoors, PUT_DOWN_OBJECT, target, false, true, position);
+        return true;
+    }
+
     // What can be done to this, worked out from what it IS.
     //
     // The target's own nature is the only thing that answers this reliably, and
@@ -808,7 +845,7 @@ namespace
             Character* who = entry.handle.getCharacter();
             const bool down = who != NULL &&
                 (who->isDead() || who->isDown() || who->isUnconcious());
-            if (who != NULL && !down)
+            if (who != NULL && !down && !who->isBeingCarried())
             {
                 if ((filter == FilterAllies || filter == FilterNeutrals) &&
                     !IsHostile(target))
@@ -829,7 +866,9 @@ namespace
             else if (who != NULL)
             {
                 AddOrder(target, FIRST_AID_ORDER, "order.first_aid");
-                AddOrder(target, LIFT_PERSON, "order.carry");
+                const TaskType carry = CarryOrder(SelectedCharacter(), who);
+                if (carry == LIFT_PERSON) AddOrder(target, carry, "order.carry");
+                else if (carry == PUT_DOWN_OBJECT) AddOrder(target, carry, "order.put_down");
                 AddOrder(target, LOOT_TARGET, "order.loot");
                 AddOrder(target, STRIP_TARGETS_WEAPONS, "order.disarm");
             }
@@ -1091,6 +1130,27 @@ namespace
             return;
         }
         Character* who = SelectedCharacter();
+        if (option.task == LIFT_PERSON &&
+            CarryOrder(who, g_actionHandle.getCharacter()) != LIFT_PERSON)
+        {
+            Log::Write("Sonar: Carry rejected; passenger state changed.");
+            CloseActions();
+            Speech::Say(L10n::T("order.carry_changed"), Speech::Interrupt, "sonar-order");
+            return;
+        }
+        if (option.task == PUT_DOWN_OBJECT)
+        {
+            const std::string actorName = who != NULL ? who->getName() : std::string();
+            const std::string targetName = g_actionTarget;
+            const bool requested = RequestPutDown(who, g_actionHandle.getCharacter());
+            if (requested) Navigation::Reset();
+            else Log::Write("Sonar: Put down rejected; carrier or passenger state changed.");
+            CloseActions();
+            Speech::Say(requested
+                ? L10n::Format("order.put_down_requested", actorName, targetName)
+                : L10n::T("order.carry_changed"), Speech::Interrupt, "sonar-order");
+            return;
+        }
         if (option.task == LOOT_TARGET)
         {
             Loot::Request(g_actionHandle);
