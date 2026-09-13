@@ -91,6 +91,11 @@ announcements and select-all announcements with NVDA. Transfers require both nat
 available together; if the game recycles one, move the squads next to each other
 and retry. Controls, evidence and limitations: [Squads](docs/squad-accesibilidad.md).
 
+Automatic task and state announcements follow only the **primary selected
+character**, including when several portraits are selected. Other squadmates'
+changes remain available in **Alt+D**, without spoken summaries. Switching
+characters does not replay their earlier tasks. The player has confirmed normal operation; [details](docs/navegacion-avisos.md).
+
 ### Enemy alerts
 
 Enemy alerts are available in the world with **Alt+Shift+W** to toggle automatic

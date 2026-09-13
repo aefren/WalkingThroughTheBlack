@@ -28,6 +28,20 @@ el commit. Detalles y límites: docs/identidad-nativa.md.
 
 ---
 
+### 13 sep 2026: estados automáticos solo del seleccionado
+
+El último log contiene 537 cambios de tarea de cinco personajes en menos de
+un minuto. Watcher filtraba la voz por configuración, pero no por selección.
+Ahora solo habla de `selectedCharacter`, el personaje principal del HUD,
+también con selección múltiple. Tareas, estados médicos y combate de los demás
+siguen en Alt+D; tampoco generan resúmenes de eventos ni consumen presupuesto.
+Las referencias se actualizan para todos, sin repetir tareas antiguas al cambiar
+de personaje. 520 comprobaciones con frontera simulada pasan; la versión previa
+falla 206. Release x64 v100 `/W4 /WX` sin errores/avisos, instalada mediante
+dev-install; DLL/español coinciden y 134 archivos protegidos conservados.
+El 14 sep el jugador confirma funcionamiento normal y autoriza el commit. Evidencia y alcance en
+[avisos de navegación y estados](navegacion-avisos.md).
+
 ### 13 sep 2026: menú de escuadrones con Mayús+S
 
 Funcionamiento confirmado y commit autorizado. Log 23:07–23:15: traslado de

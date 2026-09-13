@@ -67,6 +67,19 @@ El jugador confirma que los recursos y demás elementos funcionan bien y autoriz
 el commit. Detalles y límites: docs/identidad-nativa.md.
 
 
+**Estados automáticos solo del seleccionado (14 sep 2026, funcionamiento confirmado).**
+Log 23:14:36–23:15:29: 537 cambios de tarea de los cinco personajes entraban
+en voz. Watcher filtra ahora tareas, combate y avisos médicos por el personaje
+principal `selectedCharacter`, también con selección múltiple. Los demás siguen
+en Alt+D y log, sin consumir presupuesto ni generar resúmenes hablados.
+Referencias actualizadas para todos; cambiar selección no repite tareas pasadas.
+Pausa, estabilización y cola conservadas; puntero resuelto solo en el fotograma.
+520 comprobaciones con frontera simulada pasan; la versión anterior falla 206.
+Release x64 v100 /W4 /WX sin errores/avisos, instalada mediante dev-install;
+DLL/español verificados y 134 archivos protegidos únicos conservan sus hashes.
+El jugador confirma que el funcionamiento vuelve a ser normal y autoriza el commit.
+Evidencia y límites: docs/navegacion-avisos.md.
+
 **Squad: funcionamiento confirmado (13 sep 2026; commit autorizado).**
 El jugador confirma el funcionamiento. Log 23:07–23:15: Jaffar y Mike pasan
 por el arrastre nativo a Exploradores, con identidad nueva y verificación de

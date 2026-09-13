@@ -127,8 +127,9 @@ namespace
         std::string text;
         Priority priority;
         const char* tag;
+        bool selected;
 
-        Event() : priority(Normal), tag("watch") {}
+        Event() : priority(Normal), tag("watch"), selected(false) {}
     };
 
     std::vector<Watched> g_watched;
@@ -139,7 +140,8 @@ namespace
 
     // ---------------------------------------------------------------- helpers
 
-    void Emit(const std::string& text, Priority priority, const char* tag)
+    void Emit(const std::string& text, Priority priority, const char* tag,
+              bool selected)
     {
         if (text.empty())
         {
@@ -149,6 +151,7 @@ namespace
         event.text = text;
         event.priority = priority;
         event.tag = tag;
+        event.selected = selected;
         g_events.push_back(event);
     }
 
@@ -278,7 +281,8 @@ namespace
 
     // ------------------------------------------------------------- the people
 
-    void ReadCharacter(Character* character, DWORD now, DWORD settle)
+    void ReadCharacter(Character* character, DWORD now, DWORD settle,
+                       bool selected)
     {
         const hand handle = character->getHandle();
         Watched* watched = Find(handle.index, handle.serial);
@@ -312,11 +316,13 @@ namespace
             {
                 const std::string text = L10n::Format("watch.goal", character->getName(), goal);
                 Log::Write("Watcher: " + character->getName() + " goal: " +
-                           watched->goal + " -> " + goal + ".");
-                // Every goal change is delivered; the burst budget for other
-                // alerts must not replace these changes with a count.
+                           watched->goal + " -> " + goal +
+                           (selected ? " (selected)." : " (history only)."));
+                // Keep every character's changes in history, but only the
+                // primary selection speaks. Keep updating the other baselines
+                // so selecting someone never replays their earlier tasks.
                 Journal::Note(text);
-                if (Config::WatchSpeak())
+                if (selected && Config::WatchSpeak())
                     Speech::Say(text, Speech::Queued, "watch-goal");
             }
             watched->goal = goal;
@@ -354,7 +360,8 @@ namespace
             {
                 continue;
             }
-            Emit(L10n::Format(key, watched->name), info.priority, "watch");
+            Emit(L10n::Format(key, watched->name), info.priority, "watch",
+                 selected);
         }
 
         // Blood, the one number here, and a ratio on purpose: getMaxBlood is
@@ -388,7 +395,7 @@ namespace
                        Text::Decimal(maximum, 3) + ".");
             Emit(L10n::Format("watch.blood", watched->name,
                               Text::Number(percent)),
-                 Critical, "watch-blood");
+                 Critical, "watch-blood", selected);
         }
         else if (band < watched->band)
         {
@@ -406,6 +413,10 @@ namespace
             g_watched[i].seenThisTick = false;
         }
 
+        // selectedCharacter is the primary HUD character even when several
+        // portraits are selected. Compare resolved pointers only within this
+        // frame; neither a squad tab nor the multi-selection is a voice target.
+        Character* selected = ::ou->player->selectedCharacter.getCharacter();
         const lektor<Character*>& squad =
             ::ou->player->getAllPlayerCharacters();
         for (std::size_t i = 0; i < squad.size(); ++i)
@@ -413,7 +424,7 @@ namespace
             Character* character = squad[static_cast<unsigned int>(i)];
             if (character != NULL && character->isValid())
             {
-                ReadCharacter(character, now, settle);
+                ReadCharacter(character, now, settle, character == selected);
             }
         }
 
@@ -508,14 +519,17 @@ namespace
             return;
         }
 
-        // Critical first, and stable within a priority so that the order two
-        // things happened in survives.
+        // Only the primary selected character can speak. Filter BEFORE the
+        // budget/count: background changes must not produce "more events"
+        // speech or displace the selected character's alerts.
+        // Critical first, stable within a priority.
         std::vector<Event> ordered;
         for (int level = Critical; level <= Normal; ++level)
         {
             for (std::size_t i = 0; i < g_events.size(); ++i)
             {
-                if (static_cast<int>(g_events[i].priority) == level)
+                if (g_events[i].selected &&
+                    static_cast<int>(g_events[i].priority) == level)
                 {
                     ordered.push_back(g_events[i]);
                 }
