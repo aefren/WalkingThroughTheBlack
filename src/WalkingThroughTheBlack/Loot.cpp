@@ -32,7 +32,7 @@ namespace
     enum Phase { Idle, Requested, Opening, Browsing };
     const char kHolder[] = "loot";
     Phase g_phase = Idle;
-    bool g_resource = false;
+    bool g_building = false;
     hand g_player, g_target;
     std::string g_targetName;
     bool g_issued = false;
@@ -69,7 +69,7 @@ namespace
 
     const char* SessionKey(const char* key)
     {
-        if (!g_resource) return key;
+        if (!g_building) return key;
         const char* const keys[][2] = {
             { "loot.opening", "resource.opening" },
             { "loot.opened", "resource.opened" },
@@ -161,9 +161,9 @@ namespace
             ::ou->player->selectedCharacter.getCharacter() != player)
             return "loot.selection_changed";
         if (session.owners[0] == player) return "loot.unavailable";
-        if (g_resource)
+        if (g_building)
         {
-            if (!Loot::CanOpenResource(g_target)) return "loot.unavailable";
+            if (!Loot::CanOpenBuilding(g_target)) return "loot.unavailable";
         }
         else
         {
@@ -370,7 +370,7 @@ namespace
             text = L10n::Format(SessionKey(g_side == 0 ? "loot.target_list" : "loot.own_list"),
                 g_side == 0 ? g_targetName : g_player.getCharacter()->getName(),
                 Text::Number(g_rows[g_side].size()));
-            if (g_resource && g_side == 0 && g_rows[0].empty())
+            if (g_building && g_side == 0 && g_rows[0].empty())
                 text = Append(text, L10n::T("resource.empty"));
             text = Append(text, L10n::Format(SessionKey("loot.guide"), Keys::KeyFor(Keys::Activate),
                 Keys::KeyFor(Keys::Describe), Keys::KeyFor(Keys::Back)));
@@ -467,20 +467,20 @@ namespace Loot
 {
     bool IsOpen() { return g_phase != Idle; }
 
-    bool CanOpenResource(const hand& target)
+    bool CanOpenBuilding(const hand& target)
     {
         Building* building = target.isValid() ? target.getBuilding() : NULL;
-        return building != NULL && building->isPhysical() &&
-            World::IsResource(building->getName()) && building->getInventory() != NULL;
+        return building != NULL && building->isValid() && building->isPhysical() &&
+            building->getInventory() != NULL;
     }
 
-    static void RequestInventory(const hand& target, bool resource)
+    static void RequestInventory(const hand& target, bool building)
     {
         try
         {
             if (g_phase != Idle) { Say(SessionText("loot.busy")); return; }
             if (::gui != NULL && ::gui->_closeTradeWindowMsg) { Say(SessionText("loot.busy")); return; }
-            g_resource = resource;
+            g_building = building;
             if (::ou == NULL || ::ou->player == NULL) { Event(SessionText("loot.unavailable")); return; }
             g_player = ::ou->player->selectedCharacter;
             g_target = target;
@@ -494,7 +494,7 @@ namespace Loot
             g_waited = 0;
             g_lastTick = GetTickCount();
             g_lastProbe.clear();
-            Log::Write(std::string("Loot: requested ") + (g_resource ? "resource " : "character ") +
+            Log::Write(std::string("Loot: requested ") + (g_building ? "building " : "character ") +
                 g_player.toString() + " -> " + g_target.toString() + ".");
             Say(L10n::Format(SessionKey("loot.opening"), g_targetName));
         }
@@ -502,7 +502,7 @@ namespace Loot
     }
 
     void Request(const hand& target) { RequestInventory(target, false); }
-    void RequestResource(const hand& target) { RequestInventory(target, true); }
+    void RequestBuilding(const hand& target) { RequestInventory(target, true); }
 
     void Tick(bool canQuery)
     {

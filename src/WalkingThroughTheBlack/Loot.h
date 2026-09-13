@@ -8,9 +8,9 @@ namespace Loot
 {
     // Deferred until the sonar has relinquished Modal and the opening key.
     void Request(const hand& target);
-    // Resource output uses the same native transfer and receipt as looting.
-    bool CanOpenResource(const hand& target);
-    void RequestResource(const hand& target);
+    // Buildings with a native inventory use the same guarded transfer/receipt.
+    bool CanOpenBuilding(const hand& target);
+    void RequestBuilding(const hand& target);
     bool IsOpen();
     void Tick(bool canQuery);
     void HandleKey(int code, bool shift, bool control, bool alt);

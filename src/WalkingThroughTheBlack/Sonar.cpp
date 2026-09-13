@@ -693,10 +693,11 @@ namespace
         std::string label;
         unsigned percent;
         bool percentKnown;
-        bool resourceInventory;
+        bool buildingInventory;
+        bool nativeUse;
 
         ActionOption() : task(NULL_TASK), percent(0), percentKnown(false),
-                         resourceInventory(false) { }
+                         buildingInventory(false), nativeUse(false) { }
     };
 
     typedef std::vector<ActionOption> Actions;
@@ -912,16 +913,26 @@ namespace
         {
             AddOrder(target, SHOPPING, "order.shop");
         }
-        if (building->getUseableStuff() != NULL)
+        const int nativeTask = World::DefaultUseTask(building);
+        if (nativeTask != NULL_TASK && nativeTask != MOVE_CUS_ORDERED &&
+            nativeTask != LOOT_TARGET)
         {
-            AddOrder(target, OPERATE_MACHINERY, "order.use");
+            const size_t before = g_actions.size();
+            AddOrder(target, static_cast<TaskType>(nativeTask), "order.use");
+            if (g_actions.size() > before) g_actions.back().nativeUse = true;
         }
-        if (Loot::CanOpenResource(entry.handle))
+        GameData* data = building->getGameData();
+        Log::Write("Sonar: building actions [" + entry.handle.toString() +
+                   "]; FCS " + (data != NULL ? data->stringID : std::string("?")) +
+                   "; function " + Text::Signed(static_cast<int>(building->getSpecialFunction())) +
+                   "; default task " + Text::Signed(nativeTask) +
+                   "; inventory " + (building->getInventory() != NULL ? "yes" : "no") + ".");
+        if (Loot::CanOpenBuilding(entry.handle))
         {
             // Opening a window is not an AI order. In particular it must not
             // replace the mining task, or use a made-up TaskType/probability.
             ActionOption option;
-            option.resourceInventory = true;
+            option.buildingInventory = true;
             option.label = L10n::T("order.resource_inventory");
             g_actions.push_back(option);
         }
@@ -1104,9 +1115,16 @@ namespace
         }
 
         const ActionOption option = g_actions[g_actionIndex];
-        if (option.resourceInventory)
+        if (option.nativeUse && World::DefaultUseTask(target) != option.task)
         {
-            Loot::RequestResource(g_actionHandle);
+            Log::Write("Sonar: Use rejected; native task or building capability changed.");
+            CloseActions();
+            Speech::Say(L10n::T("sonar.actions_gone"), Speech::Interrupt, "sonar-order");
+            return;
+        }
+        if (option.buildingInventory)
+        {
+            Loot::RequestBuilding(g_actionHandle);
             CloseActions();
             return;
         }

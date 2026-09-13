@@ -1,5 +1,21 @@
 # Pasos iniciales — mod de accesibilidad para Kenshi
 
+**Categorías y acciones por identidad nativa (14 sep 2026, funcionamiento confirmado).**
+Recursos por BF_MINE/BF_MINE_NATURAL, sin nombres. Categorías de edificios por
+función y valores predeterminados FCS; personas/enemigos por registro propio y
+hostilidad nativa, objetos por tipo interno. Use consulta getDefaultTask y lo
+revalida al confirmar; caminar y abrir inventario no se duplican como Use.
+Open inventory admite edificios físicos con inventario nativo existente, también
+vacío; reutiliza pareja, recogida, robo, espacio, distancia y recibos de Loot.
+Desaparece sonar_resource_names; asignaciones personalizadas conservadas.
+1.068 comprobaciones de categorías/acciones y 580 de inventarios con frontera
+simulada pasan; 15 claves bilingües y parámetros coinciden. Contratos contrastados
+en Steam 1.0.65, incluidos slots virtuales. Release x64 v100 /W4 /WX sin
+errores/avisos e instalada por dev-install; DLL/español coinciden por SHA-256
+y 140 archivos protegidos conservan sus hashes.
+El jugador confirma que los recursos y demás elementos funcionan bien y autoriza
+el commit. Detalles y límites: docs/identidad-nativa.md.
+
 > Documento de arranque y de referencia. Fija los hechos verificados, la decisión de
 > arquitectura, el **contrato de instalación** (qué hace exactamente el `.bat`) y el
 > orden de trabajo. Escrito el **1 de septiembre de 2026** contra Kenshi **1.0.68**;

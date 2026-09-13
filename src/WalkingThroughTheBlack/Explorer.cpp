@@ -1195,7 +1195,7 @@ namespace
                 const bool door = building != NULL &&
                     (building->doorStuff() != NULL || building->isDoor());
                 if (!World::IsInteractableBuilding(object, why) ||
-                    (!door && World::IsResource(object->getName())))
+                    (!door && World::IsResource(object)))
                 {
                     continue;
                 }

@@ -353,19 +353,22 @@ namespace
     unsigned g_sonarUnitsPerMetre = 10;
     unsigned g_sonarNorthOffsetDegrees = 0;
     bool g_sonarBuildingsInteractableOnly = true;
-    std::string g_sonarResourceNames = "resource";
-    std::string g_sonarNavigationStructures = "gate, gates, door, ramp, stair, stairs, staircase";
+    // Verified BUILDING record ids from the installed base data. Native
+    // functions classify other variants; display names never supply defaults.
+    std::string g_sonarNavigationStructures = "1092-gamedata.base, 1112-gamedata.base";
     std::string g_sonarEnvironmentalObjects =
-        "small barrel, run barrel, rum barrel, rum barrels, large basket, wooden barrel, "
-        "table, torch post, ceiling lamp, holy street torch";
+        "5355-furniture_otto.mod, 895-gamedata.base, 5353-furniture_otto.mod, "
+        "5465-new_furniture_otto.mod, 5351-furniture_otto.mod, 3472-otto.mod, "
+        "5437-new_furniture_otto.mod, 5418-lights_otto.mod, 42309-Newwworld.mod";
     std::string g_sonarInteractableObjects =
-        "camp bed, bench, siting pillow, sitting pillow, campfire, stool, outhouse, bed";
-    std::string g_sonarContainers = "safe, weapon cabinet";
-    std::string g_sonarTrading = "shop counter";
-    std::string g_sonarStationaryWeapons = "mounted crossbow, mounted crossbow mk II";
+        "16845-nodes_otto1.mod, 3461-otto.mod, 5359-furniture_otto.mod, "
+        "16848-nodes_otto1.mod, 3468-otto.mod, 40560-Newwworld.mod, 3460-otto.mod";
+    std::string g_sonarContainers = "3464-otto.mod, 3462-otto.mod";
+    std::string g_sonarTrading = "3469-otto.mod";
+    std::string g_sonarStationaryWeapons = "2881-gamedata.base, 2887-gamedata.base";
     std::string g_sonarBuildings =
-        "small sak, small shack, storm house, old storm house, L house, L-house, "
-        "bughouse, residential small";
+        "4092-TwoStorey.mod, 3384-TwoStorey.mod, 3793-TwoStorey.mod, "
+        "4014-TwoStorey.mod, 3795-TwoStorey.mod";
     std::string g_stairModels =
         "Storm_House_01_InteriorStairs.mesh, Storm_House_02_InteriorStairs.mesh, "
         "Storm_House_03_Interior[Stairs].mesh, Storm_House_04_InteriorStairs.mesh, "
@@ -375,7 +378,7 @@ namespace
         "AshDome_SpiralStairs_00.mesh, AshDome_SpiralStairs_01.mesh, "
         "AshDome_SpiralStairs_02.mesh";
     unsigned g_stairOwnerRadiusMetres = 100;
-    std::string g_sonarExcludedBuildings = "(invisible), 16851-gamedata.base";
+    std::string g_sonarExcludedBuildings = "16851-gamedata.base, 97847-__March 18.mod";
     std::string g_blockedGameplayKeys = "q, w, e, a, s, d, h, c, v, i";
 
     // Clamps rather than rejects, and says so in the log. A player who typed
@@ -501,7 +504,6 @@ namespace Config
                        g_sonarNorthOffsetDegrees);
             ReadFlag(values, "sonar_buildings_interactable_only",
                      g_sonarBuildingsInteractableOnly);
-            ReadText(values, "sonar_resource_names", g_sonarResourceNames);
             ReadText(values, "sonar_navigation_structures", g_sonarNavigationStructures);
             ReadText(values, "sonar_environmental_objects", g_sonarEnvironmentalObjects);
             ReadText(values, "sonar_interactable_objects", g_sonarInteractableObjects);
@@ -780,7 +782,6 @@ namespace Config
     unsigned SonarNorthOffsetDegrees()      { return g_sonarNorthOffsetDegrees; }
     bool SonarBuildingsInteractableOnly()
                                             { return g_sonarBuildingsInteractableOnly; }
-    const std::string& SonarResourceNames() { return g_sonarResourceNames; }
     const std::string& SonarNavigationStructures() { return g_sonarNavigationStructures; }
     const std::string& SonarEnvironmentalObjects() { return g_sonarEnvironmentalObjects; }
     const std::string& SonarInteractableObjects() { return g_sonarInteractableObjects; }

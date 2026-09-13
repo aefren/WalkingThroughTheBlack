@@ -44,14 +44,13 @@ namespace World
     // a player can add a word without waiting for a build.
     bool MatchesList(const std::string& text, const std::string& list);
 
-    // Whether this building is an ore deposit rather than something built.
-    //
-    // Kenshi files a copper node exactly as it files a workbench, and no flag
-    // separates them: a deposit answers yes to getUseableStuff for the same
-    // reason a bench does, because a character goes and works at it. What it
-    // does have is a name, so that is what gets asked -- and because a name is
-    // language-shaped, the fragments to look for are a setting.
-    bool IsResource(const std::string& name);
+    // Native mining function, including natural deposits and owned mines.
+    // Names and user category assignments never grant inventory access.
+    bool IsResource(RootObject* object);
+
+    // Native default task of a usable building; zero means no action.
+    // Read again when confirming: only an integer survives between frames.
+    int DefaultUseTask(RootObject* object);
 
     // Whether the player has any business with this building.
     //

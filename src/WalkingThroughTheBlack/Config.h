@@ -160,7 +160,6 @@ namespace Config
     // a workbench and no flag tells them apart, so the name is what is left --
     // and a name is language-shaped, which is precisely why this is a setting
     // and not a constant.
-    const std::string& SonarResourceNames();
 
     // Exact names or FCS ids, comma separated, ignoring case and whitespace.
     // Resource detection uses a name-fragment rule for its own sonar category.

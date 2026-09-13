@@ -390,8 +390,12 @@ states still need specific in-game verification.
   entrance: Enter and Shift+Enter explain that you should choose a walking point
   in the world explorer. Staircase detection is awaiting in-game verification.
   The `sonar_*` category settings accept exact names or FCS ids, ignoring case
-  and whitespace. `sonar_resource_names` continues to recognize ore deposits
-  in existing settings files. `sonar_buildings_interactable_only` controls only
+  and whitespace. Defaults use stable FCS ids and native building functions,
+  so changing the game language does not change categories. Custom name rules
+  remain optional. The old `sonar_resource_names` setting is no longer used.
+  Mines, storage, beds, chairs, counters, lights and turrets are recognized by
+  native function. Physical buildings with an inventory offer Open inventory,
+  including empty inventories. Use requests the building's native default action. `sonar_buildings_interactable_only` controls only
   unassigned buildings; signs and invisible markers remain excluded.
   The first entry counts and names the category, then says where you are:
   the way the camera is facing, the

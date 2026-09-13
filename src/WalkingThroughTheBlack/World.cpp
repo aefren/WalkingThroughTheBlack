@@ -268,9 +268,20 @@ namespace World
         return false;
     }
 
-    bool IsResource(const std::string& name)
+    bool IsResource(RootObject* object)
     {
-        return MatchesList(name, Config::SonarResourceNames());
+        Building* building = dynamic_cast<Building*>(object);
+        if (building == NULL || !building->isValid()) return false;
+        const BuildingFunction function = building->getSpecialFunction();
+        return function == BF_MINE || function == BF_MINE_NATURAL;
+    }
+
+    int DefaultUseTask(RootObject* object)
+    {
+        Building* building = dynamic_cast<Building*>(object);
+        if (building == NULL || !building->isValid() ||
+            building->getUseableStuff() == NULL) return NULL_TASK;
+        return static_cast<int>(building->getDefaultTask());
     }
 
     bool IsInteractableBuilding(RootObject* object, std::string& why)

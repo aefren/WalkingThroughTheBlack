@@ -277,10 +277,33 @@ namespace SonarCategories
                 return match->second;
             }
         }
-        if (World::IsResource(name))
+        if (World::IsResource(building))
         {
-            why = "resource";
+            why = "native mining function";
             return building->isPhysical() ? FilterResources : FilterCount;
+        }
+        // Native capabilities cover translated and mod-added buildings. Exact
+        // FCS/user assignments above still distinguish decorative exceptions.
+        if (building->isPhysical())
+        {
+            const BuildingFunction function = building->getSpecialFunction();
+            why = "native function " + Text::Signed(static_cast<int>(function));
+            switch (function)
+            {
+            case BF_RESOURCE_STORAGE:
+            case BF_GENERAL_STORAGE: return FilterContainers;
+            case BF_SHOP: return FilterTrading;
+            case BF_TURRET: return FilterStationaryWeapons;
+            case BF_BED:
+            case BF_SKELETON_BED:
+            case BF_CHAIR:
+            case BF_THRONE:
+            case BF_CAGE:
+            case BF_TRAINING: return FilterInteractables;
+            case BF_LIGHT:
+            case BF_TABLE: return FilterEnvironmental;
+            default: break;
+            }
         }
         // Unlisted buildings retain their previous eligibility. Switching off
         // that filter never moves explicitly assigned objects back here.
