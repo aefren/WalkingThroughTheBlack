@@ -50,6 +50,28 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Desmontaje por personajes: aviso de éxito (13 sep 2026, funcionamiento confirmado).**
+Solo la orden contextual DISMANTLE; el jugador excluye el desmontaje instantáneo.
+Se registra identidad completa del objetivo antes de enviar la orden. El hook
+de CharBody::notifyBodyTaskComplete exige tarea DISMANTLE, ejecutor propio y
+estado nativo isDismantled antes de copiar los datos y delegar una vez al original.
+El contrato se contrastó en Steam 1.0.65 mediante tabla RVA y Task_Dismantle;
+Aimless o ausencia del sonar no prueban éxito. Anuncia una vez «{person} has
+dismantled {building}.» mediante Speech::Interrupt, por petición del jugador,
+sin Journal/Alt+D. Watcher, Aimless y los demás usos del historial se conservan.
+Cargas anidadas/título/reinicio invalidan peticiones; reconstrucción del HUD
+en el mismo mundo las conserva. 124 comprobaciones temporales con frontera de
+juego/voz simulada pasan, incluidos callbacks concurrentes y destrucción de tarea
+por el original. Release x64 v100 /W4 /WX compilada sin errores ni avisos e
+instalada mediante tools/dev-install.ps1. DLL/español coinciden por SHA-256;
+150 archivos protegidos, incluidas partidas y preferencias, conservan sus hashes.
+El jugador confirma que funciona bien y autoriza el commit. Log 13:31:09–13:31:20:
+orden contra Torch Post, finalización nativa y una única salida de voz «alffredin
+has dismantled Torch Post.» con interrupt=true; Aimless llega después en cola.
+La confirmación no documenta por separado Alt+D, varios trabajadores, cancelación,
+cargas durante el trabajo ni otros tipos/paredes. Fuentes, diagnóstico del log y
+contrato: docs/desmontaje-edificios.md.
+
 **Construcción de Torch Post confirmada (12 sep 2026; commit autorizado).**
 El jugador confirma que construyó una antorcha. Log 23:59–00:05: categorías
 nativas, selección de Torch Post, obstáculo por personaje, movimiento a 1 y 2 m,

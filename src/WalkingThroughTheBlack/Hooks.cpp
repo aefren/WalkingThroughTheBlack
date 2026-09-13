@@ -16,6 +16,7 @@
 #include "Options.h"
 #include "ResearchAccess.h"
 #include "BuildAccess.h"
+#include "Dismantle.h"
 #include "Text.h"
 #include "Version.h"
 #include "Widgets.h"
@@ -78,8 +79,8 @@ namespace
     // RE_Kenshi executable); the return value and arguments are untouched.
     struct EnvironmentLoadScope
     {
-        explicit EnvironmentLoadScope(const char* reason) { BuildAccess::BeginLoad(); ResearchAccess::BeginLoad(); HostileWatcher::BeginLoad(); Environment::BeginLoad(reason); }
-        ~EnvironmentLoadScope() { Environment::EndLoad(); HostileWatcher::EndLoad(); ResearchAccess::EndLoad(); BuildAccess::EndLoad(); }
+        explicit EnvironmentLoadScope(const char* reason) { Dismantle::BeginLoad(); BuildAccess::BeginLoad(); ResearchAccess::BeginLoad(); HostileWatcher::BeginLoad(); Environment::BeginLoad(reason); }
+        ~EnvironmentLoadScope() { Environment::EndLoad(); HostileWatcher::EndLoad(); ResearchAccess::EndLoad(); BuildAccess::EndLoad(); Dismantle::EndLoad(); }
     };
 
     int SaveGameHook(SaveManager* self, const std::string& location, const std::string& name)
@@ -240,6 +241,7 @@ namespace
             Log::Write("Hooks: the title screen was built.");
             ResearchAccess::Reset();
             BuildAccess::Reset();
+            Dismantle::Reset();
             Markers::Reset("title screen");
             HostileWatcher::Reset();
             Environment::Reset("title screen");
@@ -487,6 +489,7 @@ namespace Hooks
             build = Add(&PreviewBuilding::_NV_buildingPlacementUpdate, BuildPreviewHook, &g_buildPreview, "PreviewBuilding placement") && build;
             build = Add(&PreviewBuilding::_NV_placeFinalPreviewBuilding, BuildPlacedHook, &g_buildPlaced, "PreviewBuilding provisional placement") && build;
             BuildAccess::Ready(build);
+            Dismantle::Install();
             Add(&SaveManager::saveGame, SaveGameHook, &g_saveGame, "SaveManager::saveGame");
             Add(&SaveManager::loadGame, LoadGameHook, &g_loadGame, "SaveManager::loadGame");
             Add(&GameWorld::resetGame, ResetGameHook, &g_resetGame, "GameWorld::resetGame");

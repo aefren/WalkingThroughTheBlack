@@ -489,6 +489,7 @@ namespace
         { "order.enter",                   "Go inside" },
         { "order.repair",                  "Repair" },
         { "order.dismantle",               "Dismantle" },
+        { "order.dismantled",              "{0} has dismantled {1}." },
         { "order.knockout",                "Knock out quietly" },
         { "order.kidnap",                  "Kidnap" },
         { "order.use",                     "Use" },

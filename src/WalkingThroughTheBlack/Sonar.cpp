@@ -7,6 +7,7 @@
 #include "Bearings.h"
 #include "Config.h"
 #include "Descriptions.h"
+#include "Dismantle.h"
 #include "Game.h"
 #include "Keys.h"
 #include "L10n.h"
@@ -1108,6 +1109,7 @@ namespace
         const Ogre::Vector3 origin = who != NULL ? who->getPosition() : target->getPosition();
         const Ogre::Vector3 waypoint = target->getPositionForWaypoint(origin);
         Building* indoors = Navigation::IndoorsFor(who, target, waypoint);
+        if (option.task == DISMANTLE) Dismantle::Requested(g_actionHandle);
         ::ou->player->addOrderSelectedCharacters(
             indoors, option.task, target, false, false, waypoint);
         // A contextual order replaces the earlier walk. Do not keep announcing

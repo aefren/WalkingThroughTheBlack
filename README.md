@@ -342,6 +342,9 @@ states still need specific in-game verification.
 - Enter, on a row of that list: send whoever is selected walking to it.
   Shift+Enter asks what else can be done to it and reads back the orders that
   are possible.
+  Completing a Dismantle order announces “Alffredin has dismantled Torch Post.”
+  with the actual character and target names, once, interrupting speech. This
+  completion is not stored in Alt+D. Confirmed in game by the player with Torch Post.
 
 - R: cancel the selected characters' movement and confirm it aloud. Arrival, or
   a route that turns out to be blocked, is announced after the list closes.

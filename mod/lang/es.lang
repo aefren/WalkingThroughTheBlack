@@ -365,6 +365,7 @@ order.bash_door = Derribar
 order.enter = Entrar
 order.repair = Reparar
 order.dismantle = Desmontar
+order.dismantled = {0} ha desmontado {1}.
 order.knockout = Noquear sin ruido
 order.kidnap = Secuestrar
 order.use = Usar
