@@ -2,6 +2,11 @@
 
 ## Ampliación del 13 sep 2026
 
+`units.wav`, aportado por el jugador, se asigna al radar de neutrales de Alt+U.
+Ya es PCM mono de 16 bits, 48.000 Hz y 300 ms; se distribuye sin conversión.
+Su reproducción tiene propietario independiente de favoritos, enemigos y
+combate. Funcionamiento confirmado por el jugador con NVDA: [radar de neutrales](../../../docs/radar-neutrales.md).
+
 Focus 4 y Focus 5, aportados por el jugador, se incluyen en Alt+F.
 Se convierten con FFmpeg a PCM mono de 16 bits y 48.000 Hz, el formato
 admitido por MarkerAudio, sin recortar su duración. Los originales de esta

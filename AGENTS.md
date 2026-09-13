@@ -50,6 +50,25 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Radar de neutrales (13 sep 2026, funcionamiento confirmado).**
+Alt+U escanea; Alt+Mayús+U activa/desactiva y persiste en neutral-watch.cfg.
+Reutiliza Query/FilterNeutrals y CharacterCategory: ajenos al registro propio
+y no enemigos nativos; incluye animales/facciones amistosas. Excluye muertos
+e inconscientes como Alt+W. Revalida relación y registro propio por fotograma.
+100 m, círculos de 25 m, revisión cada 2 s, turnos de 500 ms, configurables.
+units.wav del jugador, propietario independiente de favoritos/enemigos/combate.
+Conserva pausas, guardas, cargas anidadas y reconstrucción del HUD.
+8.191 comprobaciones por idioma con frontera simulada y 66 del reproductor
+con WAV reales/controlador simulado pasan. Regresiones de enemigos: 8.142 por
+idioma; combate: 8.482 por idioma. El jugador confirma funcionamiento y autoriza commit.
+Release x64 v100 /W4 /WX compilada sin errores ni avisos e instalada mediante
+dev-install. Diez claves bilingües coinciden; DLL/español/units coinciden por
+SHA-256 y 173 archivos protegidos conservan hashes, incluidas partidas.
+Log 18:41–19:40: activación/desactivación, recuentos manuales, animales y
+reanudar tras pausa; 1.188 escaneos y 862 pulsos. Sin excepciones ni fallos
+de voz/audio registrados. No valida por separado reclutamiento ni cargas
+con radar activo. Detalles y límites: docs/radar-neutrales.md.
+
 **Put down sustituye Carry (13 sep 2026, funcionamiento confirmado).**
 Carry solo se ofrece para caídos que nadie carga. Si lo lleva el personaje
 propio seleccionado, Put down ocupa su posición; si lo lleva otro, se omiten

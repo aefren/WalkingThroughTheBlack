@@ -12,6 +12,13 @@
 
 ---
 
+### 13 sep 2026: radar de unidades neutrales
+
+Actualización del 13 sep: radar de neutrales con Alt+U y Alt+Mayús+U,
+clasificación nativa compartida con el sonar, grupos y comportamiento de Alt+W
+y sonido units.wav independiente. Funcionamiento confirmado por el jugador con NVDA;
+alcance y comprobaciones en [radar de neutrales](radar-neutrales.md).
+
 ### 12 sep 2026: construcción accesible, Torch Post confirmado
 
 B activa el modo nativo y la navegación hablada, conservando seis secciones.

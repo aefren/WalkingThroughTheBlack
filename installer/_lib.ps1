@@ -355,6 +355,7 @@ function Get-Payload {
         @{ From = (Join-Path $Root 'mod\sounds\sonar\alert2.wav'); To = 'sounds\sonar\alert2.wav' },
         @{ From = (Join-Path $Root 'mod\sounds\sonar\alert3.wav'); To = 'sounds\sonar\alert3.wav' },
         @{ From = (Join-Path $Root 'mod\sounds\sonar\combat1.wav'); To = 'sounds\sonar\combat1.wav' },
+        @{ From = (Join-Path $Root 'mod\sounds\sonar\units.wav'); To = 'sounds\sonar\units.wav' },
         @{ From = $dll;                                    To = "$Script:ModName.dll" },
         @{ From = (Join-Path $mod "$Script:ModName.mod");   To = "$Script:ModName.mod" },
         @{ From = (Join-Path $mod 'RE_Kenshi.json');        To = 'RE_Kenshi.json' },

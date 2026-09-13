@@ -190,6 +190,12 @@ namespace
     unsigned g_combatWatchGroupMetres = 25;
     unsigned g_combatWatchStaggerMs = 500;
     unsigned g_combatWatchScanSeconds = 2;
+    std::string g_keyNeutralWatchToggle = "alt+shift+u";
+    std::string g_keyNeutralWatchScan = "alt+u";
+    unsigned g_neutralWatchRadiusMetres = 100;
+    unsigned g_neutralWatchGroupMetres = 25;
+    unsigned g_neutralWatchStaggerMs = 500;
+    unsigned g_neutralWatchScanSeconds = 2;
 
     // Three quarters, half and a quarter. Coarse on purpose: this is meant to
     // be the difference between "hurt", "in trouble" and "get out", not a
@@ -613,6 +619,12 @@ namespace Config
             ReadNumber(values, "combat_watch_group_metres", 1, 1000, g_combatWatchGroupMetres);
             ReadNumber(values, "combat_watch_stagger_ms", 1, 10000, g_combatWatchStaggerMs);
             ReadNumber(values, "combat_watch_scan_seconds", 1, 60, g_combatWatchScanSeconds);
+            ReadText(values, "key_neutral_watch_toggle", g_keyNeutralWatchToggle);
+            ReadText(values, "key_neutral_watch_scan", g_keyNeutralWatchScan);
+            ReadNumber(values, "neutral_watch_radius_metres", 1, 1000, g_neutralWatchRadiusMetres);
+            ReadNumber(values, "neutral_watch_group_metres", 1, 1000, g_neutralWatchGroupMetres);
+            ReadNumber(values, "neutral_watch_stagger_ms", 1, 10000, g_neutralWatchStaggerMs);
+            ReadNumber(values, "neutral_watch_scan_seconds", 1, 60, g_neutralWatchScanSeconds);
             ReadNumber(values, "hostile_watch_radius_metres", 1, 1000, g_hostileWatchRadiusMetres);
             ReadNumber(values, "hostile_watch_group_metres", 1, 1000, g_hostileWatchGroupMetres);
             ReadNumber(values, "hostile_watch_near_metres", 1, 1000, g_hostileWatchNearMetres);
@@ -841,6 +853,12 @@ namespace Config
     unsigned CombatWatchGroupMetres() { return g_combatWatchGroupMetres; }
     unsigned CombatWatchStaggerMs() { return g_combatWatchStaggerMs; }
     unsigned CombatWatchScanSeconds() { return g_combatWatchScanSeconds; }
+    const std::string& KeyNeutralWatchToggle() { return g_keyNeutralWatchToggle; }
+    const std::string& KeyNeutralWatchScan() { return g_keyNeutralWatchScan; }
+    unsigned NeutralWatchRadiusMetres() { return g_neutralWatchRadiusMetres; }
+    unsigned NeutralWatchGroupMetres() { return g_neutralWatchGroupMetres; }
+    unsigned NeutralWatchStaggerMs() { return g_neutralWatchStaggerMs; }
+    unsigned NeutralWatchScanSeconds() { return g_neutralWatchScanSeconds; }
     unsigned HostileWatchRadiusMetres() { return g_hostileWatchRadiusMetres; }
     unsigned HostileWatchGroupMetres() { return g_hostileWatchGroupMetres; }
     unsigned HostileWatchNearMetres() { return g_hostileWatchNearMetres; }

@@ -56,6 +56,8 @@ namespace Keys
         HostileWatchScan,
         CombatWatchToggle,
         CombatWatchScan,
+        NeutralWatchToggle,
+        NeutralWatchScan,
         SonarSettings,
         SonarCategoryPrevious,
         SonarCategoryNext,

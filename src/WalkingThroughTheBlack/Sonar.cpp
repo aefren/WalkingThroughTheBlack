@@ -1370,6 +1370,20 @@ namespace Sonar
         return true;
     }
 
+    bool FindNeutrals(unsigned radiusMetres, std::vector<hand>& targets, bool& partial)
+    {
+        targets.clear();
+        partial = false;
+        Character* selected = SelectedCharacter();
+        if (selected == NULL || !selected->isValid() || ::ou == NULL || ::ou->player == NULL)
+            return false;
+        Entries entries;
+        std::string location;
+        Query(selected, FilterNeutrals, entries, location, false, false, radiusMetres, &partial);
+        for (size_t i = 0; i < entries.size(); ++i) targets.push_back(entries[i].handle);
+        return true;
+    }
+
     void FindAvailableTargets(const std::vector<hand>& targets,
                               std::vector<bool>& available)
     {

@@ -14,6 +14,7 @@
 #include "Markers.h"
 #include "HostileWatcher.h"
 #include "CombatWatcher.h"
+#include "NeutralWatcher.h"
 #include "Options.h"
 #include "ResearchAccess.h"
 #include "BuildAccess.h"
@@ -80,8 +81,8 @@ namespace
     // RE_Kenshi executable); the return value and arguments are untouched.
     struct EnvironmentLoadScope
     {
-        explicit EnvironmentLoadScope(const char* reason) { Dismantle::BeginLoad(); BuildAccess::BeginLoad(); ResearchAccess::BeginLoad(); HostileWatcher::BeginLoad(); CombatWatcher::BeginLoad(); Environment::BeginLoad(reason); }
-        ~EnvironmentLoadScope() { Environment::EndLoad(); CombatWatcher::EndLoad(); HostileWatcher::EndLoad(); ResearchAccess::EndLoad(); BuildAccess::EndLoad(); Dismantle::EndLoad(); }
+        explicit EnvironmentLoadScope(const char* reason) { Dismantle::BeginLoad(); BuildAccess::BeginLoad(); ResearchAccess::BeginLoad(); HostileWatcher::BeginLoad(); CombatWatcher::BeginLoad(); NeutralWatcher::BeginLoad(); Environment::BeginLoad(reason); }
+        ~EnvironmentLoadScope() { Environment::EndLoad(); NeutralWatcher::EndLoad(); CombatWatcher::EndLoad(); HostileWatcher::EndLoad(); ResearchAccess::EndLoad(); BuildAccess::EndLoad(); Dismantle::EndLoad(); }
     };
 
     int SaveGameHook(SaveManager* self, const std::string& location, const std::string& name)
@@ -246,6 +247,7 @@ namespace
             Markers::Reset("title screen");
             HostileWatcher::Reset();
             CombatWatcher::Reset();
+            NeutralWatcher::Reset();
             Environment::Reset("title screen");
             RegisterTitleFlow(screen);
         }

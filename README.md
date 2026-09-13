@@ -82,6 +82,25 @@ health, combat and task announcements remain available. Range, circle radius,
 interval, threshold and keys are configurable. Player-confirmed in Kenshi
 with NVDA; evidence and limitations: [enemy watcher](docs/vigia-enemigos.md).
 
+### Neutral radar
+
+**Alt+U** scans nearby neutral units, reads counts by name and plays a sound
+per group, even with automatic scanning off. **Alt+Shift+U** toggles automatic
+scanning, initially off and remembered in `neutral-watch.cfg` inside the mod.
+Neutrals are characters and animals which are neither yours nor enemies,
+including traders, townsfolk and friendly factions. Like the enemy watcher,
+dead and unconscious units are excluded. Becoming hostile or joining your
+roster removes a unit from the neutral radar during playback.
+
+Defaults match the enemy watcher: 100 metres around the selected character,
+25-metre group radius, scans every 2 real seconds and sound starts at least
+500 ms apart. Groups use **units.wav**, from their nearest valid member, with
+the same panning, pitch and volume controls as favourites. Audio is independent
+of enemies, combat and favourites. Menus and loading suspend the radar;
+manual pause keeps it running. Keys, range, grouping and timing are configurable.
+Partial scans are announced. Player-confirmed in Kenshi with NVDA;
+details: [neutral radar](docs/radar-neutrales.md).
+
 ### Combat radar
 
 **Alt+C** scans nearby characters of any faction and speaks totals by name and

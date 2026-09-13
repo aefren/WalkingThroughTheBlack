@@ -310,6 +310,12 @@ namespace Config
     unsigned CombatWatchGroupMetres();
     unsigned CombatWatchStaggerMs();
     unsigned CombatWatchScanSeconds();
+    const std::string& KeyNeutralWatchToggle();
+    const std::string& KeyNeutralWatchScan();
+    unsigned NeutralWatchRadiusMetres();
+    unsigned NeutralWatchGroupMetres();
+    unsigned NeutralWatchStaggerMs();
+    unsigned NeutralWatchScanSeconds();
     unsigned HostileWatchRadiusMetres();
     unsigned HostileWatchGroupMetres();
     unsigned HostileWatchNearMetres();
