@@ -368,7 +368,11 @@ states still need specific in-game verification.
   both ends. Each press refreshes the list, distances, directions and door
   states. The initial category is allies; after changing category, Page Down
   reads its first target and Page Up its last. No menu opens and pause stays
-  as you set it.
+  as you set it. Each target selection plays `item1.wav` once before requesting
+  speech, using the same stereo direction, pitch and distance volume as favourites
+  and the neutral/enemy radars. A new selection replaces the previous selection
+  sound; it does not stop favourites or radars. The shared `marker_*` audio settings
+  apply here too.
 
   Enter requests the native default right-click action on the target just read
   (for example mining a resource or picking up a ground item) and announces the

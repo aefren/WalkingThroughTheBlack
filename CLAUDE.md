@@ -98,6 +98,24 @@ conserva el menú sostenido. 134 comprobaciones por idioma del despacho/puente,
 127 por idioma del menú y 2.176 de inventarios pasan con frontera simulada.
 No validan tareas ni productores en el juego. Release x64 v100 /W4 /WX sin errores/avisos e instalada por dev-install; DLL/español coinciden por SHA-256 y los 104 archivos protegidos conservan sus hashes. Detalles y límites en
 docs/accion-predeterminada.md. Sin commit; pendiente confirmación auditiva.
+**Re/Av Pág: pulso espacial de selección (15 sep 2026, funcionamiento confirmado).**
+Cada selección de un elemento del sonar integrado reproduce item1.wav una vez,
+antes de solicitar la lectura. Reutiliza MarkerMath/MarkerAudio y los ajustes
+marker_*: posición desde el personaje, orientación de cámara, estéreo angular,
+tono delante/detrás y volumen por distancia. Canal SonarSelection independiente;
+la siguiente pulsación corta el pulso anterior, sin cola ni repetición automática.
+Categorías vacías no suenan; sin posición/orientación válida se conserva la voz.
+Menús, pérdida de acceso al mundo y Reset detienen el sonido. El WAV original
+PCM mono de 16 bits a 44.100 Hz se conserva, incluido en instalación y empaquetado.
+48 comprobaciones del reproductor con WAV reales y controlador simulado pasan;
+no prueban la entrada de Kenshi ni la percepción con NVDA. El 15 sep el jugador
+confirma que funciona bien y autoriza el commit, sin detallar escenarios individuales.
+Release x64 v100 /W4 /WX sin errores ni avisos; instalada mediante dev-install.
+DLL, español, item1 y combat1 verificados por SHA-256; 88 archivos protegidos
+conservan sus hashes. combat1 adaptado a mono con autorización; original guardado.
+Detalles: docs/sonido-seleccion-sonar.md.
+
+
 **Ctrl+Intro: menú contextual nativo (14 sep 2026, pendiente NVDA).**
 Abre el mismo productor del clic derecho sostenido y mantiene sus paneles
 visibles durante la navegación. Captions/porcentajes, orden geométrico y tareas

@@ -110,6 +110,7 @@ $files = @(
         @{ From = (Join-Path $Root 'mod\sounds\sonar\alert3.wav'); To = 'sounds\sonar\alert3.wav' },
         @{ From = (Join-Path $Root 'mod\sounds\sonar\combat1.wav'); To = 'sounds\sonar\combat1.wav' },
         @{ From = (Join-Path $Root 'mod\sounds\sonar\units.wav'); To = 'sounds\sonar\units.wav' },
+        @{ From = (Join-Path $Root 'mod\sounds\sonar\item1.wav'); To = 'sounds\sonar\item1.wav' },
     @{ From = $dll;                                                       To = "$ModName.dll" },
     @{ From = (Join-Path $Root "mod\$ModName.mod");                       To = "$ModName.mod" },
     @{ From = (Join-Path $Root "mod\$ModName.cfg");                       To = "$ModName.cfg" },

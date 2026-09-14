@@ -1,0 +1,67 @@
+# Sonido al seleccionar un elemento del sonar
+
+Implementado el 14 de septiembre de 2026. El 15 de septiembre el jugador confirma
+que funciona bien y autoriza el commit. La confirmación no detalla cada escenario
+de prueba por separado.
+
+Re Pág y Av Pág, o las asignaciones configuradas para SonarItemPrevious y
+SonarItemNext, reproducen `sounds/sonar/item1.wav` una vez al seleccionar una fila
+del sonar integrado. Se inicia antes de construir y solicitar su lectura hablada;
+no espera a que termine el WAV ni bloquea el hilo de UI. La voz puede solaparse
+con el sonido según la latencia del lector de pantalla.
+
+La posición se consulta durante la pulsación. Objetos con handle deben seguir
+siendo válidos y físicos; escaleras usan el centro copiado del escaneo recién
+realizado. El origen es el personaje seleccionado, y los ejes corresponden a la
+cámara, igual que en Alt+U/Alt+W. Se usa MarkerMath::Calculate y los ajustes
+compartidos marker_panning_strength, marker_pitch_scale, marker_pitch_distance_metres
+y marker_fade_metres. No se utiliza su intervalo de repetición.
+
+MarkerAudio añade Item1 al final del catálogo y SonarSelection como propietario
+independiente. Una única voz se reutiliza: la siguiente pulsación corta el sonido
+anterior, también al cambiar de categoría o encontrar una categoría vacía. No hay
+cola ni reproducción periódica. Menús, pérdida de acceso al mundo, teclado ausente
+y reinicios detienen el canal; Reset libera sus recursos sin tocar otros dueños.
+Si faltan coordenadas u orientación válidas no suena. Si falla el audio se registra
+el fallo y la lectura continúa. Repetir la lectura, cambiar de categoría y navegar
+otros menús no generan este pulso.
+
+El WAV proporcionado se conserva: PCM mono, 16 bits, 44.100 Hz. Tanto dev-install
+como build-release lo incluyen en el payload del mod.
+
+## Comprobaciones
+
+48 comprobaciones con el código real MarkerAudio.cpp, WAV reales y un controlador
+DirectSound simulado: carga de item1, cinco propietarios simultáneos con el mismo
+identificador, dirección a ambos lados y delante/detrás, distancia cero y diagonal,
+frecuencia/atenuación, una llamada sin flags de bucle por pulso, reutilización del
+buffer, aislamiento al detener/liberar, restauración de buffer perdido, fallo de
+reproducción y recuperación. El dueño Combat usa combat1 ya adaptado a mono con autorización del jugador.
+
+Comprobación local reproducible: build/item-selection-check/run-audio.ps1.
+No simula el teclado ni la posición de los objetos dentro de Kenshi.
+
+## Escenarios de prueba propuestos
+
+Recorrer una categoría en ambos sentidos, incluyendo el paso del último al primero.
+Comparar objetivos a izquierda/derecha y delante/detrás, y girar la cámara para
+comprobar el cambio de referencia. Pulsar rápidamente para comprobar que se oye
+solo la selección más reciente. Repetir con favoritos, Alt+U y Alt+W activos;
+comprobar categorías vacías, apertura de menú y carga de partida. Confirmar que
+se oye el pulso inmediato y la lectura sigue funcionando. La confirmación general del jugador no acredita por separado todos estos escenarios.
+
+## Compilación e instalación
+
+Release x64 v100 con /W4 /WX: cero errores y cero avisos. Instalada mediante
+tools/dev-install.ps1. DLL, español, item1 y combat1 coinciden por SHA-256;
+88 archivos protegidos, incluidas partidas y preferencias, conservan sus hashes.
+Sintaxis de dev-install y build-release comprobada; no se generó una release.
+
+El jugador autorizó adaptar combat1 de estéreo a PCM mono de 16 bits, manteniendo
+48 kHz, e instalarlo. Original exacto conservado en:
+
+D:\repos\Kenshi accessible\build\item-selection-check\combat1-original-20260914-183039.wav
+
+SHA-256 del original: FC913363AE6393ED3CBE503C40A46769AA32F0B3D16BE1FCA6B1669795D1E3C3.
+Las 48 comprobaciones se repitieron con combat1 adaptado y pasaron. item1 conserva
+su WAV original. El jugador confirma el funcionamiento el 15 de septiembre.

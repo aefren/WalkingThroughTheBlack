@@ -1,5 +1,13 @@
 # Pasos iniciales — mod de accesibilidad para Kenshi
 
+**Re/Av Pág: sonido de selección (15 sep 2026, funcionamiento confirmado).**
+Pulso único item1 antes de solicitar voz, con el posicionamiento de marcadores y
+radar. Canal independiente, sin cola; 48 comprobaciones de audio simuladas pasan.
+Release x64 v100 sin errores/avisos e instalada; hashes de DLL/español/item1/combat1
+verificados y 88 archivos protegidos conservados. combat1 adaptado a mono con
+autorización y original guardado. El jugador confirma funcionamiento y autoriza
+el commit. [Detalles](sonido-seleccion-sonar.md).
+
 **Ctrl+Intro: menú contextual nativo (14 sep 2026, pendiente NVDA).**
 Abre el mismo productor del clic derecho sostenido y mantiene sus paneles
 visibles durante la navegación. Captions/porcentajes, orden geométrico y tareas

@@ -15,6 +15,8 @@
 #include "Log.h"
 #include "Loot.h"
 #include "Markers.h"
+#include "MarkerAudio.h"
+#include "MarkerMath.h"
 #include "Modal.h"
 #include "Navigation.h"
 #include "Ring.h"
@@ -618,6 +620,51 @@ namespace
         return entry.handle.getRootObject();
     }
 
+    // One immediate cue per world-list key press, independent of repeating
+    // favourites/radars. No game pointer or pending playback survives this call.
+    void PlaySelection(const Entry& entry)
+    {
+        try
+        {
+            Character* selected = SelectedCharacter();
+            if (selected == NULL || !selected->isValid()) return;
+            Viewpoint view;
+            if (!Navigation::ReadView(selected, view)) return;
+            if (!view.facingKnown || !_finite(view.facingX) || !_finite(view.facingZ)) return;
+            float x = entry.x, z = entry.z;
+            if (!entry.staircase)
+            {
+                RootObject* target = TargetOf(entry);
+                if (target == NULL || !target->isValid() || !target->isPhysical()) return;
+                const Ogre::Vector3 at = target->getPosition();
+                x = at.x;
+                z = at.z;
+            }
+            const float units = static_cast<float>(Config::SonarUnitsPerMetre());
+            x = (x - view.x) / units;
+            z = (z - view.z) / units;
+            const float distance = std::sqrt(x * x + z * z);
+            if (!_finite(x) || !_finite(z) || !_finite(distance)) return;
+            float rightX = 0, rightZ = 0;
+            Bearings::CameraRight(view.facingX, view.facingZ, rightX, rightZ);
+            const MarkerMath::Mix mix = MarkerMath::Calculate(distance, x * rightX + z * rightZ,
+                x * view.facingX + z * view.facingZ, Config::MarkerPanningStrength(), Config::MarkerPitchScale(),
+                Config::MarkerPitchDistanceMetres(), Config::MarkerFadeMetres(), Config::MarkerNearMetres(),
+                Config::MarkerNearMs(), Config::MarkerFarMs());
+            if (!MarkerAudio::Prepare(1, MarkerAudio::Item1, MarkerAudio::SonarSelection) ||
+                !MarkerAudio::Update(1, mix.pan, mix.pitch, mix.volume, true, MarkerAudio::SonarSelection))
+            {
+                MarkerAudio::Remove(1, MarkerAudio::SonarSelection);
+                Log::Write("Sonar selection: item1 audio unavailable.");
+                return;
+            }
+            Log::Write("Sonar selection: item1; " + entry.name + "; metres " + Text::Decimal(distance, 3) +
+                "; pan " + Text::Decimal(mix.pan, 3) + "; pitch " + Text::Decimal(mix.pitch, 3) +
+                "; volume " + Text::Decimal(mix.volume, 3));
+        }
+        catch (...) { Log::Write("Sonar selection: audio failed."); }
+    }
+
     // Sends whoever is selected towards the row the cursor is on.
     //
     // The modal list queues into its temporary pause and closes afterwards.
@@ -1069,6 +1116,7 @@ namespace Sonar
              verb != Keys::TargetStats))) return false;
         if (IsOpen() || Modal::Holder() != NULL) return false;
 
+        if (category || item) MarkerAudio::StopAll(MarkerAudio::SonarSelection);
         const bool entering = !g_liveActive;
         g_liveActive = true;
         try
@@ -1122,6 +1170,7 @@ namespace Sonar
                     index = next ? slot % count : (slot + count - 1) % count;
                 }
                 SelectLiveEntry(entries, index);
+                PlaySelection(entries[index]);
                 const std::string row = Row(entries, g_liveFilter, index, false);
                 SpeakLive(entering ? Append(LiveCategory(count), row) : row);
                 return true;
@@ -1345,6 +1394,8 @@ namespace Sonar
 
     void Tick(bool canQuery)
     {
+        if (!canQuery || Modal::Holder() != NULL)
+            MarkerAudio::StopAll(MarkerAudio::SonarSelection);
         if (!g_actionsOpen)
         {
             if (g_liveActions) Close(false, 0);
@@ -1371,6 +1422,7 @@ namespace Sonar
 
     void Reset()
     {
+        MarkerAudio::Reset(MarkerAudio::SonarSelection);
         CloseActions();
         Close(false, 0);
         g_liveFilter = FilterAllies;
