@@ -1,5 +1,82 @@
 # Estadísticas del objetivo — 9 sep 2026
 
+## Selección visual y edificios — 14 sep 2026, funcionamiento confirmado
+
+Mayús+V solicita ahora `PlayerInterface::selectObject(object, false)`, el punto
+común del clic izquierdo para personajes y edificios. El Mayús del atajo no se
+transmite como selección múltiple. Se conserva el personaje propio que recibe
+órdenes al inspeccionar objetivos ajenos. La selección de un personaje propio
+sigue el comportamiento nativo de clic normal.
+
+En el hilo de UI, `ForgottenGUI::selectedObjectsChanged` completa el refresco
+nativo antes de leer. Se comprueba la identidad completa del objetivo aplicado
+y del propietario de cada panel; no se usa `hand::operator==`. El juego puede
+redirigir un edificio a su puerta: únicamente se admite esa relación nativa
+resuelta antes de seleccionar. También puede abrir su inventario automáticamente.
+No se simulan coordenadas ni botones del ratón, ni se escriben miembros de selección.
+
+Los personajes conservan sus filas anteriores. Los edificios leen `StatsText`,
+el panel principal compartido con salud, `StateText` y `ExtendedStatsText`,
+mediante `getGUIData` del propietario real. Cada panel se ordena por geometría;
+se copian captions, textos de botones y tooltips, sin retener widgets. D lee
+la descripción de la fila. La lectura de un botón no ejecuta su acción.
+Las categorías nativas aportan, cuando corresponde, condición, producción,
+trabajadores, eficiencia, calidad del recurso, coste de cama, curación o cerradura.
+No se crea una lista fija basada en nombres como Copper o Campfire.
+
+Mayús+V/Retroceso cierran la lista conservando la selección visual. Alt+A presta
+su pausa y conserva su fila. S, salud y V restablecen el HUD al personaje propio
+con `objectSelected(who, true)` y el refresco nativo: se conserva el grupo de
+selección múltiple. Esto evita asociar el nombre propio a la salud ajena y que V
+rellene con datos propios paneles cuyo propietario todavía sea otro objetivo.
+
+Foco perdido, objetivo desaparecido, cambio de selección visual, título, HUD
+reconstruido y cargas invalidan la lista. Se cuenta la profundidad de cargas y
+una generación invalida la apertura si un callback reconstruye el mundo/HUD.
+Editor, colocación y pantalla de carga rechazan la consulta antes de seleccionar.
+Datos ausentes se anuncian como no disponibles.
+
+Contrato contrastado en el ejecutable instalado de Steam 1.0.65, con los símbolos
+resueltos por KenshiLib y la tabla de RE_Kenshi (no las RVA históricas del SDK):
+
+- `selectObject`: RVA 0x7f8460; llamadas desde clic de personaje 0x7fa8a3 y
+  edificio 0x7fc53f.
+- `objectSelected`: 0x7f7380; separa selección propia y objetivo inspeccionado.
+- `processThreadMessages`: 0x785260; entrega el cambio a
+  `selectedObjectsChanged`, 0x6e8a40, que propaga el propietario a ventanas/paneles.
+- `DatapanelGUI::setObject`: 0x6f9c20; limpia y rellena mediante `getGUIData`.
+- `MedicalDatapanel`: constructor 0x725f40, base DatapanelGUI a offset cero;
+  vtable 0x1708858, slots 0x58 y 0xd8 resueltos a autoChangeSelectedObject y
+  setObject de DatapanelGUI. El SDK únicamente declara esta clase por adelantado.
+- Productores: Building 0x301800, DoorStuff 0x3040e0, UseableStuff 0x304e50,
+  ProductionBuilding 0x2ffe70; calidad del recurso en 0x309a00.
+
+117 comprobaciones por idioma ejecutan el TargetInfo real con una frontera
+simulada de juego, UI y voz; L10n, Text y Ring son reales. Cubren selección,
+conservación de grupo, redirección a puerta, orden geométrico, tooltips, botones
+solo leídos, rechazo de dueño distinto, pausa prestada, cierre, generaciones,
+desaparición y cargas anidadas. Los cinco nombres de edificios del ensayo
+comparten widgets simulados: no prueban sus productores reales ni su visibilidad.
+
+Release x64 v100 /W4 /WX compilada sin errores ni avisos e instalada mediante
+`tools/dev-install.ps1`. DLL y español coinciden por SHA-256; los 112 archivos
+protegidos, incluidas partidas, preferencias y ejecutables, conservan sus hashes.
+
+El jugador confirma el funcionamiento y autoriza el commit tras revisar el log.
+Sesión NVDA 16:18:33–16:42:51: cinco selecciones solicitadas coinciden con las
+aplicadas. Se abren Casa-L, Casa de Tormenta Vieja, Puerta Defensiva II (dos veces)
+y Alfredin. Los edificios leen acceso público y pueblo; Alfredin lee ataque,
+defensa, salud, sangre, anatomía y facción. Los cierres «Statistics unavailable»
+de 16:27:32 y 16:30:22 coinciden con pérdida de foco y devolución de controles.
+La consulta de 16:39:14 sobre Combustible, un objeto suelto, se rechaza como tipo
+no admitido. No aparecen excepciones, fallos de apertura ni errores de voz.
+
+La confirmación no documenta por separado neutrales/enemigos, animales, cama,
+campfire, almacén, cobre, D, retorno a Alt+A, restauración con S/salud/V,
+selección múltiple ni guardar/cargar. El log verifica identidades y lectura;
+la confirmación visual procede del jugador. El historial inferior describe
+la versión anterior.
+
 El jugador solicita consultar enemigos con Mayús+V después de seleccionarlos en el
 sonar, con poca voz por pulsación. Confirma expresamente que ataque y defensa
 deben decir el valor efectivo y el modificador, por ejemplo «Attack 38,
@@ -9,8 +86,9 @@ incluidos animales: el tipo y la identidad del objetivo deciden qué se lee.
 ## Lectura y controles
 
 Page Up/Down, Ctrl+Page Up/Down y los corchetes conservan sus propios objetivos.
-Mayús+V usa el que tiene el foco; dentro de Alt+A usa su fila actual. No selecciona al
-enemigo en Kenshi, no cambia de escuadra, no abre inventarios y no da órdenes.
+Mayús+V usa el que tiene el foco; dentro de Alt+A usa su fila actual. En la versión
+inicial no seleccionaba al enemigo en Kenshi; la revisión superior sustituye
+esa limitación y añade los edificios.
 Un objeto que no sea personaje o un identificador inválido no se sustituye
 por otro personaje. La consulta del sonar integrado conserva el identificador
 aunque el personaje haya cambiado de categoría; sigue comprobando el observador.

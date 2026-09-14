@@ -3,6 +3,7 @@
 // Licensed under the GNU General Public License v3.0 or later. See LICENSE.
 
 #include "Sheet.h"
+#include "TargetInfo.h"
 #include "SelfActions.h"
 #include "Config.h"
 #include "Game.h"
@@ -558,6 +559,7 @@ namespace
     // Ask the panel for its category instead of baking that number in here.
     bool BuildDerived()
     {
+        if (!TargetInfo::SelectPlayer()) return false;
         g_modifierSections[0].clear();
         g_modifierSections[1].clear();
         g_modifierSections[2].clear();

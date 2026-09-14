@@ -702,7 +702,8 @@ states still need specific in-game verification.
   inside bags and removing shackles through this menu are not included yet.
 
 - Shift+V on a character selected with Page Up/Down, Ctrl+Page Up/Down, the favourite
-  brackets, or inside Alt+A opens that character's statistics. This includes
+  brackets, or inside Alt+A selects it in Kenshi as a normal left click and opens
+  that character's statistics. This includes
   enemies and animals. The opening line gives their name and faction.
   Up/Down reads one row at a time: effective attack and
   its modifier, effective melee defense and its modifier, status, overall
@@ -711,9 +712,18 @@ states still need specific in-game verification.
   faction. Shift+V or Backspace closes it, keeping the target. Inside Alt+A it
   returns to the same sonar row. The game pauses while the snapshot is open
   and restores the previous pause when you return to the world.
+  Buildings and resource deposits use the same shortcut: Up/Down reads their
+  native information and D reads the current row's tooltip. This includes beds,
+  campfires, doors, storage and mines, with fields chosen by Kenshi. Native
+  selection can also open a building inventory or select its door. Closing the
+  spoken list leaves the visual target selected. S, health and V return the HUD
+  to your controlled character without clearing your selected group.
   Character navigation in all four lists also reads faction and one current
   state, with critical medical states taking priority over combat or activity.
-  The player has confirmed the menu works with a screen reader. The recorded
+  The player has confirmed native target selection and building information work.
+  The log records three building types and Alfredin; it does not separately
+  verify every building type or entry point.
+  The player has confirmed the earlier character menu works with a screen reader. The recorded
   test covers a favourite character, all rows and return to the world;
   other entry points, critical states and different anatomies still need
   specific in-game verification.

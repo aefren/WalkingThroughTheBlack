@@ -50,6 +50,24 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Mayús+V: selección visual y edificios (14 sep 2026, funcionamiento confirmado).**
+TargetInfo solicita selectObject(object, false), común al clic izquierdo nativo,
+y selectedObjectsChanged antes de leer. Personajes conservan sus filas; edificios
+y yacimientos leen captions/tooltips de los paneles nativos por dueño y geometría.
+D describe; no ejecuta botones. Admite redirección nativa a puerta e inventario
+automático. Cerrar conserva selección visual; S, salud y V restauran el propio
+mediante objectSelected(true), conservando el grupo. Identidades completas sin
+hand::operator==, cargas anidadas y generación de apertura protegen callbacks.
+Contratos contrastados en Steam 1.0.65. 117 comprobaciones por idioma con frontera
+simulada pasan; no prueban productores ni visibilidad real de cada edificio.
+Release x64 v100 /W4 /WX sin errores/avisos e instalada por dev-install;
+DLL/español coinciden por SHA-256 y 112 archivos protegidos conservan sus hashes.
+El jugador confirma funcionamiento y autoriza commit. Log 16:18–16:42: cinco
+selecciones aplicadas coinciden; Casa-L, Casa de Tormenta Vieja, Puerta Defensiva II
+y Alfredin. Dos cierres por pérdida de foco; sin fallos de apertura, excepciones
+ni errores de voz. No valida cada edificio/entrada por separado. Evidencia y
+límites: docs/estadisticas-objetivo.md.
+
 **V y Mayús+V: nombre y facción en cabecera (14 sep 2026, revisión confirmada).**
 V comienza por nombre y facción del personaje propio, antes de sección/recuento.
 El título de TargetInfo incluye también ambos datos del objetivo. Se reutilizan

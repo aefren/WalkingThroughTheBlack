@@ -195,6 +195,8 @@ namespace
         { "character.details", "{1}, faction, {0}" },
         { "character.faction", "faction, {0}" },
         { "target.title", "{0}, statistics" },
+        { "target.building_title", "{0}, building information" },
+        { "target.no_object", "No character or building targeted" },
         { "target.attack", "Attack" },
         { "target.defense", "Defense" },
         { "target.combat_value", "{0}, modifier {1}" },

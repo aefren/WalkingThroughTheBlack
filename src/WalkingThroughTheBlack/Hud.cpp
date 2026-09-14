@@ -210,6 +210,11 @@ namespace
 
     void SpeakStatus(MainBarGUI* mainbar)
     {
+        if (!TargetInfo::SelectPlayer())
+        {
+            Speech::Say(L10n::T("hud.no_character"), Speech::Interrupt, "hud-status");
+            return;
+        }
         std::string name;
         if (::ou != NULL && ::ou->player != NULL)
         {
@@ -239,6 +244,11 @@ namespace
 
     void SpeakHealth(MainBarGUI* mainbar)
     {
+        if (!TargetInfo::SelectPlayer())
+        {
+            Speech::Say(L10n::T("hud.health_unavailable"), Speech::Interrupt, "hud-health");
+            return;
+        }
         MyGUI::Widget* medical = FindBySuffix(mainbar->mMainWidget, "MedicalPanel");
         Widgets::List items;
         Widgets::Sections sections;
@@ -536,6 +546,7 @@ namespace Hud
             Modal::Tick();
             BuildAccess::Tick();
             const bool canQuery = CanQuery(mainbar);
+            TargetInfo::Tick(canQuery);
             Trade::Tick(canQuery);
             Loot::Tick(canQuery);
             Pack::Tick(canQuery);
@@ -560,7 +571,7 @@ namespace Hud
             if (g_characterStatusPending > 0)
             {
                 --g_characterStatusPending;
-                if (g_characterStatusPending == 0)
+                if (g_characterStatusPending == 0 && !TargetInfo::IsOpen())
                 {
                     // Kenshi owns number-key selection and its second-press
                     // camera focus. Waiting for its next HUD update means the
