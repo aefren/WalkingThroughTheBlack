@@ -50,6 +50,16 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**V y Mayús+V: nombre y facción en cabecera (14 sep 2026, revisión confirmada).**
+V comienza por nombre y facción del personaje propio, antes de sección/recuento.
+El título de TargetInfo incluye también ambos datos del objetivo. Se reutilizan
+CharacterFaction y character.details; instantáneas de texto y aviso de dato ausente.
+La fila final de facción de Mayús+V se conserva. Release x64 v100 /W4 /WX sin
+errores/avisos e instalada por dev-install; DLL/español verificados y 115 archivos
+protegidos conservados. El jugador confirma la revisión y autoriza todos los
+commits pendientes, sin detallar escenarios adicionales de prueba.
+docs/acciones-personaje.md y docs/estadisticas-objetivo.md.
+
 **Menú M, Facción e IA (14 sep 2026, funcionamiento confirmado).**
 M abre la ventana nativa en Mapa y el selector hablado; izquierda/derecha o
 Re/Av Pág cambian la pestaña visible e Intro entra. Facción: relaciones,
@@ -73,6 +83,23 @@ Solo Keys::Research inicia la sesión; Screen exige además la pestaña seleccio
 ResearchTab. M conserva toggle_map, T conserva key_research=t; sin cambiar controles
 ni CFG del jugador. Pendiente probar M antes/después de T y cierre con T/Retroceso.
 Sin commit. Detalles: docs/research-accesibilidad.md.
+
+**V: acciones del personaje propio (14 sep 2026, revisión confirmada).**
+Tercera sección con izquierda/derecha; arriba/abajo elige, D explica e Intro
+solicita una acción puntual solo al personaje principal y cierra V. Primeros
+auxilios, reparaciones, férulas, ganzúa/herramientas/fuerza en grilletes,
+soltar pasajero, levantarse y escapar de jaula, según oferta nativa.
+SelfActions usa un ContextMenu temporal construido/destruido por Kenshi en
+la llamada de UI. Steam 1.0.65 sí rellena orders en showContextMenu; la nota
+histórica de Sonar no es un contrato general. Reconsulta al confirmar y exige
+identidades completas de actor, objetivo y grilletes/jaula; soltar exige enlaces
+recíprocos. Character::addOrder conserva requisitos y evita difusión al grupo.
+172 comprobaciones del código real con frontera simulada pasan en inglés/español;
+no prueban widgets ni tareas ejecutadas en Kenshi. Release x64 v100 /W4 /WX sin
+errores/avisos e instalada por dev-install; DLL/español coinciden por SHA-256 y
+129 archivos protegidos conservan hashes. El jugador confirma la revisión y
+autoriza todos los commits pendientes; no documenta cada una de las nueve acciones.
+Detalles, contratos y estado de compilación/instalación: docs/acciones-personaje.md.
 
 **Categorías y acciones por identidad nativa (14 sep 2026, funcionamiento confirmado).**
 Recursos por BF_MINE/BF_MINE_NATURAL, sin nombres. Categorías de edificios por

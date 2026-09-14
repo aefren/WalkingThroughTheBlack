@@ -703,7 +703,8 @@ states still need specific in-game verification.
 
 - Shift+V on a character selected with Page Up/Down, Ctrl+Page Up/Down, the favourite
   brackets, or inside Alt+A opens that character's statistics. This includes
-  enemies and animals. Up/Down reads one row at a time: effective attack and
+  enemies and animals. The opening line gives their name and faction.
+  Up/Down reads one row at a time: effective attack and
   its modifier, effective melee defense and its modifier, status, overall
   health, blood, each body part's current/maximum health, and faction.
   F1 or numpad 5 repeats the row; Home returns to the title and End goes to
@@ -717,15 +718,27 @@ states still need specific in-game verification.
   other entry points, critical states and different anatomies still need
   specific in-game verification.
 
-- V opens your own lower HUD modifier list.
-  Left and Right switch between the original modifiers and a new current
-  attributes and encumbrance section: Encumbrance, Attack, Defense, Strength,
+- V opens your own character's modifiers, current attributes and actions.
+  The opening line begins with the character's name and faction.
+  Left and Right cycle through three sections. The second contains
+  attributes and encumbrance: Encumbrance, Attack, Defense, Strength,
   Dexterity, Toughness and Dodge, using the values shown by Kenshi.
   The player has confirmed the new section works with a screen reader.
   Up and Down move through the entries,
   Home and End jump to its ends, and D reads the current modifier's tooltip.
   V or Backspace closes it. The game is paused while reading. The list and
   tooltip reading have been verified in game with a screen reader.
+
+  The third section, Character actions, offers First aid, Repairs, Splint
+  injuries, picking/cutting/forcing your shackles, Put down, Stand up and
+  Escape from your cage when Kenshi offers them in the current state.
+  From the opening section, press Left once or Right twice to reach it.
+  Up and Down choose an action; D explains its requirements. Enter requests
+  it for the main selected character only and closes V. Supplies and skill
+  requirements still apply. The spoken response confirms the request, not
+  completion. Actions are checked again when confirmed; changing the selected
+  character closes V. The player has reviewed the update and approved it;
+  individual tests of all nine actions have not been documented.
 
 - Alt+D: open Kenshi's own message log -- the DIALOGUE tab of the window M
   opens. Up and Down move through it, Home and End jump to its ends, and

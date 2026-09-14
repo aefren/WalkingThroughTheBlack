@@ -15,11 +15,23 @@ Un objeto que no sea personaje o un identificador inválido no se sustituye
 por otro personaje. La consulta del sonar integrado conserva el identificador
 aunque el personaje haya cambiado de categoría; sigue comprobando el observador.
 
-Al abrir solo se dice nombre y «statistics». Arriba/abajo recorren
+Al abrir se dice nombre, facción y «statistics». Arriba/abajo recorren
 circularmente el título y las filas, una por pulsación, sin contadores ni ayuda
 repetida. Inicio vuelve al título; Fin llega a facción; F1/numérico 5 repite.
 Mayús+V o Retroceso cierra y conserva el objetivo para seguir navegando u ordenar.
 No hay lecturas automáticas de cambios mientras la lista está abierta.
+
+Actualización del 14 de septiembre: nombre y facción comparten la primera línea,
+también al volver al título. La facción procede de CharacterFaction y su texto
+se copia en la instantánea; la fila final de facción conserva el mismo valor.
+V comienza igualmente por nombre y facción del personaje propio, antes del nombre
+de sección y recuento. Se reutiliza la traducción character.details en ambos
+idiomas; facción ausente se anuncia como no disponible. El jugador confirma la
+revisión y autoriza todos los commits pendientes. No detalla casos adicionales
+como nombres vacíos o facciones ausentes; la prueba anterior corresponde al menú previo.
+Esta actualización compila Release x64 v100 /W4 /WX sin errores ni avisos y está
+instalada mediante dev-install. DLL/español coinciden por SHA-256 y 115 archivos
+protegidos, incluidas partidas y preferencias, conservan sus hashes.
 
 El orden es ataque, defensa, estado, salud general, sangre, todas las partes
 de la anatomía nativa y facción. La lista puede tener más o menos partes que
