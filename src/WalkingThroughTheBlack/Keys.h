@@ -64,6 +64,7 @@ namespace Keys
         SonarItemPrevious,
         SonarItemNext,
         SonarOrder,     // send the selection to the row the cursor is on
+        SonarGoTo,     // move to the target without its default interaction
         SonarActions,   // ask the game what else can be done to that row
         ExplorerItemPrevious, // retained objects from the last cursor reading
         ExplorerItemNext,

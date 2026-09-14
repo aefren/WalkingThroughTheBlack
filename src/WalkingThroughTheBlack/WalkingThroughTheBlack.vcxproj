@@ -184,6 +184,10 @@
     <ClCompile Include="TargetInfo.cpp" />
     <ClCompile Include="Speech.cpp" />
     <ClCompile Include="Sonar.cpp" />
+    <ClCompile Include="ContextAccess.cpp" />
+    <ClCompile Include="DefaultAction.cpp" />
+    <ClCompile Include="TaskText.cpp" />
+    <ClCompile Include="ContextGui.cpp" />
     <ClCompile Include="SonarCategories.cpp" />
     <ClCompile Include="SonarSettings.cpp" />
     <ClCompile Include="Text.cpp" />
@@ -241,6 +245,10 @@
     <ClInclude Include="TargetInfo.h" />
     <ClInclude Include="Speech.h" />
     <ClInclude Include="Sonar.h" />
+    <ClInclude Include="ContextAccess.h" />
+    <ClInclude Include="DefaultAction.h" />
+    <ClInclude Include="TaskText.h" />
+    <ClInclude Include="ContextGui.h" />
     <ClInclude Include="SonarCategories.h" />
     <ClInclude Include="SonarSettings.h" />
     <ClInclude Include="Text.h" />

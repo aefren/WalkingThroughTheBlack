@@ -34,6 +34,8 @@ namespace
     Phase g_phase = Idle;
     bool g_building = false;
     hand g_player, g_target;
+    bool g_observing = false, g_nativePair = false;
+    hand g_observeActor, g_observeTarget, g_observeSelection;
     std::string g_targetName;
     bool g_issued = false;
     bool g_suspended = false;
@@ -138,6 +140,7 @@ namespace
         }
         catch (...) { Log::Write("Loot: native close failed; releasing accessible controls."); }
         g_phase = Idle;
+        g_nativePair = false;
         g_issued = g_pending = g_suspended = g_lastEligible = false;
         g_rows[0].clear();
         g_rows[1].clear();
@@ -158,7 +161,8 @@ namespace
         session.owners[0] = g_target.isValid() ? g_target.getRootObject() : NULL;
         if (session.owners[0] == NULL) return "loot.gone";
         if (player == NULL || !player->isPlayerCharacter() ||
-            ::ou->player->selectedCharacter.getCharacter() != player)
+            (g_nativePair ? ::ou->player->selectedCharacter.toString() != g_observeSelection.toString() :
+                           ::ou->player->selectedCharacter.getCharacter() != player))
             return "loot.selection_changed";
         if (session.owners[0] == player) return "loot.unavailable";
         if (g_building)
@@ -169,7 +173,7 @@ namespace
         {
             Character* target = g_target.getCharacter();
             if (target == NULL) return "loot.gone";
-            if (!target->isDead() && !target->isUnconcious() && !target->isDown())
+            if (!g_nativePair && !target->isDead() && !target->isUnconcious() && !target->isDown())
                 return "loot.awake";
         }
         return NULL;
@@ -467,6 +471,44 @@ namespace Loot
 {
     bool IsOpen() { return g_phase != Idle; }
 
+    void ObserveNativeOrder(const hand& actor, const hand& target)
+    {
+        if (g_phase != Idle || ::ou == NULL || ::ou->player == NULL) return;
+        g_observeActor = actor;
+        g_observeTarget = target;
+        g_observeSelection = ::ou->player->selectedCharacter;
+        g_observing = true;
+        Log::Write("Loot: observing native default order " + actor.toString() + " -> " + target.toString() + ".");
+    }
+
+    static void ObserveNativePair()
+    {
+        if (!g_observing || ::ou == NULL || ::ou->player == NULL || ::gui == NULL) return;
+        if (!g_observeActor.isValid() || !g_observeTarget.isValid() ||
+            ::ou->player->selectedCharacter.toString() != g_observeSelection.toString())
+        { g_observing = false; return; }
+        if (::gui->_closeTradeWindowMsg ||
+            ::gui->tradeA.toString() != g_observeActor.toString() ||
+            ::gui->tradeB.toString() != g_observeTarget.toString()) return;
+        g_player = g_observeActor;
+        g_target = g_observeTarget;
+        g_building = g_target.getBuilding() != NULL;
+        g_nativePair = true;
+        Session session;
+        if (!Resolve(session) || !Modal::Enter(kHolder))
+        { g_nativePair = false; g_player.setNull(); g_target.setNull(); return; }
+        g_targetName = session.owners[0]->getName();
+        g_phase = Opening;
+        g_issued = true;
+        g_observing = false;
+        g_side = g_index = 0;
+        g_pending = g_suspended = g_lastEligible = false;
+        g_waited = 0;
+        g_lastTick = GetTickCount();
+        g_lastProbe.clear();
+        Log::Write("Loot: adopted native default inventory pair " + g_player.toString() + " -> " + g_target.toString() + ".");
+    }
+
     bool CanOpenBuilding(const hand& target)
     {
         Building* building = target.isValid() ? target.getBuilding() : NULL;
@@ -479,6 +521,7 @@ namespace Loot
         try
         {
             if (g_phase != Idle) { Say(SessionText("loot.busy")); return; }
+            g_observing = g_nativePair = false;
             if (::gui != NULL && ::gui->_closeTradeWindowMsg) { Say(SessionText("loot.busy")); return; }
             g_building = building;
             if (::ou == NULL || ::ou->player == NULL) { Event(SessionText("loot.unavailable")); return; }
@@ -508,7 +551,11 @@ namespace Loot
     {
         try
         {
-            if (g_phase == Idle) return;
+            if (g_phase == Idle)
+            {
+                if (canQuery && !Cursor::OwnsGameplay() && Modal::Holder() == NULL) ObserveNativePair();
+                if (g_phase == Idle) return;
+            }
             const DWORD now = GetTickCount();
             const bool eligible = canQuery && !Cursor::OwnsGameplay() &&
                 (Modal::Holder() == NULL || Modal::Holder() == kHolder);
@@ -618,6 +665,8 @@ namespace Loot
 
     void Reset()
     {
+        g_observing = g_nativePair = false;
+        g_observeActor.setNull(); g_observeTarget.setNull(); g_observeSelection.setNull();
         // HUD replacement is a new campaign. Do not close its native windows.
         if (g_phase != Idle) End(std::string(), 0, false);
     }

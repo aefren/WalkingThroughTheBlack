@@ -140,8 +140,26 @@ namespace
         {
             return false;
         }
-        ::ou->player->newPlayerTaskSelectedCharacters(
-            MOVE_CUS_ORDERED, subject, indoors, destination, false);
+        // Configurable shortcuts can include Shift. Movement is a one-shot
+        // order, even when a physical modifier is still held during dispatch.
+        struct Modifiers
+        {
+            InputHandler* input;
+            bool shift, ctrl, alt;
+            Modifiers() : input(::key), shift(input != NULL && input->shift),
+                ctrl(input != NULL && input->ctrl), alt(input != NULL && input->alt)
+            { if (input != NULL) input->shift = input->ctrl = input->alt = false; }
+            ~Modifiers()
+            {
+                if (input != NULL && input == ::key)
+                { input->shift = shift; input->ctrl = ctrl; input->alt = alt; }
+            }
+        };
+        {
+            Modifiers modifiers;
+            ::ou->player->newPlayerTaskSelectedCharacters(
+                MOVE_CUS_ORDERED, subject, indoors, destination, false);
+        }
         Remember(character, destination, name);
         Log::Write("Navigation: ordered " + character->getName() + " to " +
                    name + " at " + PointText(destination) + ".");
@@ -152,6 +170,13 @@ namespace
 
 namespace Navigation
 {
+    void TrackNativeMove(Character* character, const Ogre::Vector3& point,
+                         const std::string& name)
+    {
+        if (character != NULL && _finite(point.x) && _finite(point.y) && _finite(point.z))
+            Remember(character, point, name);
+    }
+
     bool ReadView(Character* character, Bearings::View& view)
     {
         if (character == NULL)

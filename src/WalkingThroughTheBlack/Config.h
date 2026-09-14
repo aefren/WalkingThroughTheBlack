@@ -196,6 +196,7 @@ namespace Config
     // the first is a right click on the thing, the second a shifted right
     // click, which is the click that opens Kenshi's own menu of orders.
     const std::string& KeySonarOrder();
+    const std::string& KeySonarGoTo();
     const std::string& KeySonarActions();
 
     // Whether opening that list also asks the game about every task it knows

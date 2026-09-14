@@ -42,7 +42,11 @@
 
 #include <core/Functions.h>
 
-#if defined(WTTB_GAME_SQUAD)
+#if defined(WTTB_GAME_CONTEXT_GUI)
+// ContextMenu.h and PlayerInterface.h both define ContextMenu in this SDK.
+// Keep the native widget reader in its own translation unit.
+#include <ogre/OgreMemoryAllocatorConfig.h>
+#elif defined(WTTB_GAME_SQUAD)
 // Platoon.h and Building.h independently define BuildingDesignation in this
 // SDK. Squad management needs only the former; keep them in separate units.
 #include <kenshi/Globals.h>
@@ -144,6 +148,10 @@ class Season;
 #include <mygui/MyGUI_KeyCode.h>
 #include <mygui/MyGUI_RenderManager.h>
 #include <mygui/MyGUI_Delegate.h>
+
+#if defined(WTTB_GAME_CONTEXT_GUI)
+#include <kenshi/gui/ContextMenu.h>
+#endif
 
 #include <kenshi/gui/MyGUI_Slider.h>
 #include <kenshi/gui/MyGUI_ListScrollBar.h>

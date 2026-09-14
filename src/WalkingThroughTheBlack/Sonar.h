@@ -21,7 +21,7 @@ namespace Sonar
 
     // One key press, with the modifiers that were down when it arrived. The
     // modifiers matter because the list has two verbs on the same key: Enter
-    // sends the selected characters to the row, shifted Enter asks the game
+    // requests the native default right-click action, Ctrl+Enter asks the game
     // what else could be done to it -- the same pair of clicks Kenshi gives a
     // sighted player on the object itself.
     void HandleKey(int keyCode, bool shift, bool control, bool alt);
@@ -51,10 +51,11 @@ namespace Sonar
     // Enter preserves the player's pause; the action menu borrows a modal
     // session and restores it on Backspace or action. False means no order was
     // given/menu opened (including an existing modal owner or a gone target).
-    bool OrderTarget(const hand& target, const std::string& name);
+    bool OrderTarget(const hand& target, const std::string& name, bool goTo = false);
     bool OpenTargetActions(const hand& target, const std::string& name);
 
     // Releases any pause/input ownership without speaking. Called when Kenshi
     // replaces the in-game HUD, including game load and return to title.
+    void Tick(bool canQuery);
     void Reset();
 }

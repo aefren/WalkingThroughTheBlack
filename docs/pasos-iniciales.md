@@ -1,5 +1,35 @@
 # Pasos iniciales — mod de accesibilidad para Kenshi
 
+**Ctrl+Intro: menú contextual nativo (14 sep 2026, pendiente NVDA).**
+Abre el mismo productor del clic derecho sostenido y mantiene sus paneles
+visibles durante la navegación. Captions/porcentajes, orden geométrico y tareas
+proceden de los botones originales; contempla segundo panel con otro objetivo.
+Arriba/abajo sincronizan resaltado y voz; Intro llama una vez al callback nativo,
+Retroceso cierra ambas vistas. Reconsulta al confirmar, identidades completas,
+selección/grupo/dependencias, IUnlinkWidget y cargas anidadas protegen la sesión.
+Se elimina BuildActions; las opciones y el despacho de grupo son los de Kenshi.
+Loot conserva lector accesible tras su orden nativa; V conserva su contrato propio.
+127 comprobaciones por idioma con frontera simulada pasan; no validan productores
+ni skins en el juego. Release x64 v100 /W4 /WX sin errores/avisos, instalada
+por dev-install; DLL/español verificados y 104 archivos protegidos conservados.
+Pendiente prueba auditiva y visual; sin commit.
+Ctrl sustituye a Mayús por petición del jugador, también en el Intro numérico;
+la cola de órdenes queda para más adelante. El CFG instalado hereda el nuevo
+valor predeterminado de key_sonar_actions.
+Log 17:52–17:55: Nikki ofrece cuatro filas navegables; seis aperturas vacías
+en casas/puerta de ruinas y un objeto suelto. Se corrige estado propio frente
+a heredado de MyGUI: paneles ocultos figuraban visibles y botones deshabilitados
+podían aceptarse. La simulación anterior combinaba incorrectamente esos estados;
+corregida, reproduce el fallo previo. Nuevas trazas registran tareas del productor,
+tipo/inventario/destrucción.
+Log 18:09–18:11: casas y puerta tienen destroyed=1, cero tareas y paneles 0/0;
+confirma ausencia de menú nativo en esas ruinas. Anton ofrece cuatro opciones
+y Esclavo Débil dos; tareas, botones y navegación hablada coinciden. Sin errores
+registrados. No hay solicitud de ejecución; faltan edificios intactos/yacimientos
+y confirmación del jugador. Revisión documental, sin recompilar ni reinstalar.
+Investigación de la wiki y Steam 1.0.65: docs/menu-contextual-nativo.md.
+
+
 **Menú M, Facción e IA (14 sep 2026, funcionamiento confirmado).**
 M abre la ventana original y el selector hablado; izquierda/derecha o Re/Av Pág
 cambian la pestaña visible e Intro entra. Relaciones, nombre de facción y
@@ -291,7 +321,7 @@ tecla; la pausa sigue bajo la gestión previa de Modal. No se elimina ninguna
 guarda de exploración, foco, edición ni modo de juego. El log registra tomas y
 devoluciones, y el rechazo del HUD añade pantalla y modo de entrada.
 
-111 comprobaciones temporales fuera del repositorio ejecutan el `Modal.cpp`
+114 comprobaciones temporales fuera del repositorio ejecutan el `Modal.cpp`
 real, la función real `Cursor::GameplayControl` extraída sin cambios y el nuevo
 `GameplayInput.cpp`, con el límite de Kenshi simulado. Incluyen el paso órdenes
 → diálogo → comercio, ambos órdenes de liberación, teclas mantenidas,
@@ -3264,3 +3294,30 @@ altura, y comprobar también una zona vacía y las puertas ya verificadas.
 - [weisspure/re_kenshi-working-solution](https://github.com/weisspure/re_kenshi-working-solution) — guía de montaje detallada
 - [Kenshi Wiki — Mods](https://kenshi.fandom.com/wiki/Mods) y [Why load order matters](https://kenshi.fandom.com/wiki/Why_load_order_matters_and_other_FAQ_about_using_mods) — formato de `mods.cfg`
 - `D:\repos\battle brothers` — `install.bat`, `installer\_lib.ps1`, `installer\install.ps1`, `installer\uninstall.ps1`, `CLAUDE.md`
+
+### Intro: orden por defecto del clic derecho (14 sep 2026)
+
+Intro ejecuta ahora la decisión nativa sobre el objetivo: recoge ítems del suelo,
+usa recursos/muebles e interactúa con personajes/puertas según sus reglas actuales.
+Se elimina Go to como sustitución de toda interacción. El cursor de terreno sigue
+caminando y Ctrl+Intro conserva el menú sostenido visible. El lector de saqueo
+adopta los inventarios que abre Kenshi sin duplicar solicitudes. Diagnóstico,
+contratos, comprobaciones y casos NVDA pendientes: [acción predeterminada](accion-predeterminada.md).
+
+### Nombre de la orden y Alt+Intro (15 sep 2026)
+
+El jugador confirma la acción nativa anterior. Intro anuncia ahora la descripción
+nativa de la orden enviada; Alt+Intro solicita Go to al objetivo enfocado y
+Ctrl+Intro conserva las opciones sostenidas visibles. Teclas numéricas incluidas,
+Go to configurable mediante key_sonar_go_to. Ver contratos, pruebas y límites en
+[acción predeterminada](accion-predeterminada.md). Pendiente validar con NVDA.
+
+### Cierre al leer el nombre de una acción (15 sep 2026)
+
+El volcado de las 01:40:29 localiza una lectura nula en el lector de texto del mod.
+TaskData::description se compilaba en +0x128, distinto del +0x138 real de Kenshi.
+La corrección obtiene el texto mediante accesores nativos y verifica tarea/sujeto.
+La prueba revisada detecta el lector anterior; 163 comprobaciones por idioma pasan.
+Detalles, contratos y estado de instalación: [acción predeterminada](accion-predeterminada.md).
+
+El 15 de septiembre el jugador confirma el funcionamiento tras corregir el cierre y autoriza el commit de las acciones nativas. La confirmación no detalla escenarios adicionales.

@@ -1985,7 +1985,7 @@ namespace Explorer
         const bool cycle = action == Keys::ExplorerItemPrevious ||
                            action == Keys::ExplorerItemNext;
         if (!cycle && (!g_itemActive || (action != Keys::Repeat &&
-            verb != Keys::SonarOrder && verb != Keys::SonarActions &&
+            verb != Keys::SonarOrder && verb != Keys::SonarGoTo && verb != Keys::SonarActions &&
             verb != Keys::Describe && verb != Keys::MarkerMenu &&
             verb != Keys::TargetStats))) return false;
         try
@@ -2036,8 +2036,8 @@ namespace Explorer
                 const std::string description = Descriptions::Read(object);
                 SayItem(description.empty() ? L10n::T("sheet.no_description") : description);
             }
-            else if (verb == Keys::SonarOrder)
-                Sonar::OrderTarget(item.handle, item.targetName);
+            else if (verb == Keys::SonarOrder || verb == Keys::SonarGoTo)
+                Sonar::OrderTarget(item.handle, item.targetName, verb == Keys::SonarGoTo);
             else if (verb == Keys::SonarActions)
                 Sonar::OpenTargetActions(item.handle, item.targetName);
         }
@@ -2056,14 +2056,14 @@ namespace Explorer
     {
         const Keys::Action action = Keys::WorldOf(keyCode, shift, control, alt);
         const Keys::Action verb = Keys::GameplayOf(keyCode, shift, control, alt);
-        if (action == Keys::None && verb != Keys::SonarOrder &&
+        if (action == Keys::None && verb != Keys::SonarOrder && verb != Keys::SonarGoTo &&
             verb != Keys::LocationReport) return false;
         try
         {
             Suspend();
             ReleaseItemFocus();
             if (!EnsureCursor()) return true;
-            if (verb == Keys::SonarOrder)
+            if (verb == Keys::SonarOrder || verb == Keys::SonarGoTo)
             {
                 // Ordering keeps both the cursor and the player's pause state.
                 Order();

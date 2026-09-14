@@ -48,4 +48,8 @@ namespace Navigation
     // Called once per HUD frame, including while the explorer is closed.
     void Tick();
     void Reset();
+    // Monitor a movement already dispatched by the native right-click path.
+    // Never send a second order or treat approaching a workstation as arrival.
+    void TrackNativeMove(Character* character, const Ogre::Vector3& point,
+                         const std::string& name);
 }

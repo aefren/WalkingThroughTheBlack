@@ -331,6 +331,8 @@ namespace Keys
             // Enter away from every screen before the game starts.
             Bind(g_gameplayBindings, Config::KeySonarOrder(), SonarOrder,
                  "key_sonar_order", false);
+            Bind(g_gameplayBindings, Config::KeySonarGoTo(), SonarGoTo,
+                 "key_sonar_go_to", false);
             Bind(g_gameplayBindings, Config::KeySonarActions(), SonarActions,
                  "key_sonar_actions", false);
             Bind(g_gameplayBindings, Config::KeyJournal(), Journal,
@@ -644,6 +646,7 @@ namespace Keys
         case SonarItemPrevious: return "previous sonar item";
         case SonarItemNext: return "next sonar item";
         case SonarOrder:      return "sonar order";
+        case SonarGoTo:       return "sonar go to";
         case SonarActions:    return "sonar actions";
         case ExplorerItemPrevious: return "previous cursor object";
         case ExplorerItemNext: return "next cursor object";

@@ -50,6 +50,84 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Acciones nativas confirmadas (15 sep 2026; commit autorizado).**
+El jugador confirma que funciona tras corregir el cierre del lector de nombres
+y solicita el commit. Intro ejecuta/anuncia la acción nativa, Alt+Intro solicita
+Go to y Ctrl+Intro abre el menú contextual visible. El nombre se obtiene por
+getters nativos, sin leer el campo TaskData mal descrito por el SDK. Release
+x64 v100 /W4 /WX sin errores/avisos e instalada; 163 comprobaciones por idioma,
+regresión del lector anterior reproducida y 92 archivos protegidos conservados.
+La confirmación no detalla por separado cada objetivo, estado ni selección.
+Historial, evidencia y límites: docs/accion-predeterminada.md. Las notas
+siguientes conservan el diagnóstico y las pruebas anteriores.
+**Cierre al anunciar la acción nativa (15 sep 2026, corrección pendiente NVDA).**
+Volcado 01:40:29: lectura nula en DLL+0xb0492, Text::StripMarkup, tras ataque nativo
+sobre Esclavo Débil con cuatro seleccionados. TaskText leía description en
+TaskData+0x128 según el SDK/v100; el juego la guarda en +0x138. Confirmado
+con DLL, getter nativo y offsetof real. Se usan Tasker::key/getDescription y,
+para el objetivo actual coincidente, AITaskSytem::getCurrentGoalString.
+La frontera anterior simulaba mal el campo. La revisada detecta el lector
+anterior y pasa 163 comprobaciones por idioma con el nuevo. La consulta ABI
+no ejecuta la partida. Intro/Alt+Intro/Ctrl+Intro conservados; pendiente NVDA.
+Release x64 v100 /W4 /WX compilada sin errores/avisos e instalada mediante
+dev-install; DLL/español coinciden y 92 archivos protegidos conservados.
+Evidencia: docs/accion-predeterminada.md y build/crash-20260915.
+**Intro: nombre nativo y Alt+Intro para Go to (15 sep 2026, pendiente NVDA).**
+El jugador confirma la acción por defecto anterior. Log 01:02/01:08: primeras
+ayudas sobre Edden y Paul, antes anunciadas de forma genérica. Se lee ahora
+TaskData::description de la orden nativa con tarea/sujeto coincidentes; sujeto
+copiado antes del callback y repetición del grupo reducida a un anuncio.
+Alt+Intro solicita movimiento desde sonar, Alt+A, objetos del explorador y
+favoritos; Intro numérico incluido y key_sonar_go_to configurable. Ctrl+Intro
+conserva el menú sostenido. Movimiento puntual con modificadores restaurados.
+156 comprobaciones por idioma de acción/texto/puente, 21 de teclas, 36 de
+movimiento; regresiones 127 por idioma de contexto y 2.176 de inventarios pasan.
+Release x64 v100 /W4 /WX sin errores/avisos e instalada por dev-install;
+DLL/español coinciden y 92 archivos protegidos conservan hashes. Frontera
+nativa simulada; falta NVDA. Detalles: docs/accion-predeterminada.md.
+**Intro: acción nativa por defecto (14 sep 2026, pendiente NVDA).**
+Intro sobre objetivos del sonar, Alt+A, explorador y favoritos pasa por
+characterSelected/itemSelected/buildingSelected. Kenshi decide tarea y
+receptores: incluye recoger objetos sin opciones en el menú sostenido.
+Préstamo sincrónico del flanco derecho y modificadores, restauración ante
+excepciones/cargas anidadas; identidades copiadas y observador local al hilo.
+Personajes/ítems sin orden no reciben Go to como sustitución; edificios sin
+interacción y puntos del explorador conservan movimiento. Loot adopta solo
+la pareja nativa visible, sin repetir apertura ni cambiar selección. Ctrl+Intro
+conserva el menú sostenido. 134 comprobaciones por idioma del despacho/puente,
+127 por idioma del menú y 2.176 de inventarios pasan con frontera simulada.
+No validan tareas ni productores en el juego. Release x64 v100 /W4 /WX sin errores/avisos e instalada por dev-install; DLL/español coinciden por SHA-256 y los 104 archivos protegidos conservan sus hashes. Detalles y límites en
+docs/accion-predeterminada.md. Sin commit; pendiente confirmación auditiva.
+**Ctrl+Intro: menú contextual nativo (14 sep 2026, pendiente NVDA).**
+Abre el mismo productor del clic derecho sostenido y mantiene sus paneles
+visibles durante la navegación. Captions/porcentajes, orden geométrico y tareas
+proceden de los botones originales; contempla segundo panel con otro objetivo.
+Arriba/abajo sincronizan resaltado y voz; Intro llama una vez al callback nativo,
+Retroceso cierra ambas vistas. Reconsulta al confirmar, identidades completas,
+selección/grupo/dependencias, IUnlinkWidget y cargas anidadas protegen la sesión.
+Se elimina BuildActions; las opciones y el despacho de grupo son los de Kenshi.
+Loot conserva lector accesible tras su orden nativa; V conserva su contrato propio.
+127 comprobaciones por idioma con frontera simulada pasan; no validan productores
+ni skins en el juego. Release x64 v100 /W4 /WX sin errores/avisos, instalada
+por dev-install; DLL/español verificados y 104 archivos protegidos conservados.
+Pendiente prueba auditiva y visual; sin commit.
+Ctrl sustituye a Mayús por petición del jugador, también en el Intro numérico;
+la cola de órdenes queda para más adelante. El CFG instalado hereda el nuevo
+valor predeterminado de key_sonar_actions.
+Log 17:52–17:55: Nikki ofrece cuatro filas navegables; seis aperturas vacías
+en casas/puerta de ruinas y un objeto suelto. Se corrige estado propio frente
+a heredado de MyGUI: paneles ocultos figuraban visibles y botones deshabilitados
+podían aceptarse. La simulación anterior combinaba incorrectamente esos estados;
+corregida, reproduce el fallo previo. Nuevas trazas registran tareas del productor,
+tipo/inventario/destrucción.
+Log 18:09–18:11: casas y puerta tienen destroyed=1, cero tareas y paneles 0/0;
+confirma ausencia de menú nativo en esas ruinas. Anton ofrece cuatro opciones
+y Esclavo Débil dos; tareas, botones y navegación hablada coinciden. Sin errores
+registrados. No hay solicitud de ejecución; faltan edificios intactos/yacimientos
+y confirmación del jugador. Revisión documental, sin recompilar ni reinstalar.
+Investigación de la wiki y Steam 1.0.65: docs/menu-contextual-nativo.md.
+
+
 **Mayús+V: selección visual y edificios (14 sep 2026, funcionamiento confirmado).**
 TargetInfo solicita selectObject(object, false), común al clic izquierdo nativo,
 y selectedObjectsChanged antes de leer. Personajes conservan sus filas; edificios
@@ -764,7 +842,7 @@ mientras se esperaba soltar Intro y restaurarlo al cerrar; comercio lo heredaba.
 `GameplayInput` comparte una única copia entre pantalla y lista y devuelve
 controles al liberar el último propietario. Conserva esperas de teclas, pausa
 y guardas; añade trazas de propietarios y motivos de rechazo del HUD.
-111 comprobaciones temporales con Kenshi simulado sobre el código real:
+114 comprobaciones temporales con Kenshi simulado sobre el código real:
 11 fallos antes, ninguno después. La secuencia entre fotogramas no estaba
 trazada en el log; el jugador confirma ahora que funciona y autoriza el commit.
 Release x64 v100 con /W4 /WX sin errores ni avisos; instalada por el script.

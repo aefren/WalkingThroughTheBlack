@@ -534,6 +534,7 @@ namespace Hud
         {
             if (::key == NULL || ::key->keyboard == NULL)
             {
+                Sonar::Tick(false);
                 SquadAccess::WorldTick(false);
                 Markers::Tick(false);
                 HostileWatcher::Suspend();
@@ -546,6 +547,7 @@ namespace Hud
             Modal::Tick();
             BuildAccess::Tick();
             const bool canQuery = CanQuery(mainbar);
+            Sonar::Tick(canQuery);
             TargetInfo::Tick(canQuery);
             Trade::Tick(canQuery);
             Loot::Tick(canQuery);
@@ -780,7 +782,7 @@ namespace Hud
                     // the unmodified F4 speed announcement.
                     const Keys::Action action =
                         Keys::GameplayOf(code, shift, control, alt);
-                    const bool worldVerb = action == Keys::SonarOrder ||
+                    const bool worldVerb = action == Keys::SonarOrder || action == Keys::SonarGoTo ||
                         action == Keys::TargetStats ||
                         action == Keys::MarkerMenu ||
                         action == Keys::SonarActions ||
@@ -855,7 +857,7 @@ namespace Hud
                         }
                     }
                     else if (Keys::WorldOf(code, shift, control, alt) != Keys::None ||
-                             action == Keys::SonarOrder || action == Keys::LocationReport)
+                             action == Keys::SonarOrder || action == Keys::SonarGoTo || action == Keys::LocationReport)
                     {
                         if (CanExplore(mainbar))
                         {

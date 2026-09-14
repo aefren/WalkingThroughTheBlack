@@ -109,7 +109,8 @@ namespace
     std::string g_keySonarItemPrevious = "pageup";
     std::string g_keySonarItemNext = "pagedown";
     std::string g_keySonarOrder = "return, numpadenter";
-    std::string g_keySonarActions = "shift+return, shift+numpadenter";
+    std::string g_keySonarGoTo = "alt+return, alt+numpadenter";
+    std::string g_keySonarActions = "ctrl+return, ctrl+numpadenter";
     bool g_sonarProbeAllOrders = false;
 
     // Alt+D for the dialogue log, next to Alt+A for the nearby-object list.
@@ -566,6 +567,7 @@ namespace Config
             ReadText(values, "key_sonar_item_previous", g_keySonarItemPrevious);
             ReadText(values, "key_sonar_item_next", g_keySonarItemNext);
             ReadText(values, "key_sonar_order",      g_keySonarOrder);
+            ReadText(values, "key_sonar_go_to",      g_keySonarGoTo);
             ReadText(values, "key_sonar_actions",    g_keySonarActions);
             ReadFlag(values, "sonar_probe_all_orders", g_sonarProbeAllOrders);
             ReadText(values, "key_journal",          g_keyJournal);
@@ -802,6 +804,7 @@ namespace Config
     const std::string& KeySonarItemPrevious() { return g_keySonarItemPrevious; }
     const std::string& KeySonarItemNext() { return g_keySonarItemNext; }
     const std::string& KeySonarOrder()       { return g_keySonarOrder; }
+    const std::string& KeySonarGoTo()        { return g_keySonarGoTo; }
     const std::string& KeySonarActions()     { return g_keySonarActions; }
     bool SonarProbeAllOrders()              { return g_sonarProbeAllOrders; }
     const std::string& KeyJournal()          { return g_keyJournal; }

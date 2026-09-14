@@ -292,14 +292,15 @@ rejections, Alt+D and pause restoration still need specific in-game verification
 ### Resource inventories (opening and pickup verified with NVDA)
 
 Select an ore resource in either sonar, the world explorer, or your favourites.
-Press Shift+Enter and choose **Open inventory**, after Use. Opening the inventory
-keeps the current mining order. Up/Down browse the product and its actual quantity;
+Press Ctrl+Enter to open the game's visible context menu and choose its inventory
+option when offered. The wording and position now come from Kenshi. The native
+command runs first, then the accessible inventory reader opens. Up/Down browse the product and its actual quantity;
 Enter collects **one unit**. Left/Right switch the resource and your own inventory,
 D describes, and F1 or numpad 5 repeats. Home returns to the guide; End goes to the
 last item. An empty resource is announced explicitly.
 
 Backspace closes and restores the previous pause state. If too far away, use
-Go to and choose Open inventory again. Transfers use Kenshi's space and theft
+the explorer's ground cursor and Enter to walk closer, then choose the inventory option again. Transfers use Kenshi's space and theft
 checks; success requires the item to leave the resource and arrive in your
 inventory or equipped backpack. Results are also kept in Alt+D. After closing,
 check the ore with I, then use the existing merchant dialogue and selling list.
@@ -315,7 +316,7 @@ states still need specific in-game verification.
   Enter/Space choose; Backspace cancels. An existing favourite also offers
   Disable marker. Changing its sound keeps a single marker for that object.
 - `[` / `]` cycle favourites and announce current name, direction, distance and
-  sound. Enter walks there, Shift+Enter opens its orders, D describes and F1 or
+  sound. Enter requests its native default action, Ctrl+Enter opens its orders, D describes and F1 or
   numpad 5 repeats. An unavailable target remains listed and removable with Alt+F.
 - All available markers take turns, with at least 500 ms between starts. Their
   targets must appear in their current sonar category: leaving its results
@@ -369,7 +370,9 @@ states still need specific in-game verification.
   reads its first target and Page Up its last. No menu opens and pause stays
   as you set it.
 
-  Enter goes to the target just read; Shift+Enter opens its orders, with the
+  Enter requests the native default right-click action on the target just read
+  (for example mining a resource or picking up a ground item) and announces the
+  native task name. Alt+Enter requests Go to that target. Ctrl+Enter opens its orders, with the
   usual temporary pause and Backspace to return. D reads its description;
   F1 or numpad 5 repeats its current position. Using the world explorer's
   arrows or Alt+Home/End/Page Up/Page Down returns focus to the world cursor,
@@ -407,7 +410,7 @@ states still need specific in-game verification.
   Doors attached to scanned buildings are included as separate targets.
   Recognized loaded staircase parts appear as separate entries, with direction,
   distance and height. Their location describes the staircase, not a verified
-  entrance: Enter and Shift+Enter explain that you should choose a walking point
+  entrance: Enter and Ctrl+Enter explain that you should choose a walking point
   in the world explorer. Staircase detection is awaiting in-game verification.
   The `sonar_*` category settings accept exact names or FCS ids, ignoring case
   and whitespace. Defaults use stable FCS ids and native building functions,
@@ -426,20 +429,29 @@ states still need specific in-game verification.
   the instruction; the second is the answer to "up to where", which stops being
   obvious the moment you are not standing on the ground floor.
 
-- Enter, on a row of that list: send whoever is selected walking to it.
-  Shift+Enter asks what else can be done to it and reads back the orders that
-  are possible.
+- Enter, on a row of that list: request Kenshi's default right-click action.
+  The game chooses the action and recipients from the actual target and state:
+  picking up items, using resources/furniture, interacting with doors or characters.
+  Speech names the requested native task and its actual target. Alt+Enter moves
+  to the selected target without performing its default interaction. Both work
+  in the live sonar, Alt+A, explorer objects and favourites, including numpad Enter.
+  Go to is configurable with `key_sonar_go_to`; it issues a single movement order.
+  A target with no default action does not receive an invented movement order.
+  Non-interactive buildings and landmarks retain native movement. The explorer's
+  bare ground cursor still requests walking. See [native default actions](docs/accion-predeterminada.md).
+  Ctrl+Enter opens the same visible context menu as holding right click.
+  Up/Down highlight and speak its actual options, including displayed percentages.
+  Enter requests the highlighted native action; Backspace closes both views.
+  A second native panel is included with its own target. Moving the mouse onto
+  another option updates the spoken focus. Available actions follow Kenshi's
+  current selection and rules. This integration awaits in-game NVDA verification.
   Completing a Dismantle order announces “Alffredin has dismantled Torch Post.”
   with the actual character and target names, once, interrupting speech. This
   completion is not stored in Alt+D. Confirmed in game by the player with Torch Post.
 
-- In a downed character's actions, Carry is offered only while nobody is
-  carrying them. When your selected character carries them, Put down replaces
-  Carry in the same position. Press Enter to request the release, then let the
-  game run. This applies only to that carrier, including with multiple characters
-  selected. A character carried by somebody else offers neither action.
-  Put down is available even if the passenger wakes up. Releasing Hungry bandit
-  and the return of Carry are confirmed in game by the player.
+- Pick up and Put down now follow the native context menu's availability,
+  wording and selected-group behavior. V's own-character actions still apply
+  only to the principal selected character.
 
 - R: cancel the selected characters' movement and confirm it aloud. Arrival, or
   a route that turns out to be blocked, is announced after the list closes.
@@ -453,8 +465,8 @@ states still need specific in-game verification.
   jobs and taunt; Enter toggles the current mode for the selection. Backspace
   closes the menu and restores the previous pause state. The read state belongs
   to the primary selected character, as in Kenshi's HUD.
-- In the Alt+A sonar, Shift+Enter offers Follow and Bodyguard for standing
-  allies and neutrals. D reads the game's description of the current building,
+- In the Alt+A sonar, Ctrl+Enter opens the target's native context menu.
+  D outside that menu reads the game's description of the current building,
   resource, item or character, if available; items use the same tooltips as I.
 
   Orders are no longer refused ahead of time for want of a route. Kenshi is
@@ -524,7 +536,7 @@ states still need specific in-game verification.
   the previous one. They wrap around; the first press selects the first or
   last item respectively. Each selection reads one item and its current position,
   without the "Nearby" introduction. Repeating the selected item also omits it.
-  Enter walks to that item, and Shift+Enter opens its available orders, just
+  Enter requests that item's native default action, and Ctrl+Enter opens its available orders, just
   like the sonar. Backspace closes the orders and returns to the selected item,
   restoring your previous pause state. F1 or numpad 5 repeats its current
   position and state; D reads its game description when available.
@@ -696,7 +708,8 @@ states still need specific in-game verification.
   A destination that cannot accept the item leaves it in place; if the game
   accepts only part of a stack, the remaining items return to the original slot.
   To pick up a dropped item, open Alt+A, choose the Objects category, select the
-  item, press Shift+Enter and choose Pick up. Orders run when the game resumes.
+  item and press Enter for its native pickup action. Alt+Enter only approaches it.
+  Orders run when the game resumes.
   Moving equipment to the main inventory, dropping it and equipping it have been
   verified with a screen reader. Bag transfers and pickup await verification. Moving bags
   inside bags and removing shackles through this menu are not included yet.
