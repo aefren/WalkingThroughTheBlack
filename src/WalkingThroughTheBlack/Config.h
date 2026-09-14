@@ -240,6 +240,7 @@ namespace Config
     const std::string& KeyPack();
     const std::string& KeyResearch();
     const std::string& KeySquad();
+    const std::string& KeyMap();
     const std::string& KeyBuild();
     const std::string& KeyBuildSectionNext();
     const std::string& KeyBuildSectionPrevious();

@@ -18,6 +18,7 @@
 #include "Options.h"
 #include "ResearchAccess.h"
 #include "SquadAccess.h"
+#include "MapAccess.h"
 #include "BuildAccess.h"
 #include "Dismantle.h"
 #include "Text.h"
@@ -83,8 +84,8 @@ namespace
     // RE_Kenshi executable); the return value and arguments are untouched.
     struct EnvironmentLoadScope
     {
-        explicit EnvironmentLoadScope(const char* reason) { Dismantle::BeginLoad(); BuildAccess::BeginLoad(); ResearchAccess::BeginLoad(); SquadAccess::BeginLoad(); HostileWatcher::BeginLoad(); CombatWatcher::BeginLoad(); NeutralWatcher::BeginLoad(); Environment::BeginLoad(reason); }
-        ~EnvironmentLoadScope() { Environment::EndLoad(); NeutralWatcher::EndLoad(); CombatWatcher::EndLoad(); HostileWatcher::EndLoad(); SquadAccess::EndLoad(); ResearchAccess::EndLoad(); BuildAccess::EndLoad(); Dismantle::EndLoad(); }
+        explicit EnvironmentLoadScope(const char* reason) { Dismantle::BeginLoad(); BuildAccess::BeginLoad(); MapAccess::BeginLoad(); ResearchAccess::BeginLoad(); SquadAccess::BeginLoad(); HostileWatcher::BeginLoad(); CombatWatcher::BeginLoad(); NeutralWatcher::BeginLoad(); Environment::BeginLoad(reason); }
+        ~EnvironmentLoadScope() { Environment::EndLoad(); NeutralWatcher::EndLoad(); CombatWatcher::EndLoad(); HostileWatcher::EndLoad(); SquadAccess::EndLoad(); ResearchAccess::EndLoad(); MapAccess::EndLoad(); BuildAccess::EndLoad(); Dismantle::EndLoad(); }
     };
 
     int SaveGameHook(SaveManager* self, const std::string& location, const std::string& name)
@@ -243,6 +244,7 @@ namespace
         try
         {
             Log::Write("Hooks: the title screen was built.");
+            MapAccess::Reset();
             SquadAccess::Reset();
             ResearchAccess::Reset();
             BuildAccess::Reset();

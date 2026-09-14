@@ -82,6 +82,8 @@ class Season;
 #include <kenshi/gui/ManagementScreen.h>
 #include <kenshi/gui/DialogueWindow.h>
 #include <kenshi/gui/ForgottenGUI.h>
+#include <kenshi/gui/FactionsScreen.h>
+#include <kenshi/Faction.h>
 #include <kenshi/gui/CharacterStatsWindow.h>
 #include <kenshi/gui/DatapanelGUI.h>
 #include <kenshi/gui/DataPanelLine.h>

@@ -1,5 +1,15 @@
 # Pasos iniciales — mod de accesibilidad para Kenshi
 
+**Menú M, Facción e IA (14 sep 2026, funcionamiento confirmado).**
+M abre la ventana original y el selector hablado; izquierda/derecha o Re/Av Pág
+cambian la pestaña visible e Intro entra. Relaciones, nombre de facción y
+contratos/eventos; nueve casillas nativas de IA y formación. Research/Squads
+integrados con retorno al selector y accesos T/Mayús+S conservados. 92 pruebas
+del coordinador por idioma, 122 de Squad por idioma y 200 de Research entre
+inglés/español pasan con frontera simulada. 28 claves bilingües coinciden.
+Release x64 v100 /W4 /WX sin errores/avisos e instalada por dev-install;
+DLL/español verificados y 116 archivos protegidos conservados. Jugador confirma funcionamiento; log 14:17–14:23 sin errores ni fallos de voz. Controles, alcance y evidencia: [menú M](map-faccion-ia.md).
+
 **Categorías y acciones por identidad nativa (14 sep 2026, funcionamiento confirmado).**
 Recursos por BF_MINE/BF_MINE_NATURAL, sin nombres. Categorías de edificios por
 función y valores predeterminados FCS; personas/enemigos por registro propio y

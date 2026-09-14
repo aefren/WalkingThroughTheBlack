@@ -351,6 +351,7 @@ namespace Keys
                  "key_pack", false);
             Bind(g_gameplayBindings, Config::KeyResearch(), Research, "key_research", false);
             Bind(g_gameplayBindings, Config::KeySquad(), Squad, "key_squad", false);
+            Bind(g_gameplayBindings, Config::KeyMap(), Map, "key_map", false);
             g_buildBindings.clear();
             Bind(g_gameplayBindings, Config::KeyBuild(), Build, "key_build", false);
             Bind(g_buildBindings, Config::KeyBuild(), Build, "key_build", false);
@@ -555,6 +556,13 @@ namespace Keys
         return false;
     }
 
+    bool IsMapOpenKey(int code)
+    {
+        for (Bindings::const_iterator it = g_gameplayBindings.begin(); it != g_gameplayBindings.end(); ++it)
+            if ((it->first & 0xff) == code && it->second == Map) return true;
+        return false;
+    }
+
     bool IsResearchOpenKey(int code)
     {
         for (Bindings::const_iterator it = g_researchBindings.begin(); it != g_researchBindings.end(); ++it)
@@ -588,6 +596,8 @@ namespace Keys
             ResearchOf(keyCode, shift, control, alt) != Research) return None;
         if (found != g_gameplayBindings.end() && found->second == Build &&
             BuildOf(keyCode, shift, control, alt) != Build) return None;
+        if (found != g_gameplayBindings.end() && found->second == Map &&
+            g_gameplayBindings.find(keyCode | modifiers) == g_gameplayBindings.end()) return None;
         return found != g_gameplayBindings.end() ? found->second : None;
     }
 
@@ -645,6 +655,7 @@ namespace Keys
         case Pack:            return "inventory";
         case Research:        return "research";
         case Squad:           return "squads";
+        case Map:             return "management tabs";
         case Build:           return "construction";
         case ResearchRemove:  return "remove research";
         case ResearchUp:      return "move research up";

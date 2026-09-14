@@ -92,6 +92,7 @@ namespace Keys
         Pack,
         Research,
         Squad,
+        Map,
         Build, BuildUndo, BuildFloorUp, BuildFloorDown,
         BuildRotateLeft, BuildRotateRight, BuildHeightUp, BuildHeightDown, BuildTiltUp, BuildTiltDown,
         ResearchRemove,
@@ -141,6 +142,7 @@ namespace Keys
     bool IsBuildOpenKey(int keyCode);
     bool IsResearchOpenKey(int keyCode);
     bool IsSquadOpenKey(int keyCode);
+    bool IsMapOpenKey(int keyCode);
 
     // The action's name, for the log. Never NULL.
     const char* Name(Action action);

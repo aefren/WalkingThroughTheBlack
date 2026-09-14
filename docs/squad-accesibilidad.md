@@ -1,5 +1,17 @@
 # Accesibilidad del menú de escuadrones
 
+## Integración con M (14 sep 2026, funcionamiento confirmado)
+
+Mayús+S abre mediante MapAccess y conserva el cierre directo de la ventana.
+Desde el selector de M, Intro entra en el mismo SquadAccess con propiedad
+prestada; al salir de su nivel principal se vuelve a las pestañas, manteniendo
+visibles los controles nativos y conservando la pausa del coordinador. M cierra
+todo salvo durante la edición de texto. La mera visibilidad de Squads ya no
+inicia automáticamente su sesión hablada. El jugador confirma funcionamiento;
+log 14:23:25–14:23:26 registra apertura y retorno al selector sin errores. Detalles:
+[Menú M, Facción e IA](map-faccion-ia.md). La confirmación inferior corresponde
+al funcionamiento anterior a esta integración.
+
 Implementación del 13 de septiembre de 2026. Funcionamiento confirmado por el
 jugador con NVDA; commit autorizado. Las notas siguientes conservan el historial.
 

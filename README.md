@@ -53,6 +53,21 @@ yet. The player confirmed building a Torch Post; other building types and the fu
 control set still need in-game verification. Controls and limitations:
 [Construction](docs/construccion-accesibilidad.md).
 
+### Management window (M)
+
+**M** opens Kenshi's original management window together with an accessible tab
+selector. Left/right or Page Up/Down selects the visible tab; Enter opens its
+accessible content. Faction offers relations, your faction name, and active
+contracts/upcoming events. AI offers the nine native checkboxes and Follow
+Formation: up/down browses, Enter changes, D reads the native description.
+Backspace returns to tabs; M closes. In the faction name editor, Enter confirms,
+Escape cancels, and Backspace deletes text. Research and Squads are available
+inside this window as well as through their existing shortcuts. Their top-level
+Backspace returns to tabs when entered from M. Map geography, Crafting and
+Dialogue content are not adapted yet. The player confirms the menu works; the
+reviewed log shows no errors or speech failures. Scope and remaining checks:
+[Management, Faction and AI](docs/map-faccion-ia.md).
+
 ### Research
 
 **T** opens the native Research window and its spoken menu together. Left/right

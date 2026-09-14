@@ -7,7 +7,8 @@ class SquadManagementScreen;
 namespace SquadAccess
 {
     bool IsOpen();
-    void Open();
+    void Open(bool embedded = false, bool returnToTabs = false);
+    bool IsEditing();
     void Tick(bool eligible);
     void HandleKey(int code, bool shift, bool control, bool alt);
     // Observe native world shortcuts; never send or consume a game command.

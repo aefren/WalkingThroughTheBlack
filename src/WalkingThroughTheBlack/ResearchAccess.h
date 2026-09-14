@@ -6,7 +6,7 @@
 namespace ResearchAccess
 {
     bool IsOpen();
-    void Open();
+    void Open(bool embedded = false, bool returnToTabs = false);
     void Tick(bool eligible);
     void HandleKey(int code, bool shift, bool control, bool alt);
     void Reset();

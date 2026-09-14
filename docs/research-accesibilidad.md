@@ -1,5 +1,37 @@
 # Accesibilidad de Research
 
+## Integración con M (14 sep 2026, pendiente NVDA)
+
+T abre ahora Research mediante MapAccess y conserva el cierre de la ventana con
+T/Retroceso. Desde el selector de M, Intro entra en el mismo ResearchAccess con
+propiedad prestada; Retroceso/T devuelve al selector visible sin liberar su pausa.
+La pestaña visible por sí sola sigue sin iniciar una sesión accesible. Detalles:
+[Menú M, Facción e IA](map-faccion-ia.md). Este cambio amplía la corrección M/T
+documentada en el historial inferior; pendiente de prueba en juego y sin commit.
+
+## M y T: apertura solo por la tecla configurada (14 sep 2026)
+
+Pendiente de comprobación con NVDA. El jugador comunica que M y T abren
+investigaciones. La configuración nativa instalada mantiene `toggle_map=M` y
+`toggle_research=T`; el mod usa `key_research=t` por defecto, sin sobrescritura
+en el CFG instalado. No se modifican esas asignaciones.
+
+`ResearchAccess::Tick` podía abrir una sesión al detectar la pestaña como visible,
+sin una petición de teclado. Se elimina esa apertura automática: solo el despacho
+de `Keys::Research` en HUD llama a `Open`. La resolución de la pantalla exige además
+que `getCurrentTab()` corresponda a `ResearchTab`; la visibilidad heredada sola no
+acredita la pestaña seleccionada de la ventana compartida con el mapa.
+
+M conserva su ruta nativa. Abrir una ventana nativa con el ratón tampoco activa
+automáticamente el lector de investigaciones; T inicia la sesión accesible.
+Pendiente probar M antes y después de abrir/cerrar investigaciones con T, y
+comprobar T/Retroceso para el cierre. La revisión de código no sustituye esa prueba.
+
+Release x64 v100 /W4 /WX compilada con cero errores y avisos e instalada mediante
+`tools/dev-install.ps1`. DLL y español coinciden por SHA-256; 79 archivos protegidos
+(controles, configuración y partidas incluidos) conservan sus hashes. Revisión de
+rutas de apertura y `git diff --check` correctos; sin prueba de UI real ni commit.
+
 11 sep 2026. **Funcionamiento confirmado por el jugador; commit autorizado tras revisar el log**.
 
 ## Confirmación del jugador y revisión del log

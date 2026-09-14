@@ -3,6 +3,7 @@
 // Licensed under the GNU General Public License v3.0 or later. See LICENSE.
 
 #include "ResearchAccess.h"
+#include "Config.h"
 #include "Cursor.h"
 #include "Game.h"
 #include "GameplayInput.h"
@@ -39,6 +40,8 @@ namespace
     MyGUI::Widget* g_root = NULL;
     MyGUI::Widget* g_sink = NULL;
     bool g_open = false;
+    bool g_embedded = false;
+    bool g_returnToTabs = false;
     bool g_wired = false;
     unsigned g_loading = 0;
     bool g_barrier[256] = {false};
@@ -79,7 +82,9 @@ namespace
         MyGUI::Widget* tab = Widgets::Find(screen->mMainWidget, "ResearchTab");
         if (tab == NULL || tab->getTypeName() != "TabItem" || screen->tabs == NULL ||
             !Under(tab, screen->tabs)) return NULL;
-        if (requireVisible && (!screen->getVisible() || !tab->getInheritedVisible())) return NULL;
+        if (requireVisible && (!screen->getVisible() || !tab->getInheritedVisible() ||
+            screen->getCurrentTab() != static_cast<int>(screen->tabs->getItemIndex(
+                static_cast<MyGUI::TabItem*>(tab))))) return NULL;
         return screen;
     }
 
@@ -307,6 +312,7 @@ namespace
         text = Join(text, L10n::Format("research.section", SectionName(screen),
             Text::Number(g_rows[g_section].size())));
         if (g_rows[g_section].empty()) text = Join(text, L10n::T("research.empty"));
+        if (g_returnToTabs) text = Join(text, L10n::Format("management.back_guide", Config::KeyBack()));
         return text;
     }
 
@@ -340,6 +346,9 @@ namespace
     void Close(bool native, int keyCode, bool announce)
     {
         if (!g_open) return;
+        const bool embedded = g_embedded;
+        if (embedded) { native = false; announce = false; }
+        g_embedded = false;
         ManagementScreen* screen = NULL;
         try { if (native && g_root != NULL) screen = Screen(); }
         catch (...) { Log::Write("Research: could not resolve the native window for closing."); }
@@ -355,7 +364,7 @@ namespace
             if (screen != NULL) screen->setVisible(false, screen->getCurrentTab());
         }
         catch (...) { Log::Write("Research: native close failed."); }
-        Modal::Leave(keyCode);
+        if (!embedded) Modal::Leave(keyCode);
         Log::Write("Research: closed; native " + Text::Number(native ? 1 : 0) + ".");
         if (announce) Say(L10n::T("research.closed"));
     }
@@ -515,12 +524,13 @@ namespace ResearchAccess
 {
     bool IsOpen() { return g_open; }
 
-    void Open()
+    void Open(bool embedded, bool returnToTabs)
     {
         try
         {
             if (g_loading != 0 || g_open || ::ou == NULL || ::ou->player == NULL || Cursor::OwnsGameplay() ||
-                Modal::Holder() != NULL) return;
+                (embedded ? (Modal::Holder() == NULL || std::string(Modal::Holder()) != "management") :
+                    Modal::Holder() != NULL)) return;
             ManagementScreen* screen = Screen(false);
             MyGUI::WidgetManager* manager = MyGUI::WidgetManager::getInstancePtr();
             MyGUI::Gui* gui = MyGUI::Gui::getInstancePtr();
@@ -534,7 +544,9 @@ namespace ResearchAccess
                 g_sink->setNeedMouseFocus(false);
                 g_sink->setNeedKeyFocus(true);
             }
-            if (!Modal::Enter("research")) return;
+            if (!embedded && !Modal::Enter("research")) return;
+            g_embedded = embedded;
+            g_returnToTabs = embedded && returnToTabs;
             g_root = screen->mMainWidget;
             g_open = true;
             g_section = 0;
@@ -567,12 +579,10 @@ namespace ResearchAccess
             if (g_loading != 0) return;
             if (g_open && (g_root == NULL || Screen() == NULL)) { Close(false, 0, true); return; }
             if (!eligible || Cursor::OwnsGameplay()) return;
-            if (!g_open)
-            {
-                if (Modal::Holder() == NULL && ::ou != NULL && ::ou->player != NULL && Screen() != NULL)
-                    Open();
-                return;
-            }
+            // Only an explicit entry (research shortcut or management selector)
+            // starts this session. Native visibility alone must not turn M
+            // into Research or steal the management tab selector's keys.
+            if (!g_open) return;
             HoldFocus();
             for (int code = 0; code < 256; ++code)
                 if (::key != NULL && ::key->keyboard != NULL &&

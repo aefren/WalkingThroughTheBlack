@@ -39,6 +39,8 @@ namespace
     MyGUI::Widget* g_root = NULL;
     MyGUI::Widget* g_sink = NULL;
     bool g_open = false, g_wired = false;
+    bool g_embedded = false;
+    bool g_returnToTabs = false;
     unsigned g_loading = 0;
     unsigned g_worldSelectionPending = 0;
     bool g_barrier[256] = {false};
@@ -107,7 +109,9 @@ namespace
             (g_open && screen->mMainWidget != g_root)) return NULL;
         MyGUI::Widget* tab = Widgets::Find(screen->mMainWidget, "SquadsTab");
         if (tab == NULL || tab->getTypeName() != "TabItem" || !Under(tab, screen->tabs)) return NULL;
-        if (visible && (!screen->getVisible() || !tab->getInheritedVisible())) return NULL;
+        if (visible && (!screen->getVisible() || !tab->getInheritedVisible() ||
+            screen->getCurrentTab() != static_cast<int>(screen->tabs->getItemIndex(
+                static_cast<MyGUI::TabItem*>(tab))))) return NULL;
         return screen;
     }
     Native* Owner()
@@ -255,7 +259,8 @@ namespace
     }
     std::string Guide()
     {
-        return Join(L10n::Format("squad.guide", Config::KeySquad(), Config::KeyBack()),
+        return Join(g_returnToTabs ? L10n::Format("management.back_guide", Config::KeyBack()) :
+            L10n::Format("squad.guide", Config::KeySquad(), Config::KeyBack()),
             L10n::Format("squad.navigation", Config::KeyNext(), Config::KeySectionNext(), Config::KeyActivate()));
     }
     std::string SectionName()
@@ -411,6 +416,9 @@ namespace
     void Close(bool native, int code, bool announce)
     {
         if (!g_open) return;
+        const bool embedded = g_embedded;
+        if (embedded) { native = false; announce = false; }
+        g_embedded = false;
         ManagementScreen* screen = NULL;
         try
         {
@@ -439,7 +447,7 @@ namespace
             if (native && screen != NULL) screen->setVisible(false, screen->getCurrentTab());
         }
         catch (...) { Log::Write("Squad: native close failed."); }
-        Modal::Leave(code);
+        if (!embedded) Modal::Leave(code);
         Log::Write("Squad: closed; native " + Text::Number(native ? 1 : 0) + ".");
         if (announce) Say(L10n::T("squad.closed"));
     }
@@ -719,12 +727,15 @@ namespace SquadAccess
         catch (...) { Log::Write("Squad: failed reading native world selection."); }
     }
     bool IsOpen() { return g_open; }
-    void Open()
+    bool IsEditing() { return g_edit != NULL; }
+    void Open(bool embedded, bool returnToTabs)
     {
         try
         {
             if (g_loading != 0 || g_open || ::ou == NULL || ::ou->player == NULL ||
-                Cursor::OwnsGameplay() || Modal::Holder() != NULL) return;
+                Cursor::OwnsGameplay() || (embedded ?
+                    (Modal::Holder() == NULL || std::string(Modal::Holder()) != "management") :
+                    Modal::Holder() != NULL)) return;
             ManagementScreen* screen = Screen(false);
             MyGUI::WidgetManager* manager = MyGUI::WidgetManager::getInstancePtr();
             MyGUI::Gui* gui = MyGUI::Gui::getInstancePtr();
@@ -736,7 +747,9 @@ namespace SquadAccess
                     MyGUI::Align::Default, "Main", "wttbSquadKeys");
                 g_sink->setNeedMouseFocus(false); g_sink->setNeedKeyFocus(true);
             }
-            if (!Modal::Enter("squad")) return;
+            if (!embedded && !Modal::Enter("squad")) return;
+            g_embedded = embedded;
+            g_returnToTabs = embedded && returnToTabs;
             g_root = screen->mMainWidget; g_open = true; g_section = 0;
             const size_t tab = screen->tabs->getItemIndex(static_cast<MyGUI::TabItem*>(Widgets::Find(g_root, "SquadsTab")));
             if (tab >= screen->tabs->getItemCount()) throw std::runtime_error("squad tab missing");
@@ -786,7 +799,6 @@ namespace SquadAccess
             if (!eligible || Cursor::OwnsGameplay()) return;
             if (!g_open)
             {
-                if (Modal::Holder() == NULL && ::ou != NULL && ::ou->player != NULL && Screen() != NULL) Open();
                 return;
             }
             if (g_dismissPending)

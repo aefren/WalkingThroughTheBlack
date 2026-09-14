@@ -172,6 +172,7 @@
     <ClCompile Include="Pack.cpp" />
     <ClCompile Include="ResearchAccess.cpp" />
     <ClCompile Include="SquadAccess.cpp" />
+    <ClCompile Include="MapAccess.cpp" />
     <ClCompile Include="BuildAccess.cpp" />
     <ClCompile Include="Trade.cpp" />
     <ClCompile Include="Panels.cpp" />
@@ -228,6 +229,7 @@
     <ClInclude Include="Pack.h" />
     <ClInclude Include="ResearchAccess.h" />
     <ClInclude Include="SquadAccess.h" />
+    <ClInclude Include="MapAccess.h" />
     <ClInclude Include="BuildAccess.h" />
     <ClInclude Include="Trade.h" />
     <ClInclude Include="Panels.h" />

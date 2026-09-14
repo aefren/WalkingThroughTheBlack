@@ -50,6 +50,30 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Menú M, Facción e IA (14 sep 2026, funcionamiento confirmado).**
+M abre la ventana nativa en Mapa y el selector hablado; izquierda/derecha o
+Re/Av Pág cambian la pestaña visible e Intro entra. Facción: relaciones,
+nombre editable nativo y contratos/eventos; IA: nueve casillas y formación
+mediante callbacks nativos, revalidación y lectura posterior. Edición del nombre
+con cuatro eventos prestados, Intro confirma/Escape cancela; M escribe y
+Retroceso borra. Research/Squads comparten Modal mediante MapAccess: saliendo
+desde M vuelven al selector; T/Mayús+S conservan entrada y cierre directos.
+Mapa geográfico/Fabricación/Diálogo aún sin contenido adaptado. Manage Contract
+solo solicita el callback: no afirma renovación. 92 comprobaciones del
+coordinador por idioma, 122 de Squad por idioma y 200 de Research entre ambos
+idiomas pasan con frontera nativa simulada. 28 claves bilingües coinciden.
+Release x64 v100 /W4 /WX sin errores/avisos e instalada por dev-install;
+DLL/español coinciden por SHA-256 y 116 archivos protegidos conservan hashes.
+El jugador confirma funcionamiento y autoriza commit. Log 14:17–14:23 sin errores, excepciones ni fallos de voz; lectura de Facción/IA, edición del nombre y retorno de Squads. Límites de la prueba en el documento.
+Detalles y controles: docs/map-faccion-ia.md.
+
+**M y T: apertura de investigaciones solo con T (14 sep 2026, pendiente NVDA).**
+ResearchAccess deja de abrir automáticamente al observar la ventana nativa compartida.
+Solo Keys::Research inicia la sesión; Screen exige además la pestaña seleccionada
+ResearchTab. M conserva toggle_map, T conserva key_research=t; sin cambiar controles
+ni CFG del jugador. Pendiente probar M antes/después de T y cierre con T/Retroceso.
+Sin commit. Detalles: docs/research-accesibilidad.md.
+
 **Categorías y acciones por identidad nativa (14 sep 2026, funcionamiento confirmado).**
 Recursos por BF_MINE/BF_MINE_NATURAL, sin nombres. Categorías de edificios por
 función y valores predeterminados FCS; personas/enemigos por registro propio y

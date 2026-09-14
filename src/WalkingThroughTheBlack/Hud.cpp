@@ -24,6 +24,7 @@
 #include "Pack.h"
 #include "ResearchAccess.h"
 #include "SquadAccess.h"
+#include "MapAccess.h"
 #include "BuildAccess.h"
 #include "Trade.h"
 #include "Sheet.h"
@@ -380,8 +381,9 @@ namespace
         case Keys::Sheet:           Sheet::Open(); break;
         case Keys::Derived:         Sheet::OpenDerived(); break;
         case Keys::Pack:            Pack::Open(); break;
-        case Keys::Research:        ResearchAccess::Open(); break;
-        case Keys::Squad:           SquadAccess::Open(); break;
+        case Keys::Research:        MapAccess::OpenResearch(); break;
+        case Keys::Squad:           MapAccess::OpenSquads(); break;
+        case Keys::Map:             MapAccess::Open(); break;
         case Keys::Build:           BuildAccess::Open(mainbar); break;
         default: break;
         }
@@ -454,7 +456,7 @@ namespace
         // OIS still supplies the presses to menus and the world cursor.
         for (int code = 0; code < 256; ++code)
         {
-            if (Keys::IsWorldKey(code) || Keys::IsSquadOpenKey(code) || Keys::IsResearchOpenKey(code) || Keys::IsBuildOpenKey(code))
+            if (Keys::IsWorldKey(code) || Keys::IsMapOpenKey(code) || Keys::IsSquadOpenKey(code) || Keys::IsResearchOpenKey(code) || Keys::IsBuildOpenKey(code))
             {
                 ::key->unbind(code, InputHandler::GLOBAL);
                 ++blocked;
@@ -491,6 +493,7 @@ namespace Hud
             Journal::Reset();
             Sheet::Reset();
             Pack::Reset();
+            MapAccess::Reset();
             SquadAccess::Reset();
             ResearchAccess::Reset();
             BuildAccess::HudRebuilt();
@@ -538,6 +541,7 @@ namespace Hud
             Pack::Tick(canQuery);
             ResearchAccess::Tick(canQuery);
             SquadAccess::Tick(canQuery);
+            MapAccess::Tick(canQuery);
             const bool canExplore = CanExplore(mainbar);
             SquadAccess::WorldTick(canExplore);
             Camera::Tick(canExplore);
@@ -645,6 +649,17 @@ namespace Hud
                     if (TargetInfo::IsOpen())
                     {
                         if (canQuery) TargetInfo::HandleKey(code, shift, control, alt);
+                        g_down[code] = down;
+                        continue;
+                    }
+                    if (MapAccess::IsOpen())
+                    {
+                        if (canQuery)
+                        {
+                            if (Keys::GameplayOf(code, shift, control, alt) == Keys::TimeMoney && !MapAccess::IsEditing())
+                                Handle(Keys::TimeMoney, mainbar);
+                            else MapAccess::HandleKey(code, shift, control, alt);
+                        }
                         g_down[code] = down;
                         continue;
                     }
