@@ -56,10 +56,13 @@ namespace
 
     void Build(Character* character)
     {
-        g_name = character->getName();
+        g_name = Text::Clean(character->getName());
         if (g_name.empty()) g_name = L10n::T("sonar.unnamed");
         CharStats* stats = character->getStats();
         const std::string unknown = L10n::T("target.unknown");
+        const std::string faction = SonarCategories::CharacterFaction(character);
+        g_name = L10n::Format("character.details",
+            faction.empty() ? unknown : faction, g_name);
         // Additive combat modifiers, with the environment included. The
         // unarmed bonus is a different native calculation from weapon attack.
         Add(L10n::T("target.attack"), stats != NULL
@@ -117,7 +120,7 @@ namespace
                     ", max=" + Text::Decimal(part->maxHealth(), 3) + ".");
             }
         }
-        Add(L10n::T("target.faction"), SonarCategories::CharacterFaction(character));
+        Add(L10n::T("target.faction"), faction);
     }
 
     void Announce()

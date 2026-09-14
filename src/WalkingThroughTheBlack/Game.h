@@ -104,6 +104,7 @@ class Season;
 #include <kenshi/Inventory.h>
 #include <kenshi/gui/InventoryGUI.h>
 #include <kenshi/Item.h>
+#include <kenshi/Gear.h>
 #include <kenshi/CharStats.h>
 #include <kenshi/CharMovement.h>
 // The SDK defines taskPriority in both Tasker.h and AITaskSystem.h. A reader

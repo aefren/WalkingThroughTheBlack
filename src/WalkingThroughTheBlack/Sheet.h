@@ -31,9 +31,13 @@ namespace Sheet
     // Takes a reading of the selected character and starts reading it out.
     void Open();
 
-    // V reads the lower HUD modifier panel, including native tooltips on D.
-    // It does not open the C window. Values and descriptions share a snapshot.
+    // V reads modifiers, current HUD attributes and contextual self actions.
+    // Stat values/descriptions share a snapshot; actions refresh on entry and
+    // confirmation. It does not open the C window.
     void OpenDerived();
+
+    // V is bound to the identity it opened on; selection changes close it.
+    void Tick(bool eligible);
 
     // Speaks the game's own description of the row the cursor is on.
     //

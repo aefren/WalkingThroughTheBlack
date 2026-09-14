@@ -144,6 +144,7 @@
 
   <ItemGroup>
     <ClCompile Include="Bearings.cpp" />
+    <ClCompile Include="SelfActions.cpp" />
     <ClCompile Include="Behaviour.cpp" />
     <ClCompile Include="Descriptions.cpp" />
     <ClCompile Include="Dismantle.cpp" />
@@ -236,6 +237,7 @@
     <ClInclude Include="Paths.h" />
     <ClInclude Include="Ring.h" />
     <ClInclude Include="Sheet.h" />
+    <ClInclude Include="SelfActions.h" />
     <ClInclude Include="TargetInfo.h" />
     <ClInclude Include="Speech.h" />
     <ClInclude Include="Sonar.h" />

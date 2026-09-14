@@ -3,6 +3,7 @@
 // Licensed under the GNU General Public License v3.0 or later. See LICENSE.
 
 #include "Sheet.h"
+#include "SelfActions.h"
 #include "Config.h"
 #include "Game.h"
 #include "Keys.h"
@@ -12,6 +13,7 @@
 #include "Panels.h"
 #include "Widgets.h"
 #include "Ring.h"
+#include "SonarCategories.h"
 #include "Speech.h"
 #include "Text.h"
 
@@ -183,8 +185,11 @@ namespace
     // V reads the HUD modifiers and their tooltip breakdowns as a separate
     // frozen list. The internal Derived action is retained for existing cfgs.
     bool g_derived = false;
-    std::vector<Row> g_modifierSections[2];
+    std::vector<Row> g_modifierSections[3];
     size_t g_modifierSection = 0;
+    hand g_derivedOwner;
+    std::vector<SelfActions::Option> g_selfActions;
+    bool g_selfActionsAvailable = true;
 
     struct HudRow
     {
@@ -555,6 +560,8 @@ namespace
     {
         g_modifierSections[0].clear();
         g_modifierSections[1].clear();
+        g_modifierSections[2].clear();
+        g_selfActions.clear();
         Character* who = Selected();
         if (who == NULL || ::gui == NULL || ::gui->mainbar == NULL) return false;
         DatapanelGUI* panel = ::gui->mainbar->getDatapanel("ExtendedStatsText");
@@ -592,24 +599,69 @@ namespace
             if (!stats[i].text.name.empty() && !stats[i].text.value.empty())
                 g_modifierSections[1].push_back(stats[i].text);
         g_rows = g_modifierSections[g_modifierSection];
-        g_subject = who->getName();
-        return !g_modifierSections[0].empty() || !g_modifierSections[1].empty();
+        const std::string name = Text::Clean(who->getName());
+        const std::string faction = SonarCategories::CharacterFaction(who);
+        g_subject = L10n::Format("character.details",
+            faction.empty() ? L10n::T("target.unknown") : faction,
+            name.empty() ? L10n::T("sonar.unnamed") : name);
+        g_derivedOwner = who->getHandle();
+        // Actions must remain reachable even if both native stat panels are empty.
+        return true;
     }
+
+    bool DerivedOwnerCurrent()
+    {
+        Character* who = g_derivedOwner.isValid() ? g_derivedOwner.getCharacter() : NULL;
+        return who != NULL && who == Selected() &&
+            who->getHandle().toString() == g_derivedOwner.toString();
+    }
+
+    void BuildActionRows()
+    {
+        g_modifierSections[2].clear();
+        g_selfActions.clear();
+        g_selfActionsAvailable = DerivedOwnerCurrent() &&
+            SelfActions::Build(Selected(), g_selfActions);
+        for (size_t i = 0; i < g_selfActions.size(); ++i)
+        {
+            Row row;
+            row.name = g_selfActions[i].label;
+            row.description = g_selfActions[i].description;
+            g_modifierSections[2].push_back(row);
+        }
+        g_rows = g_modifierSections[2];
+        g_index = 0;
+    }
+
     std::string Guide()
     {
+        if (g_derived && g_modifierSection == 2)
+        {
+            std::string text = L10n::Format("self.guide", g_subject,
+                Text::Number(g_selfActions.size())) + ". " +
+                L10n::Format("self.controls", Keys::KeyFor(Keys::Activate),
+                    Keys::KeyFor(Keys::Describe), Keys::KeyFor(Keys::Back));
+            if (!g_selfActionsAvailable || g_selfActions.empty())
+                text += ". " + L10n::T(g_selfActionsAvailable ? "self.empty" : "self.unavailable");
+            return text;
+        }
         const std::string count = L10n::Format(
             g_rows.size() == 1 ? "sheet.count_one" : "sheet.count_many",
             L10n::T(g_derived ? (g_modifierSection == 0 ? "sheet.group_derived" :
                 "sheet.group_current") : kGroups[g_group].key),
             Text::Number(g_rows.size()));
         return L10n::Format("sheet.append",
-                            L10n::Format("sheet.append", count, g_subject),
+                            L10n::Format("sheet.append", g_derived ? g_subject : count,
+                                g_derived ? count : g_subject),
                             Ring::Position(0, g_rows.size()));
     }
 
     std::string RowText(size_t rowIndex)
     {
         const Row& row = g_rows[rowIndex];
+        if (g_derived && g_modifierSection == 2)
+            return L10n::Format("sheet.append", row.name,
+                Ring::Position(rowIndex + 1, g_rows.size()));
         return L10n::Format("sheet.append",
                             L10n::Format("sheet.row", row.name, row.value),
                             Ring::Position(rowIndex + 1, g_rows.size()));
@@ -635,6 +687,9 @@ namespace
         g_derived = false;
         g_modifierSections[0].clear();
         g_modifierSections[1].clear();
+        g_modifierSections[2].clear();
+        g_selfActions.clear();
+        g_derivedOwner.setNull();
         Log::Write("Sheet: closed.");
         if (announce)
         {
@@ -763,7 +818,8 @@ namespace Sheet
             // The guide is not a row and has nothing to describe.
             if (g_index == 0)
             {
-                Speech::Say(L10n::T("sheet.no_description"), Speech::Interrupt,
+                Speech::Say(g_derived && g_modifierSection == 2 ? Guide() :
+                            L10n::T("sheet.no_description"), Speech::Interrupt,
                             "sheet-description");
                 return;
             }
@@ -819,6 +875,13 @@ namespace Sheet
                 return;
             }
 
+            if (g_derived && !DerivedOwnerCurrent())
+            {
+                Close(false, keyCode);
+                Speech::Say(L10n::T("self.changed"), Speech::Interrupt, "sheet-actions");
+                return;
+            }
+
             if (verb == Keys::Describe)
             {
                 Describe();
@@ -828,10 +891,30 @@ namespace Sheet
             if (g_derived &&
                 (action == Keys::Increase || action == Keys::Decrease))
             {
-                g_modifierSection = 1 - g_modifierSection;
-                g_rows = g_modifierSections[g_modifierSection];
+                g_modifierSection = (g_modifierSection +
+                    (action == Keys::Increase ? 1 : 2)) % 3;
+                if (g_modifierSection == 2) BuildActionRows();
+                else g_rows = g_modifierSections[g_modifierSection];
                 g_index = 0;
                 Announce();
+                return;
+            }
+
+            if (g_derived && g_modifierSection == 2 && action == Keys::Activate &&
+                !shift && !control && !alt)
+            {
+                if (g_index == 0 || g_index > g_selfActions.size())
+                {
+                    Announce();
+                    return;
+                }
+                const SelfActions::Option option = g_selfActions[g_index - 1];
+                std::string result;
+                if (SelfActions::Request(Selected(), option, result))
+                    Close(false, keyCode);
+                else
+                    BuildActionRows();
+                Speech::Say(result, Speech::Interrupt, "sheet-actions");
                 return;
             }
 
@@ -881,5 +964,23 @@ namespace Sheet
         g_windowLogged = false;
         g_nameSourceLogged = false;
         g_namedByGame = false;
+    }
+
+    void Tick(bool eligible)
+    {
+        if (!g_open || !g_derived || !eligible) return;
+        try
+        {
+            if (!DerivedOwnerCurrent())
+            {
+                Close(false, 0);
+                Speech::Say(L10n::T("self.changed"), Speech::Interrupt, "sheet-actions");
+            }
+        }
+        catch (...)
+        {
+            Log::Write("Sheet: owner check failed; closing V.");
+            Close(false, 0);
+        }
     }
 }

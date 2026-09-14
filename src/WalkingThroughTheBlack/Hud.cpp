@@ -539,6 +539,7 @@ namespace Hud
             Trade::Tick(canQuery);
             Loot::Tick(canQuery);
             Pack::Tick(canQuery);
+            Sheet::Tick(canQuery);
             ResearchAccess::Tick(canQuery);
             SquadAccess::Tick(canQuery);
             MapAccess::Tick(canQuery);
