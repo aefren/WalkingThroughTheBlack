@@ -43,6 +43,7 @@
 
 #include <cstring>
 #include <string>
+#include <vector>
 
 namespace
 {
@@ -106,11 +107,21 @@ namespace
         return first + ". " + second;
     }
 
-    std::string Pair(const Widgets::Item& item)
+    // Each LifeBarNDatapanel owns its translated label and a separate trend
+    // marker. LifeBarNValue lives in the front overlay, not under that label.
+    // Pair by the layout identity: global pixel bands split rows 4 and 7 at
+    // 1920x1080 and can even attach a value to a neighbouring body part.
+    void HealthLabels(MyGUI::Widget* root, std::vector<std::string>& labels)
     {
-        if (item.label.empty()) return item.value;
-        if (item.value.empty()) return item.label;
-        return item.label + ", " + item.value;
+        if (root == NULL || !root->getInheritedVisible()) return;
+        const std::string caption = Widgets::Caption(root);
+        const std::string content = Text::Clean(caption);
+        // Hunger may render "<!" as well as "<" or ">". These are the
+        // datapanel's trend/warning marker, not a second body-part label.
+        if (!content.empty() && content.find_first_not_of("<>! \t") != std::string::npos)
+            labels.push_back(caption);
+        for (size_t i = 0; i < root->getChildCount(); ++i)
+            HealthLabels(root->getChildAt(i), labels);
     }
 
     std::string StatusPair(const Widgets::Item& item)
@@ -252,28 +263,34 @@ namespace
             return;
         }
         MyGUI::Widget* medical = FindBySuffix(mainbar->mMainWidget, "MedicalPanel");
-        Widgets::List items;
-        Widgets::Sections sections;
-        Widgets::Scan(medical, items, sections);
-
         std::string summary;
-        for (size_t i = 0; i < items.size(); ++i)
+        bool partial = false;
+        const unsigned readingOrder[] = { 1, 9, 2, 3, 4, 5, 6, 7, 8 };
+        for (size_t row = 0; row < sizeof(readingOrder) / sizeof(readingOrder[0]); ++row)
         {
-            // The visible state belongs to S. Everything else in this panel is
-            // hunger, blood or a body-part value, including runtime datapanel
-            // labels created beneath the nine LifeBar anchors.
-            if (items[i].widget != NULL &&
-                EndsWith(items[i].widget->getName(), "HealthText"))
+            const unsigned i = readingOrder[row];
+            const std::string anchor = "LifeBar" + Text::Number(i);
+            MyGUI::Widget* labelRoot = FindBySuffix(medical, (anchor + "Datapanel").c_str());
+            MyGUI::Widget* valueRoot = FindBySuffix(medical, (anchor + "Value").c_str());
+            // Hidden rows (for example an unused hunger bar) have no reading.
+            if (labelRoot != NULL && !labelRoot->getInheritedVisible()) continue;
+            std::vector<std::string> labels;
+            HealthLabels(labelRoot, labels);
+            const std::string value = valueRoot != NULL && valueRoot->getInheritedVisible()
+                ? Widgets::Caption(valueRoot) : std::string();
+            if (labels.size() != 1 || Text::Clean(value).empty())
             {
+                partial = true;
+                Log::Write("HUD: health " + anchor + " unavailable; labels=" +
+                           Text::Number(labels.size()) + ", value='" + value + "'.");
                 continue;
             }
-            Log::Write("HUD: health item " + Text::Number(i + 1) + " " +
-                       (items[i].widget != NULL ? items[i].widget->getName()
-                                                : std::string("(no widget)")) +
-                       " label='" + items[i].label + "' value='" +
-                       items[i].value + "'.");
-            summary = Join(summary, Pair(items[i]));
+            Log::Write("HUD: health " + anchor + " label='" + labels[0] +
+                       "' value='" + value + "'.");
+            summary = Join(summary, L10n::Format("sheet.row", labels[0], value));
         }
+        if (partial && !summary.empty())
+            summary = Join(summary, L10n::T("hud.health_partial"));
 
         const std::string text = summary.empty()
             ? L10n::T("hud.health_unavailable")

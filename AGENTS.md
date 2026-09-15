@@ -50,6 +50,29 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**H: lectura de salud confirmada (16 sep 2026; commit autorizado).**
+Jugador confirma mejora y comunica datos parciales. Log: LifeBar9 con valor
+159/160 y dos etiquetas; captura muestra <! que el filtro anterior no excluía.
+Se omiten indicadores compuestos por <, > y !, conservando etiquetas reales.
+Orden hablado: sangre, hambre, partes del cuerpo. 60 comprobaciones por idioma
+pasan con widgets/voz simulados; filtro previo reproduce el fallo de la captura.
+Release x64 v100 /W4 /WX sin errores/avisos e instalada; DLL/español verificados
+y ocho configuraciones protegidas conservadas. El 16 sep el jugador confirma
+funcionamiento y autoriza el commit, sin detallar escenarios individuales.
+Las notas siguientes conservan el historial. Detalles: docs/salud-hud.md.
+
+**H: lectura de salud por fila (15 sep 2026, pendiente NVDA).**
+El log/captura muestra LifeBar4Value y LifeBar7Value separados de sus nombres:
+la agrupación genérica por geometría decía dos 100 sueltos. H empareja ahora
+LifeBarNDatapanel con LifeBarNValue por identidad de layout, conservando captions
+nativos y negativos; omite indicadores de tendencia y texto de solo color.
+Cabecera Health summary / Resumen de salud y aviso de datos parciales.
+43 comprobaciones por idioma con widgets/voz simulados pasan; falta prueba
+auditiva del árbol real. Release x64 v100 /W4 /WX sin errores/avisos e instalada;
+DLL/español coinciden por SHA-256 y ocho configuraciones protegidas conservadas.
+Sin commit. Detalles: docs/salud-hud.md.
+
+
 **Norte geográfico: cámara y regiones (15 sep 2026, commit autorizado).**
 Prueba 16:57: cámara de 172 a 0 grados brutos, voz norte y flecha azul hacia
 abajo del mapa; vecinos mantienen los mismos rumbos tras girar. Referencia
