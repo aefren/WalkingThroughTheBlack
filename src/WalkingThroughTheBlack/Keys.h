@@ -69,8 +69,9 @@ namespace Keys
         ExplorerItemPrevious, // retained objects from the last cursor reading
         ExplorerItemNext,
 
-        // Settlement and region at the retained world cursor, on demand.
+        // Settlement, terrain biome and region at the retained world cursor.
         LocationReport,
+        AdjacentRegions, // regional neighbours at the retained world cursor
 
         Journal,        // open the game's own message log, and close it again
 

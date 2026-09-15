@@ -3,6 +3,7 @@
 // Licensed under the GNU General Public License v3.0 or later. See LICENSE.
 
 #include "Sonar.h"
+#include "RegionMap.h"
 #include "SonarCategories.h"
 #include "Bearings.h"
 #include "Config.h"
@@ -202,14 +203,9 @@ namespace
             }
         }
 
-        if (::ou->zoneMgr != NULL)
-        {
-            GameData* biome = ::ou->zoneMgr->getBiome(origin);
-            if (biome != NULL && !biome->name.empty())
-            {
-                text = Append(text, L10n::Format("sonar.region", biome->name));
-            }
-        }
+        const RegionMap::Place place = RegionMap::Read(origin.x, origin.y, origin.z);
+        if (!place.biome.empty()) text = Append(text, L10n::Format("sonar.biome", place.biome));
+        if (!place.region.empty()) text = Append(text, L10n::Format("sonar.region", place.region));
 
         // Ground level is floor zero and says nothing: it is where the player
         // is almost always standing, and a word repeated on every reading stops

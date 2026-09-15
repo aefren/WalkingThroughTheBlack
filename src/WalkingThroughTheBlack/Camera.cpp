@@ -69,7 +69,7 @@ namespace
         return true;
     }
 
-    // Degrees clockwise from +Z, which is the axis Bearings calls north. Not
+    // Degrees clockwise from +Z, the raw zero before map calibration. Not
     // corrected by sonar_north_offset_degrees: that offset belongs to the
     // spoken name, and this is the raw quantity the game moves.
     bool RawHeading(CameraClass* camera, float& degrees)

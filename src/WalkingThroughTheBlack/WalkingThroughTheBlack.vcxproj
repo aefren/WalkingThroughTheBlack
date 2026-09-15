@@ -155,6 +155,8 @@
     <ClCompile Include="SaveLoad.cpp" />
     <ClCompile Include="Conversation.cpp" />
     <ClCompile Include="Explorer.cpp" />
+    <ClCompile Include="RegionMap.cpp" />
+    <ClCompile Include="RegionMenu.cpp" />
     <ClCompile Include="GameplayInput.cpp" />
     <ClCompile Include="Hooks.cpp" />
     <ClCompile Include="Hud.cpp" />
@@ -212,6 +214,9 @@
     <ClInclude Include="SaveLoad.h" />
     <ClInclude Include="Conversation.h" />
     <ClInclude Include="Explorer.h" />
+    <ClInclude Include="RegionMap.h" />
+    <ClInclude Include="RegionMenu.h" />
+    <ClInclude Include="RegionTopology.h" />
     <ClInclude Include="ExplorerFeedback.h" />
     <ClInclude Include="Game.h" />
     <ClInclude Include="GameplayInput.h" />

@@ -3,6 +3,8 @@
 // Licensed under the GNU General Public License v3.0 or later. See LICENSE.
 
 #include "Explorer.h"
+#include "RegionMap.h"
+#include "RegionMenu.h"
 #include "ExplorerFeedback.h"
 #include "Bearings.h"
 #include "Config.h"
@@ -86,6 +88,7 @@ namespace
     // learning at all. explorer_repeat_location turns the thrift off.
     std::string g_saidTown;
     std::string g_saidRegion;
+    std::string g_saidBiome;
 
     // What the last reading ESTABLISHED, which is a different thing from what
     // it said out loud, and has to be kept separately from it: the thrift above
@@ -679,37 +682,24 @@ namespace
         }
     }
 
-    // The region the cursor itself stands in.
-    //
-    // getBiome takes the position it is asked about, which is the whole reason
-    // any of this is possible from here: this is the cursor's own region and
-    // not the player's, so walking the cursor over a border is a thing the
-    // explorer can report.
-    std::string RegionHere()
+    // Terrain biome and geographic region at the same retained point.
+    RegionMap::Place PlaceHere()
     {
-        if (::ou == NULL || ::ou->zoneMgr == NULL)
-        {
-            return std::string();
-        }
-        GameData* biome = ::ou->zoneMgr->getBiome(Cursor());
-        return biome != NULL ? biome->name : std::string();
+        return RegionMap::Read(g_x, g_y, g_z);
     }
 
-    // The settlement and the region as one spoken clause, in the sonar's words
-    // and the sonar's order. Empty when neither is known, which the two callers
-    // answer differently: a reading says nothing more, and the location key has
-    // to say that it cannot tell.
-    std::string LocationText(const std::string& town, const std::string& region)
+    // Explicit Z query: label each fact and report unavailable fields.
+    std::string LocationText(const std::string& town, const RegionMap::Place& place)
     {
         std::string text;
         if (!town.empty())
         {
             text = L10n::Format("sonar.in_town", town);
         }
-        if (!region.empty())
-        {
-            text = Bearings::Append(text, L10n::Format("sonar.region", region));
-        }
+        text = Bearings::Append(text, place.biome.empty() ? L10n::T("regions.biome_unknown")
+            : L10n::Format("sonar.biome", place.biome));
+        text = Bearings::Append(text, place.region.empty() ? L10n::T("regions.region_unknown")
+            : L10n::Format("sonar.region", place.region));
         return text;
     }
 
@@ -824,14 +814,8 @@ namespace
         return town != NULL ? town->getKnownName() : std::string();
     }
 
-    // Where in the world the cursor is: the settlement, then the region.
-    //
-    // Both are said in the sonar's words, through the sonar's keys, and in the
-    // sonar's order. That is not tidiness. A player who has learned "In The
-    // Hub. Region Swampfeeder Canyon." from Alt+A must not be handed a second
-    // phrasing for the same two facts by Alt+E, because the only thing a
-    // difference in wording can mean to somebody who cannot see is that the
-    // two disagree.
+    // The retained point's settlement, terrain biome and geographic region.
+    // Use the same labels as Alt+A, tracking each identity independently.
     //
     // Both now come from the point itself. Leaving a settlement is spoken as
     // well as entering one, and it needs its own phrase rather than silence:
@@ -851,14 +835,16 @@ namespace
         // vouches for nothing and must not be read as having left a town.
         const bool known = asked || vouched;
         const std::string town = asked ? fromPoint : fromObject;
-        const std::string region = RegionHere();
+        const RegionMap::Place place = PlaceHere();
+        const std::string& region = place.region;
 
         Log::Write("Explorer: location town '" + town + "' (point " +
                    (asked ? "'" + fromPoint + "'" : std::string("not asked")) +
                    ", object " +
                    (vouched ? "'" + fromObject + "'"
                             : std::string("nothing vouched")) +
-                   "), region '" + region + "'; last said town '" + g_saidTown +
+                   "), biome '" + place.biome + "' [" + place.biomeId + "], region '" + region +
+                   "' [" + place.regionId + "]; last said town '" + g_saidTown +
                    "', region '" + g_saidRegion + "'.");
 
         g_townHere = town;
@@ -889,7 +875,9 @@ namespace
         }
 
         const bool sayRegion =
-            !region.empty() && (always || region != g_saidRegion);
+            !region.empty() && (always || place.regionId != g_saidRegion);
+        const bool sayBiome = !place.biome.empty() && (always || place.biomeId != g_saidBiome);
+        if (!place.biome.empty()) g_saidBiome = place.biomeId;
 
         // Only a region that was actually read is remembered, for the same
         // reason `known` guards the town above: an empty answer here means the
@@ -900,14 +888,14 @@ namespace
         // a crossing that never happened.
         if (!region.empty())
         {
-            g_saidRegion = region;
+            g_saidRegion = place.regionId;
         }
 
         // The thrift is applied HERE and not inside LocationText, because the
         // location key shares that helper and must never be filtered: it is a
         // question, and a question is answered in full or it is not answered.
-        return Bearings::Append(
-            spokenTown,
+        return Bearings::Append(Bearings::Append(spokenTown,
+            sayBiome ? L10n::Format("sonar.biome", place.biome) : std::string()),
             sayRegion ? L10n::Format("sonar.region", region) : std::string());
     }
 
@@ -1741,23 +1729,8 @@ namespace
         g_viewAudit.clear();
     }
 
-    // The location key: settlement and region, on demand and on their own.
-    //
-    // Deliberately not a re-announcement of the whole line. The player pressing
-    // this has already heard what is at the cursor -- they heard it when they
-    // stepped onto it -- and is asking the one question the reading holds back.
-    // Answering with the object, the neighbours, the ground and the bearing all
-    // over again would bury the answer inside the line the question was asked
-    // about.
-    //
-    // It fires no ray. The region is read straight from the cursor, which costs
-    // nothing and is true whatever the ray last managed; the town is whatever
-    // the last reading established, because that is the only evidence there is
-    // and asking again this frame would produce the same answer from the same
-    // source. Over open ground there is no town to give and none is invented:
-    // falling back to the player's own would be a claim about a point the mod
-    // has not measured, which is the whole reason the settlement question is
-    // still open.
+    // Z re-queries settlement, biome and region at the retained cursor.
+    // This needs no picking ray and never moves the character or the cursor.
     void SpeakLocation()
     {
         CancelViewSpeech();
@@ -1771,21 +1744,14 @@ namespace
             g_townKnown = true;
         }
         const std::string town = g_townKnown ? g_townHere : std::string();
-        const std::string region = RegionHere();
-        std::string text = LocationText(town, region);
-
-        // The one caller that has to speak when it knows nothing. A reading
-        // that finds no location simply says less; a key pressed to ask where
-        // you are must not answer with silence, which is indistinguishable
-        // from a key that did not register.
-        if (text.empty())
-        {
-            text = L10n::T("explorer.location_unknown");
-        }
+        const RegionMap::Place place = PlaceHere();
+        std::string text = LocationText(town, place);
 
         Log::Write("Explorer: location asked for; town '" + town +
                    (g_townKnown ? "' (known)" : "' (not determinable)") +
-                   ", region '" + region + "'.");
+                   ", biome '" + place.biome + "' [" + place.biomeId + "], region '" +
+                   place.region + "' [" + place.regionId + "]; cursor " +
+                   Text::Decimal(g_x, 3) + ", " + Text::Decimal(g_y, 3) + ", " + Text::Decimal(g_z, 3) + ".");
         Speech::Say(text, Speech::Interrupt, "explorer-location");
     }
 
@@ -2057,7 +2023,7 @@ namespace Explorer
         const Keys::Action action = Keys::WorldOf(keyCode, shift, control, alt);
         const Keys::Action verb = Keys::GameplayOf(keyCode, shift, control, alt);
         if (action == Keys::None && verb != Keys::SonarOrder && verb != Keys::SonarGoTo &&
-            verb != Keys::LocationReport) return false;
+            verb != Keys::LocationReport && verb != Keys::AdjacentRegions) return false;
         try
         {
             Suspend();
@@ -2070,6 +2036,7 @@ namespace Explorer
                 return true;
             }
             if (verb == Keys::LocationReport) { SpeakLocation(); return true; }
+            if (verb == Keys::AdjacentRegions) { RegionMenu::Open(g_x, g_z); return true; }
             switch (action)
             {
             case Keys::Previous: MoveCursor(0, 1, shift); break;
@@ -2153,6 +2120,7 @@ namespace Explorer
         g_explainFocusIssue = false;
         g_saidTown.clear();
         g_saidRegion.clear();
+        g_saidBiome.clear();
         g_townHere.clear();
         g_townKnown = false;
         g_sayLocation = false;

@@ -563,17 +563,11 @@ states still need specific in-game verification.
   The player tested the item selection and the added faction and activity
   details in-game with NVDA.
 
-  The explorer also tells you where in the world the cursor is -- the settlement
-  and the region, in the same words the nearby-object list uses -- but only when
-  one of them has changed. A step is a few metres and a town is hundreds
-  across, so said on every press those two clauses would become the part nobody
-  hears, and they would push the clock position and the distance further down
-  the line. Said only on a change, silence means "still where you were", and
-  hearing a region name means you have just crossed a border, which nothing else
-  in this mod can tell you. Walking out of a town is announced too -- "Out of The
-  Hub" -- because falling silent is what an unchanged reading already sounds
-  like. `explorer_repeat_location = true` in the settings file says both every
-  time.
+  The explorer also reads the cursor's settlement, terrain biome and geographic
+  region, using the same labels as Alt+A. Each is repeated only when its identity
+  changes, so a terrain change is distinguishable from a regional border.
+  Leaving a town is announced too: "Out of The Hub". Set
+  `explorer_repeat_location = true` to hear all available fields on every reading.
 
   A town counts as beginning well inside the land it claims, not at the edge of
   it. Kenshi's own answer to "which town is this point in" is the whole
@@ -583,11 +577,21 @@ states still need specific in-game verification.
   default of a quarter was measured against where the Hub's walls actually
   stand.
 
-  Z, on its own, asks for the settlement and the region anyway, and says nothing
-  else. It is the counterpart to the camera's Alt+Z: Alt+Z says where the CAMERA
-  is, Z says where in the WORLD you are. It fires no ray and moves nothing, so it
-  retains the cursor's place. Menus and text fields take priority over this
-  world-navigation shortcut.
+  Z reads the settlement, terrain biome and geographic region at the retained
+  explorer cursor: for example, "Biome The Rift. Region Venge." An unavailable
+  biome or region is reported explicitly. Moving the arrows changes this point;
+  walking or selecting another character does not automatically recenter it.
+  Alt+Home returns it to the selected character. Z fires no ray and moves nothing.
+  Menus and text fields take priority. Alt+Z retains its camera report.
+
+  Shift+Z opens the adjacent-regions menu (`key_adjacent_regions = shift+z`).
+  Up/down browse rows such as "Grey Desert at north"; Enter or the repeat key
+  reads the current row again. Backspace or Shift+Z closes and restores the
+  previous pause. Directions point from the retained cursor towards the nearest
+  shared frontier, using the sonar's compass calibration. Regions touching only
+  at a corner are excluded. Unknown regional data produces a partial-list notice.
+  These directions describe geography and do not establish a walkable route.
+  This addition is pending in-game verification with NVDA.
 
   Alt+Home brings the cursor back to your character. Alt+End reads five distance
   bands, nearest first: Very near (0-20 metres, inclusive), Near (21-49),

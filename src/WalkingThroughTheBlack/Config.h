@@ -497,8 +497,9 @@ namespace Config
     const std::string& KeyExplorerItemPrevious();
     const std::string& KeyExplorerItemNext();
 
-    // Says the settlement and region at the retained world cursor on demand.
+    // Settlement, terrain biome and region at the retained world cursor.
     const std::string& KeyLocationReport();
+    const std::string& KeyAdjacentRegions();
 
     // The camera, which is not scenery here: its heading is what every clock
     // position the mod speaks is measured from, and its position is where the

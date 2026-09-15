@@ -50,6 +50,36 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Norte geográfico: cámara y regiones (15 sep 2026, commit autorizado).**
+Prueba 16:57: cámara de 172 a 0 grados brutos, voz norte y flecha azul hacia
+abajo del mapa; vecinos mantienen los mismos rumbos tras girar. Referencia
+común invertida 180 grados. El valor predeterminado de sonar_north_offset_degrees
+pasa a 180: -Z norte, +X este; valores explícitos conservados. Giros encajados
+ya comparten la calibración; relojes, estéreo y movimiento relativo conservados.
+La frontera anterior repetía el error de referencia. El caso de captura/log
+reproduce el fallo previo; 66 comprobaciones por idioma, 2 de versión y 8 de
+teclas/calibración pasan con frontera simulada. Release x64 v100 /W4 /WX con
+cero avisos/errores e instalada mediante dev-install; DLL/español coinciden y
+93 archivos protegidos conservados. El jugador confirma norte de cámara con
+una captura cuya flecha apunta arriba y autoriza el commit. No detalla cada
+vecino, giro ni carga por separado.
+Evidencia y estado de instalación: docs/regiones.md.
+
+**Z: bioma/región y Mayús+Z: regiones adyacentes (15 sep 2026, pendiente NVDA).**
+Z distingue bioma de terreno y región geográfica en el cursor del explorador;
+flechas y Alt+A comparten etiquetas. Mayús+Z abre lista hablada de vecinos por
+fronteras de sectores nativos, con rumbo a la frontera más cercana desde el
+cursor. Arriba/abajo recorren; Intro repite; Retroceso/Mayús+Z cierran con Modal.
+Array y nombres contrastados en Steam 1.0.65; lectura protegida, identidades
+completas, exclusión de NONE y contactos solo por esquina, aviso de datos
+parciales. Guardas de carga anidada, generación, foco y reinicio. 51 comprobaciones
+por idioma con frontera simulada, dos de ejecutable incompatible y seis de teclas
+personalizadas pasan; nueve claves bilingües y parámetros coinciden;
+163 regresiones por idioma de acción nativa pasan. Release x64 v100 /W4 /WX
+sin errores/avisos e instalada mediante dev-install; DLL/español coinciden por
+SHA-256 y 93 archivos protegidos conservan hashes. Sin confirmación en el juego
+ni commit. Detalles: docs/regiones.md.
+
 **Acciones nativas confirmadas (15 sep 2026; commit autorizado).**
 El jugador confirma que funciona tras corregir el cierre del lector de nombres
 y solicita el commit. Intro ejecuta/anuncia la acción nativa, Alt+Intro solicita

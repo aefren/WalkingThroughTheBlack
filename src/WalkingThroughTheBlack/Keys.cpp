@@ -435,6 +435,8 @@ namespace Keys
             // world verbs. The HUD gives windows and global shortcuts priority.
             Bind(g_gameplayBindings, Config::KeyLocationReport(), LocationReport,
                  "key_location_report", false);
+            Bind(g_gameplayBindings, Config::KeyAdjacentRegions(), AdjacentRegions,
+                 "key_adjacent_regions", false);
 
             // The camera keys. Bound here and nowhere else, and read before
             // any of the world lists get their turn, because the camera is
@@ -524,6 +526,14 @@ namespace Keys
              it != g_worldBindings.end(); ++it)
         {
             if ((it->first & 0xff) == keyCode) return true;
+        }
+        // Location shortcuts live in the gameplay map to keep their exact
+        // modifiers, but must reserve their native key like the world arrows.
+        for (Bindings::const_iterator it = g_gameplayBindings.begin();
+             it != g_gameplayBindings.end(); ++it)
+        {
+            if ((it->first & 0xff) == keyCode &&
+                (it->second == LocationReport || it->second == AdjacentRegions)) return true;
         }
         return false;
     }
@@ -664,6 +674,7 @@ namespace Keys
         case ResearchUp:      return "move research up";
         case ResearchDown:    return "move research down";
         case LocationReport:  return "where in the world";
+        case AdjacentRegions: return "adjacent regions";
         case CameraTurnLeft:  return "turn the camera left";
         case CameraTurnRight: return "turn the camera right";
         case CameraAngleUp:   return "raise the camera angle";

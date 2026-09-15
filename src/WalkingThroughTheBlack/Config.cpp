@@ -301,6 +301,7 @@ namespace
     // says where the camera is, Z says where in the world you are. Free in
     // Kenshi's own map, and suppressed during menus or text entry.
     std::string g_keyLocationReport = "z";
+    std::string g_keyAdjacentRegions = "shift+z";
 
     // Alt and the arrows: one family, one modifier, and a mapping that holds
     // without looking -- the arrows look around.
@@ -353,7 +354,9 @@ namespace
     // hundred units away: the next settlement over, pulled in because a
     // hundred-metre radius was quietly asking for a kilometre.
     unsigned g_sonarUnitsPerMetre = 10;
-    unsigned g_sonarNorthOffsetDegrees = 0;
+    // Native map: -Z is north, +X is east. Confirmed against the map arrow
+    // and Venge's shared borders on 15 September 2026 (docs/regiones.md).
+    unsigned g_sonarNorthOffsetDegrees = 180;
     bool g_sonarBuildingsInteractableOnly = true;
     // Verified BUILDING record ids from the installed base data. Native
     // functions classify other variants; display names never supply defaults.
@@ -703,6 +706,7 @@ namespace Config
             ReadText(values, "key_explorer_item_previous", g_keyExplorerItemPrevious);
             ReadText(values, "key_explorer_item_next", g_keyExplorerItemNext);
             ReadText(values, "key_location_report", g_keyLocationReport);
+            ReadText(values, "key_adjacent_regions", g_keyAdjacentRegions);
             ReadText(values, "key_camera_turn_left",  g_keyCameraTurnLeft);
             ReadText(values, "key_camera_turn_right", g_keyCameraTurnRight);
             ReadText(values, "key_camera_angle_up",   g_keyCameraAngleUp);
@@ -908,6 +912,7 @@ namespace Config
     const std::string& KeyExplorerItemPrevious() { return g_keyExplorerItemPrevious; }
     const std::string& KeyExplorerItemNext() { return g_keyExplorerItemNext; }
     const std::string& KeyLocationReport()   { return g_keyLocationReport; }
+    const std::string& KeyAdjacentRegions()  { return g_keyAdjacentRegions; }
     const std::string& KeyCameraTurnLeft()   { return g_keyCameraTurnLeft; }
     const std::string& KeyCameraTurnRight()  { return g_keyCameraTurnRight; }
     const std::string& KeyCameraAngleUp()    { return g_keyCameraAngleUp; }

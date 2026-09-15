@@ -9,6 +9,8 @@
 #include "Camera.h"
 #include "Config.h"
 #include "Explorer.h"
+#include "RegionMap.h"
+#include "RegionMenu.h"
 #include "Game.h"
 #include "Journal.h"
 #include "Keys.h"
@@ -511,6 +513,8 @@ namespace Hud
             Loot::Reset();
             Behaviour::Reset();
             Explorer::Reset();
+            RegionMenu::Reset();
+            RegionMap::Reset();
             Navigation::Reset();
             Watcher::Reset();
             // Last, and on purpose. Each list above hands back what is its
@@ -534,6 +538,7 @@ namespace Hud
         {
             if (::key == NULL || ::key->keyboard == NULL)
             {
+                RegionMenu::Tick(false);
                 Sonar::Tick(false);
                 SquadAccess::WorldTick(false);
                 Markers::Tick(false);
@@ -547,6 +552,7 @@ namespace Hud
             Modal::Tick();
             BuildAccess::Tick();
             const bool canQuery = CanQuery(mainbar);
+            RegionMenu::Tick(canQuery && !Cursor::OwnsGameplay() && !BuildAccess::IsOpen());
             Sonar::Tick(canQuery);
             TargetInfo::Tick(canQuery);
             Trade::Tick(canQuery);
@@ -629,6 +635,12 @@ namespace Hud
                     if (Loot::IsOpen())
                     {
                         if (canQuery) Loot::HandleKey(code, shift, control, alt);
+                        g_down[code] = down;
+                        continue;
+                    }
+                    if (RegionMenu::IsOpen())
+                    {
+                        if (canQuery) RegionMenu::HandleKey(code, shift, control, alt);
                         g_down[code] = down;
                         continue;
                     }
@@ -786,7 +798,7 @@ namespace Hud
                         action == Keys::TargetStats ||
                         action == Keys::MarkerMenu ||
                         action == Keys::SonarActions ||
-                        action == Keys::LocationReport || action == Keys::Describe;
+                        action == Keys::LocationReport || action == Keys::AdjacentRegions || action == Keys::Describe;
                     if ((action == Keys::None || worldVerb) && CanExplore(mainbar) &&
                         Markers::HandleWorldKey(code, shift, control, alt))
                     {
@@ -857,7 +869,8 @@ namespace Hud
                         }
                     }
                     else if (Keys::WorldOf(code, shift, control, alt) != Keys::None ||
-                             action == Keys::SonarOrder || action == Keys::SonarGoTo || action == Keys::LocationReport)
+                             action == Keys::SonarOrder || action == Keys::SonarGoTo ||
+                             action == Keys::LocationReport || action == Keys::AdjacentRegions)
                     {
                         if (CanExplore(mainbar))
                         {

@@ -68,11 +68,10 @@ namespace Bearings
     // Which of the eight compass points the view is looking towards, as an
     // L10n key.
     //
-    // +Z is the default north reference, so -X is east in Ogre's right-handed
-    // world. The old +X-east convention mirrored the screen and was NOT
-    // validated by agreement between arrows and clocks: both were reversed.
-    // sonar_north_offset_degrees rotates the labels onto true north when that
-    // reference can be confirmed; it cannot repair a reflected compass.
+    // Raw headings start at +Z. The default 180-degree north offset aligns
+    // them with the native map: -Z north, +X east. This is a rotation, not a
+    // reflection; camera-relative clocks and movement keep their own frame.
+    // Explicit sonar_north_offset_degrees settings override that calibration.
     const char* Compass(const View& from);
 
     float Distance(float fromX, float fromZ, float toX, float toZ);
