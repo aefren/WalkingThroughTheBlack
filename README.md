@@ -323,7 +323,9 @@ states still need specific in-game verification.
   Enter/Space choose; Backspace cancels. An existing favourite also offers
   Disable marker. Changing its sound keeps a single marker for that object.
 - `[` / `]` cycle favourites and announce current name, direction, distance and
-  sound. Enter requests its native default action, Ctrl+Enter opens its orders, D describes and F1 or
+  sound. Each selection also plays the same positional item1 cue as Page Up/Down,
+  before the spoken reading; a new selection cuts off the previous cue.
+  Enter requests its native default action, Ctrl+Enter opens its orders, D describes and F1 or
   numpad 5 repeats. An unavailable target remains listed and removable with Alt+F.
 - All available markers take turns, with at least 500 ms between starts. Their
   targets must appear in their current sonar category: leaving its results

@@ -1,5 +1,40 @@
 # Sonido al seleccionar un elemento del sonar
 
+## Extensión a marcadores con [ y ] (17 sep 2026, funcionamiento confirmado)
+
+`[` y `]`, o las asignaciones de MarkerPrevious/MarkerNext, solicitan ahora
+el mismo pulso único `item1.wav` antes de anunciar el favorito seleccionado.
+Markers conserva su comprobación del handle y base guardados; Sonar revalida
+el objetivo físico y lee su posición actual mediante el mismo PlaySelection
+que Re/Av Pág. Posición del personaje, orientación de cámara y ajustes `marker_*`
+son los mismos, sin duplicar el cálculo espacial.
+
+Ambos recorridos comparten el canal SonarSelection: pulsar cualquiera de esas
+teclas corta el pulso previo. También se corta si la lista está vacía o el
+favorito ya no está disponible. Repetir la lectura no genera otro pulso.
+Los Focus periódicos de favoritos y los radares conservan sus canales y cadencias.
+Se reutilizan las guardas de mundo, menús, foco, teclado y Reset del sonar.
+No se cambia ningún WAV, tecla, traducción ni archivo de favoritos.
+
+Las 63 comprobaciones existentes de `build/focus67-check/run-audio.ps1` pasan
+con MarkerAudio.cpp y WAV reales sobre un controlador DirectSound simulado.
+Cubren posicionamiento, pulso único, corte y aislamiento entre propietarios;
+no prueban las pulsaciones ni los objetos nativos de Kenshi.
+
+Compilación Release x64 v100 /W4 /WX finalizada el 17 sep: cero errores y
+cero avisos. Instalada mediante tools/dev-install.ps1; DLL, español e item1
+coinciden por SHA-256 y 22 archivos de configuración/favoritos conservan sus
+hashes. Log de compilación: build/marker-selection-build.log.
+
+El 17 de septiembre el jugador confirma que funciona bien y autoriza el commit.
+La confirmación no acredita por separado los escenarios siguientes: recorrer
+favoritos en ambos sentidos, pasar
+del último al primero, alternar [/] con Re/Av Pág, pulsar rápido y comparar
+izquierda/derecha y delante/detrás al girar la cámara. Comprobar también un
+favorito no disponible y repetir su lectura sin pulso adicional.
+
+## Sonar integrado: funcionamiento confirmado
+
 Implementado el 14 de septiembre de 2026. El 15 de septiembre el jugador confirma
 que funciona bien y autoriza el commit. La confirmación no detalla cada escenario
 de prueba por separado.

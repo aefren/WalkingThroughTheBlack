@@ -283,6 +283,7 @@ namespace Markers
             verb != Keys::Describe && verb != Keys::TargetStats))) return false;
         try
         {
+            if (cycle) MarkerAudio::StopAll(MarkerAudio::SonarSelection);
             Explorer::ReleaseItemFocus();
             Explorer::Suspend();
             Sonar::ReleaseFocus();
@@ -294,6 +295,11 @@ namespace Markers
                 g_index = !g_active ? (next ? 0 : count - 1) :
                     next ? (g_index + 1) % count : (g_index + count - 1) % count;
                 g_active = true;
+                const Marker& marker = g_markers[g_index];
+                // Keep the saved identity/base check before sharing the sonar
+                // cue. Missing favourites remain readable without a stale pulse.
+                if (Resolve(marker) != NULL)
+                    Sonar::PlayTargetSelection(marker.target, marker.record.name);
                 Announce();
                 return true;
             }

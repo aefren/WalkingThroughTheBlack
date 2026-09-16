@@ -1048,6 +1048,20 @@ namespace Sonar
         g_liveActive = false;
     }
 
+    void PlayTargetSelection(const hand& target, const std::string& name)
+    {
+        if (IsOpen() || Modal::Holder() != NULL) return;
+        try
+        {
+            if (!target.isValid() || !target.canCastToRootObject()) return;
+            Entry entry;
+            entry.handle = target;
+            entry.name = name;
+            PlaySelection(entry);
+        }
+        catch (...) { Log::Write("Sonar selection: explicit target audio failed."); }
+    }
+
     bool OrderTarget(const hand& target, const std::string& name, bool goTo)
     {
         // A world shortcut must never give an order behind another list.

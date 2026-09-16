@@ -32,6 +32,11 @@ namespace Sonar
     // Returning to world exploration hands Enter/repeat back to its cursor.
     void ReleaseFocus();
 
+    // Same one-shot item1 cue as Page Up/Down, without changing sonar focus.
+    // The caller stops SonarSelection before cycling, including empty/missing
+    // targets. Playback is synchronous to request, never to wait for completion.
+    void PlayTargetSelection(const hand& target, const std::string& name);
+
     // Fresh membership in each target's current category, including native
     // detection and the sorted result cap. Does not change either sonar's
     // focus/category or speak. One query per distinct category in this batch.

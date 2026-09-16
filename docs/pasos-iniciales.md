@@ -14,6 +14,20 @@ DLL/español verificados y 22 archivos protegidos conservados.
 Detalles: docs/importar-personaje.md.
 
 
+**[ / ]: pulso espacial al recorrer marcadores (17 sep 2026, funcionamiento confirmado).**
+Cada favorito seleccionado solicita item1 antes de la lectura, reutilizando
+PlaySelection del sonar con posición actual y comprobación de handle/base.
+Comparte SonarSelection con Re/Av Pág: la siguiente selección corta la anterior,
+incluidas listas vacías y favoritos no disponibles; repetir solo habla.
+Focus periódicos y radares conservados. 63 comprobaciones existentes de audio
+con WAV reales y controlador simulado pasan; no validan teclado/objetos nativos.
+Release x64 v100 /W4 /WX sin errores/avisos e instalada el 17 sep mediante
+dev-install; DLL/español/item1 verificados y 22 archivos protegidos conservados.
+El jugador confirma que funciona bien y autoriza el commit, sin detallar cada
+escenario individual. Detalles: docs/sonido-seleccion-sonar.md.
+
+
+
 **Mayús+1–0: aviso breve de selección múltiple (16 sep 2026, funcionamiento confirmado).**
 Kenshi conserva su alternancia nativa; el mod observa select_0–select_9,
 respeta asignaciones/máscaras y consulta el resultado en el siguiente HUD.
