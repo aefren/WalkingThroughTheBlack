@@ -402,6 +402,12 @@ namespace
         { "control.previous_character", "Previous character" },
         { "control.next_character",     "Next character" },
         { "field.name",                 "Name" },
+        { "character_file.files", "Files" },
+        { "character_file.folder", "Current folder" },
+        { "character_file.up", "Parent folder" },
+        { "character_file.name", "File name" },
+        { "character_file.empty", "No files or folders" },
+        { "character_file.no_selection", "{0} entries, none selected" },
 
         // The in-game HUD is queried without focus. Game-owned values are
         // interpolated exactly as they are rendered; only this connective

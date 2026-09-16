@@ -206,6 +206,12 @@ control.next_gender = Género siguiente
 control.previous_character = Personaje anterior
 control.next_character = Personaje siguiente
 field.name = Nombre
+character_file.files = Archivos
+character_file.folder = Carpeta actual
+character_file.up = Carpeta superior
+character_file.name = Nombre de archivo
+character_file.empty = No hay archivos ni carpetas
+character_file.no_selection = {0} entradas, ninguna seleccionada
 
 # Consultas del HUD durante la partida.
 hud.no_character = No hay ningún personaje del jugador seleccionado

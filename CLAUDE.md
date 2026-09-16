@@ -50,6 +50,19 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Importar personaje: archivos y carpetas accesibles (17 sep 2026, funcionamiento confirmado).**
+ListFiles y ButtonUp quedaban fuera del lector por carecer de texto primario.
+Etiquetas L10n limitadas al diálogo nativo permiten acceder sin selección previa;
+se conservan ruta/nombre, estado vacío y recuento. Arriba/abajo recorren controles;
+izquierda/derecha eligen archivo y revelan la fila, Intro acepta mediante Kenshi.
+Carpeta superior y Cancelar/Retroceso usan botones originales. Seis claves bilingües
+y parámetros comprobados. Sin hooks ni offsets nuevos. El jugador confirma el
+funcionamiento y autoriza el commit. Log: aceptación de Nikki y retorno al editor;
+15 valores corporales coinciden con el archivo. No valida cada escenario aparte.
+Release x64 v100 /W4 /WX sin errores/avisos e instalada por dev-install;
+DLL/español verificados y 22 archivos protegidos conservados.
+Detalles: docs/importar-personaje.md.
+
 **Mayús+1–0: aviso breve de selección múltiple (16 sep 2026, funcionamiento confirmado).**
 Kenshi conserva su alternancia nativa; el mod observa select_0–select_9,
 respeta asignaciones/máscaras y consulta el resultado en el siguiente HUD.

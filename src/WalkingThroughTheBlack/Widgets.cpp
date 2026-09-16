@@ -253,6 +253,36 @@ namespace
     bool ApplyKnownControl(MyGUI::Widget* root, MyGUI::Widget* widget, Widgets::Item& item)
     {
         const std::string& name = widget->getName();
+        // Scope generic file-control names to Kenshi's native character dialog.
+        if ((EndsWith(name, "ListFiles") || EndsWith(name, "CurrentFolder") ||
+             EndsWith(name, "ButtonUp") || EndsWith(name, "EditFileName")) &&
+            FindBySuffix(root, "ListFiles") != 0 &&
+            FindBySuffix(root, "CurrentFolder") != 0 &&
+            FindBySuffix(root, "ButtonOpenSave") != 0)
+        {
+            if (EndsWith(name, "ListFiles") && widget->getTypeName() == "ListBox")
+            {
+                item.label = L10n::T("character_file.files");
+                return true;
+            }
+            if (EndsWith(name, "CurrentFolder") && widget->getTypeName() == "ComboBox")
+            {
+                item.label = L10n::T("character_file.folder");
+                item.value = CaptionOf(widget);
+                return true;
+            }
+            if (EndsWith(name, "ButtonUp") && widget->getTypeName() == "Button")
+            {
+                item.label = L10n::T("character_file.up");
+                return true;
+            }
+            if (EndsWith(name, "EditFileName") && widget->getTypeName() == "EditBox")
+            {
+                item.label = L10n::T("character_file.name");
+                item.value = CaptionOf(widget);
+                return true;
+            }
+        }
         for (size_t i = 0; i < sizeof(kKnownControls) / sizeof(kKnownControls[0]); ++i)
         {
             if (EndsWith(name, kKnownControls[i].name))
@@ -394,7 +424,10 @@ namespace
             }
             else
             {
-                item.state = L10n::T("ui.no_selection");
+                item.state = known && EndsWith(widget->getName(), "ListFiles")
+                    ? (list->getItemCount() == 0 ? L10n::T("character_file.empty") :
+                        L10n::Format("character_file.no_selection", Text::Number(list->getItemCount())))
+                    : L10n::T("ui.no_selection");
             }
         }
         else if (role.control == Widgets::ControlScroll)
@@ -1048,6 +1081,7 @@ namespace Widgets
                 const size_t selected = WrappedSelection(list->getIndexSelected(), list->getItemCount(), direction);
                 if (selected == MyGUI::ITEM_NONE) return false;
                 list->setIndexSelected(selected);
+                list->beginToItemAt(selected);
                 list->eventListChangePosition(list, selected);
                 return true;
             }
@@ -1097,6 +1131,7 @@ namespace Widgets
                 {
                     selected = 0;
                     list->setIndexSelected(selected);
+                    list->beginToItemAt(selected);
                     list->eventListChangePosition(list, selected);
                 }
                 if (selected != MyGUI::ITEM_NONE)

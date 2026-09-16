@@ -21,6 +21,13 @@ inherits its speech and localization patterns.
 
 ## What it does today, honestly
 
+Character import: Up/Down move between controls; on Files, Left/Right select
+an entry and announce its name and position. Enter accepts the selected entry
+through Kenshi (including folders). Parent folder goes up one directory;
+Import accepts the selection, and Backspace or Cancel returns to the editor.
+The file list remains accessible with no selection or no entries. This correction
+is player-confirmed with NVDA; Nikki import was checked against the body file and screenshot. [Details](docs/importar-personaje.md).
+
 **It makes the complete new-game flow keyboard-navigable and spoken, gives you
 spoken access to the essential status HUD, and lists nearby world objects.**
 
