@@ -24,6 +24,7 @@
 #include "Modal.h"
 #include "Navigation.h"
 #include "Pack.h"
+#include "Panels.h"
 #include "ResearchAccess.h"
 #include "SquadAccess.h"
 #include "MapAccess.h"
@@ -105,23 +106,6 @@ namespace
         if (first.empty()) return second;
         if (second.empty()) return first;
         return first + ". " + second;
-    }
-
-    // Each LifeBarNDatapanel owns its translated label and a separate trend
-    // marker. LifeBarNValue lives in the front overlay, not under that label.
-    // Pair by the layout identity: global pixel bands split rows 4 and 7 at
-    // 1920x1080 and can even attach a value to a neighbouring body part.
-    void HealthLabels(MyGUI::Widget* root, std::vector<std::string>& labels)
-    {
-        if (root == NULL || !root->getInheritedVisible()) return;
-        const std::string caption = Widgets::Caption(root);
-        const std::string content = Text::Clean(caption);
-        // Hunger may render "<!" as well as "<" or ">". These are the
-        // datapanel's trend/warning marker, not a second body-part label.
-        if (!content.empty() && content.find_first_not_of("<>! \t") != std::string::npos)
-            labels.push_back(caption);
-        for (size_t i = 0; i < root->getChildCount(); ++i)
-            HealthLabels(root->getChildAt(i), labels);
     }
 
     std::string StatusPair(const Widgets::Item& item)
@@ -265,30 +249,10 @@ namespace
         MyGUI::Widget* medical = FindBySuffix(mainbar->mMainWidget, "MedicalPanel");
         std::string summary;
         bool partial = false;
-        const unsigned readingOrder[] = { 1, 9, 2, 3, 4, 5, 6, 7, 8 };
-        for (size_t row = 0; row < sizeof(readingOrder) / sizeof(readingOrder[0]); ++row)
-        {
-            const unsigned i = readingOrder[row];
-            const std::string anchor = "LifeBar" + Text::Number(i);
-            MyGUI::Widget* labelRoot = FindBySuffix(medical, (anchor + "Datapanel").c_str());
-            MyGUI::Widget* valueRoot = FindBySuffix(medical, (anchor + "Value").c_str());
-            // Hidden rows (for example an unused hunger bar) have no reading.
-            if (labelRoot != NULL && !labelRoot->getInheritedVisible()) continue;
-            std::vector<std::string> labels;
-            HealthLabels(labelRoot, labels);
-            const std::string value = valueRoot != NULL && valueRoot->getInheritedVisible()
-                ? Widgets::Caption(valueRoot) : std::string();
-            if (labels.size() != 1 || Text::Clean(value).empty())
-            {
-                partial = true;
-                Log::Write("HUD: health " + anchor + " unavailable; labels=" +
-                           Text::Number(labels.size()) + ", value='" + value + "'.");
-                continue;
-            }
-            Log::Write("HUD: health " + anchor + " label='" + labels[0] +
-                       "' value='" + value + "'.");
-            summary = Join(summary, L10n::Format("sheet.row", labels[0], value));
-        }
+        Panels::Lines rows;
+        Panels::ReadHealthBars(medical, rows, partial);
+        for (size_t i = 0; i < rows.size(); ++i)
+            summary = Join(summary, L10n::Format("sheet.row", rows[i].label, rows[i].value));
         if (partial && !summary.empty())
             summary = Join(summary, L10n::T("hud.health_partial"));
 

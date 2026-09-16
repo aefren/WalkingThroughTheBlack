@@ -139,7 +139,7 @@ roster removes a unit from the neutral radar during playback.
 
 Defaults match the enemy watcher: 100 metres around the selected character,
 25-metre group radius, scans every 2 real seconds and sound starts at least
-500 ms apart. Groups use **units.wav**, from their nearest valid member, with
+500 ms apart. Groups use **unit1.wav**, from their nearest valid member, with
 the same panning, pitch and volume controls as favourites. Audio is independent
 of enemies, combat and favourites. Menus and loading suspend the radar;
 manual pause keeps it running. Keys, range, grouping and timing are configurable.
@@ -312,7 +312,7 @@ states still need specific in-game verification.
 ### In-game controls
 
 - Alt+F on an object or character selected in either sonar or the explorer opens
-  its favourite sound tags: Focus 1, Focus 2, Focus 3, Focus 4, Focus 5. Up/Down browse;
+  its favourite sound tags: Focus 1, Focus 2, Focus 3, Focus 4, Focus 5, Focus 6, Focus 7. Up/Down browse;
   Enter/Space choose; Backspace cancels. An existing favourite also offers
   Disable marker. Changing its sound keeps a single marker for that object.
 - `[` / `]` cycle favourites and announce current name, direction, distance and

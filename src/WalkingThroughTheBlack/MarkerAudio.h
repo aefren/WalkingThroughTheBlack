@@ -8,7 +8,7 @@
 namespace MarkerAudio
 {
     enum Owner { Favourites, Hostiles, Combat, Neutrals, SonarSelection };
-    enum Sound { Focus1 = 1, Focus2, Focus3, Focus4, Focus5, Alert2, Alert3, Combat1, Units, Item1, SoundCount };
+    enum Sound { Focus1 = 1, Focus2, Focus3, Focus4, Focus5, Focus6, Focus7, Alert2, Alert3, Combat1, Units, Item1, SoundCount };
     bool Prepare(unsigned voice, unsigned tag, Owner owner = Favourites);
     bool Update(unsigned voice, float pan, float pitch, float volume, bool play, Owner owner = Favourites);
     void Stop(unsigned voice, Owner owner = Favourites);

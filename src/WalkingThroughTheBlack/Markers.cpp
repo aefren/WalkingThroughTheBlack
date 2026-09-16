@@ -119,7 +119,7 @@ namespace
     }
     std::string Tag(unsigned tag)
     {
-        const char* keys[] = { "markers.focus1", "markers.focus2", "markers.focus3", "markers.focus4", "markers.focus5" };
+        const char* keys[] = { "markers.focus1", "markers.focus2", "markers.focus3", "markers.focus4", "markers.focus5", "markers.focus6", "markers.focus7" };
         return L10n::T(keys[tag - 1]);
     }
     void Announce()
@@ -146,10 +146,10 @@ namespace
         Say(Bearings::Append(text, L10n::Format("ui.position",
             Text::Number(g_index + 1), Text::Number(g_markers.size()))));
     }
-    size_t MenuCount() { return Find(g_menuTarget.record.handle) < g_markers.size() ? 6 : 5; }
+    size_t MenuCount() { return MarkerStore::FocusCount + (Find(g_menuTarget.record.handle) < g_markers.size() ? 1 : 0); }
     void AnnounceMenu(bool opening)
     {
-        std::string text = g_menuIndex == 5 ? L10n::T("markers.remove") : Tag(static_cast<unsigned>(g_menuIndex + 1));
+        std::string text = g_menuIndex == MarkerStore::FocusCount ? L10n::T("markers.remove") : Tag(static_cast<unsigned>(g_menuIndex + 1));
         const size_t existing = Find(g_menuTarget.record.handle);
         if (existing < g_markers.size() && g_menuIndex + 1 == g_markers[existing].record.tag)
             text = L10n::Format("markers.current_tag", text);
@@ -228,7 +228,7 @@ namespace Markers
                 const size_t found = Find(g_menuTarget.record.handle);
                 const std::string name = g_menuTarget.record.name;
                 std::string result;
-                if (g_menuIndex == 5 && found < g_markers.size())
+                if (g_menuIndex == MarkerStore::FocusCount && found < g_markers.size())
                 {
                     MarkerAudio::Remove(g_markers[found].voice);
                     g_markers.erase(g_markers.begin() + found);

@@ -1,5 +1,15 @@
 # Pasos iniciales — mod de accesibilidad para Kenshi
 
+**Focus 6/7 para marcadores (16 sep 2026, pendiente NVDA).**
+Alt+F ofrece siete Focus y desactivación en octava posición. Lector de favoritos
+y recuperación de campañas admiten tags 1–7; 1–5 conservan significado.
+Focus 6 se conserva; Focus 7 se adapta a mono con original guardado localmente.
+El radar de neutrales usa unit1.wav por indicación del jugador. Instalación y
+empaquetado actualizados. 63 comprobaciones de audio y 11 de almacenamiento
+pasan con frontera simulada. Release x64 v100 /W4 /WX sin errores/avisos e instalada;
+DLL/español/tres WAV verificados y 20 archivos protegidos conservados.
+Pendiente prueba auditiva, sin commit. Detalles: docs/focus67.md.
+
 **H: lectura de salud confirmada (16 sep 2026; commit autorizado).**
 Jugador confirma mejora y comunica datos parciales. Log: LifeBar9 con valor
 159/160 y dos etiquetas; captura muestra <! que el filtro anterior no excluía.

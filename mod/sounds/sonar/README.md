@@ -1,5 +1,14 @@
 # Banco de sonidos del sonar
 
+## Ampliación del 16 sep 2026
+
+Alt+F incluye Focus 6 (PCM mono de 16 bits, 48.000 Hz, 420 ms) y Focus 7
+(PCM mono de 16 bits, 44.100 Hz, 937,506 ms). Focus 6 se conserva; Focus 7
+se convierte de estéreo a mono, con original en `build/focus67-originals/`.
+El radar de neutrales pasa a `unit1.wav`, por indicación del jugador, sin
+conversión (PCM mono de 16 bits, 44.100 Hz, 90 ms).
+Ver [comprobaciones y prueba pendiente](../../../docs/focus67.md).
+
 ## Ampliación del 13 sep 2026
 
 `units.wav`, aportado por el jugador, se asigna al radar de neutrales de Alt+U.

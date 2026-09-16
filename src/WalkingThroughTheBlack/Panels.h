@@ -51,6 +51,10 @@ namespace Panels
 
     typedef std::vector<Line> Lines;
 
+    // Copy visible LifeBar captions by layout identity, never by geometry or
+    // medical arithmetic. Blood, hunger, then anatomy; also building condition.
+    void ReadHealthBars(MyGUI::Widget* medical, Lines& out, bool& partial);
+
     // Every line of every category of `panel`, in the order the panel holds
     // them. Nothing is thrown: an unreadable panel returns no lines.
     void Read(DatapanelGUI* panel, Lines& out);

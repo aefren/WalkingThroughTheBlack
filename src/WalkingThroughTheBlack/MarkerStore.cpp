@@ -106,7 +106,7 @@ namespace MarkerStore
                 Record record;
                 if (!ReadText(file, record.handle) || !ReadText(file, record.base) ||
                     !ReadText(file, record.name) || !ReadNumber(file, record.tag) ||
-                    record.tag < 1 || record.tag > 5 || record.handle.empty() ||
+                    record.tag < 1 || record.tag > FocusCount || record.handle.empty() ||
                     !identities.insert(record.handle).second) return false;
                 loaded.push_back(record);
             }

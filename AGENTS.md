@@ -50,6 +50,28 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Focus 6/7 para marcadores (16 sep 2026, pendiente NVDA).**
+Alt+F ofrece siete Focus y desactivación en octava posición. Lector de favoritos
+y recuperación de campañas admiten tags 1–7; 1–5 conservan significado.
+Focus 6 se conserva; Focus 7 se adapta a mono con original guardado localmente.
+El radar de neutrales usa unit1.wav por indicación del jugador. Instalación y
+empaquetado actualizados. 63 comprobaciones de audio y 11 de almacenamiento
+pasan con frontera simulada. Release x64 v100 /W4 /WX sin errores/avisos e instalada;
+DLL/español/tres WAV verificados y 20 archivos protegidos conservados.
+Pendiente prueba auditiva, sin commit. Detalles: docs/focus67.md.
+
+
+**Mayús+V: fidelidad al HUD (16 sep 2026, pendiente NVDA).**
+Se sustituyen cálculos de personajes por captions nativos tras selección y dos
+actualizaciones de UI: NameText, HealthText, estado, estadísticas y barras.
+Conserva etiquetas dinámicas, modificadores, hambre y condición de edificios.
+H comparte el lector de barras; salida/progreso solo con ventana del mismo dueño.
+109 comprobaciones de TargetInfo y 60 de H por idioma pasan con frontera simulada;
+no validan los productores reales. Release x64 v100 /W4 /WX sin errores/avisos,
+instalada mediante dev-install; DLL/español coinciden por SHA-256 y nueve archivos
+protegidos conservan hashes. Sin commit; pendiente confirmación auditiva con los
+seis objetivos. Detalles: docs/estadisticas-objetivo-fidelidad.md.
+
 **H: lectura de salud confirmada (16 sep 2026; commit autorizado).**
 Jugador confirma mejora y comunica datos parciales. Log: LifeBar9 con valor
 159/160 y dos etiquetas; captura muestra <! que el filtro anterior no excluía.

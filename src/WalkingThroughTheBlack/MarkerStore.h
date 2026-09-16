@@ -7,6 +7,7 @@
 
 namespace MarkerStore
 {
+    enum { FocusCount = 7 };
     struct Record
     {
         std::string handle, base, name;

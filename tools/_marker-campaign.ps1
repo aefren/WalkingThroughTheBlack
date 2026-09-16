@@ -29,7 +29,7 @@ function Restore-MarkerCampaign {
                 $null = Read-MarkerText $reader
                 $null = Read-MarkerText $reader
                 $tag = $reader.ReadUInt32()
-                if (-not $handle -or $seen.ContainsKey($handle) -or $tag -lt 1 -or $tag -gt 3) {
+                if (-not $handle -or $seen.ContainsKey($handle) -or $tag -lt 1 -or $tag -gt 7) {
                     throw 'Invalid or duplicate marker.'
                 }
                 $seen[$handle] = $true

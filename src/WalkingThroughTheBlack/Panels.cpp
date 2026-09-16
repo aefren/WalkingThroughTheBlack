@@ -13,6 +13,24 @@
 
 namespace
 {
+    // Each LifeBarNDatapanel owns its translated label and a separate trend
+    // marker. LifeBarNValue lives in the front overlay, not under that label.
+    // Pair by the layout identity: global pixel bands split rows 4 and 7 at
+    // 1920x1080 and can even attach a value to a neighbouring body part.
+    void HealthLabels(MyGUI::Widget* root, std::vector<std::string>& labels)
+    {
+        if (root == NULL || !root->getInheritedVisible()) return;
+        const std::string caption = Widgets::Caption(root);
+        const std::string content = Text::Clean(caption);
+        // Hunger may render "<!" as well as "<" or ">". These are the
+        // datapanel's trend/warning marker, not a second body-part label.
+        if (!content.empty() && content.find_first_not_of("<>! \t") != std::string::npos)
+            labels.push_back(caption);
+        for (size_t i = 0; i < root->getChildCount(); ++i)
+            HealthLabels(root->getChildAt(i), labels);
+    }
+
+
     // Kenshi builds a datapanel in numbered categories -- its tabs. The stats
     // window uses one, but a panel that scrolls or tabs uses more, and a
     // reader that only looked at zero would silently miss most of a window.
@@ -83,6 +101,38 @@ namespace
 
 namespace Panels
 {
+    void ReadHealthBars(MyGUI::Widget* medical, Lines& out, bool& partial)
+    {
+        const unsigned readingOrder[] = { 1, 9, 2, 3, 4, 5, 6, 7, 8 };
+        for (size_t row = 0; row < sizeof(readingOrder) / sizeof(readingOrder[0]); ++row)
+        {
+            const unsigned i = readingOrder[row];
+            const std::string anchor = "LifeBar" + Text::Number(i);
+            MyGUI::Widget* labelRoot = Widgets::Find(medical, (anchor + "Datapanel").c_str());
+            MyGUI::Widget* valueRoot = Widgets::Find(medical, (anchor + "Value").c_str());
+            // Hidden rows (for example an unused hunger bar) have no reading.
+            if (labelRoot != NULL && !labelRoot->getInheritedVisible()) continue;
+            std::vector<std::string> labels;
+            HealthLabels(labelRoot, labels);
+            const std::string value = valueRoot != NULL && valueRoot->getInheritedVisible()
+                ? Widgets::Caption(valueRoot) : std::string();
+            if (labels.size() != 1 || Text::Clean(value).empty())
+            {
+                partial = true;
+                Log::Write("HUD: health " + anchor + " unavailable; labels=" +
+                           Text::Number(labels.size()) + ", value='" + value + "'.");
+                continue;
+            }
+            Log::Write("HUD: health " + anchor + " label='" + labels[0] +
+                       "' value='" + value + "'.");
+            Line line;
+            line.label = Text::Clean(labels[0]);
+            line.value = Text::Clean(value);
+            line.description = Description(Widgets::Find(medical, (anchor + "Tooltip").c_str()));
+            out.push_back(line);
+        }
+    }
+
     std::string Description(MyGUI::Widget* widget)
     {
         if (widget == NULL) return std::string();

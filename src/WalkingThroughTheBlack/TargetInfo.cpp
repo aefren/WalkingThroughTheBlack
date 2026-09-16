@@ -10,12 +10,10 @@
 #include "Modal.h"
 #include "Panels.h"
 #include "Ring.h"
-#include "SonarCategories.h"
 #include "Speech.h"
 #include "Text.h"
 #include "Widgets.h"
 
-#include <float.h>
 #include <string>
 #include <vector>
 #include <algorithm>
@@ -31,6 +29,7 @@ namespace
     bool g_open = false;
     bool g_borrowed = false;
     bool g_building = false;
+    unsigned g_pending = 0;
     unsigned g_loading = 0;
     unsigned g_generation = 0;
     hand g_target;
@@ -61,95 +60,12 @@ namespace
         Speech::Say(text, Speech::Interrupt, "target-info");
     }
 
-    std::string Number(float value)
-    {
-        return _finite(value) ? Text::Decimal(value, 0) : L10n::T("target.unknown");
-    }
-
-    std::string Health(float current, float maximum)
-    {
-        if (!_finite(current) || !_finite(maximum) || maximum <= 0.0f)
-            return L10n::T("target.unknown");
-        // Wounds may be negative. Do not turn them into unsigned values or
-        // hide them behind zero; they determine whether somebody can wake up.
-        return L10n::Format("target.health_value", Number(current), Number(maximum));
-    }
-
     void Add(const std::string& label, const std::string& value)
     {
         g_rows.push_back(L10n::Format("sheet.row", label,
             value.empty() ? L10n::T("target.unknown") : value));
         g_descriptions.push_back(std::string());
         Log::Write("TargetInfo: row " + Text::Number(g_rows.size()) + ": " + g_rows.back());
-    }
-
-    void Build(Character* character)
-    {
-        g_name = Text::Clean(character->getName());
-        if (g_name.empty()) g_name = L10n::T("sonar.unnamed");
-        CharStats* stats = character->getStats();
-        const std::string unknown = L10n::T("target.unknown");
-        const std::string faction = SonarCategories::CharacterFaction(character);
-        g_name = L10n::Format("character.details",
-            faction.empty() ? unknown : faction, g_name);
-        // Additive combat modifiers, with the environment included. The
-        // unarmed bonus is a different native calculation from weapon attack.
-        Add(L10n::T("target.attack"), stats != NULL
-            ? L10n::Format("target.combat_value", Number(stats->getMeleeAttack()),
-                Text::Signed(stats->hasWeapon() ? stats->skillBonusAttack_melee(true)
-                                               : stats->skillBonusAttack_unarmed(true))) : unknown);
-        // The Defense field is melee blocking, as in the native HUD, not the
-        // separate Dodge skill. Include the character's defensive mode.
-        Add(L10n::T("target.defense"), stats != NULL
-            ? L10n::Format("target.combat_value", Number(stats->getMeleeDefence_melee(true)),
-                Text::Signed(stats->skillBonusDefence(true))) : unknown);
-        Add(L10n::T("target.status"), SonarCategories::CharacterState(character));
-
-        MedicalSystem* medical = character->getMedical();
-        const float rating = medical != NULL ? medical->getOverallHealthRating() : -1.0f;
-        Add(L10n::T("target.health"), medical != NULL && _finite(rating)
-            ? L10n::Format("target.percent", Number(rating * 100.0f)) : unknown);
-        if (medical != NULL)
-        {
-            Add(L10n::T("target.blood"), Health(medical->blood, medical->getMaxBlood()));
-            // The native anatomy order, not a fixed human-only set of seven
-            // parts. Animals, different races and replacement limbs retain
-            // their own names and maximum health.
-            const int count = medical->getPartCount();
-            for (int i = 0; i < count; ++i)
-            {
-                MedicalSystem::HealthPartStatus* part =
-                    medical->getPart(static_cast<unsigned __int64>(i));
-                if (part == NULL)
-                {
-                    Add(L10n::Format("target.part", Text::Signed(i + 1)), unknown);
-                    continue;
-                }
-                GameData* data = part->getData();
-                const std::string name = data != NULL && !data->name.empty()
-                    ? data->name : L10n::Format("target.part", Text::Signed(i + 1));
-                const bool limb = part->whatAmI == MedicalSystem::HealthPartStatus::PART_ARM ||
-                                  part->whatAmI == MedicalSystem::HealthPartStatus::PART_LEG;
-                const LimbState state = limb ? part->getRobotLimbState() : LIMB_ORIGINAL;
-                std::string value;
-                if (state == LIMB_STUMP) value = L10n::T("target.missing");
-                else if (state == LIMB_CRUSHED) value = L10n::T("target.crushed");
-                else
-                {
-                    // getMedicalGUIData uses flesh - fleshStun for displayed
-                    // HP. maxHealth() includes the native race/limb capacity.
-                    value = Health(part->flesh - part->fleshStun, part->maxHealth());
-                    if (state == LIMB_REPLACED)
-                        value = L10n::Format("target.prosthetic", value);
-                }
-                Add(name, value);
-                Log::Write("TargetInfo: anatomy " + Text::Signed(i) +
-                    ", flesh=" + Text::Decimal(part->flesh, 3) +
-                    ", stun=" + Text::Decimal(part->fleshStun, 3) +
-                    ", max=" + Text::Decimal(part->maxHealth(), 3) + ".");
-            }
-        }
-        Add(L10n::T("target.faction"), faction);
     }
 
     struct BuildingRow
@@ -163,13 +79,11 @@ namespace
         return a.top != b.top ? a.top < b.top : a.left < b.left;
     }
 
-    void ReadBuildingPanel(Building* building, DatapanelGUI* panel)
+    void ReadNativePanel(DatapanelGUI* panel)
     {
         if (panel == NULL || !Same(panel->getObject(), g_target))
-            throw std::runtime_error("building panel owner mismatch");
+            throw std::runtime_error("native panel owner mismatch");
         const int category = panel->getCurrentCategory();
-        // The real owner fills its own panel, including the folded extension.
-        building->getGUIData(panel, category);
         Panels::Lines descriptions;
         Panels::ReadCurrent(panel, descriptions);
         std::vector<BuildingRow> rows;
@@ -185,7 +99,7 @@ namespace
             {
                 MyGUI::Widget* widget = w == -2 ? line->w1 :
                     (w == -1 ? line->w2 : line->getWidget(w));
-                if (widget == NULL) continue;
+                if (widget == NULL || !widget->getInheritedVisible()) continue;
                 if (anchor == NULL) anchor = widget;
                 const std::string text = Text::Clean(Widgets::Caption(widget));
                 if (!text.empty() && std::find(pieces.begin(), pieces.end(), text) == pieces.end())
@@ -211,22 +125,86 @@ namespace
         {
             g_rows.push_back(rows[i].text);
             g_descriptions.push_back(rows[i].description);
-            Log::Write("TargetInfo: building row " + rows[i].text);
+            Log::Write("TargetInfo: native row " + rows[i].text);
         }
     }
 
-    void BuildBuilding(Building* building)
+    void BuildSnapshot()
     {
-        g_name = Text::Clean(building->getName());
-        if (g_name.empty()) g_name = L10n::T("sonar.unnamed");
-        ReadBuildingPanel(building, ::gui->mainbar->getDatapanel("StatsText"));
-        // MedicalDatapanel derives from DatapanelGUI at offset zero (native
-        // constructor/vtable verified in Steam 1.0.65); the SDK only forwards it.
-        ReadBuildingPanel(building,
-            reinterpret_cast<DatapanelGUI*>(::gui->mainbar->getMedicalPanel()));
-        ReadBuildingPanel(building, ::gui->mainbar->getDatapanel("StateText"));
-        ReadBuildingPanel(building, ::gui->mainbar->getDatapanel("ExtendedStatsText"));
-        if (g_rows.empty()) Add(L10n::T("target.status"), L10n::T("target.unknown"));
+        MainBarGUI* mainbar = ::gui->mainbar;
+        // NameText contains both the actual name and Kenshi's faction, including
+        // factions excluded from the sonar's relationship classification.
+        ReadNativePanel(mainbar->getDatapanel("NameText"));
+        g_name.clear();
+        for (size_t i = 0; i < g_rows.size(); ++i)
+            g_name = g_name.empty() ? g_rows[i] :
+                L10n::Format("sheet.append", g_name, g_rows[i]);
+        bool partial = g_name.empty();
+        if (partial) g_name = L10n::T("sonar.unnamed");
+        g_rows.clear();
+        g_descriptions.clear();
+        MyGUI::Widget* status = Widgets::Find(mainbar->mMainWidget, "HealthText");
+        const std::string state = status != NULL && status->getInheritedVisible()
+            ? Text::Clean(Widgets::Caption(status)) : std::string();
+        if (!state.empty())
+        {
+            g_rows.push_back(state);
+            g_descriptions.push_back(Panels::Description(status));
+        }
+        else partial = true;
+        ReadNativePanel(mainbar->getDatapanel("StateText"));
+        ReadNativePanel(mainbar->getDatapanel("StatsText"));
+        ReadNativePanel(mainbar->getDatapanel("ExtendedStatsText"));
+        DatapanelGUI* medical = reinterpret_cast<DatapanelGUI*>(mainbar->getMedicalPanel());
+        if (medical == NULL || !Same(medical->getObject(), g_target))
+            throw std::runtime_error("medical panel owner mismatch");
+        Panels::Lines bars;
+        Panels::ReadHealthBars(Widgets::Find(mainbar->mMainWidget, "MedicalPanel"), bars, partial);
+        for (size_t i = 0; i < bars.size(); ++i)
+        {
+            Add(bars[i].label, bars[i].value);
+            g_descriptions.back() = bars[i].description;
+        }
+        Building* building = g_target.getBuilding();
+        Inventory* inventory = building != NULL ? building->getInventory() : NULL;
+        InventoryGUI* window = inventory != NULL ? inventory->getInventoryGUI() : NULL;
+        // A previous resource window can remain visible when selecting a house.
+        // Never attach its output to the new HUD owner.
+        if (window != NULL && window->isVisible() &&
+            window->getInventory() == inventory && window->getCallbackObject() == building)
+        {
+            MyGUI::Widget* root = window->getWidget();
+            MyGUI::Widget* title = Widgets::Find(root, "OutputTitleText");
+            MyGUI::Widget* product = Widgets::Find(root, "OutputText");
+            if (title != NULL && product != NULL && title->getInheritedVisible() &&
+                product->getInheritedVisible())
+            {
+                const std::string label = Text::Clean(Widgets::Caption(title));
+                const std::string value = Text::Clean(Widgets::Caption(product));
+                if (!label.empty() && !value.empty()) Add(label, value);
+                else partial = true;
+                MyGUI::Widget* progress = Widgets::Find(root, "OutputProgressBar");
+                if (progress != NULL && progress->getInheritedVisible() &&
+                    progress->getTypeName() == "ProgressBar")
+                {
+                    MyGUI::ProgressBar* bar = static_cast<MyGUI::ProgressBar*>(progress);
+                    const size_t range = bar->getProgressRange();
+                    const size_t position = bar->getProgressPosition();
+                    if (range != 0 && position <= range)
+                        Add(L10n::T("target.production_progress"),
+                            L10n::Format("target.percent", Text::Decimal(
+                                100.0f * static_cast<float>(position) / static_cast<float>(range), 0)));
+                    else partial = true;
+                }
+            }
+        }
+        if (partial)
+        {
+            g_rows.push_back(L10n::T("target.partial"));
+            g_descriptions.push_back(std::string());
+        }
+        for (size_t i = 0; i < g_rows.size(); ++i)
+            Log::Write("TargetInfo: snapshot row " + Text::Number(i + 1) + ": " + g_rows[i]);
     }
 
     void Announce()
@@ -239,6 +217,7 @@ namespace
     {
         if (!g_open) return;
         g_open = false;
+        g_pending = 0;
         if (!g_borrowed) Modal::Leave(code);
         g_borrowed = false;
         g_rows.clear();
@@ -280,6 +259,16 @@ namespace TargetInfo
             {
                 Close(0);
                 Say(L10n::T("target.unavailable"));
+                return;
+            }
+            if (g_pending != 0 && --g_pending == 0)
+            {
+                const unsigned generation = g_generation;
+                BuildSnapshot();
+                if (generation != g_generation || !Ready() || !g_open ||
+                    !Same(::gui->getSelectedObject(), g_target))
+                    throw std::runtime_error("world changed during snapshot");
+                Announce();
             }
         }
         catch (...) { Close(0); Say(L10n::T("target.unavailable")); }
@@ -333,23 +322,14 @@ namespace TargetInfo
             g_target = expected;
             building = expected.getBuilding();
             g_building = building != NULL;
-            if (g_building) BuildBuilding(building);
-            else
-            {
-                character = expected.getCharacter();
-                if (character == NULL || !character->isValid())
-                    throw std::runtime_error("character disappeared after selection");
-                Build(character);
-            }
-            if (generation != g_generation || !Ready() ||
-                !Same(::gui->getSelectedObject(), expected))
-                throw std::runtime_error("world changed during snapshot");
+            // MainBar's hook runs inside the native UI update. Allow a full
+            // intervening update so the medical overlay also has the new owner.
+            g_pending = 2;
             g_index = 0;
             g_borrowed = borrowed;
             g_open = true;
             Log::Write("TargetInfo: opened [" + target.toString() +
                 "], borrowed=" + (borrowed ? "yes" : "no") + ".");
-            Announce();
         }
         catch (...)
         {
@@ -379,7 +359,7 @@ namespace TargetInfo
                 Say(L10n::T("target.closed"));
                 return;
             }
-            if (control || alt) return;
+            if (control || alt || g_pending != 0) return;
             if (verb == Keys::Describe)
             {
                 Say(g_index > 0 && !g_descriptions[g_index - 1].empty()

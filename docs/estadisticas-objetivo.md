@@ -1,5 +1,15 @@
 # Estadísticas del objetivo — 9 sep 2026
 
+## Investigación de fidelidad al HUD — 16 sep 2026
+
+Las capturas de personajes, recurso de cobre y choza muestran diferencias de
+valores, etiquetas y cobertura frente a Mayús+V. La investigación del ejecutable
+y de los layouts identifica las fuentes nativas y el cambio necesario en el
+lector. Véase [correspondencia con el HUD](estadisticas-objetivo-fidelidad.md).
+Corrección implementada: captions nativos, barras compartidas con H y salida
+validada por dueño. 109 comprobaciones de Mayús+V y 60 de H por idioma pasan
+con frontera simulada. Pendiente confirmación con NVDA; detalles en el documento enlazado.
+
 ## Selección visual y edificios — 14 sep 2026, funcionamiento confirmado
 
 Mayús+V solicita ahora `PlayerInterface::selectObject(object, false)`, el punto
