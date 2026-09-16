@@ -339,6 +339,27 @@ namespace
         g_pauseWatching = true;
     }
 
+    void OpenProspecting(MainBarGUI* mainbar)
+    {
+        if (!CanExplore(mainbar)) return;
+        MyGUI::Widget* button = mainbar != NULL ?
+            Widgets::Find(mainbar->mMainWidget, "OrdersProspectButton") : NULL;
+        if (button == NULL || button->getTypeName() != "Button" ||
+            !button->getVisible() || !button->getInheritedVisible() ||
+            !button->getEnabled() || !button->getInheritedEnabled())
+        {
+            Log::Write("Prospecting: native orders button unavailable.");
+            Speech::Say(L10n::T("ui.unavailable"), Speech::Interrupt, "prospecting");
+            return;
+        }
+        // Let Kenshi choose the actor, skill, delay and result. Do not call
+        // showT with fabricated inputs or pause while its survey is pending.
+        Log::Write("Prospecting: requesting native OrdersProspectButton click.");
+        button->_riseMouseButtonClick();
+        // The callback may rebuild the UI. No borrowed widget is read here.
+        Speech::Say(L10n::T("prospect.requested"), Speech::Interrupt, "prospecting");
+    }
+
     void Handle(Keys::Action action, MainBarGUI* mainbar)
     {
         switch (action)
@@ -377,6 +398,7 @@ namespace
         case Keys::Research:        MapAccess::OpenResearch(); break;
         case Keys::Squad:           MapAccess::OpenSquads(); break;
         case Keys::Map:             MapAccess::Open(); break;
+        case Keys::Prospect:        OpenProspecting(mainbar); break;
         case Keys::Build:           BuildAccess::Open(mainbar); break;
         default: break;
         }
@@ -449,7 +471,7 @@ namespace
         // OIS still supplies the presses to menus and the world cursor.
         for (int code = 0; code < 256; ++code)
         {
-            if (Keys::IsWorldKey(code) || Keys::IsMapOpenKey(code) || Keys::IsSquadOpenKey(code) || Keys::IsResearchOpenKey(code) || Keys::IsBuildOpenKey(code))
+            if (Keys::IsWorldKey(code) || Keys::IsMapOpenKey(code) || Keys::IsProspectOpenKey(code) || Keys::IsSquadOpenKey(code) || Keys::IsResearchOpenKey(code) || Keys::IsBuildOpenKey(code))
             {
                 ::key->unbind(code, InputHandler::GLOBAL);
                 ++blocked;

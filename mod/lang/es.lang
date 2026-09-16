@@ -77,6 +77,9 @@ environment.gas = gas
 environment.unavailable = Clima no disponible
 
 screen.pause = Menú de pausa
+screen.prospecting = Prospección
+prospect.requested = Prospección solicitada.
+prospect.guide = {0} leen controles; {1} cambian de sección; {2} activa. El mapa de recursos aún no se describe.
 screen.saveload = Guardar y cargar partidas
 role.save = partida guardada
 saveload.games = Partidas guardadas

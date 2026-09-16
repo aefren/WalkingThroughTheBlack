@@ -19,6 +19,7 @@
 #include <Windows.h>
 
 #include <cctype>
+#include <algorithm>
 #include <list>
 #include <set>
 #include <string>
@@ -274,6 +275,87 @@ namespace
         }
     }
 
+    bool ProspectWidgetVisible(MyGUI::Widget* widget)
+    {
+        return widget != NULL && widget->getVisible() && widget->getInheritedVisible();
+    }
+
+    bool ProspectRowBefore(const Widgets::Item& left, const Widgets::Item& right)
+    {
+        return left.widget->getAbsoluteTop() < right.widget->getAbsoluteTop();
+    }
+
+    void ReadProspecting(Widgets::List& items, Widgets::Sections& sections)
+    {
+        Widgets::List next;
+        Widgets::Sections groups;
+        if (!ProspectWidgetVisible(g_root)) { items.clear(); sections.clear(); return; }
+        Widgets::Section overview;
+        overview.name = Widgets::CaptionBySuffix(g_root, "lbOverview");
+        // Scan each native datapanel independently. Their labels and values
+        // overlap geometrically, but the two columns must never be merged.
+        const char* panels[] = {"OverviewDatapanel1", "OverviewDatapanel2"};
+        for (size_t p = 0; p < 2; ++p)
+        {
+            MyGUI::Widget* panel = Widgets::Find(g_root, panels[p]);
+            if (!ProspectWidgetVisible(panel)) continue;
+            Widgets::List rows;
+            Widgets::Sections unused;
+            Widgets::Scan(panel, rows, unused);
+            const size_t first = next.size();
+            for (size_t i = 0; i < rows.size(); ++i)
+            {
+                Widgets::Item row = rows[i];
+                if (!ProspectWidgetVisible(row.widget)) continue;
+                row.section = 0;
+                row.actionable = false;
+                row.control = Widgets::ControlNone;
+                row.role = "role.text";
+                // Native environment continuations have a blank label. Keep
+                // them with Environment, never with the other column's skill.
+                if (row.label.find_first_not_of(" \t\r\n") == std::string::npos && next.size() > first)
+                    next.back().value = Join(next.back().value, row.value);
+                else next.push_back(row);
+            }
+        }
+        overview.count = next.size();
+        if (overview.count != 0) groups.push_back(overview);
+
+        Widgets::Section resources;
+        resources.first = next.size();
+        resources.name = Widgets::CaptionBySuffix(g_root, "lbResources");
+        MyGUI::Widget* list = Widgets::Find(g_root, "ResourcesList");
+        Widgets::List resourceRows;
+        if (ProspectWidgetVisible(list))
+        {
+            for (size_t i = 0; i < list->getChildCount(); ++i)
+            {
+                MyGUI::Widget* nativeRow = list->getChildAt(i);
+                MyGUI::Widget* button = Widgets::Find(nativeRow, "CheckboxButton");
+                MyGUI::Widget* value = Widgets::Find(nativeRow, "ValueText");
+                if (!ProspectWidgetVisible(button) || button->getTypeName() != "Button") continue;
+                Widgets::Item row;
+                row.widget = button;
+                row.label = Widgets::Caption(button);
+                row.value = ProspectWidgetVisible(value) ? Widgets::Caption(value) : L10n::T("ui.unavailable");
+                row.role = "role.button";
+                row.control = Widgets::ControlButton;
+                row.actionable = true;
+                row.enabled = button->getEnabled() && button->getInheritedEnabled();
+                row.state = L10n::T(static_cast<MyGUI::Button*>(button)->getStateSelected()
+                    ? "state.selected" : "state.not_selected");
+                row.section = groups.size();
+                resourceRows.push_back(row);
+            }
+        }
+        std::stable_sort(resourceRows.begin(), resourceRows.end(), ProspectRowBefore);
+        next.insert(next.end(), resourceRows.begin(), resourceRows.end());
+        resources.count = resourceRows.size();
+        if (resources.count != 0) groups.push_back(resources);
+        items.swap(next);
+        sections.swap(groups);
+    }
+
     void Rescan()
     {
         MyGUI::Widget* previous = (g_index < g_items.size()) ? g_items[g_index].widget : 0;
@@ -289,6 +371,8 @@ namespace
             Options::Scan(static_cast<OptionsWindow*>(screen->visibilityContext), g_items, g_sections);
         else if (screen != 0 && screen->profile == Cursor::SaveLoadMenu)
             SaveLoad::Scan(g_root, g_items, g_sections);
+        else if (screen != 0 && screen->profile == Cursor::ProspectingMenu)
+            ReadProspecting(g_items, g_sections);
         else
             Widgets::Scan(g_root, g_items, g_sections);
 
@@ -369,7 +453,8 @@ namespace
         //
         // Only with the screen name -- on arrival and when the player asks
         // where they are -- never on every step.
-        if (withScreenName && screen != 0 && screen->backWidget != 0)
+        if (withScreenName && screen != 0 &&
+            (screen->backWidget != 0 || screen->profile == Cursor::ProspectingMenu))
         {
             const std::string key = Keys::KeyFor(Keys::Back);
             if (!key.empty())
@@ -386,6 +471,11 @@ namespace
             text += ". " + L10n::Format("options.help",
                 Keys::KeyFor(Keys::SectionPrevious), Keys::KeyFor(Keys::SectionNext),
                 Keys::KeyFor(Keys::Describe));
+        if (withScreenName && screen != 0 && screen->profile == Cursor::ProspectingMenu)
+            text += ". " + L10n::Format("prospect.guide",
+                Keys::KeyFor(Keys::Previous) + "/" + Keys::KeyFor(Keys::Next),
+                Keys::KeyFor(Keys::SectionPrevious) + "/" + Keys::KeyFor(Keys::SectionNext),
+                Keys::KeyFor(Keys::Activate));
         if (withScreenName && screen != 0 && screen->profile == Cursor::SaveLoadMenu)
             text += ". " + L10n::Format("saveload.help",
                 Keys::KeyFor(Keys::SectionPrevious), Keys::KeyFor(Keys::SectionNext),
@@ -669,6 +759,14 @@ namespace
 
     void Activate()
     {
+        Screen* current = ScreenFor(g_root);
+        if (current != NULL && current->profile == Cursor::ProspectingMenu)
+        {
+            // Re-read the native selection and enabled state before dispatch.
+            MyGUI::Widget* expected = g_index < g_items.size() ? g_items[g_index].widget : NULL;
+            Rescan();
+            if (g_index >= g_items.size() || g_items[g_index].widget != expected) return;
+        }
         if (g_index >= g_items.size())
         {
             return;
@@ -784,6 +882,16 @@ namespace
     void Back()
     {
         Screen* screen = ScreenFor(g_root);
+        if (screen != NULL && screen->profile == Cursor::ProspectingMenu &&
+            screen->root->getTypeName() == "Window")
+        {
+            // Kenshi_WindowCX's close button raises this exact native event.
+            // The game owns hiding and any other cleanup; do not hide our copy.
+            MyGUI::Window* window = static_cast<MyGUI::Window*>(screen->root);
+            Log::Write("Prospecting: native close requested.");
+            window->eventWindowButtonPressed(window, "close");
+            return;
+        }
         if (screen != NULL && screen->profile == Cursor::Confirmation)
         {
             MessageBoxManager::hideMessageBox(false);
@@ -932,6 +1040,25 @@ namespace
     // has actually lived so far -- a value on the wrong widget, a row that did
     // not pair, a button with no caption. This turns "it says difficulty and
     // stops" into a list somebody can read.
+    void DumpProspectingTree(MyGUI::Widget* widget, unsigned depth, unsigned& remaining)
+    {
+        if (widget == NULL || depth > 24 || remaining == 0) return;
+        --remaining;
+        Log::Write("Prospecting: tree " + Text::Number(depth) + " " +
+            widget->getTypeName() + " " + widget->getName() +
+            " visible=" + (widget->getVisible() && widget->getInheritedVisible() ? "1" : "0") +
+            " own_visible=" + (widget->getVisible() ? "1" : "0") +
+            " inherited_visible=" + (widget->getInheritedVisible() ? "1" : "0") +
+            " enabled=" + (widget->getInheritedEnabled() ? "1" : "0") +
+            " x=" + Text::Number(widget->getAbsoluteLeft()) +
+            " y=" + Text::Number(widget->getAbsoluteTop()) +
+            " w=" + Text::Number(widget->getWidth()) +
+            " h=" + Text::Number(widget->getHeight()) +
+            " caption='" + Widgets::Caption(widget) + "'");
+        for (size_t i = 0; i < widget->getChildCount() && remaining != 0; ++i)
+            DumpProspectingTree(widget->getChildAt(i), depth + 1, remaining);
+    }
+
     void LogScreen(Screen* screen)
     {
         if (!Config::LogScreens() || screen == 0)
@@ -941,6 +1068,12 @@ namespace
 
         try
         {
+            if (screen->profile == Cursor::ProspectingMenu)
+            {
+                unsigned remaining = 1024;
+                DumpProspectingTree(screen->root, 0, remaining);
+                if (remaining == 0) Log::Write("Prospecting: tree dump reached its limit.");
+            }
             Log::Write("--- screen: " +
                        (!ScreenName(screen).empty() ? ScreenName(screen) : std::string("(unnamed)")) +
                        ", " + Text::Number(g_items.size()) + " items in " +
@@ -1010,6 +1143,40 @@ namespace
             if (screen->profile != Cursor::Generic) screen->releaseKeys = true;
             Log::Write("Cursor: now following " +
                        (!screen->screenKey.empty() ? screen->screenKey : std::string("a rendered window")) + ".");
+        }
+    }
+
+    bool ProspectingVisible(void* context)
+    {
+        MyGUI::Widget* root = static_cast<MyGUI::Widget*>(context);
+        // The installed MyGUI can report inherited visibility for a hidden
+        // root. Its own flag is also required, both on discovery and after
+        // native close. Cursor's unlinker removes this borrowed context with
+        // its registered root before any subsequent visibility query.
+        return root != NULL && root->getVisible() && root->getInheritedVisible();
+    }
+
+    void DiscoverProspecting()
+    {
+        MyGUI::Gui* gui = MyGUI::Gui::getInstancePtr();
+        if (gui == NULL) return;
+        MyGUI::EnumeratorWidgetPtr roots = gui->getEnumerator();
+        while (roots.next())
+        {
+            MyGUI::Widget* root = roots.current();
+            if (root->getTypeName() != "Window" || !ProspectingVisible(root) ||
+                ScreenFor(root) != NULL) continue;
+            // Four identities from the installed layout, independent of its
+            // translated title. No singleton, SDK offset or constructor hook.
+            if (Widgets::Find(root, "ResourcesList") == NULL ||
+                Widgets::Find(root, "OverviewDatapanel1") == NULL ||
+                Widgets::Find(root, "OverviewDatapanel2") == NULL ||
+                Widgets::Find(root, "CameraMarker") == NULL) continue;
+            Cursor::Register(root, "screen.prospecting", 0, 60, true, 0,
+                ProspectingVisible, root, std::string(), 0, 0, Cursor::ProspectingMenu);
+            Log::Write("Prospecting: discovered visible native window '" + root->getName() + "'.");
+            // Register may create the catcher, invalidating this enumerator.
+            return;
         }
     }
 
@@ -1125,6 +1292,7 @@ namespace
             }
 
             DiscoverPauseMenu();
+            DiscoverProspecting();
             if (!foreground && (Options::NumericEditing() || SaveLoad::Editing())) StopEditing(false, false);
             if (!Options::KeysDown()) SaveLoad::RestoreEdit();
             Screen* screen = BestVisibleScreen();

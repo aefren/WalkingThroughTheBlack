@@ -75,6 +75,18 @@ Dialogue content are not adapted yet. The player confirms the menu works; the
 reviewed log shows no errors or speech failures. Scope and remaining checks:
 [Management, Faction and AI](docs/map-faccion-ia.md).
 
+### Prospecting
+
+**P** requests prospecting through Kenshi's original HUD button. The native
+results window stays visible and receives the spoken cursor when it appears.
+Up/down read rows; Page Up/Page Down switch between Overview and Resources.
+Each resource includes its value and selection state. Enter presses its native
+button and refreshes the selection; Backspace closes through the game's own
+close event. Opening, row grouping, resource selection, closing and reopening
+are player-confirmed with NVDA and the reviewed log shows no related errors or
+speech failures. The resource map is not yet described spatially. The shortcut
+is configurable as `key_prospect`.
+
 ### Research
 
 **T** opens the native Research window and its spoken menu together. Left/right

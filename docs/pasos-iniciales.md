@@ -1,5 +1,24 @@
 # Pasos iniciales — mod de accesibilidad para Kenshi
 
+**Prospección accesible (17 sep 2026, funcionamiento confirmado; commit autorizado).**
+Apertura nativa confirmada por capturas/log. Lector en dos secciones: columnas
+del resumen separadas, Ambiente unido y recursos con cifra/selección. Intro usa
+el botón nativo. Cinco aperturas, cuatro cierres y cambios Cobre/Agua/Cobre sin
+errores; el jugador confirma funcionamiento y solicita el commit. 19 comprobaciones
+del lector y 20 de teclas con frontera simulada. Mapa aún sin descripción espacial.
+[Detalles](prospeccion.md).
+
+**Prospección: corrección de visibilidad (17 sep 2026, pendiente NVDA/visual).**
+El lector entraba al cargar en una ventana oculta, sin pulsación de P. Se exige
+visibilidad propia y heredada al detectar y seguir la ventana; el log distingue
+ambas. Falta repetir carga, apertura, cierre y reapertura. [Detalles](prospeccion.md).
+
+**P: primera apertura de prospección (17 sep 2026, pendiente NVDA/visual).**
+Solicita el botón nativo PROSPECTAR con key_prospect=p. La ventana del juego
+permanece visible y se incorpora al lector genérico; Retroceso pide su cierre
+nativo. Log de árbol y controles para evaluar el contenido real. Mapa aún sin
+descripción accesible. Sin hooks ni offsets nuevos. [Detalles](prospeccion.md).
+
 **Importar personaje: archivos y carpetas accesibles (17 sep 2026, funcionamiento confirmado).**
 ListFiles y ButtonUp quedaban fuera del lector por carecer de texto primario.
 Etiquetas L10n limitadas al diálogo nativo permiten acceder sin selección previa;

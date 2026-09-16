@@ -50,6 +50,43 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Prospección accesible (17 sep 2026, funcionamiento confirmado; commit autorizado).**
+Capturas/log confirman apertura nativa tras P. El lector separa ambos
+datapanels, une Ambiente y empareja cada botón de recurso con su cifra y estado
+seleccionado; dos secciones, seis y cinco filas. Intro revalida
+y pulsa el botón nativo, luego relee; cierre y visibilidad corregida conservados.
+Log 03:05–03:15: cinco aperturas, cuatro cierres con teclado restaurado y selección
+Cobre/Agua/Cobre; captura final coincide con las cinco cifras y el mapa cambia.
+Sin excepciones ni fallos de voz. 19 comprobaciones del lector y 20 de teclas con
+frontera simulada pasan. Mapa espacial aún sin adaptación. Sin hooks/offsets nuevos.
+El jugador confirma funcionamiento y solicita el commit; no valida cada escenario
+por separado. Evidencia y límites: docs/prospeccion.md.
+Release x64 v100 /W4 /WX sin errores/avisos e instalada mediante dev-install;
+DLL/español verificados y 24 archivos protegidos conservados.
+
+**Prospección: ventana oculta confundida con abierta (17 sep 2026, corrección pendiente NVDA).**
+Log 02:34:40: Cursor entra al cargar sin solicitud de P; raíz con visibilidad
+heredada, descendientes ocultos y cero elementos. Captura sin ventana visible.
+Detección y seguimiento exigen ahora getVisible y getInheritedVisible mediante
+visibilityTest; el cierre nativo deja de retener al lector. Log separa ambos
+estados. Pendiente cargar sin P, apertura real, cierre y reapertura; sin commit.
+Release x64 v100 /W4 /WX sin errores/avisos e instalada por dev-install;
+DLL/español verificados y 24 archivos protegidos conservados.
+Evidencia y límites: docs/prospeccion.md.
+
+**P: primera apertura de prospección (17 sep 2026, pendiente NVDA/visual).**
+Controles instalados sin asignación de prospección ni uso de P; key_prospect=p
+solicita el botón nativo OrdersProspectButton. Al aparecer, la ventana original
+se reconoce por cuatro controles del layout y recibe Cursor con protección de
+teclado y widgets destruidos. Retroceso emite el evento nativo close; lectura y
+secciones genéricas, sin interpretación del mapa. Volcado de árbol con captions,
+estados y geometría. Sin hooks ni offsets nuevos; pausa nativa conservada.
+Falta comprobar apertura, lectura, cierre y contenido real. Sin commit.
+Release x64 v100 /W4 /WX compilada e instalada mediante dev-install; DLL/español
+verificados y 24 archivos protegidos conservados. 20 comprobaciones de teclas
+pasan; no ejecutan widgets ni callbacks de Kenshi. Tres claves bilingües.
+Detalles: docs/prospeccion.md.
+
 **Importar personaje: archivos y carpetas accesibles (17 sep 2026, funcionamiento confirmado).**
 ListFiles y ButtonUp quedaban fuera del lector por carecer de texto primario.
 Etiquetas L10n limitadas al diálogo nativo permiten acceder sin selección previa;
