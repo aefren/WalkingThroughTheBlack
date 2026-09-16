@@ -343,6 +343,9 @@ states still need specific in-game verification.
 
 - 1–9: select that squad character and announce name and status. 0 selects the
   tenth. Press the same number twice to retain Kenshi's camera-focus behaviour.
+- Shift+1–0: toggle that character in the native selection. Briefly announces
+  their name, selected/deselected state and total selected. Kenshi retains the last
+  selected character if you try to remove them.
 - S: selected character name, current status and goal.
 - H: hunger and health by body part.
 - Shift+T: day, time, money and the weather at your selected character's location.

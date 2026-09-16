@@ -1,5 +1,51 @@
 # Accesibilidad del menú de escuadrones
 
+## Mayús+número: selección múltiple (16 sep 2026, funcionamiento confirmado)
+
+Kenshi ya ejecuta la selección múltiple con Mayús+1–0. Se añade su anuncio:
+«Edden seleccionado. Total: 2» o «Edden deseleccionado. Total: 1», sin salud,
+tareas ni lista de nombres. El resultado se consulta en el siguiente HUD; no se
+envía otra orden ni se cambia la selección desde el mod. El último personaje
+permanece seleccionado si Kenshi rechaza retirarlo; se anuncia su estado real.
+Los números sin modificadores conservan su lectura y el enfoque de cámara.
+
+ObserveWorldKey sigue los comandos nativos select_0–select_9 y sus asignaciones,
+incluida la alternativa sin modificador cuando la máscara acepta Mayús. Una
+asignación explícita de Mayús tiene prioridad. Ctrl/Alt quedan excluidos.
+Se conservan solo identidad completa de personaje, escuadrón e índice entre
+fotogramas; cambios de posición, identidad, escuadrón, carga, foco o acceso al
+mundo descartan el aviso. Un índice vacío no habla. Varios avisos modificados
+en el mismo fotograma conservan solo el último y su total real; seleccionar
+todos o cambiar escuadrón reemplaza ese pendiente.
+
+El total procede de selectedCharacters.size(), incluyendo personajes
+seleccionados de otros escuadrones sin resolverlos ni cargarlos. isObjectSelected determina el estado del
+personaje nombrado. No se deduce del personaje principal del HUD. El flanco OIS
+y las guardas de ventanas de Hud ya existentes atienden ambos Mayús y evitan
+repetir al mantener la tecla. El log registra índice, identidades, estado y total.
+
+Contraste estático en Steam 1.0.65: InputHandler::keyDownEvent 0x360ad0 admite
+la alternativa por máscara; initialise registra select_0–select_9 con 0x100.
+GameWorld::processKeys 0x7875c0 transmite shift a selectPlayerCharacter 0x7f8510,
+que usa el orden del escuadrón actual. _selectPlayerCharacter 0x7f83c0 conserva
+el grupo con modificador y alterna pertenencia, salvo el último seleccionado.
+El log del jugador de 17:50:09–17:50:21 confirma números simples para Anton,
+Nikki, letal y Alfredin; no demuestra selección múltiple ni registra sus miembros.
+
+147 comprobaciones por idioma pasan con la frontera de juego/voz simulada del
+arnés local build/squad-check. Cubren adición, retirada, último seleccionado,
+total entre escuadrones, décimo puesto, máscaras, conflictos, ausencia de índice,
+reordenación, cambio de identidad, carga, foco, controles suspendidos y regresiones
+de Squad. No prueban OIS ni la selección ejecutada en una partida real.
+El 16 sep el jugador confirma que funciona bien y autoriza el commit. No detalla
+por separado adición, retirada, último seleccionado, órdenes al grupo, cambios
+de escuadrón ni cargas; la confirmación no se extiende a cada escenario individual.
+
+Release x64 v100 /W4 /WX compilada sin errores ni avisos e instalada mediante
+tools/dev-install.ps1. DLL y español coinciden por SHA-256; los 18 archivos
+protegidos de configuración y marcadores conservan sus hashes. DLL instalada:
+DEFED2CDADE25412E4A0C0C2AE08DF3E6CBEAD8623AF3BE4C9083D62DDCA6436.
+
 ## Integración con M (14 sep 2026, funcionamiento confirmado)
 
 Mayús+S abre mediante MapAccess y conserva el cierre directo de la ventana.

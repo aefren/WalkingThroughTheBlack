@@ -108,6 +108,8 @@ namespace
         { "squad.current", "Squad: {0}. Members: {1}" },
         { "squad.selected_all", "All {0} characters in {1} selected" },
         { "squad.selected_count", "Selected {0} of {1} characters in {2}" },
+        { "squad.member_selected", "{0} selected. Total: {1}" },
+        { "squad.member_deselected", "{0} deselected. Total: {1}" },
         { "squad.selection_empty", "No characters in {0}" },
         { "squad.selection_unavailable", "Squad selection is not available" },
         { "squad.members", "Members" },

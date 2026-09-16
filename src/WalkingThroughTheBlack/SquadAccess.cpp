@@ -43,6 +43,8 @@ namespace
     bool g_returnToTabs = false;
     unsigned g_loading = 0;
     unsigned g_worldSelectionPending = 0;
+    std::string g_worldMember, g_worldSquad;
+    int g_worldSlot = -1;
     bool g_barrier[256] = {false};
     enum Transfer { NoTransfer, Move, Exchange };
     Transfer g_transfer = NoTransfer;
@@ -678,19 +680,52 @@ namespace SquadAccess
         const int binding = code | (shift ? InputHandler::SHIFT_MASK : 0) |
             (control ? InputHandler::CTRL_MASK : 0) | (alt ? InputHandler::ALT_MASK : 0);
         // getBoundCommand is unsafe for unbound keys. Read without inserting.
-        if (::key->map.find(binding) == ::key->map.end()) return false;
-        const InputHandler::Command* command = ::key->map.find(binding)->second;
+        int lookup = binding;
+        const bool fallback = ::key->map.find(binding) == ::key->map.end();
+        if (fallback && shift && !control && !alt) lookup = code;
+        if (::key->map.find(lookup) == ::key->map.end()) return false;
+        const InputHandler::Command* command = ::key->map.find(lookup)->second;
         if (command == NULL || command->gameMode != InputHandler::GLOBAL) return false;
+        // Native numeric commands accept SHIFT through their masks, even when
+        // controls.cfg only names the plain number. Never dispatch them twice.
+        if (command->name.size() == 8 && command->name.compare(0, 7, "select_") == 0 &&
+            command->name[7] >= '0' && command->name[7] <= '9')
+        {
+            g_worldSlot = -1;
+            if (!shift || control || alt || !::key->controlEnabled ||
+                ::key->gameMode != InputHandler::GLOBAL ||
+                (fallback && (command->masks & InputHandler::SHIFT_MASK) == 0)) return false;
+            g_worldSelectionPending = 0;
+            try
+            {
+                if (::ou == NULL || ::ou->player == NULL) return true;
+                Platoon* platoon = ::ou->player->getCurrentPlatoon();
+                ActivePlatoon* active = platoon != NULL ? platoon->getActivePlatoon() : NULL;
+                if (active == NULL || active->me != platoon || !active->isPlayer) return true;
+                Rows members; ReadMembers(active, members);
+                const int slot = command->name[7] - '0';
+                if (static_cast<size_t>(slot) >= members.size()) return true;
+                g_worldMember = members[slot].id;
+                g_worldSquad = platoon->getPlatoonStringID();
+                g_worldSlot = slot;
+            }
+            catch (...) { Log::Write("Squad: modified selection member unavailable."); }
+            return true;
+        }
+        if (fallback) return false;
         if (command->name == "change_squad") g_worldSelectionPending |= 1;
         else if (command->name == "select_all") g_worldSelectionPending |= 2;
         else return false;
+        g_worldSlot = -1;
         return true;
     }
     void WorldTick(bool eligible)
     {
         const unsigned pending = g_worldSelectionPending;
+        const int slot = g_worldSlot;
         g_worldSelectionPending = 0;
-        if (pending == 0 || !eligible || g_loading != 0 || g_open) return;
+        g_worldSlot = -1;
+        if ((pending == 0 && slot < 0) || !eligible || g_loading != 0 || g_open) return;
         try
         {
             if (::ou == NULL || ::ou->player == NULL) return;
@@ -699,10 +734,29 @@ namespace SquadAccess
             ActivePlatoon* active = platoon != NULL ? platoon->getActivePlatoon() : NULL;
             if (active == NULL || active->me != platoon || !active->isPlayer)
             {
+                if (slot >= 0) return;
                 Speech::Say(L10n::T("squad.selection_unavailable"), Speech::Interrupt, "squad-selection");
                 return;
             }
             Rows members; ReadMembers(active, members);
+            if (slot >= 0)
+            {
+                // Keep only identities between frames; a reordered squad or
+                // regenerated handle must not announce a different character.
+                if (platoon->getPlatoonStringID() != g_worldSquad ||
+                    static_cast<size_t>(slot) >= members.size() ||
+                    members[slot].id != g_worldMember) return;
+                const bool selected = player->isObjectSelected(members[slot].member.getCharacter());
+                // Read the native set's count without resolving/loading other
+                // squads' characters just to announce a number.
+                const size_t selectedCount = player->selectedCharacters.size();
+                const std::string text = L10n::Format(selected ? "squad.member_selected" :
+                    "squad.member_deselected", members[slot].text, Text::Number(selectedCount));
+                Log::Write("Squad: modified native selection; slot " + Text::Number(slot + 1) +
+                    ", member " + g_worldMember + ", squad " + g_worldSquad + ": " + text);
+                Speech::Say(text, Speech::Interrupt, "squad-selection");
+                return;
+            }
             const std::string name = active->getName();
             std::string text;
             if ((pending & 1) != 0)
@@ -920,7 +974,7 @@ namespace SquadAccess
         }
         catch (...) { if (screen != NULL) screen->dismissChar = NULL; return false; }
     }
-    void Reset() { g_worldSelectionPending = 0; Close(false, 0, false); }
+    void Reset() { g_worldSelectionPending = 0; g_worldSlot = -1; Close(false, 0, false); }
     void BeginLoad() { ++g_loading; Reset(); }
     void EndLoad() { if (g_loading != 0) --g_loading; }
 }

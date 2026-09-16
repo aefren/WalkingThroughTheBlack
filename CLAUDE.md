@@ -50,6 +50,18 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Mayús+1–0: aviso breve de selección múltiple (16 sep 2026, funcionamiento confirmado).**
+Kenshi conserva su alternancia nativa; el mod observa select_0–select_9,
+respeta asignaciones/máscaras y consulta el resultado en el siguiente HUD.
+Nombre, seleccionado/deseleccionado y total; sin salud ni tareas. No envía
+otra selección. Identidades completas/índice y guardas de mundo/carga/foco;
+total nativo incluye otros escuadrones. 147 comprobaciones por idioma con
+frontera simulada pasan. El jugador confirma funcionamiento y autoriza el commit, sin detallar escenarios individuales. Release x64 v100
+/W4 /WX sin errores/avisos e instalada por dev-install; DLL/español verificados
+y 18 archivos protegidos conservados.
+Detalles y evidencia nativa: docs/squad-accesibilidad.md.
+
+
 **Focus 6/7 para marcadores (16 sep 2026, pendiente NVDA).**
 Alt+F ofrece siete Focus y desactivación en octava posición. Lector de favoritos
 y recuperación de campañas admiten tags 1–7; 1–5 conservan significado.
