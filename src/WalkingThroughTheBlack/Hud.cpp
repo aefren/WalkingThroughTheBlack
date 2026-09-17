@@ -281,7 +281,10 @@ namespace
         const std::string state =
             Widgets::CaptionBySuffix(mainbar->mMainWidget, "HealthText");
         const std::string goal = ReadGoal(mainbar, character);
-        const std::string details = Join(state, goal);
+        std::string details = Join(state, goal);
+        Panels::Line bounty;
+        if (Panels::ReadBounty(character, bounty))
+            details = Join(details, bounty.label + " " + bounty.value);
         const std::string text = details.empty()
             ? L10n::Format("hud.character_name", name)
             : L10n::Format("hud.character_status", name, details);

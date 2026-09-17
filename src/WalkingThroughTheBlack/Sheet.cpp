@@ -575,6 +575,14 @@ namespace
         Panels::Lines lines;
         Panels::ReadCurrent(panel, lines);
         g_rows.clear();
+        Panels::Line bounty;
+        if (Panels::ReadBounty(who, bounty))
+        {
+            Row row;
+            row.name = bounty.label;
+            row.value = bounty.value;
+            g_modifierSections[0].push_back(row);
+        }
         for (size_t i = 0; i < lines.size(); ++i)
         {
             if (lines[i].IsHeading()) continue;

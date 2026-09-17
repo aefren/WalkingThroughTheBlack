@@ -50,6 +50,12 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Recompensa en V y S (17 sep 2026, funcionamiento confirmado).**
+V la incorpora como primera fila tras la cabecera; S la añade después del objetivo.
+Ambas usan el productor nativo de etiqueta/cantidad; sin recompensa, sin frase.
+Nueve comprobaciones simuladas y 35 regresiones de destino por idioma pasan.
+El jugador confirma funcionamiento y autoriza el commit, sin detallar escenarios individuales. Detalles: docs/recompensa-personaje.md.
+
 **S y selección: destino breve (17 sep 2026, funcionamiento confirmado).**
 MOVE_CUS_ORDERED anuncia «A 400 metros al noreste» desde el personaje actual.
 Orden/sujeto nativos coincidentes, getter getLocation, rumbo y escala Bearings;

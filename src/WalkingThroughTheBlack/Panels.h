@@ -8,6 +8,7 @@
 
 namespace MyGUI { class Widget; }
 class DatapanelGUI;
+class Character;
 
 // Kenshi's DatapanelGUI, read as text.
 //
@@ -50,6 +51,9 @@ namespace Panels
     };
 
     typedef std::vector<Line> Lines;
+
+    // The native bounty label/value producer used by the HUD. No cached widgets.
+    bool ReadBounty(Character* character, Line& out);
 
     // Copy visible LifeBar captions by layout identity, never by geometry or
     // medical arithmetic. Blood, hunger, then anatomy; also building condition.

@@ -142,6 +142,31 @@ namespace Panels
         return result;
     }
 
+    bool ReadBounty(Character* character, Line& out)
+    {
+        out = Line();
+        try
+        {
+            if (character == NULL || !character->isValid() ||
+                character->crimes.getTotalBounty() <= 0) return false;
+            // Character::getGUIData uses this pair for BountyPanel (category
+            // 16). Ask the same producer for this character, avoiding stale
+            // captions after selection and other statuses sharing that panel.
+            lektor<StringPair> tooltip;
+            const StringPair pair = character->crimes.getGUIData(tooltip);
+            out.label = Text::Clean(pair.s1);
+            out.value = Text::Clean(pair.s2);
+            Log::Write("Panels: bounty '" + out.label + "' = '" + out.value + "'.");
+            return !out.label.empty() && !out.value.empty();
+        }
+        catch (...)
+        {
+            out = Line();
+            Log::Write("Panels: bounty unavailable.");
+            return false;
+        }
+    }
+
     void ReadCurrent(DatapanelGUI* panel, Lines& out)
     {
         if (panel == NULL) return;
