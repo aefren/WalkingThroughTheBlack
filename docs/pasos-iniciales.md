@@ -1,5 +1,12 @@
 # Pasos iniciales — mod de accesibilidad para Kenshi
 
+**S y selección: destino breve (17 sep 2026, funcionamiento confirmado).**
+Distancia actual y rumbo geográfico de la orden de movimiento; conserva nombre,
+salud y etiqueta del HUD. 35 comprobaciones y 163 regresiones por idioma con
+frontera simulada pasan. Log: 515 y 469 metros al sur; 206 al noroeste, sin
+fallos de voz ni excepciones. Jugador confirma funcionamiento y autoriza commit.
+[Detalles](estado-destino-movimiento.md).
+
 **Prospección accesible (17 sep 2026, funcionamiento confirmado; commit autorizado).**
 Apertura nativa confirmada por capturas/log. Lector en dos secciones: columnas
 del resumen separadas, Ambiente unido y recursos con cifra/selección. Intro usa

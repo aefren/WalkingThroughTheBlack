@@ -50,6 +50,16 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**S y selección: destino breve (17 sep 2026, funcionamiento confirmado).**
+MOVE_CUS_ORDERED anuncia «A 400 metros al noreste» desde el personaje actual.
+Orden/sujeto nativos coincidentes, getter getLocation, rumbo y escala Bearings;
+funciona en pausa. Otros objetivos/datos ausentes conservan el texto del HUD.
+35 comprobaciones y 163 regresiones por idioma con frontera simulada pasan.
+Log 19:21–19:23: Fedor pasa de 515 a 469 metros al sur; nuevo destino a 206
+metros al noroeste. Sin excepciones ni fallos de voz. Jugador confirma y autoriza
+commit; no valida cada escenario por separado.
+Detalles: docs/estado-destino-movimiento.md.
+
 **Prospección accesible (17 sep 2026, funcionamiento confirmado; commit autorizado).**
 Capturas/log confirman apertura nativa tras P. El lector separa ambos
 datapanels, une Ambiente y empareja cada botón de recurso con su cifra y estado

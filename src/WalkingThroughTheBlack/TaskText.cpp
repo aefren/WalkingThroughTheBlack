@@ -6,6 +6,16 @@
 
 namespace TaskText
 {
+    bool MoveLocation(const Tasker* order, const std::string& subject,
+                      Ogre::Vector3& point)
+    {
+        if (order == NULL || order->getTaskData() == NULL ||
+            order->key() != MOVE_CUS_ORDERED || order->subject.toString() != subject)
+            return false;
+        point = order->getLocation();
+        return true;
+    }
+
     std::string Read(const Tasker* order, int task, const std::string& subject)
     {
         // Do not dereference TaskData fields. With v100 the SDK places its

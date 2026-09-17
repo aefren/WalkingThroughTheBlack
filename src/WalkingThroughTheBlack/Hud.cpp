@@ -3,6 +3,8 @@
 // Licensed under the GNU General Public License v3.0 or later. See LICENSE.
 
 #include "Hud.h"
+#include "Bearings.h"
+#include "TaskText.h"
 #include "Environment.h"
 #include "Behaviour.h"
 #include "Cursor.h"
@@ -43,6 +45,7 @@
 #include <Windows.h>
 
 #include <cstring>
+#include <float.h>
 #include <string>
 #include <vector>
 
@@ -117,11 +120,50 @@ namespace
             : item.label + ", " + item.value;
     }
 
-    // StateText is the fixed four-row panel visible at the lower left of the
-    // HUD: State, Goal, Encumbrance and Athletics. Read its rendered second
-    // row instead of rebuilding a task name from the AI enum; the words and
-    // their translation belong to Kenshi.
-    std::string ReadGoal(MainBarGUI* mainbar)
+    // Enrich only an explicit movement goal with its current destination.
+    std::string MoveGoal(Character* character)
+    {
+        if (character == NULL) return std::string();
+        OrdersReceiver* orders = character->getOrdersReciever();
+        if (orders == NULL) return std::string();
+        const TaskMatch& goal = orders->getCurrentGoal();
+        if (goal.getTaskData() == NULL || goal.key() != MOVE_CUS_ORDERED)
+            return std::string();
+        // The first player order owns the final point, including after loading
+        // or while paused. Never report a path waypoint or a cached mod order.
+        Ogre::Vector3 destination;
+        if (!TaskText::MoveLocation(orders->getFirstOrder(),
+                                   goal.subject.toString(), destination))
+            return std::string();
+        const Ogre::Vector3 origin = character->getPosition();
+        if (goal.subject.toString() != hand().toString())
+        {
+            RootObject* target = goal.subject.isValid() ? goal.subject.getRootObject() : NULL;
+            if (target == NULL) return std::string();
+            destination = target->getPositionForWaypoint(origin);
+        }
+        if (!_finite(origin.x) || !_finite(origin.z) ||
+            !_finite(destination.x) || !_finite(destination.z))
+            return std::string();
+        const float distance = Bearings::Distance(origin.x, origin.z,
+                                                   destination.x, destination.z);
+        if (!_finite(distance) || distance > Bearings::Units(10000000))
+            return std::string();
+        const unsigned metres = Bearings::Metres(distance);
+        Bearings::View direction;
+        direction.facingX = destination.x - origin.x;
+        direction.facingZ = destination.z - origin.z;
+        const std::string text = metres == 0 ? L10n::T("hud.move_here") :
+            L10n::Format(metres == 1 ? "hud.move_one" : "hud.move_many",
+                         Text::Number(metres), L10n::T(Bearings::Compass(direction)));
+        Log::Write("HUD: move destination x=" + Text::Decimal(destination.x, 2) +
+            ", z=" + Text::Decimal(destination.z, 2) + "; " + text);
+        return text;
+    }
+
+    // StateText contains State, Goal, Encumbrance and Athletics. Preserve the
+    // rendered goal row, replacing only a successfully resolved move value.
+    std::string ReadGoal(MainBarGUI* mainbar, Character* character)
     {
         MyGUI::Widget* statePanel =
             FindBySuffix(mainbar->mMainWidget, "StateText");
@@ -133,7 +175,14 @@ namespace
             Log::Write("HUD: the visible state panel did not contain a goal row.");
             return std::string();
         }
-        return StatusPair(items[1]);
+        Widgets::Item item = items[1];
+        try
+        {
+            const std::string move = MoveGoal(character);
+            if (!move.empty()) item.value = move;
+        }
+        catch (...) { Log::Write("HUD: move destination unavailable; keeping native goal."); }
+        return StatusPair(item);
     }
 
     bool IsForeground()
@@ -213,9 +262,10 @@ namespace
             return;
         }
         std::string name;
+        Character* character = NULL;
         if (::ou != NULL && ::ou->player != NULL)
         {
-            Character* character = ::ou->player->selectedCharacter.getCharacter();
+            character = ::ou->player->selectedCharacter.getCharacter();
             if (character != NULL)
             {
                 name = character->getName();
@@ -230,7 +280,7 @@ namespace
 
         const std::string state =
             Widgets::CaptionBySuffix(mainbar->mMainWidget, "HealthText");
-        const std::string goal = ReadGoal(mainbar);
+        const std::string goal = ReadGoal(mainbar, character);
         const std::string details = Join(state, goal);
         const std::string text = details.empty()
             ? L10n::Format("hud.character_name", name)
