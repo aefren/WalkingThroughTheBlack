@@ -22,6 +22,7 @@
 #include "Markers.h"
 #include "HostileWatcher.h"
 #include "CombatWatcher.h"
+#include "CombatFeedback.h"
 #include "NeutralWatcher.h"
 #include "Modal.h"
 #include "Navigation.h"
@@ -895,6 +896,10 @@ namespace Hud
                             if (action == Keys::CombatWatchToggle) CombatWatcher::Toggle();
                             else CombatWatcher::Scan();
                         }
+                    }
+                    else if (action == Keys::CombatFeedbackToggle)
+                    {
+                        if (CanExplore(mainbar)) CombatFeedback::Toggle();
                     }
                     else if (action == Keys::HostileWatchToggle || action == Keys::HostileWatchScan)
                     {

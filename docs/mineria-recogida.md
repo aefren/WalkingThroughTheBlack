@@ -1,5 +1,11 @@
 # Inventario de recursos y recogida del producto minado
 
+Actualización del 19 sep 2026: la sesión de inventario de un edificio permite
+depositar una unidad de un objeto del inventario principal del personaje en el
+edificio. Las secciones equipadas y el contenido de mochilas siguen siendo de
+consulta. La transferencia inversa reutiliza el intercambio nativo y confirma
+origen/destino por identidad y cantidad; pendiente de prueba dentro de Kenshi.
+
 Actualización del 14 sep 2026: la detección de minerales pasa a la función nativa,
 sin comparar nombres. Open inventory se ofrece por inventario nativo existente a
 edificios físicos, incluidos recursos y almacenes. Esta nota sustituye las guardas
@@ -28,8 +34,9 @@ aparece **Open inventory**. Se solicita la pareja nativa del recurso y del
 personaje, sin emitir una orden de IA ni sustituir el trabajo de minería.
 
 - Arriba/abajo recorren las pilas; cada fila dice nombre, cantidad y sección.
-- Intro recoge una unidad. Izquierda/derecha o las páginas alternan recurso e
-  inventario propio; este último es de consulta.
+- Intro en el lado del recurso recoge una unidad. En el inventario propio, Intro
+  deposita una unidad del inventario principal en el edificio. Izquierda/derecha
+  o las páginas alternan recurso e inventario propio.
 - D describe; F1/numérico 5 repite. Inicio vuelve a la guía y Fin al último objeto.
 - Un recurso vacío lo anuncia expresamente y no intenta recoger.
 - Retroceso cierra y restaura pausa/controles, esperando soltar la tecla.

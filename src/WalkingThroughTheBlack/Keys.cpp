@@ -416,6 +416,8 @@ namespace Keys
             Bind(g_gameplayBindings, Config::KeyCombatWatchToggle(), CombatWatchToggle, "key_combat_watch_toggle", false);
             Bind(g_worldBindings, Config::KeyCombatWatchScan(), CombatWatchScan, "key_combat_watch_scan", false);
             Bind(g_gameplayBindings, Config::KeyCombatWatchScan(), CombatWatchScan, "key_combat_watch_scan", false);
+            Bind(g_worldBindings, Config::KeyCombatFeedbackToggle(), CombatFeedbackToggle, "key_combat_feedback_toggle", false);
+            Bind(g_gameplayBindings, Config::KeyCombatFeedbackToggle(), CombatFeedbackToggle, "key_combat_feedback_toggle", false);
             Bind(g_worldBindings, Config::KeyNeutralWatchToggle(), NeutralWatchToggle, "key_neutral_watch_toggle", false);
             Bind(g_gameplayBindings, Config::KeyNeutralWatchToggle(), NeutralWatchToggle, "key_neutral_watch_toggle", false);
             Bind(g_worldBindings, Config::KeyNeutralWatchScan(), NeutralWatchScan, "key_neutral_watch_scan", false);
@@ -657,6 +659,7 @@ namespace Keys
         case HostileWatchScan: return "hostile_watch_scan";
         case CombatWatchToggle: return "combat_watch_toggle";
         case CombatWatchScan: return "combat_watch_scan";
+        case CombatFeedbackToggle: return "combat_feedback_toggle";
         case NeutralWatchToggle: return "neutral_watch_toggle";
         case NeutralWatchScan: return "neutral_watch_scan";
         case SonarSettings:   return "sonar settings";

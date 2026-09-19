@@ -17,6 +17,7 @@
 #include "Markers.h"
 #include "HostileWatcher.h"
 #include "CombatWatcher.h"
+#include "CombatFeedback.h"
 #include "NeutralWatcher.h"
 #include "Options.h"
 #include "ResearchAccess.h"
@@ -78,6 +79,18 @@ namespace
     void (*g_resetGame)(GameWorld*) = 0;
     void (*g_addMessage)(ManagementScreen*, const std::string&,
                          const std::string&, MessageLogColor) = 0;
+    void (*g_xpMelee)(CharStats*, CharStats::DeadTimeState, Character*, const Damages&) = 0;
+
+    void XpMeleeHook(CharStats* self, CharStats::DeadTimeState state,
+                     Character* target, const Damages& damage)
+    {
+        g_xpMelee(self, state, target, damage);
+        try
+        {
+            CombatFeedback::Melee(self, static_cast<int>(state), target, damage);
+        }
+        catch (...) { Log::Write("Hooks: combat feedback callback failed."); }
+    }
 
     bool NewGameVisible(void* context)
     {
@@ -524,6 +537,7 @@ namespace Hooks
             Add(&SaveManager::saveGame, SaveGameHook, &g_saveGame, "SaveManager::saveGame");
             Add(&SaveManager::loadGame, LoadGameHook, &g_loadGame, "SaveManager::loadGame");
             Add(&GameWorld::resetGame, ResetGameHook, &g_resetGame, "GameWorld::resetGame");
+            Add(&CharStats::xpMelee, XpMeleeHook, &g_xpMelee, "CharStats::xpMelee");
 
             // The lock has to exist before the first line can arrive, and the
             // first line can arrive on another thread the moment the hook is

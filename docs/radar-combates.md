@@ -1,5 +1,29 @@
 # Radar de combates
 
+## Revisión del 20 sep 2026
+
+Corregidos dos fallos: `dead1.wav` faltaba en el empaquetado y el instalador
+distribuible, y los intervalos de combate se calculaban pero no gobernaban los
+pulsos. El instalador también se alinea con los trece sonidos utilizados por
+`MarkerAudio`: incorpora Focus 4–7 e item1 y sustituye units por unit1.
+
+Cada grupo conserva el instante de su último pulso entre escaneos. En automático,
+la distancia actual decide cuándo vence el intervalo cercano o lejano; el
+reescanéo no adelanta ni retrasa ese plazo. Los turnos ya pendientes conservan su
+antigüedad y respetan la separación mínima. Alt+C solicita una nueva ronda;
+con el automático apagado no se repite. No se acumulan pulsos atrasados.
+
+8.505 comprobaciones por idioma con reloj, juego y audio simulados pasan:
+cadencia cercana antes del reescaneo, lejana a través de varios escaneos,
+frontera inclusiva, cambio de distancia, ambas clases de sonido, vuelta del
+contador de milisegundos, ronda manual y ausencia de ráfagas tras una espera.
+75 comprobaciones del reproductor con los trece WAV reales y DirectSound simulado
+pasan. El contenido de distribución preparado localmente resuelve 20 archivos,
+incluidos los trece sonidos, con listas y hashes coincidentes. Sintaxis de los
+scripts comprobada. Esta revisión no acredita percepción auditiva en Kenshi.
+
+El historial siguiente conserva la evidencia de las implementaciones anteriores.
+
 Implementación del 13 de septiembre de 2026. Prueba en Kenshi/NVDA revisada;
 el jugador autoriza el commit si la revisión no encuentra bugs. El alcance
 comprobado y las rutas pendientes se detallan al final.
@@ -15,7 +39,9 @@ comprobado y las rutas pendientes se detallan al final.
 - Entran unidades **en combate, muertas, inconscientes o muriendo**. Una unidad
   cuenta una sola vez, con prioridad muerto → muriendo → inconsciente → combate.
   No exige haber presenciado el combate: incluye bajas presentes al cargar.
-- Todos los grupos usan **`sounds/sonar/combat1.wav`**, el archivo del jugador.
+- Los grupos cuyo representante está en combate usan **`sounds/sonar/combat1.wav`**.
+  Los grupos cuyo representante está inconsciente, muriendo o muerto usan
+  **`sounds/sonar/dead1.wav`**.
 
 No cambia los avisos del Watcher ni el radar de enemigos de Alt+W. Un bandido
 consciente que persigue sin estar en modo de combate puede sonar en Alt+W y no
@@ -85,13 +111,17 @@ audio se anuncian una vez; el escaneo manual permite reintentarlos.
 | `key_combat_watch_toggle` | `alt+shift+c` | Asignación configurable |
 | `combat_watch_radius_metres` | 100 | 1..1000 metros |
 | `combat_watch_group_metres` | 25 | 1..1000 metros de radio |
+| `combat_watch_near_metres` | 200 | 1..10000 metros |
+| `combat_watch_near_ms` | 1000 | 100..60000 milisegundos |
+| `combat_watch_far_ms` | 2000 | 100..60000 milisegundos |
 | `combat_watch_scan_seconds` | 2 | 1..60 segundos reales |
 | `combat_watch_stagger_ms` | 500 | 1..10000 milisegundos |
 
 Los valores ausentes usan los predeterminados, sin sobrescribir el CFG del
 jugador. El interruptor persistente pertenece al mod, no a la partida.
 Instalación de desarrollo, instalación distribuible y empaquetado incluyen
-`combat1.wav`. No se regeneran ni sustituyen los otros sonidos del jugador.
+`combat1.wav` y `dead1.wav`. No se regeneran ni sustituyen los otros sonidos del
+jugador.
 
 ## Evidencia
 

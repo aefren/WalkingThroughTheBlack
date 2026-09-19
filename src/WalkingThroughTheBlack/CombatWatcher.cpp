@@ -39,9 +39,9 @@ namespace
         std::string centre;
         std::vector<Target> members;
         unsigned voice, sound;
-        DWORD ready;
+        DWORD ready, last;
         bool pending;
-        Group() : voice(0), sound(0), ready(0), pending(true) {}
+        Group() : voice(0), sound(0), ready(0), last(0), pending(true) {}
     };
     std::vector<Group> g_groups;
     std::string g_observer;
@@ -206,6 +206,10 @@ namespace
                     retained[best] = true;
                     group.voice = g_groups[best].voice;
                     group.sound = g_groups[best].sound;
+                    group.last = g_groups[best].last;
+                    // Discovery must not restart the audio cadence. A manual
+                    // scan explicitly requests one new round, even when off.
+                    group.pending = spoken || g_groups[best].pending;
                     if (g_groups[best].pending) group.ready = g_groups[best].ready;
                 }
                 else group.voice = g_nextVoice++;
@@ -271,6 +275,7 @@ namespace
         {
             Group& group = g_groups[i];
             bool found = false;
+            const char* representativeState = NULL;
             float nearest = 0, x = 0, z = 0;
             std::string identity;
             for (size_t j = 0; j < group.members.size(); ++j)
@@ -279,7 +284,11 @@ namespace
                 float dx = 0, dz = 0, distance = 0;
                 if (character == NULL || !Position(character, view, dx, dz, distance)) continue;
                 if (!found || distance < nearest)
-                { found = true; nearest = distance; x = dx; z = dz; identity = group.members[j].id; }
+                {
+                    found = true; nearest = distance; x = dx; z = dz;
+                    identity = group.members[j].id;
+                    representativeState = State(character);
+                }
             }
             if (!found)
             {
@@ -289,16 +298,23 @@ namespace
             }
             const MarkerMath::Mix mix = MarkerMath::Calculate(nearest, x * rightX + z * rightZ,
                 x * view.facingX + z * view.facingZ, Config::MarkerPanningStrength(), Config::MarkerPitchScale(),
-                Config::MarkerPitchDistanceMetres(), Config::MarkerFadeMetres(), Config::MarkerNearMetres(),
-                Config::MarkerNearMs(), Config::MarkerFarMs());
+                Config::MarkerPitchDistanceMetres(), Config::MarkerFadeMetres(), Config::CombatWatchNearMetres(),
+                Config::CombatWatchNearMs(), Config::CombatWatchFarMs());
             if (group.sound != 0 && !MarkerAudio::Update(group.voice, mix.pan, mix.pitch, mix.volume, false, MarkerAudio::Combat))
             { AudioFailed(); return; }
+            if (!group.pending && g_enabled && now - group.last >= mix.interval)
+            {
+                group.pending = true;
+                group.ready = now;
+            }
             const DWORD waited = now - group.ready;
             if (group.pending && (next == g_groups.size() || waited > longest ||
                 (waited == longest && nearest < nearestNext)))
             {
                 next = i; longest = waited; nearestNext = nearest; mixNext = mix; targetNext = identity;
-                soundNext = MarkerAudio::Combat1;
+                soundNext = representativeState != NULL &&
+                    std::string(representativeState) == "character.fighting" ?
+                    MarkerAudio::Combat1 : MarkerAudio::Dead1;
             }
         }
         if (next == g_groups.size() || (g_started && now - g_lastStarted < Config::CombatWatchStaggerMs())) return;
@@ -309,11 +325,13 @@ namespace
         group.sound = soundNext;
         group.pending = false;
         g_lastStarted = GetTickCount();
+        group.last = g_lastStarted;
         g_started = true;
         Log::Write("Combat radar: pulse " + group.centre + "; representative " + targetNext +
-            "; combat1; metres " +
+            "; " + (soundNext == MarkerAudio::Combat1 ? "combat1" : "dead1") + "; metres " +
             Text::Decimal(nearestNext, 3) + "; pan " + Text::Decimal(mixNext.pan, 3) +
             "; pitch " + Text::Decimal(mixNext.pitch, 3) + "; volume " + Text::Decimal(mixNext.volume, 3) +
+            "; interval_ms " + Text::Number(mixNext.interval) +
             "; waited_ms " + Text::Number(longest));
     }
 }

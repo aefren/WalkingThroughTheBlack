@@ -32,6 +32,15 @@ recoger una unidad.
 - D lee la descripción nativa; F1 o numérico 5 repiten la posición actual.
 - Retroceso cierra el saqueo y restaura el estado previo de pausa y controles.
 
+En una sesión de inventario de edificio, Intro sobre el lado del edificio recoge
+una unidad como antes; sobre el inventario principal del personaje deposita una
+unidad en el edificio. Esto permite, por ejemplo, guardar libros en una mesa de
+investigación. La transferencia usa las comprobaciones nativas de Kenshi y se
+confirma comparando ambos inventarios antes y después. El inventario propio sigue
+siendo de solo lectura al saquear personajes caídos. Por ahora no se depositan
+objetos equipados ni contenido de mochilas. La transferencia inversa está
+implementada, pero aún requiere confirmación dentro del juego.
+
 Si falta distancia se anuncia que hay que usar Go to y volver a elegir Loot.
 Cambiar de personaje, perder el objetivo, que deje de estar caído o que el juego
 cierre las ventanas termina la sesión. No se cambia a otro objetivo ni se reintenta
@@ -55,19 +64,21 @@ desensamblado local de Kenshi; todavía requieren validación dentro de la parti
 
 `InventoryAccess` comparte con Trade la resolución del objeto en sus coordenadas
 actuales y la traducción de códigos nativos. No se cambia el filtro de comercio
-con dinero. Cada recogida utiliza `RClickAutoTrade(section, x, y, destination,
-true, true)` una sola vez, con comprobaciones nativas de robo, compatibilidad y
-espacio. Se procesa el resultado antes de volver a consultar las ventanas, porque
-la detección de robo puede cerrarlas.
+con dinero. Cada transferencia utiliza `RClickAutoTrade(section, x, y,
+destination, true, true)` una sola vez, con comprobaciones nativas de robo,
+compatibilidad y espacio. Al recoger, el origen es el objetivo y el destino el
+personaje; al depositar en un edificio, se invierten. Los depósitos solo aceptan
+filas de la sección `main` del personaje. Se procesa el resultado antes de volver
+a consultar las ventanas, porque la detección de robo puede cerrarlas.
 
-El anuncio de recogida exige comprobar los inventarios antes y después:
+El anuncio de transferencia exige comprobar los inventarios antes y después:
 una unidad menos del objeto elegido en el origen y una unidad más compatible en
 el destino. Se comparan identificadores FCS, fabricante, material, color, nivel,
 calidad y cargas; el nombre visible no demuestra identidad. Admite dividir pilas
 y fusionarlas con una pila existente. Si no hay una correspondencia inequívoca,
 se anuncia que no se pudo confirmar y se actualizan las listas sin repetir la orden.
-Se lee la sección real de llegada, incluido equipo o mochila. Si aparece un diálogo
-nativo, la comprobación se aplaza hasta volver al juego.
+Se lee la sección real de llegada. Si aparece un diálogo nativo, la comprobación
+se aplaza hasta volver al juego.
 
 El log `Loot:` registra solicitud, resolución de pareja, objetos, código nativo,
 cantidades antes/después, confirmación y liberación de controles. El cierre solo

@@ -33,6 +33,7 @@ try {
         @{ From = (Join-Path $Repo 'mod\sounds\sonar\alert2.wav'); To = 'sounds\sonar\alert2.wav' },
         @{ From = (Join-Path $Repo 'mod\sounds\sonar\alert3.wav'); To = 'sounds\sonar\alert3.wav' },
         @{ From = (Join-Path $Repo 'mod\sounds\sonar\combat1.wav'); To = 'sounds\sonar\combat1.wav' },
+        @{ From = (Join-Path $Repo 'mod\sounds\sonar\dead1.wav'); To = 'sounds\sonar\dead1.wav' },
         @{ From = (Join-Path $Repo 'mod\sounds\sonar\unit1.wav'); To = 'sounds\sonar\unit1.wav' },
         @{ From = (Join-Path $Repo 'mod\sounds\sonar\item1.wav'); To = 'sounds\sonar\item1.wav' },
         @{ From = (Join-Path $Repo 'mod\sounds\sonar\focus1.wav'); To = 'sounds\sonar\focus1.wav' },

@@ -52,7 +52,7 @@ namespace
     {
         Wave& wave = g_waves[tag - 1];
         if (!wave.samples.empty()) return true;
-        const wchar_t* names[] = { L"focus1.wav", L"focus2.wav", L"focus3.wav", L"focus4.wav", L"focus5.wav", L"focus6.wav", L"focus7.wav", L"alert2.wav", L"alert3.wav", L"combat1.wav", L"unit1.wav", L"item1.wav" };
+        const wchar_t* names[] = { L"focus1.wav", L"focus2.wav", L"focus3.wav", L"focus4.wav", L"focus5.wav", L"focus6.wav", L"focus7.wav", L"alert2.wav", L"alert3.wav", L"combat1.wav", L"dead1.wav", L"unit1.wav", L"item1.wav" };
         const std::wstring path = Paths::ModuleFolder() + L"\\sounds\\sonar\\" + names[tag - 1];
         std::ifstream file(path.c_str(), std::ios::binary | std::ios::ate);
         if (!file.is_open()) return false;

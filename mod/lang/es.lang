@@ -117,9 +117,13 @@ order.resource_inventory = Abrir inventario
 resource.opening = Abriendo inventario: {0}
 resource.opened = Inventario de {0}
 resource.target_list = {0}, {1} pilas de objetos
-resource.empty = No hay objetos listos para recoger
-resource.guide = Arriba y abajo recorren objetos. Izquierda y derecha alternan el objetivo y tu inventario. {0} recoge una unidad del objetivo. {1} describe. {2} cierra
+resource.empty = No hay objetos en este inventario
+resource.guide = Arriba y abajo recorren objetos. Izquierda y derecha alternan el objetivo y tu inventario. {0} recoge una unidad del objetivo o deposita una unidad de tu inventario principal. {1} describe. {2} cierra
 resource.own_readonly = Tu inventario. Cambia al objetivo para recoger un objeto
+resource.deposited = Depositaste una unidad de {0} en {2} de {1}
+resource.deposit_unconfirmed = No se pudo confirmar el depósito. Revisa los inventarios actualizados
+resource.deposit_main_only = Solo puedes depositar objetos del inventario principal; los objetos equipados y los de la mochila no se transfieren
+resource.deposit_range = Acércate al edificio para depositar el objeto
 resource.closed = Inventario del edificio cerrado
 resource.unavailable = Inventario del edificio no disponible
 resource.open_failed = No se abrieron los inventarios del edificio y del personaje
@@ -844,6 +848,15 @@ target.unknown = no disponible
 target.no_character = Ningún personaje como objetivo
 target.unavailable = Estadísticas no disponibles
 target.closed = Estadísticas cerradas
+
+# Avisos breves de combate
+combat_feedback.on = Combate activado
+combat_feedback.off = Combate desactivado
+combat_feedback.dealt = Golpe {0}
+combat_feedback.taken = Recibes {0}
+combat_feedback.miss = Fallo
+combat_feedback.blocked = Bloqueado
+combat_feedback.block = Bloqueo
 
 # Menú nativo de escuadrones
 squad.join = {0}. {1}

@@ -52,7 +52,7 @@ namespace
         std::string section, name, text;
         bool bag;
     };
-    std::vector<Row> g_rows[2]; // target, player (read-only)
+    std::vector<Row> g_rows[2]; // target, player
     struct Session
     {
         RootObject* owners[2];
@@ -67,6 +67,8 @@ namespace
     {
         LootReceipt::Snapshot source, destination;
         std::string item, name;
+        bool deposit;
+        Pending() : deposit(false) {}
     } g_transfer;
 
     const char* SessionKey(const char* key)
@@ -77,6 +79,10 @@ namespace
             { "loot.opened", "resource.opened" },
             { "loot.target_list", "resource.target_list" },
             { "loot.guide", "resource.guide" },
+            { "loot.deposited", "resource.deposited" },
+            { "loot.deposit_unconfirmed", "resource.deposit_unconfirmed" },
+            { "loot.deposit_main_only", "resource.deposit_main_only" },
+            { "loot.deposit_range", "resource.deposit_range" },
             { "loot.own_readonly", "resource.own_readonly" },
             { "loot.closed", "resource.closed" },
             { "loot.unavailable", "resource.unavailable" },
@@ -397,14 +403,20 @@ namespace
         Session session;
         LootReceipt::Snapshot source, destination;
         LootReceipt::Item received;
+        const int sourceSide = g_transfer.deposit ? 1 : 0;
+        const int destinationSide = 1 - sourceSide;
         const bool confirmed = Participants(session) == NULL &&
-            Snapshot(session.owners[0], source) && Snapshot(session.owners[1], destination) &&
+            Snapshot(session.owners[sourceSide], source) &&
+            Snapshot(session.owners[destinationSide], destination) &&
             LootReceipt::Confirm(g_transfer.source, g_transfer.destination, source,
                                  destination, g_transfer.item, received);
-        const std::string text = confirmed ? L10n::Format("loot.taken", g_transfer.name,
-            Append(received.place, received.equipped ? L10n::T("pack.equipped") : std::string())) :
-            SessionText("loot.unconfirmed");
-        Log::Write(std::string("Loot: transfer ") + (confirmed ? "confirmed" : "unconfirmed") +
+        const std::string text = confirmed ? (g_transfer.deposit ?
+            L10n::Format(SessionKey("loot.deposited"), g_transfer.name, g_targetName, received.place) :
+            L10n::Format("loot.taken", g_transfer.name,
+                Append(received.place, received.equipped ? L10n::T("pack.equipped") : std::string()))) :
+            SessionText(g_transfer.deposit ? "loot.deposit_unconfirmed" : "loot.unconfirmed");
+        Log::Write(std::string("Loot: ") + (g_transfer.deposit ? "deposit " : "pickup ") +
+            (confirmed ? "confirmed" : "unconfirmed") +
             " for " + g_transfer.item + "; source rows " + Text::Number(g_transfer.source.size()) +
             " -> " + Text::Number(source.size()) + ", destination rows " +
             Text::Number(g_transfer.destination.size()) + " -> " + Text::Number(destination.size()) + ".");
@@ -420,8 +432,13 @@ namespace
     void Execute(const Session& session)
     {
         if (g_index == 0) { Announce(); return; }
-        if (g_side != 0) { Say(SessionText("loot.own_readonly")); return; }
-        const Row row = g_rows[0][g_index - 1];
+        const bool deposit = g_side != 0;
+        if (deposit && !g_building) { Say(SessionText("loot.own_readonly")); return; }
+        const Row row = g_rows[g_side][g_index - 1];
+        // Start with main-inventory deposits. Equipped items and backpack contents
+        // need their own native transfer checks and remain available for inspection.
+        if (deposit && (row.bag || row.section != "main"))
+        { Say(SessionText("loot.deposit_main_only")); return; }
         InventoryGUI* from = Source(session, row);
         int x = 0, y = 0;
         Item* item = InventoryAccess::ResolveItem(row.item, row.section, from, x, y);
@@ -431,26 +448,34 @@ namespace
             else Announce(L10n::T("trade.changed"));
             return;
         }
-        if (!InPickupRange(session)) return;
-        // Native theft, interior/floor and transfer checks remain additional
-        // restrictions. A refusal leaves the remote inspection available.
-        if (!InRange(session)) { Event(SessionText("loot.range")); return; }
+        if (!deposit && !InPickupRange(session)) return;
+        // Keep the native proximity, ownership, interior and capacity checks in
+        // both directions; the custom 15 m limit only applies to picking up.
+        if (!InRange(session))
+        { Event(SessionText(deposit ? "loot.deposit_range" : "loot.range")); return; }
         g_transfer.item = row.item.toString();
         g_transfer.name = row.name;
-        if (!Snapshot(session.owners[0], g_transfer.source) ||
-            !Snapshot(session.owners[1], g_transfer.destination))
+        g_transfer.deposit = deposit;
+        const int sourceSide = deposit ? 1 : 0;
+        const int destinationSide = 1 - sourceSide;
+        if (!Snapshot(session.owners[sourceSide], g_transfer.source) ||
+            !Snapshot(session.owners[destinationSide], g_transfer.destination))
         { End(SessionText("loot.unavailable"), 0, true); return; }
         LogSnapshot("source before", g_transfer.source);
         LogSnapshot("destination before", g_transfer.destination);
-        Log::Write("Loot: attempting one " + row.name + " [" + g_transfer.item +
-            "] from " + row.section + " at " + Text::Signed(x) + "," + Text::Signed(y) + ".");
-        const int result = from->RClickAutoTrade(row.section, x, y, session.body[1], true, true).value;
+        Log::Write(std::string("Loot: attempting to ") + (deposit ? "deposit one " : "pick up one ") +
+            row.name + " [" + g_transfer.item + "] from side " + Text::Signed(sourceSide) +
+            " section " + row.section + " at " + Text::Signed(x) + "," + Text::Signed(y) +
+            " to side " + Text::Signed(destinationSide) + ".");
+        const int result = from->RClickAutoTrade(row.section, x, y,
+            session.body[destinationSide], true, true).value;
         // The game may have destroyed items AND windows. Only the result value
         // and copied text survive. A rejection must not be lost to GUI closure.
         Log::Write("Loot: native result " + Text::Signed(result) + " for " + g_transfer.item + ".");
         if (result != InventoryGUI::TradeResult::OK)
         {
-            const char* key = result == InventoryGUI::TradeResult::OUT_OF_RANGE ? "loot.range" :
+            const char* key = result == InventoryGUI::TradeResult::OUT_OF_RANGE ?
+                (deposit ? "loot.deposit_range" : "loot.range") :
                 (result == InventoryGUI::TradeResult::CONTAINER_NOT_EMPTY ? "loot.container" :
                  InventoryAccess::ErrorKey(result));
             if (std::strcmp(key, "trade.unavailable") == 0) key = "loot.unavailable";

@@ -190,8 +190,12 @@ namespace
     unsigned g_watchScanSeconds = 2;
     std::string g_keyCombatWatchToggle = "alt+shift+c";
     std::string g_keyCombatWatchScan = "alt+c";
+    std::string g_keyCombatFeedbackToggle = "alt+x";
     unsigned g_combatWatchRadiusMetres = 100;
     unsigned g_combatWatchGroupMetres = 25;
+    unsigned g_combatWatchNearMetres = 200;
+    unsigned g_combatWatchNearMs = 1000;
+    unsigned g_combatWatchFarMs = 2000;
     unsigned g_combatWatchStaggerMs = 500;
     unsigned g_combatWatchScanSeconds = 2;
     std::string g_keyNeutralWatchToggle = "alt+shift+u";
@@ -628,8 +632,12 @@ namespace Config
             ReadText(values, "key_hostile_watch_scan", g_keyHostileWatchScan);
             ReadText(values, "key_combat_watch_toggle", g_keyCombatWatchToggle);
             ReadText(values, "key_combat_watch_scan", g_keyCombatWatchScan);
+            ReadText(values, "key_combat_feedback_toggle", g_keyCombatFeedbackToggle);
             ReadNumber(values, "combat_watch_radius_metres", 1, 1000, g_combatWatchRadiusMetres);
             ReadNumber(values, "combat_watch_group_metres", 1, 1000, g_combatWatchGroupMetres);
+            ReadNumber(values, "combat_watch_near_metres", 1, 10000, g_combatWatchNearMetres);
+            ReadNumber(values, "combat_watch_near_ms", 100, 60000, g_combatWatchNearMs);
+            ReadNumber(values, "combat_watch_far_ms", 100, 60000, g_combatWatchFarMs);
             ReadNumber(values, "combat_watch_stagger_ms", 1, 10000, g_combatWatchStaggerMs);
             ReadNumber(values, "combat_watch_scan_seconds", 1, 60, g_combatWatchScanSeconds);
             ReadText(values, "key_neutral_watch_toggle", g_keyNeutralWatchToggle);
@@ -866,8 +874,12 @@ namespace Config
     const std::string& KeyHostileWatchScan() { return g_keyHostileWatchScan; }
     const std::string& KeyCombatWatchToggle() { return g_keyCombatWatchToggle; }
     const std::string& KeyCombatWatchScan() { return g_keyCombatWatchScan; }
+    const std::string& KeyCombatFeedbackToggle() { return g_keyCombatFeedbackToggle; }
     unsigned CombatWatchRadiusMetres() { return g_combatWatchRadiusMetres; }
     unsigned CombatWatchGroupMetres() { return g_combatWatchGroupMetres; }
+    unsigned CombatWatchNearMetres() { return g_combatWatchNearMetres; }
+    unsigned CombatWatchNearMs() { return g_combatWatchNearMs; }
+    unsigned CombatWatchFarMs() { return g_combatWatchFarMs; }
     unsigned CombatWatchStaggerMs() { return g_combatWatchStaggerMs; }
     unsigned CombatWatchScanSeconds() { return g_combatWatchScanSeconds; }
     const std::string& KeyNeutralWatchToggle() { return g_keyNeutralWatchToggle; }

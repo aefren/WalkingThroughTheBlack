@@ -71,7 +71,8 @@ DirectSound simulado: carga de item1, cinco propietarios simultáneos con el mis
 identificador, dirección a ambos lados y delante/detrás, distancia cero y diagonal,
 frecuencia/atenuación, una llamada sin flags de bucle por pulso, reutilización del
 buffer, aislamiento al detener/liberar, restauración de buffer perdido, fallo de
-reproducción y recuperación. El dueño Combat usa combat1 ya adaptado a mono con autorización del jugador.
+reproducción y recuperación. El dueño Combat usa combat1 para combate y dead1 para
+inconscientes, agonizantes y muertos; ambos son WAV mono.
 
 Comprobación local reproducible: build/item-selection-check/run-audio.ps1.
 No simula el teclado ni la posición de los objetos dentro de Kenshi.
@@ -88,7 +89,7 @@ se oye el pulso inmediato y la lectura sigue funcionando. La confirmación gener
 ## Compilación e instalación
 
 Release x64 v100 con /W4 /WX: cero errores y cero avisos. Instalada mediante
-tools/dev-install.ps1. DLL, español, item1 y combat1 coinciden por SHA-256;
+tools/dev-install.ps1. DLL, español, item1, combat1 y dead1 coinciden por SHA-256;
 88 archivos protegidos, incluidas partidas y preferencias, conservan sus hashes.
 Sintaxis de dev-install y build-release comprobada; no se generó una release.
 

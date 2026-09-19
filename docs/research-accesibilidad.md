@@ -1,5 +1,14 @@
 # Accesibilidad de Research
 
+20 sep 2026: corregida la lectura del aviso oculto de mesa ausente, pendiente NVDA.
+El lector exige visibilidad propia y heredada; conserva título, secciones y cola
+nativos, sin frase de sustitución. El aviso real sigue siendo accesible.
+220 comprobaciones entre inglés y español con frontera simulada pasan; la condición anterior
+falla tres por idioma. El jugador confirma alta y avance de Muros Improvisados;
+log 02:34:12–02:34:21: 11,8 % a 12,7 %. Esto valida el flujo anterior de
+investigación, no la nueva corrección de voz. Contrato, evidencia y estado de
+compilación en [Aviso de mesa ausente](investigacion-aviso-mesa.md). Sin instalación ni commit.
+
 ## Integración con M (14 sep 2026, pendiente NVDA)
 
 T abre ahora Research mediante MapAccess y conserva el cierre de la ventana con

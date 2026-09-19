@@ -82,7 +82,7 @@ namespace
         MyGUI::Widget* tab = Widgets::Find(screen->mMainWidget, "ResearchTab");
         if (tab == NULL || tab->getTypeName() != "TabItem" || screen->tabs == NULL ||
             !Under(tab, screen->tabs)) return NULL;
-        if (requireVisible && (!screen->getVisible() || !tab->getInheritedVisible() ||
+        if (requireVisible && (!screen->getVisible() || !tab->getVisible() || !tab->getInheritedVisible() ||
             screen->getCurrentTab() != static_cast<int>(screen->tabs->getItemIndex(
                 static_cast<MyGUI::TabItem*>(tab))))) return NULL;
         return screen;
@@ -161,7 +161,7 @@ namespace
             DataPanelLine_Research* tech = static_cast<DataPanelLine_Research*>(line);
             if (tech->but == NULL || !Under(tech->but, anchor))
                 throw std::runtime_error("research blueprint belongs to another panel");
-            if (!tech->but->getInheritedVisible()) continue;
+            if (!tech->but->getVisible() || !tech->but->getInheritedVisible()) continue;
             Row row;
             row.id = tech->but->getUserString("id");
             if (row.id.empty() || !seen.insert(row.id).second)
@@ -307,7 +307,16 @@ namespace
     {
         std::string text = Widgets::Caption(screen->mMainWidget);
         MyGUI::Widget* message = Widgets::Find(screen->mMainWidget, "ResearchBenchMessage");
-        if (message != NULL && message->getInheritedVisible())
+        // Kenshi hides this widget when the native research desk level is nonzero.
+        // Installed MyGUI keeps parent visibility separate from the widget's own
+        // visibility, and hiding the message does not clear its caption.
+        const bool ownVisible = message != NULL && message->getVisible();
+        const bool inheritedVisible = message != NULL && message->getInheritedVisible();
+        Log::Write(std::string("Research: bench message present=") + (message != NULL ? "yes" : "no") +
+            ", own_visible=" + (ownVisible ? "yes" : "no") +
+            ", inherited_visible=" + (inheritedVisible ? "yes" : "no") +
+            ", spoken=" + (ownVisible && inheritedVisible ? "yes" : "no") + ".");
+        if (ownVisible && inheritedVisible)
             text = Join(text, Widgets::Caption(message));
         text = Join(text, L10n::Format("research.section", SectionName(screen),
             Text::Number(g_rows[g_section].size())));
