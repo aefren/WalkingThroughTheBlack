@@ -125,6 +125,11 @@ namespace Config
     const std::string& KeyWalkSpeedPrevious();
     const std::string& KeySneak();
     const std::string& KeyBehaviour();
+    const std::string& KeyJobs();
+    const std::string& KeyJobsToggle();
+    const std::string& KeyJobsRemove();
+    const std::string& KeyJobsUp();
+    const std::string& KeyJobsDown();
 
     // The world sonar. The coordinate-to-metre ratio is deliberately exposed:
     // it is a reverse-engineered engine convention that must remain calibratable

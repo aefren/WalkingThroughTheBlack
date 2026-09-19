@@ -21,6 +21,7 @@
 #include "NeutralWatcher.h"
 #include "Options.h"
 #include "ResearchAccess.h"
+#include "JobsAccess.h"
 #include "SquadAccess.h"
 #include "MapAccess.h"
 #include "TargetInfo.h"
@@ -104,8 +105,8 @@ namespace
     // RE_Kenshi executable); the return value and arguments are untouched.
     struct EnvironmentLoadScope
     {
-        explicit EnvironmentLoadScope(const char* reason) { RegionMap::BeginLoad(); RegionMenu::Reset(); Explorer::Reset(); DefaultAction::BeginLoad(); ContextAccess::BeginLoad(); Sonar::Reset(); TargetInfo::BeginLoad(); Dismantle::BeginLoad(); BuildAccess::BeginLoad(); MapAccess::BeginLoad(); ResearchAccess::BeginLoad(); SquadAccess::BeginLoad(); HostileWatcher::BeginLoad(); CombatWatcher::BeginLoad(); NeutralWatcher::BeginLoad(); Environment::BeginLoad(reason); }
-        ~EnvironmentLoadScope() { Environment::EndLoad(); NeutralWatcher::EndLoad(); CombatWatcher::EndLoad(); HostileWatcher::EndLoad(); SquadAccess::EndLoad(); ResearchAccess::EndLoad(); MapAccess::EndLoad(); BuildAccess::EndLoad(); Dismantle::EndLoad(); TargetInfo::EndLoad(); ContextAccess::EndLoad(); DefaultAction::EndLoad(); RegionMap::EndLoad(); }
+        explicit EnvironmentLoadScope(const char* reason) { JobsAccess::BeginLoad(); RegionMap::BeginLoad(); RegionMenu::Reset(); Explorer::Reset(); DefaultAction::BeginLoad(); ContextAccess::BeginLoad(); Sonar::Reset(); TargetInfo::BeginLoad(); Dismantle::BeginLoad(); BuildAccess::BeginLoad(); MapAccess::BeginLoad(); ResearchAccess::BeginLoad(); SquadAccess::BeginLoad(); HostileWatcher::BeginLoad(); CombatWatcher::BeginLoad(); NeutralWatcher::BeginLoad(); Environment::BeginLoad(reason); }
+        ~EnvironmentLoadScope() { Environment::EndLoad(); NeutralWatcher::EndLoad(); CombatWatcher::EndLoad(); HostileWatcher::EndLoad(); SquadAccess::EndLoad(); ResearchAccess::EndLoad(); MapAccess::EndLoad(); BuildAccess::EndLoad(); Dismantle::EndLoad(); TargetInfo::EndLoad(); ContextAccess::EndLoad(); DefaultAction::EndLoad(); RegionMap::EndLoad(); JobsAccess::EndLoad(); }
     };
 
     int SaveGameHook(SaveManager* self, const std::string& location, const std::string& name)
@@ -269,6 +270,7 @@ namespace
             TargetInfo::Reset();
             SquadAccess::Reset();
             ResearchAccess::Reset();
+            JobsAccess::Reset();
             BuildAccess::Reset();
             Dismantle::Reset();
             Markers::Reset("title screen");

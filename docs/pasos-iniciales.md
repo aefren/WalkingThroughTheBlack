@@ -1,5 +1,18 @@
 # Pasos iniciales — mod de accesibilidad para Kenshi
 
+**Tareas permanentes (20 sep 2026, funcionamiento confirmado).**
+Mayús+J abre la lista nativa; flechas recorren, Ctrl+arriba/abajo mueve y
+Suprimir elimina. J pulsa el botón Tareas y anuncia el estado resultante.
+Edición del personaje principal, palabras breves y foco conservado, identidad
+y resultado revalidados; pausa/configuración conservadas. 70 comprobaciones
+por idioma con frontera simulada y 10 de teclas personalizadas pasan.
+Jugador confirma funcionamiento y autoriza commit tras revisión del log:
+lectura, dos borrados confirmados y teclado restaurado, 04:21–04:22. Sin errores
+ni fallos de voz registrados; sin trazas de reordenación/J en esta sesión.
+[Detalles y límites](tareas-permanentes.md).
+Release x64 v100 /W4 /WX sin errores/avisos e instalada por dev-install;
+DLL/español coinciden por SHA-256 y 25 archivos protegidos conservados.
+
 **S y selección: destino breve (17 sep 2026, funcionamiento confirmado).**
 Distancia actual y rumbo geográfico de la orden de movimiento; conserva nombre,
 salud y etiqueta del HUD. 35 comprobaciones y 163 regresiones por idioma con

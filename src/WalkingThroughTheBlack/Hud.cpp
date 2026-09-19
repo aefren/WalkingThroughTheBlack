@@ -7,6 +7,7 @@
 #include "TaskText.h"
 #include "Environment.h"
 #include "Behaviour.h"
+#include "JobsAccess.h"
 #include "Cursor.h"
 #include "Camera.h"
 #include "Config.h"
@@ -439,6 +440,8 @@ namespace
         case Keys::WalkSpeedPrevious: Behaviour::CycleSpeed(mainbar, true); break;
         case Keys::SneakToggle: Behaviour::ToggleSneak(mainbar); break;
         case Keys::Behaviour: Behaviour::Open(mainbar); break;
+        case Keys::Jobs: JobsAccess::Open(mainbar); break;
+        case Keys::JobsToggle: JobsAccess::Toggle(mainbar); break;
         case Keys::Sonar:
             Markers::ReleaseFocus();
             Explorer::ReleaseItemFocus();
@@ -525,7 +528,7 @@ namespace
         // OIS still supplies the presses to menus and the world cursor.
         for (int code = 0; code < 256; ++code)
         {
-            if (Keys::IsWorldKey(code) || Keys::IsMapOpenKey(code) || Keys::IsProspectOpenKey(code) || Keys::IsSquadOpenKey(code) || Keys::IsResearchOpenKey(code) || Keys::IsBuildOpenKey(code))
+            if (Keys::IsWorldKey(code) || Keys::IsJobsKey(code) || Keys::IsMapOpenKey(code) || Keys::IsProspectOpenKey(code) || Keys::IsSquadOpenKey(code) || Keys::IsResearchOpenKey(code) || Keys::IsBuildOpenKey(code))
             {
                 ::key->unbind(code, InputHandler::GLOBAL);
                 ++blocked;
@@ -569,6 +572,7 @@ namespace Hud
             Trade::Reset();
             Loot::Reset();
             Behaviour::Reset();
+            JobsAccess::Reset();
             Explorer::Reset();
             RegionMenu::Reset();
             RegionMap::Reset();
@@ -596,6 +600,7 @@ namespace Hud
             if (::key == NULL || ::key->keyboard == NULL)
             {
                 RegionMenu::Tick(false);
+                JobsAccess::Tick(mainbar, false);
                 Sonar::Tick(false);
                 SquadAccess::WorldTick(false);
                 Markers::Tick(false);
@@ -609,6 +614,7 @@ namespace Hud
             Modal::Tick();
             BuildAccess::Tick();
             const bool canQuery = CanQuery(mainbar);
+            JobsAccess::Tick(mainbar, canQuery && !BuildAccess::IsOpen());
             RegionMenu::Tick(canQuery && !Cursor::OwnsGameplay() && !BuildAccess::IsOpen());
             Sonar::Tick(canQuery);
             TargetInfo::Tick(canQuery);
@@ -749,6 +755,12 @@ namespace Hud
                     if (SquadAccess::IsOpen())
                     {
                         if (canQuery) SquadAccess::HandleKey(code, shift, control, alt);
+                        g_down[code] = down;
+                        continue;
+                    }
+                    if (JobsAccess::IsOpen())
+                    {
+                        if (canQuery) JobsAccess::HandleKey(mainbar, code, shift, control, alt);
                         g_down[code] = down;
                         continue;
                     }
@@ -918,6 +930,10 @@ namespace Hud
                     {
                         if (CanExplore(mainbar))
                             Speech::Say(L10n::T("target.no_character"), Speech::Interrupt, "target");
+                    }
+                    else if (action == Keys::Jobs || action == Keys::JobsToggle)
+                    {
+                        if (CanExplore(mainbar)) { Explorer::Suspend(); Handle(action, mainbar); }
                     }
                     else if (action != Keys::None && !worldVerb)
                     {

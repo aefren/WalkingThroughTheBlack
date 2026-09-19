@@ -48,6 +48,7 @@ namespace Keys
         WalkSpeedPrevious,
         SneakToggle,
         Behaviour,
+        Jobs, JobsToggle, JobsRemove, JobsUp, JobsDown,
         Sonar,
         MarkerMenu,
         MarkerPrevious,
@@ -142,6 +143,8 @@ namespace Keys
     Action WorldOf(int keyCode, bool shift, bool control, bool alt);
     bool IsWorldKey(int keyCode);
     Action ResearchOf(int keyCode, bool shift, bool control, bool alt);
+    Action JobsOf(int keyCode, bool shift, bool control, bool alt);
+    bool IsJobsKey(int keyCode);
     Action BuildOf(int keyCode, bool shift, bool control, bool alt);
     bool IsBuildOpenKey(int keyCode);
     bool IsResearchOpenKey(int keyCode);

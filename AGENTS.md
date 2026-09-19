@@ -50,6 +50,22 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Tareas permanentes (20 sep 2026, funcionamiento confirmado).**
+Mayús+J abre la lista nativa del personaje principal; flechas recorren,
+Ctrl+arriba/abajo reordena mediante arrastre nativo y Suprimir llama al handler
+original de la X. Texto/objetivo nativos, foco conservado y resultado revalidado.
+J pulsa el botón Tareas de la selección y relee su estado; el ejecutable local
+no asignaba tecla a toggle_jobs. Configuración y pausa conservadas, identidades
+completas, barreras y guardas de carga/foco/HUD. 70 comprobaciones por idioma
+con frontera simulada y 10 de teclas personalizadas pasan. El jugador confirma
+funcionamiento y autoriza el commit tras revisar el log: apertura, lectura,
+borrado de ambas tareas de Majjno y cierre con teclado restaurado, 04:21–04:22.
+Sin errores, excepciones ni fallos de voz registrados. El log no contiene
+reordenaciones ni alternancias de J; no valida cada escenario por separado.
+Contrato nativo y pruebas: docs/tareas-permanentes.md.
+Release x64 v100 /W4 /WX sin errores/avisos e instalada por dev-install;
+DLL/español verificados por SHA-256 y 25 archivos protegidos conservados.
+
 **Recompensa en V y S (17 sep 2026, funcionamiento confirmado).**
 V la incorpora como primera fila tras la cabecera; S la añade después del objetivo.
 Ambas usan el productor nativo de etiqueta/cantidad; sin recompensa, sin frase.

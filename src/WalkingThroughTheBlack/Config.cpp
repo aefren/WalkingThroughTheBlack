@@ -91,6 +91,11 @@ namespace
     std::string g_keyWalkSpeedPrevious = "shift+w";
     std::string g_keySneak = "e";
     std::string g_keyBehaviour = "shift+a";
+    std::string g_keyJobs = "shift+j";
+    std::string g_keyJobsToggle = "j";
+    std::string g_keyJobsRemove = "delete";
+    std::string g_keyJobsUp = "ctrl+arrowup";
+    std::string g_keyJobsDown = "ctrl+arrowdown";
     std::string g_keyMarkerMenu = "alt+f";
     std::string g_keyMarkerPrevious = "leftbracket";
     std::string g_keyMarkerNext = "rightbracket";
@@ -553,6 +558,11 @@ namespace Config
             ReadText(values, "key_walk_speed_previous", g_keyWalkSpeedPrevious);
             ReadText(values, "key_sneak", g_keySneak);
             ReadText(values, "key_behaviour", g_keyBehaviour);
+            ReadText(values, "key_jobs", g_keyJobs);
+            ReadText(values, "key_jobs_toggle", g_keyJobsToggle);
+            ReadText(values, "key_jobs_remove", g_keyJobsRemove);
+            ReadText(values, "key_jobs_up", g_keyJobsUp);
+            ReadText(values, "key_jobs_down", g_keyJobsDown);
             ReadText(values, "key_marker_menu", g_keyMarkerMenu);
             ReadText(values, "key_marker_previous", g_keyMarkerPrevious);
             ReadText(values, "key_marker_next", g_keyMarkerNext);
@@ -783,6 +793,11 @@ namespace Config
     const std::string& KeyWalkSpeedPrevious(){ return g_keyWalkSpeedPrevious; }
     const std::string& KeySneak()            { return g_keySneak; }
     const std::string& KeyBehaviour()        { return g_keyBehaviour; }
+    const std::string& KeyJobs()             { return g_keyJobs; }
+    const std::string& KeyJobsToggle()       { return g_keyJobsToggle; }
+    const std::string& KeyJobsRemove()       { return g_keyJobsRemove; }
+    const std::string& KeyJobsUp()           { return g_keyJobsUp; }
+    const std::string& KeyJobsDown()         { return g_keyJobsDown; }
     const std::string& KeyMarkerMenu() { return g_keyMarkerMenu; }
     const std::string& KeyMarkerPrevious() { return g_keyMarkerPrevious; }
     const std::string& KeyMarkerNext() { return g_keyMarkerNext; }

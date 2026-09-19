@@ -489,6 +489,15 @@ states still need specific in-game verification.
 - W / Shift+W: cycle walking speed forward / backward through Kenshi's modes
   (walk, jog, run and matching squad speed), announcing the resulting mode.
 - E: toggle sneak for the selection and announce its resulting state.
+- J: toggle the native Jobs button for the selection; announce Jobs on/off.
+- Shift+J: edit the primary character's permanent jobs. Up/Down browse;
+  Ctrl+Up/Down move the focused job; Delete removes it; Enter repeats.
+  Shift+J or Backspace closes and restores the prior pause state. The native
+  panel stays visible and scrolls to the focused row. Changes affect only this
+  character. Short messages report the verified result. Configurable through
+  `key_jobs`, `key_jobs_toggle`, `key_jobs_remove`, `key_jobs_up`, `key_jobs_down`.
+  Player-confirmed; the reviewed log verifies reading, both removals and closing.
+  Reordering and J are not recorded in that session; [details](docs/tareas-permanentes.md).
 - Shift+A: open behaviour modes. Up/Down browse passive, hold, ranged, block,
   jobs and taunt; Enter toggles the current mode for the selection. Backspace
   closes the menu and restores the previous pause state. The read state belongs

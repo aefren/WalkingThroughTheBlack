@@ -132,6 +132,7 @@ namespace
     Bindings g_gameplayBindings;
     Bindings g_worldBindings;
     Bindings g_researchBindings;
+    Bindings g_jobsBindings;
     Bindings g_buildBindings;
     FirstNames g_firstName;
     bool g_ready = false;
@@ -379,6 +380,14 @@ namespace Keys
             Bind(g_buildBindings, Config::KeyBuildTiltDown(), BuildTiltDown, "key_build_tilt_down", false);
             Bind(g_buildBindings, Config::KeyBuildHome(), First, "key_build_home", false);
             Bind(g_researchBindings, Config::KeyResearch(), Research, "key_research", false);
+            g_jobsBindings.clear();
+            Bind(g_jobsBindings, Config::KeyJobs(), Jobs, "key_jobs", false);
+            Bind(g_jobsBindings, Config::KeyJobsToggle(), JobsToggle, "key_jobs_toggle", false);
+            Bind(g_jobsBindings, Config::KeyJobsRemove(), JobsRemove, "key_jobs_remove", false);
+            Bind(g_jobsBindings, Config::KeyJobsUp(), JobsUp, "key_jobs_up", false);
+            Bind(g_jobsBindings, Config::KeyJobsDown(), JobsDown, "key_jobs_down", false);
+            Bind(g_gameplayBindings, Config::KeyJobs(), Jobs, "key_jobs", false);
+            Bind(g_gameplayBindings, Config::KeyJobsToggle(), JobsToggle, "key_jobs_toggle", false);
             Bind(g_researchBindings, Config::KeyResearchRemove(), ResearchRemove, "key_research_remove", false);
             Bind(g_researchBindings, Config::KeyResearchUp(), ResearchUp, "key_research_up", false);
             Bind(g_researchBindings, Config::KeyResearchDown(), ResearchDown, "key_research_down", false);
@@ -475,6 +484,7 @@ namespace Keys
             // Losing the bindings costs navigation, not the game. Everything
             // else the mod says keeps working.
             Log::Write("Keys: could not read the bindings; the cursor will not respond.");
+            g_jobsBindings.clear();
             g_bindings.clear();
             g_gameplayBindings.clear();
             g_worldBindings.clear();
@@ -549,6 +559,21 @@ namespace Keys
         return found == g_researchBindings.end() ? None : found->second;
     }
 
+    Action JobsOf(int code, bool shift, bool control, bool alt)
+    {
+        const int modifiers = (shift ? kShiftBinding : 0) |
+            (control ? kControlBinding : 0) | (alt ? kAltBinding : 0);
+        const Bindings::const_iterator found = g_jobsBindings.find(code | modifiers);
+        return found == g_jobsBindings.end() ? None : found->second;
+    }
+
+    bool IsJobsKey(int code)
+    {
+        for (Bindings::const_iterator it = g_gameplayBindings.begin(); it != g_gameplayBindings.end(); ++it)
+            if ((it->first & 0xff) == code && (it->second == Jobs || it->second == JobsToggle)) return true;
+        return false;
+    }
+
     bool IsBuildOpenKey(int code)
     {
         for (Bindings::const_iterator it = g_buildBindings.begin(); it != g_buildBindings.end(); ++it)
@@ -619,7 +644,7 @@ namespace Keys
         if (found != g_gameplayBindings.end() && found->second == Build &&
             BuildOf(keyCode, shift, control, alt) != Build) return None;
         if (found != g_gameplayBindings.end() &&
-            (found->second == Map || found->second == Prospect) &&
+            (found->second == Map || found->second == Prospect || found->second == Jobs || found->second == JobsToggle) &&
             g_gameplayBindings.find(keyCode | modifiers) == g_gameplayBindings.end()) return None;
         return found != g_gameplayBindings.end() ? found->second : None;
     }
@@ -651,6 +676,11 @@ namespace Keys
         case WalkSpeedPrevious: return "previous walking speed";
         case SneakToggle:     return "toggle sneak";
         case Behaviour:       return "behaviour modes";
+        case Jobs:            return "jobs list";
+        case JobsToggle:      return "toggle jobs";
+        case JobsRemove:      return "remove job";
+        case JobsUp:          return "move job up";
+        case JobsDown:        return "move job down";
         case Sonar:           return "sonar";
         case MarkerMenu: return "marker_menu";
         case MarkerPrevious: return "marker_previous";
