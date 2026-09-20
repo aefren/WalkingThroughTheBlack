@@ -96,7 +96,7 @@ namespace
     std::string g_keyJobsRemove = "delete";
     std::string g_keyJobsUp = "ctrl+arrowup";
     std::string g_keyJobsDown = "ctrl+arrowdown";
-    std::string g_keyMarkerMenu = "alt+f";
+    std::string g_keyMarkerMenu = "alt+m";
     std::string g_keyMarkerPrevious = "leftbracket";
     std::string g_keyMarkerNext = "rightbracket";
     float g_markerPanningStrength = 1.0f;
@@ -113,6 +113,8 @@ namespace
     std::string g_keySonarCategoryNext = "end";
     std::string g_keySonarItemPrevious = "pageup";
     std::string g_keySonarItemNext = "pagedown";
+    std::string g_keySonarAllyPrevious = "shift+leftbracket";
+    std::string g_keySonarAllyNext = "shift+rightbracket";
     std::string g_keySonarOrder = "return, numpadenter";
     std::string g_keySonarGoTo = "alt+return, alt+numpadenter";
     std::string g_keySonarActions = "ctrl+return, ctrl+numpadenter";
@@ -195,6 +197,8 @@ namespace
     unsigned g_watchScanSeconds = 2;
     std::string g_keyCombatWatchToggle = "alt+shift+c";
     std::string g_keyCombatWatchScan = "alt+c";
+    std::string g_keyCombatFightingScan = "alt+f";
+    std::string g_keyCombatFightingToggle = "alt+shift+f";
     std::string g_keyCombatFeedbackToggle = "alt+x";
     unsigned g_combatWatchRadiusMetres = 100;
     unsigned g_combatWatchGroupMetres = 25;
@@ -468,6 +472,25 @@ namespace
         target = !(value == "false" || value == "no" || value == "0" || value == "off");
     }
 
+    bool IsLegacyAltF(const std::string& binding)
+    {
+        // Match the old single binding using the same case and whitespace
+        // rules as Keys::Bind. Leave alternative lists/custom modifiers alone.
+        std::string key = binding;
+        for (size_t i = 0; i < key.size(); ++i)
+            if (key[i] >= 'A' && key[i] <= 'Z') key[i] = static_cast<char>(key[i] - 'A' + 'a');
+        bool alt = false;
+        for (;;)
+        {
+            const size_t first = key.find_first_not_of(" \t");
+            if (first == std::string::npos) return false;
+            key = key.substr(first, key.find_last_not_of(" \t") - first + 1);
+            if (key.compare(0, 4, "alt+") != 0) return alt && key == "f";
+            alt = true;
+            key.erase(0, 4);
+        }
+    }
+
     // An empty value is a deliberate "unbind this", not a mistake, so it is
     // kept. Only a missing line falls back to the default.
     void ReadText(const KeyValues::Map& values, const char* key, std::string& target)
@@ -584,6 +607,8 @@ namespace Config
             ReadText(values, "key_sonar_category_next", g_keySonarCategoryNext);
             ReadText(values, "key_sonar_item_previous", g_keySonarItemPrevious);
             ReadText(values, "key_sonar_item_next", g_keySonarItemNext);
+            ReadText(values, "key_sonar_ally_previous", g_keySonarAllyPrevious);
+            ReadText(values, "key_sonar_ally_next", g_keySonarAllyNext);
             ReadText(values, "key_sonar_order",      g_keySonarOrder);
             ReadText(values, "key_sonar_go_to",      g_keySonarGoTo);
             ReadText(values, "key_sonar_actions",    g_keySonarActions);
@@ -642,6 +667,16 @@ namespace Config
             ReadText(values, "key_hostile_watch_scan", g_keyHostileWatchScan);
             ReadText(values, "key_combat_watch_toggle", g_keyCombatWatchToggle);
             ReadText(values, "key_combat_watch_scan", g_keyCombatWatchScan);
+            ReadText(values, "key_combat_fighting_scan", g_keyCombatFightingScan);
+            ReadText(values, "key_combat_fighting_toggle", g_keyCombatFightingToggle);
+            // Alt+F was the historical marker-menu default. It now belongs to
+            // the fighting-only scan; migrate that exact collision in existing
+            // CFG files while preserving every other custom assignment.
+            if (IsLegacyAltF(g_keyMarkerMenu) && IsLegacyAltF(g_keyCombatFightingScan))
+            {
+                g_keyMarkerMenu = "alt+m";
+                Log::Write("Config: key_marker_menu moved from Alt+F to Alt+M; Alt+F now scans fighting characters.");
+            }
             ReadText(values, "key_combat_feedback_toggle", g_keyCombatFeedbackToggle);
             ReadNumber(values, "combat_watch_radius_metres", 1, 1000, g_combatWatchRadiusMetres);
             ReadNumber(values, "combat_watch_group_metres", 1, 1000, g_combatWatchGroupMetres);
@@ -832,6 +867,8 @@ namespace Config
     const std::string& KeySonarCategoryNext() { return g_keySonarCategoryNext; }
     const std::string& KeySonarItemPrevious() { return g_keySonarItemPrevious; }
     const std::string& KeySonarItemNext() { return g_keySonarItemNext; }
+    const std::string& KeySonarAllyPrevious() { return g_keySonarAllyPrevious; }
+    const std::string& KeySonarAllyNext() { return g_keySonarAllyNext; }
     const std::string& KeySonarOrder()       { return g_keySonarOrder; }
     const std::string& KeySonarGoTo()        { return g_keySonarGoTo; }
     const std::string& KeySonarActions()     { return g_keySonarActions; }
@@ -889,6 +926,8 @@ namespace Config
     const std::string& KeyHostileWatchScan() { return g_keyHostileWatchScan; }
     const std::string& KeyCombatWatchToggle() { return g_keyCombatWatchToggle; }
     const std::string& KeyCombatWatchScan() { return g_keyCombatWatchScan; }
+    const std::string& KeyCombatFightingScan() { return g_keyCombatFightingScan; }
+    const std::string& KeyCombatFightingToggle() { return g_keyCombatFightingToggle; }
     const std::string& KeyCombatFeedbackToggle() { return g_keyCombatFeedbackToggle; }
     unsigned CombatWatchRadiusMetres() { return g_combatWatchRadiusMetres; }
     unsigned CombatWatchGroupMetres() { return g_combatWatchGroupMetres; }

@@ -79,7 +79,7 @@ y 18 archivos protegidos conservados.
 Detalles y evidencia nativa: docs/squad-accesibilidad.md.
 
 **Focus 6/7 para marcadores (16 sep 2026, pendiente NVDA).**
-Alt+F ofrece siete Focus y desactivación en octava posición. Lector de favoritos
+Alt+M ofrece siete Focus y desactivación en octava posición. Lector de favoritos
 y recuperación de campañas admiten tags 1–7; 1–5 conservan significado.
 Focus 6 se conserva; Focus 7 se adapta a mono con original guardado localmente.
 El radar de neutrales usa unit1.wav por indicación del jugador. Instalación y
@@ -340,6 +340,18 @@ al personaje. Watcher anuncia nombre y cada nueva tarea nativa observada
 Detalles, comprobaciones y prueba auditiva pendiente:
 [`navegacion-avisos.md`](navegacion-avisos.md).
 
+### 21 sep 2026: Inicio/Fin omiten también Aliados
+
+Inicio/Fin conservan el orden circular y la omisión de categorías vacías, pero
+ya no entran en Aliados. `{`/`}` son la ruta directa para los personajes de todos
+los escuadrones. Si las otras once categorías están vacías, la voz lo limita
+explícitamente a «las demás categorías» aunque existan aliados. Alt+A conserva
+Aliados y sus doce categorías; Re/Av Pág conserva el filtro enfocado.
+Pasan 16 comprobaciones de teclas predeterminadas, 19 personalizadas y 167 por
+idioma de acción/localización. Release x64 v100 `/W4 /WX` sin errores ni avisos,
+instalada mediante dev-install; DLL compilada e instalada SHA-256
+`C515826AF5D16C841F9B95ACA8BABCF05F80ED7EC283028EFE7E9067B8780C9A`.
+
 ### 9 sep 2026: Inicio/Fin omiten categorías vacías
 
 Inicio/Fin desde el mundo buscan la categoría anterior/siguiente con resultados,
@@ -403,7 +415,7 @@ devueltos al cerrar, sin excepciones ni fallos de Tolk. Fuentes, alcance y prueb
 ### 8 sep 2026: marcadores sonoros de favoritos
 
 La ampliación posterior de favoritos sonoros está documentada en
-[`marcadores.md`](marcadores.md): Alt+F para asignar Focus 1/2/3 o quitar un
+[`marcadores.md`](marcadores.md): Alt+M para asignar Focus 1/2/3 o quitar un
 marcador; corchetes para recorrerlos; reproducción posicional con inicios
 escalonados cada medio segundo y persistencia por guardado dentro de la carpeta
 del mod. El jugador confirma el paneo/pitch; el nuevo escalonado está pendiente

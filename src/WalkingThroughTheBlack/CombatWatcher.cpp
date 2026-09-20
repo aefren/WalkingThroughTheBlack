@@ -44,11 +44,30 @@ namespace
         Group() : voice(0), sound(0), ready(0), last(0), pending(true) {}
     };
     std::vector<Group> g_groups;
+    std::vector<Group> g_fightingGroups;
     std::string g_observer;
     bool g_loaded = false, g_enabled = false, g_scanned = false;
     bool g_started = false, g_audioFailed = false, g_queryFailed = false;
     DWORD g_scanAt = 0, g_lastStarted = 0;
     unsigned g_nextVoice = 1, g_loading = 0;
+    bool g_fightingEnabled = false, g_fightingScanned = false;
+    bool g_fightingStarted = false, g_fightingAudioFailed = false, g_fightingQueryFailed = false;
+    DWORD g_fightingScanAt = 0, g_fightingLastStarted = 0;
+    unsigned g_fightingNextVoice = 1;
+
+    enum ScanKind { Casualties, Fighting };
+
+    std::vector<Group>& Groups(ScanKind kind) { return kind == Fighting ? g_fightingGroups : g_groups; }
+    bool& Enabled(ScanKind kind) { return kind == Fighting ? g_fightingEnabled : g_enabled; }
+    bool& Scanned(ScanKind kind) { return kind == Fighting ? g_fightingScanned : g_scanned; }
+    bool& Started(ScanKind kind) { return kind == Fighting ? g_fightingStarted : g_started; }
+    bool& AudioFailedFlag(ScanKind kind) { return kind == Fighting ? g_fightingAudioFailed : g_audioFailed; }
+    bool& QueryFailedFlag(ScanKind kind) { return kind == Fighting ? g_fightingQueryFailed : g_queryFailed; }
+    DWORD& ScanAt(ScanKind kind) { return kind == Fighting ? g_fightingScanAt : g_scanAt; }
+    DWORD& LastStarted(ScanKind kind) { return kind == Fighting ? g_fightingLastStarted : g_lastStarted; }
+    unsigned& NextVoice(ScanKind kind) { return kind == Fighting ? g_fightingNextVoice : g_nextVoice; }
+    MarkerAudio::Owner AudioOwner(ScanKind kind)
+    { return kind == Fighting ? MarkerAudio::Fighting : MarkerAudio::Combat; }
 
     std::wstring SettingsPath() { return Paths::ModuleFolder() + L"\\combat-watch.cfg"; }
     void Load()
@@ -58,8 +77,12 @@ namespace
         KeyValues::Read(SettingsPath(), values);
         const KeyValues::Map::const_iterator it = values.find("enabled");
         g_enabled = it != values.end() && (it->second == "1" || it->second == "true" || it->second == "on");
+        const KeyValues::Map::const_iterator fighting = values.find("fighting_enabled");
+        g_fightingEnabled = fighting != values.end() &&
+            (fighting->second == "1" || fighting->second == "true" || fighting->second == "on");
         g_loaded = true;
-        Log::Write(std::string("Combat radar: preference ") + (g_enabled ? "on." : "off."));
+        Log::Write(std::string("Combat radar: casualty preference ") + (g_enabled ? "on" : "off") +
+            "; fighting preference " + (g_fightingEnabled ? "on." : "off."));
     }
     bool Save()
     {
@@ -67,6 +90,7 @@ namespace
         std::ofstream file(temporary.c_str(), std::ios::binary | std::ios::trunc);
         if (!file.is_open()) return false;
         file << "enabled = " << (g_enabled ? "1" : "0") << "\r\n";
+        file << "fighting_enabled = " << (g_fightingEnabled ? "1" : "0") << "\r\n";
         file.close();
         const bool result = !file.fail() && MoveFileExW(temporary.c_str(), path.c_str(),
             MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != FALSE;
@@ -89,23 +113,24 @@ namespace
         GameData* data = object->getGameData();
         return data != NULL ? data->stringID : std::string();
     }
-    // Native flags overlap. Report one state, but keep the same identity and
-    // audio turn when a fighter falls, starts dying or dies between scans.
-    const char* State(Character* character)
+    // Native flags overlap. Each character belongs to only one radar;
+    // casualties take precedence over fighting when a character falls.
+    const char* State(Character* character, ScanKind kind)
     {
-        if (character->isDead()) return "character.dead";
+        if (character->isDead()) return kind == Casualties ? "character.dead" : NULL;
         MedicalSystem* medical = character->getMedical();
-        if (medical != NULL && medical->isProbablyDying()) return "character.dying";
-        if (character->isUnconcious()) return "character.unconscious";
-        if (character->isInCombatMode(true, true)) return "character.fighting";
+        if (medical != NULL && medical->isProbablyDying())
+            return kind == Casualties ? "character.dying" : NULL;
+        if (character->isUnconcious()) return kind == Casualties ? "character.unconscious" : NULL;
+        if (kind == Fighting && character->isInCombatMode(true, true)) return "character.fighting";
         return NULL;
     }
-    Character* Resolve(const Target& target)
+    Character* Resolve(const Target& target, ScanKind kind)
     {
         if (!target.handle.isValid() || !target.handle.canCastToRootObject()) return NULL;
         Character* character = target.handle.getCharacter();
         if (character == NULL || !character->isValid() || !character->isPhysical() ||
-            Base(character) != target.base || State(character) == NULL) return NULL;
+            Base(character) != target.base || State(character, kind) == NULL) return NULL;
         return character;
     }
     bool Position(Character* character, const Bearings::View& view, float& x, float& z, float& distance)
@@ -131,17 +156,18 @@ namespace
                 if (a.members[i].id == b.members[j].id) { ++count; break; }
         return count;
     }
-    void ClearGroups()
+    void ClearGroups(ScanKind kind)
     {
-        MarkerAudio::Reset(MarkerAudio::Combat);
-        g_groups.clear();
-        g_started = false;
-        g_nextVoice = 1;
+        MarkerAudio::Reset(AudioOwner(kind));
+        Groups(kind).clear();
+        Started(kind) = false;
+        NextVoice(kind) = 1;
     }
-    bool Refresh(bool spoken)
+    bool Refresh(bool spoken, ScanKind kind)
     {
-        g_scanAt = GetTickCount();
-        g_scanned = true;
+        std::vector<Group>& groups = Groups(kind);
+        ScanAt(kind) = GetTickCount();
+        Scanned(kind) = true;
         try
         {
             Character* selected = Selected();
@@ -163,12 +189,12 @@ namespace
                 Character* character = target.handle.getCharacter();
                 if (character == NULL || character == selected || !character->isValid()) continue;
                 target.base = Base(character);
-                if (Resolve(target) == NULL || !Position(character, view, target.x, target.z, target.distance)) continue;
+                if (Resolve(target, kind) == NULL || !Position(character, view, target.x, target.z, target.distance)) continue;
                 target.id = target.handle.toString();
                 if (!seen.insert(target.id).second) continue;
                 target.name = character->getName();
                 if (target.name.empty()) target.name = L10n::T("sonar.unnamed");
-                const char* state = State(character);
+                const char* state = State(character, kind);
                 if (state == NULL) continue;
                 target.state = state;
                 targets.push_back(target);
@@ -186,48 +212,48 @@ namespace
                 points.push_back(HostileGroups::Point(targets[i].x, targets[i].z));
             const std::vector<HostileGroups::Group> cover = HostileGroups::Cover(points, Config::CombatWatchGroupMetres());
             std::vector<Group> next;
-            std::vector<bool> retained(g_groups.size(), false);
+            std::vector<bool> retained(groups.size(), false);
             for (size_t i = 0; i < cover.size(); ++i)
             {
                 Group group;
                 group.centre = targets[cover[i].centre].id;
-                group.ready = g_scanAt;
+                group.ready = ScanAt(kind);
                 for (size_t j = 0; j < cover[i].members.size(); ++j)
                     group.members.push_back(targets[cover[i].members[j]]);
-                size_t best = g_groups.size(), most = 0;
-                for (size_t j = 0; j < g_groups.size(); ++j)
+                size_t best = groups.size(), most = 0;
+                for (size_t j = 0; j < groups.size(); ++j)
                 {
                     if (retained[j]) continue;
-                    const size_t overlap = Overlap(group, g_groups[j]);
+                    const size_t overlap = Overlap(group, groups[j]);
                     if (overlap > most) { most = overlap; best = j; }
                 }
-                if (best != g_groups.size())
+                if (best != groups.size())
                 {
                     retained[best] = true;
-                    group.voice = g_groups[best].voice;
-                    group.sound = g_groups[best].sound;
-                    group.last = g_groups[best].last;
+                    group.voice = groups[best].voice;
+                    group.sound = groups[best].sound;
+                    group.last = groups[best].last;
                     // Discovery must not restart the audio cadence. A manual
                     // scan explicitly requests one new round, even when off.
-                    group.pending = spoken || g_groups[best].pending;
-                    if (g_groups[best].pending) group.ready = g_groups[best].ready;
+                    group.pending = spoken || groups[best].pending;
+                    if (groups[best].pending) group.ready = groups[best].ready;
                 }
-                else group.voice = g_nextVoice++;
+                else group.voice = NextVoice(kind)++;
                 next.push_back(group);
             }
-            for (size_t i = 0; i < g_groups.size(); ++i)
-                if (!retained[i]) MarkerAudio::Remove(g_groups[i].voice, MarkerAudio::Combat);
-            g_groups.swap(next);
-            g_queryFailed = false;
+            for (size_t i = 0; i < groups.size(); ++i)
+                if (!retained[i]) MarkerAudio::Remove(groups[i].voice, AudioOwner(kind));
+            groups.swap(next);
+            QueryFailedFlag(kind) = false;
             Log::Write("Combat radar: scan " + Text::Number(targets.size()) + " units, " +
-                Text::Number(g_groups.size()) + " groups; radius " + Text::Number(Config::CombatWatchRadiusMetres()) +
+                Text::Number(groups.size()) + " groups; radius " + Text::Number(Config::CombatWatchRadiusMetres()) +
                 ", group radius " + Text::Number(Config::CombatWatchGroupMetres()) + (partial ? "; partial." : "; complete query."));
-            for (size_t i = 0; i < g_groups.size(); ++i)
+            for (size_t i = 0; i < groups.size(); ++i)
             {
                 std::string members;
-                for (size_t j = 0; j < g_groups[i].members.size(); ++j)
-                    members += " " + g_groups[i].members[j].id + " (" + g_groups[i].members[j].state + ")";
-                Log::Write("Combat radar: group centre " + g_groups[i].centre + "; members" + members);
+                for (size_t j = 0; j < groups[i].members.size(); ++j)
+                    members += " " + groups[i].members[j].id + " (" + groups[i].members[j].state + ")";
+                Log::Write("Combat radar: group centre " + groups[i].centre + "; members" + members);
             }
             if (spoken)
             {
@@ -237,7 +263,12 @@ namespace
                     const std::string part = L10n::Format("combat_watch.named_count", Text::Number(it->second), it->first.first, L10n::T(it->first.second.c_str()));
                     text = text.empty() ? part : L10n::Format("combat_watch.list", text, part);
                 }
-                if (text.empty()) text = L10n::T(partial ? "combat_watch.partial_empty" : "combat_watch.empty");
+                if (text.empty())
+                {
+                    const char* empty = kind == Fighting ? "combat_fighting.empty" : "combat_watch.empty";
+                    const char* partialEmpty = kind == Fighting ? "combat_fighting.partial_empty" : "combat_watch.partial_empty";
+                    text = L10n::T(partial ? partialEmpty : empty);
+                }
                 else if (partial) text = L10n::Format("combat_watch.partial", text);
                 Say(text);
             }
@@ -245,54 +276,57 @@ namespace
         }
         catch (...)
         {
-            ClearGroups();
-            if (spoken || !g_queryFailed) Say(L10n::T("combat_watch.unavailable"), spoken);
-            g_queryFailed = true;
+            ClearGroups(kind);
+            if (spoken || !QueryFailedFlag(kind)) Say(L10n::T(kind == Fighting ?
+                "combat_fighting.unavailable" : "combat_watch.unavailable"), spoken);
+            QueryFailedFlag(kind) = true;
             return false;
         }
     }
-    void AudioFailed()
+    void AudioFailed(ScanKind kind)
     {
-        MarkerAudio::StopAll(MarkerAudio::Combat);
-        if (!g_audioFailed) Say(L10n::T("combat_watch.audio_failed"), false);
-        g_audioFailed = true;
+        MarkerAudio::StopAll(AudioOwner(kind));
+        if (!AudioFailedFlag(kind)) Say(L10n::T(kind == Fighting ?
+            "combat_fighting.audio_failed" : "combat_watch.audio_failed"), false);
+        AudioFailedFlag(kind) = true;
     }
-    void PlayGroups(const Bearings::View& view)
+    void PlayGroups(const Bearings::View& view, ScanKind kind)
     {
-        if (g_audioFailed) return;
+        std::vector<Group>& groups = Groups(kind);
+        if (AudioFailedFlag(kind)) return;
         if (!view.facingKnown || !_finite(view.facingX) || !_finite(view.facingZ))
-        { MarkerAudio::StopAll(MarkerAudio::Combat); return; }
+        { MarkerAudio::StopAll(AudioOwner(kind)); return; }
         float rightX = 0, rightZ = 0;
         Bearings::CameraRight(view.facingX, view.facingZ, rightX, rightZ);
         const DWORD now = GetTickCount();
-        size_t next = g_groups.size();
+        size_t next = groups.size();
         DWORD longest = 0;
         float nearestNext = 0;
         unsigned soundNext = 0;
         std::string targetNext;
         MarkerMath::Mix mixNext = {};
-        for (size_t i = 0; i < g_groups.size(); ++i)
+        for (size_t i = 0; i < groups.size(); ++i)
         {
-            Group& group = g_groups[i];
+            Group& group = groups[i];
             bool found = false;
             const char* representativeState = NULL;
             float nearest = 0, x = 0, z = 0;
             std::string identity;
             for (size_t j = 0; j < group.members.size(); ++j)
             {
-                Character* character = Resolve(group.members[j]);
+                Character* character = Resolve(group.members[j], kind);
                 float dx = 0, dz = 0, distance = 0;
                 if (character == NULL || !Position(character, view, dx, dz, distance)) continue;
                 if (!found || distance < nearest)
                 {
                     found = true; nearest = distance; x = dx; z = dz;
                     identity = group.members[j].id;
-                    representativeState = State(character);
+                    representativeState = State(character, kind);
                 }
             }
             if (!found)
             {
-                MarkerAudio::Stop(group.voice, MarkerAudio::Combat);
+                MarkerAudio::Stop(group.voice, AudioOwner(kind));
                 group.pending = false;
                 continue;
             }
@@ -300,15 +334,16 @@ namespace
                 x * view.facingX + z * view.facingZ, Config::MarkerPanningStrength(), Config::MarkerPitchScale(),
                 Config::MarkerPitchDistanceMetres(), Config::MarkerFadeMetres(), Config::CombatWatchNearMetres(),
                 Config::CombatWatchNearMs(), Config::CombatWatchFarMs());
-            if (group.sound != 0 && !MarkerAudio::Update(group.voice, mix.pan, mix.pitch, mix.volume, false, MarkerAudio::Combat))
-            { AudioFailed(); return; }
-            if (!group.pending && g_enabled && now - group.last >= mix.interval)
+            if (group.sound != 0 && !MarkerAudio::Update(group.voice, mix.pan, mix.pitch, mix.volume, false, AudioOwner(kind)))
+            { AudioFailed(kind); return; }
+            if (!group.pending && Enabled(kind) &&
+                now - group.last >= mix.interval)
             {
                 group.pending = true;
                 group.ready = now;
             }
             const DWORD waited = now - group.ready;
-            if (group.pending && (next == g_groups.size() || waited > longest ||
+            if (group.pending && (next == groups.size() || waited > longest ||
                 (waited == longest && nearest < nearestNext)))
             {
                 next = i; longest = waited; nearestNext = nearest; mixNext = mix; targetNext = identity;
@@ -317,16 +352,16 @@ namespace
                     MarkerAudio::Combat1 : MarkerAudio::Dead1;
             }
         }
-        if (next == g_groups.size() || (g_started && now - g_lastStarted < Config::CombatWatchStaggerMs())) return;
-        Group& group = g_groups[next];
-        if (!MarkerAudio::Prepare(group.voice, soundNext, MarkerAudio::Combat) ||
-            !MarkerAudio::Update(group.voice, mixNext.pan, mixNext.pitch, mixNext.volume, true, MarkerAudio::Combat))
-        { AudioFailed(); return; }
+        if (next == groups.size() || (Started(kind) && now - LastStarted(kind) < Config::CombatWatchStaggerMs())) return;
+        Group& group = groups[next];
+        if (!MarkerAudio::Prepare(group.voice, soundNext, AudioOwner(kind)) ||
+            !MarkerAudio::Update(group.voice, mixNext.pan, mixNext.pitch, mixNext.volume, true, AudioOwner(kind)))
+        { AudioFailed(kind); return; }
         group.sound = soundNext;
         group.pending = false;
-        g_lastStarted = GetTickCount();
-        group.last = g_lastStarted;
-        g_started = true;
+        LastStarted(kind) = GetTickCount();
+        group.last = LastStarted(kind);
+        Started(kind) = true;
         Log::Write("Combat radar: pulse " + group.centre + "; representative " + targetNext +
             "; " + (soundNext == MarkerAudio::Combat1 ? "combat1" : "dead1") + "; metres " +
             Text::Decimal(nearestNext, 3) + "; pan " + Text::Decimal(mixNext.pan, 3) +
@@ -340,11 +375,20 @@ namespace CombatWatcher
 {
     void Suspend()
     {
-        ClearGroups();
+        ClearGroups(Casualties);
+        ClearGroups(Fighting);
         g_scanned = false;
+        g_fightingScanned = false;
         g_observer.clear();
     }
-    void Reset() { Suspend(); g_queryFailed = false; g_audioFailed = false; }
+    void Reset()
+    {
+        Suspend();
+        g_queryFailed = false;
+        g_audioFailed = false;
+        g_fightingQueryFailed = false;
+        g_fightingAudioFailed = false;
+    }
     void BeginLoad() { ++g_loading; Reset(); }
     void EndLoad() { if (g_loading != 0) --g_loading; Reset(); }
     void Toggle()
@@ -353,13 +397,32 @@ namespace CombatWatcher
         {
             Load();
             g_enabled = !g_enabled;
-            Reset();
+            ClearGroups(Casualties);
+            g_scanned = false;
+            g_queryFailed = false;
+            g_audioFailed = false;
             const bool saved = Save();
             Say(L10n::T(g_enabled ? "combat_watch.on" : "combat_watch.off"));
             if (!saved) Say(L10n::T("combat_watch.save_failed"), false);
             // The next HUD frame scans immediately, through the world guard.
         }
         catch (...) { Say(L10n::T("combat_watch.unavailable")); }
+    }
+    void ToggleFighting()
+    {
+        try
+        {
+            Load();
+            g_fightingEnabled = !g_fightingEnabled;
+            ClearGroups(Fighting);
+            g_fightingScanned = false;
+            g_fightingQueryFailed = false;
+            g_fightingAudioFailed = false;
+            const bool saved = Save();
+            Say(L10n::T(g_fightingEnabled ? "combat_fighting.on" : "combat_fighting.off"));
+            if (!saved) Say(L10n::T("combat_fighting.save_failed"), false);
+        }
+        catch (...) { Say(L10n::T("combat_fighting.unavailable")); }
     }
     void Scan()
     {
@@ -373,9 +436,25 @@ namespace CombatWatcher
             if (observer != g_observer) Suspend();
             g_observer = observer;
             g_audioFailed = false;
-            Refresh(true);
+            Refresh(true, Casualties);
         }
         catch (...) { Suspend(); Say(L10n::T("combat_watch.unavailable")); }
+    }
+    void ScanFighting()
+    {
+        try
+        {
+            if (g_loading != 0) { Say(L10n::T("combat_fighting.unavailable")); return; }
+            Load();
+            Character* selected = Selected();
+            if (selected == NULL) { Suspend(); Say(L10n::T("combat_fighting.unavailable")); return; }
+            const std::string observer = selected->getHandle().toString();
+            if (observer != g_observer) Suspend();
+            g_observer = observer;
+            g_fightingAudioFailed = false;
+            Refresh(true, Fighting);
+        }
+        catch (...) { Suspend(); Say(L10n::T("combat_fighting.unavailable")); }
     }
     void Tick(bool available)
     {
@@ -389,9 +468,16 @@ namespace CombatWatcher
             if (observer != g_observer) Suspend();
             g_observer = observer;
             if (g_enabled && (!g_scanned || GetTickCount() - g_scanAt >= Config::CombatWatchScanSeconds() * 1000u))
-                Refresh(false);
+                Refresh(false, Casualties);
+            if (g_fightingEnabled && (!g_fightingScanned ||
+                GetTickCount() - g_fightingScanAt >= Config::CombatWatchScanSeconds() * 1000u))
+                Refresh(false, Fighting);
             Bearings::View view;
-            if (Navigation::ReadView(selected, view)) PlayGroups(view);
+            if (Navigation::ReadView(selected, view))
+            {
+                PlayGroups(view, Casualties);
+                PlayGroups(view, Fighting);
+            }
         }
         catch (...)
         {

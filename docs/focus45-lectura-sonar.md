@@ -3,7 +3,7 @@
 Cambio solicitado el 13 sep 2026. El jugador confirma que funciona y autoriza
 el commit tras probar la versión instalada.
 
-Alt+F ofrece Focus 1 a Focus 5; Desactivar marcador ocupa la sexta posición
+Alt+M ofrece Focus 1 a Focus 5; Desactivar marcador ocupa la sexta posición
 cuando ya existe un favorito. Los identificadores persistidos 1–3 conservan
 su significado y el lector acepta también 4–5. Desarrollo y empaquetado
 incluyen ambos WAV. Los originales aportados se conservan localmente en

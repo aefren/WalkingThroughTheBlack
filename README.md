@@ -130,6 +130,12 @@ character**, including when several portraits are selected. Other squadmates'
 changes remain available in **Alt+D**, without spoken summaries. Switching
 characters does not replay their earlier tasks. The player has confirmed normal operation; [details](docs/navegacion-avisos.md).
 
+In the world, **{ and }** move directly through the Allies sonar category,
+including player characters in every squad and without a distance limit. The
+same spatial pulse, spoken position and target actions as Page Up/Page Down are
+available. The shortcuts are configurable as `key_sonar_ally_previous` and
+`key_sonar_ally_next`. Plain **[ and ]** continue to browse favourites.
+
 ### Enemy alerts
 
 Enemy alerts are available in the world with **Alt+Shift+W** to toggle automatic
@@ -165,24 +171,31 @@ manual pause keeps it running. Keys, range, grouping and timing are configurable
 Partial scans are announced. Player-confirmed in Kenshi with NVDA;
 details: [neutral radar](docs/radar-neutrales.md).
 
-### Combat radar
+### Casualty and fighting radars
 
-**Alt+C** scans nearby characters of any faction and speaks totals by name and
-state: fighting, dead, unconscious or dying. **Alt+Shift+C** toggles automatic
-scanning, initially off and remembered in `combat-watch.cfg`. The selected
-observer is excluded. Overlapping states count once, with death, dying and
-unconsciousness taking precedence over combat. Casualties already present when
-loading a save are included when detected by Kenshi.
+**Alt+C** scans nearby characters of any faction and speaks casualty totals by
+name and state: dead, unconscious or dying. **Alt+F** performs a separate manual
+scan which reports only conscious characters currently fighting. **Alt+Shift+C**
+toggles automatic casualty scanning, initially off and remembered in
+`combat-watch.cfg`; **Alt+Shift+F** independently toggles automatic fighting
+scans and is remembered in the same file. The selected observer is excluded. Overlapping casualty
+states count once, with death, dying and unconsciousness in that order.
+Casualties already present when loading a save are included when detected by
+Kenshi.
 
 Defaults: 100 metres, 25-metre-radius groups, scans every two real seconds and
-sound starts at least 500 ms apart. Every group uses **combat1.wav**, positioned
-at its nearest qualifying member, with the same camera-relative panning, pitch
-and volume as favourites. Manual scans play one round even with automatic
-scanning off. Menus, loading and loss of foreground suspend it; manual pause
-keeps the radar available. It has separate audio and settings from Alt+W.
-An in-game NVDA log confirms manual and automatic scans of unconscious and dying
-units, spatial audio and coexistence with favourites. Active combat and dead
-units still need in-game verification. [Details](docs/radar-combates.md).
+sound starts at least 500 ms apart within each radar. Both radars can start a
+sound simultaneously. Casualty groups use **dead1.wav** and fighting
+groups use **combat1.wav**, positioned at their nearest qualifying member, with
+the same camera-relative panning, pitch and volume as favourites. Manual scans
+play one round even with automatic scanning off. Menus, loading and loss of
+foreground suspend them; manual pause keeps the radars available. They have
+separate audio voices and independent toggles from each other and from Alt+W.
+An earlier in-game NVDA log confirms manual and automatic scans of unconscious
+and dying units, spatial audio and coexistence with favourites. The separate
+radars still need in-game verification, including active combat and dead units.
+The player confirmed that Alt+M opens the marker menu on 21 September.
+[Details](docs/radar-combates.md).
 
 ### Menu controls
 
@@ -330,7 +343,7 @@ states still need specific in-game verification.
 
 ### In-game controls
 
-- Alt+F on an object or character selected in either sonar or the explorer opens
+- Alt+M on an object or character selected in either sonar or the explorer opens
   its favourite sound tags: Focus 1, Focus 2, Focus 3, Focus 4, Focus 5, Focus 6, Focus 7. Up/Down browse;
   Enter/Space choose; Backspace cancels. An existing favourite also offers
   Disable marker. Changing its sound keeps a single marker for that object.
@@ -338,7 +351,7 @@ states still need specific in-game verification.
   sound. Each selection also plays the same positional item1 cue as Page Up/Down,
   before the spoken reading; a new selection cuts off the previous cue.
   Enter requests its native default action, Ctrl+Enter opens its orders, D describes and F1 or
-  numpad 5 repeats. An unavailable target remains listed and removable with Alt+F.
+  numpad 5 repeats. An unavailable target remains listed and removable with Alt+M.
 - All available markers take turns, with at least 500 ms between starts. Their
   targets must appear in their current sonar category: leaving its results
   stops the sound immediately and cancels the pending turn, even if the object
@@ -382,12 +395,12 @@ states still need specific in-game verification.
 - Space: pause or unpause, announcing the resulting state.
 - F2, F3 and F4: normal, fast and fastest game speed.
 - Home / End: previous / next sonar category directly during play. Categories
-  wrap through allies, neutrals, hostiles, buildings, navigation structures,
+  wrap through neutrals, hostiles, buildings, navigation structures,
   environmental objects, interactable objects, resources, containers, trading,
   stationary weapons and items,
-  skipping empty categories and announcing the current count. Each press checks
-  current results; if every category is empty, it announces that no sonar targets
-  are available.
+  skipping allies and empty categories and announcing the current count. Allies
+  use { / } instead. Each press checks current results; if every remaining
+  category is empty, it announces that none are available.
 - Page Up / Page Down: previous / next target in that category, wrapping at
   both ends. Each press refreshes the list, distances, directions and door
   states. The initial category is allies; after changing category, Page Down
@@ -415,12 +428,13 @@ states still need specific in-game verification.
   first and last entries, Left and Right change what the list is a list of, and
   Backspace closes it.
 
-  It opens on your allies. Both Left/Right here and Home/End in the integrated
-  sonar cycle: allies, neutral characters, hostiles, buildings, navigation
-  structures, environmental objects, interactable objects, resources, containers, trading,
+  It opens on your allies. Left/Right here cycles allies, neutral characters,
+  hostiles, buildings, navigation structures, environmental objects,
+  interactable objects, resources, containers, trading,
   stationary weapons, and items. Neutral characters are everybody who is
   neither yours nor hostile, including shopkeepers and townsfolk. Alt+A includes
-  all categories, even those with zero targets; Home/End during play skips them.
+  all categories, even those with zero targets. Home/End during play skips empty
+  categories and Allies; { / } is the direct route to allies.
 
   Buildings includes Small Shack, Storm House, Old Storm House, L House,
   Bughouse and Residential Small. Other buildings keep their existing use,
@@ -765,17 +779,20 @@ states still need specific in-game verification.
   brackets, or inside Alt+A selects it in Kenshi as a normal left click and opens
   that character's statistics. This includes
   enemies and animals. The opening line gives their name and faction.
-  Up/Down reads one row at a time: effective attack and
-  its modifier, effective melee defense and its modifier, status, overall
-  health, blood, each body part's current/maximum health, and faction.
+  Up/Down reads one row at a time from Kenshi's HUD: a visible slavery or bounty
+  notice first, followed by status, objectives, statistics, blood, hunger and
+  body parts. Labels, values and modifiers follow the game's display. D reads
+  the current row's native description, including the slavery notice.
   F1 or numpad 5 repeats the row; Home returns to the title and End goes to
-  faction. Shift+V or Backspace closes it, keeping the target. Inside Alt+A it
+  the last row. Shift+V or Backspace closes it, keeping the target. Inside Alt+A it
   returns to the same sonar row. The game pauses while the snapshot is open
   and restores the previous pause when you return to the world.
   Buildings and resource deposits use the same shortcut: Up/Down reads their
   native information and D reads the current row's tooltip. This includes beds,
   campfires, doors, storage and mines, with fields chosen by Kenshi. Native
-  selection can also open a building inventory or select its door. Closing the
+  selection can also open a building inventory or select its door. When the
+  selected building's own inventory window is visible, its item stacks and
+  rendered quantities are included in the spoken list. Closing the
   spoken list leaves the visual target selected. S, health and V return the HUD
   to your controlled character without clearing your selected group.
   Character navigation in all four lists also reads faction and one current
@@ -791,7 +808,8 @@ states still need specific in-game verification.
 - V opens your own character's modifiers, current attributes and actions.
   The opening line begins with the character's name and faction.
   Left and Right cycle through three sections. The second contains
-  attributes and encumbrance: Encumbrance, Attack, Defense, Strength,
+  visible state, objective, attributes and encumbrance: State, Objective,
+  Encumbrance, Attack, Defense, Strength,
   Dexterity, Toughness and Dodge, using the values shown by Kenshi.
   The player has confirmed the new section works with a screen reader.
   Up and Down move through the entries,

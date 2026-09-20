@@ -2,7 +2,7 @@
 
 16 sep 2026. Pendiente de confirmación auditiva con NVDA.
 
-Alt+F ofrece Focus 1 a Focus 7. Para un favorito existente, Desactivar marcador
+Alt+M ofrece Focus 1 a Focus 7. Para un favorito existente, Desactivar marcador
 ocupa la octava posición. Los identificadores guardados 1–5 conservan su
 significado; el lector de favoritos y la recuperación de campañas admiten 1–7.
 Instalación de desarrollo y empaquetado incluyen ambos archivos nuevos.
@@ -20,7 +20,7 @@ La comprobación del reproductor real con controlador simulado y WAV reales pasa
 recuperación y rechazo de identificadores inválidos. No acredita percepción
 auditiva ni entrada de teclado en Kenshi.
 
-Prueba pendiente: asignar Focus 6 y Focus 7 desde Alt+F a dos objetivos, oírlos
+Prueba pendiente: asignar Focus 6 y Focus 7 desde Alt+M a dos objetivos, oírlos
 en el mundo, guardar/cargar y comprobar que conservan el sonido; desactivar
 desde la octava opción. Comprobar también el nuevo sonido de Alt+U.
 

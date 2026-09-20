@@ -50,6 +50,99 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**V/Mayús+V: filas visibles omitidas (21 sep 2026, funcionamiento confirmado).**
+Las capturas y el log 02:12–02:13 muestran dos pérdidas distintas. V obtenía
+`Estado: Defensivo` y `Objetivo: Sin objetivo` desde `StateText`, pero añadía
+solo Carga a la segunda sección; ahora conserva las tres filas antes de las seis
+estadísticas. Mayús+V leyó las siete filas del HUD de la Mesa de Investigación
+Pequeña, pero omitió el Libro x3 de la ventana de inventario que abrió la propia
+selección nativa; ahora copia las pilas del inventario solo si ventana, inventario
+y dueño coinciden. No ejecuta Mostrar investigación ni Organizar desde la lista.
+373 comprobaciones de secciones y 138 por idioma de TargetInfo pasan con frontera
+simulada. Release x64 v100 `/W4 /WX` sin errores/avisos e instalada por
+dev-install; DLL compilada/instalada SHA-256
+`748E5972BAB1D11544BB9E94E39D929E160B7A8465215EE810E318A6437EC8A0`.
+El jugador confirma que todo funciona bien y autoriza el commit. Detalles:
+docs/estadisticas-objetivo-fidelidad.md.
+
+**Mayús+V: nombre de registro del aviso de esclavitud (21 sep 2026, pendiente NVDA).**
+La prueba real 02:02–02:03 seguía sin decir Esclavo y añadía datos parciales.
+El lector confundía el widget `BountyText` con el panel registrado `BountyPanel`.
+Constructor nativo contrastado: creación 0x14072D5B3–0x14072D5DE, alta en mapa
+0x14072D690–0x14072D6BD. Getter corregido, guardas conservadas y diagnóstico
+desglosado. La frontera anterior repetía la suposición; corregida, reproduce
+16 fallos con el nombre antiguo y pasa 137 comprobaciones por idioma con el
+nuevo. Captura/log: build/slave-banner/wrong-panel-name.*.
+Release x64 v100 `/W4 /WX` sin errores/avisos e instalada por dev-install;
+45 archivos protegidos conservados. DLL compilada/instalada SHA-256
+`63199B1EC5B51F38C2442D660EFD8CD26CF31D574CD5776C5854CB30F160161E`.
+Detalles: docs/estadisticas-objetivo-fidelidad.md. Sin commit.
+
+**Mayús+V: aviso nativo de esclavitud (21 sep 2026, pendiente NVDA).**
+La captura del Jefe de la Polvareda muestra [ESCLAVO]; el log 01:48:16 confirma
+que faltaba entre las 24 filas leídas. TargetInfo añade `BountyText` como primeras
+filas y conserva la descripción nativa con D. Incluye los estados/recompensa
+que Kenshi muestre allí, sin inferencias por nombre, facción ni grilletes.
+Visibilidad propia/heredada e identidad completa; panel visible incompleto o
+ajeno produce datos parciales sin perder el resto. 136 comprobaciones por idioma
+pasan con frontera simulada; retirar la lectura reproduce 24 fallos.
+Release x64 v100 `/W4 /WX` sin errores/avisos e instalada por dev-install;
+45 archivos protegidos conservados. DLL compilada/instalada SHA-256
+`71DBD2E4D3142435F540802AC4CBFFB869E556BDDF68C4B76E4773A10C06B7FB`.
+Detalles y prueba pendiente: docs/estadisticas-objetivo-fidelidad.md. Sin commit.
+
+**Revisión de radares y Alt+M (21 sep 2026).**
+La migración del Alt+F antiguo admite mayúsculas y espacios válidos, conservando
+otras asignaciones. Errores de consulta, audio y guardado distinguen bajas de
+personajes peleando en ambos idiomas. La documentación aclara que los 500 ms
+son por radar y que pueden sonar simultáneamente.
+El jugador confirma Alt+M: log 01:31:11, menú de shu-shu con siete Focus y Tolk
+correcto; cierre 01:31:14 y teclado restaurado. El CFG usa el valor por defecto,
+por lo que esa prueba no acredita la migración ni los nuevos errores hablados.
+Pasan 12 casos de migración, 16 comprobaciones de errores por idioma, las 8.275
+de radares por idioma y las 58 de audio. Release x64 v100 `/W4 /WX` compilada
+sin errores/avisos e instalada por dev-install; DLL/español verificados y
+44 archivos protegidos conservados. DLL SHA-256
+`2622E7022F25A44C5DF8989EBAA8DE13AC85271FB3AB107D1C0AE3ED3FEEBDD8`.
+La revisión de mensajes queda pendiente NVDA, sin commit.
+Detalles y comprobaciones: docs/radar-combates.md.
+
+**Alt+C / Alt+F: bajas y combates separados (21 sep 2026, pendiente NVDA).**
+Alt+C y el automático de Alt+Mayús+C incluyen solo muertos, moribundos e
+inconscientes y reproducen dead1; excluyen peleando. Alt+F informa solo de
+personajes conscientes peleando y reproduce combat1; Alt+Mayús+F activa su radar
+automático independiente. Ambos interruptores persisten por separado y pueden
+coexistir con voces y turnos propios. Los estados
+solapados se asignan solo a bajas con prioridad muerto → muriendo → inconsciente.
+El menú de favoritos/markers pasa de Alt+F a Alt+M; las configuraciones antiguas
+que conservan exactamente Alt+F se migran en memoria, sin tocar otras
+personalizaciones. 8.275 comprobaciones por idioma pasan con frontera simulada,
+incluidas las 32 combinaciones de estados, persistencia independiente y ausencia
+de repetición de Alt+F cuando su automático está apagado; 58 comprobaciones del
+reproductor validan propietarios de audio independientes. Release x64 v100 /W4
+/WX compilada sin errores/avisos e instalada por
+dev-install; DLL compilada/instalada SHA-256
+2C8AA1854ABAFBE97DBA30C2A7277E78D2BAAB37ED770002087A111603421423.
+Falta confirmar voz y dead1/combat1 espacial con NVDA; apertura/cierre de Alt+M
+confirmados en la sesión 01:31 descrita arriba.
+Detalles: docs/radar-combates.md.
+
+**{ / }: acceso directo a aliados de todos los escuadrones (21 sep 2026, pendiente NVDA).**
+Las llaves fijan el sonar integrado en Aliados y recorren en ambos sentidos
+`getAllPlayerCharacters()`, sin radio y omitiendo solo al observador como la
+categoría existente. Conservan orden por distancia, vuelta, pulso espacial,
+voz, descripción, estadísticas y acciones. Al entrar desde otra categoría no
+reutilizan su objetivo. Nuevas claves configurables `key_sonar_ally_previous/next`
+con valores Mayús+[/]; los corchetes simples conservan los favoritos.
+Inicio/Fin omiten Aliados y categorías vacías; Alt+A conserva las doce categorías.
+Re/Av Pág permanece igual. 16 comprobaciones de teclas
+predeterminadas, 19 personalizadas y 167 por idioma de acción/localización pasan.
+Release x64 v100 /W4 /WX sin
+errores/avisos e instalada por dev-install; DLL compilada/instalada SHA-256
+C515826AF5D16C841F9B95ACA8BABCF05F80ED7EC283028EFE7E9067B8780C9A.
+Falta recorrer varios escuadrones en ambos sentidos y comprobar acciones con NVDA.
+Detalles: docs/sonido-seleccion-sonar.md.
+
 **Mayús+Intro: trabajos permanentes (20 sep 2026, funcionamiento confirmado).**
 Intro conserva la acción puntual; Mayús+Intro presta Shift durante el mismo clic
 derecho nativo para que Kenshi añada las acciones compatibles a Jobs. Funciona en
@@ -176,7 +269,7 @@ Detalles y evidencia nativa: docs/squad-accesibilidad.md.
 
 
 **Focus 6/7 para marcadores (16 sep 2026, pendiente NVDA).**
-Alt+F ofrece siete Focus y desactivación en octava posición. Lector de favoritos
+Alt+M ofrece siete Focus y desactivación en octava posición. Lector de favoritos
 y recuperación de campañas admiten tags 1–7; 1–5 conservan significado.
 Focus 6 se conserva; Focus 7 se adapta a mono con original guardado localmente.
 El radar de neutrales usa unit1.wav por indicación del jugador. Instalación y
@@ -561,7 +654,7 @@ No valida por separado varios seleccionados, otros pisos ni guardar/cargar.
 Detalles y límites: docs/soltar-personajes.md.
 
 **Focus 4/5 y lectura del sonar (13 sep 2026, funcionamiento confirmado).**
-Alt+F ofrece cinco Focus y desactivación como sexta opción de un favorito.
+Alt+M ofrece cinco Focus y desactivación como sexta opción de un favorito.
 El lector admite tags 1–5; los anteriores conservan significado. Instalación
 y empaquetado incluyen ambos WAV del jugador, adaptados a PCM mono 16 bits
 48 kHz con originales conservados localmente. Re/Av Pág y Alt+A leen nombre,
@@ -581,7 +674,7 @@ inconscientes y moribundos; prioridad muerto → muriendo → inconsciente → c
 sin duplicar identidades. Incluye bajas existentes al cargar sin presenciar su caída.
 100 m, grupos de radio 25 m, revisión cada 2 s y turnos de 500 ms, configurables.
 Todos los grupos usan combat1 del jugador, desde el miembro válido más cercano,
-con mezcla de favoritos y propietario de audio independiente de Alt+W/Alt+F.
+con mezcla de favoritos y propietario de audio independiente de Alt+W/Alt+M.
 Reutiliza HostileGroups/MarkerMath/MarkerAudio; conserva pausas, cupo parcial,
 guardas de mundo, cargas anidadas y reescaneo tras reconstrucción del HUD.
 8.482 comprobaciones temporales por idioma, con frontera de juego/voz simulada,
@@ -808,7 +901,7 @@ cantidades por nombre nativo, incluso desactivado. Cada 2 segundos configurables
 consulta hostiles nativos hasta 100 metros y aplica greedy set cover con círculos
 de 25 metros: máxima cobertura pendiente, pertenencia única, sin dependencias.
 Un sonido por grupo desde su enemigo más cercano: Alert 3 hasta 50 m inclusive,
-Alert 2 por encima; mismo paneo, pitch y volumen de Alt+F. Turnos separados 500 ms,
+Alert 2 por encima; mismo paneo, pitch y volumen de Alt+M. Turnos separados 500 ms,
 sin acumular pulsos ni reiniciar pendientes al reescanear. Favoritos y alertas
 conservan voces independientes; menús/carga/foco suspenden, pausa manual mantiene.
 El vigía anterior solo pierde la detección de enemigos; conserva los otros avisos.
@@ -1020,7 +1113,7 @@ estados críticos, animales, prótesis ni ambas pausas al cerrar.
 Detalles, fuentes nativas y límites: `docs/estadisticas-objetivo.md`.
 
 **Favoritos sonoros (8 sep 2026, modelo confirmado; escalonado pendiente con NVDA).**
-Alt+F sobre un objetivo del sonar/explorador elige Focus 1/2/3 o desactiva su
+Alt+M sobre un objetivo del sonar/explorador elige Focus 1/2/3 o desactiva su
 marcador; `[`/`]` recorren favoritos con órdenes, descripción y repetición.
 Suenan todos por turnos separados al menos 500 ms (`marker_stagger_ms`).
 Cadencia base desde el último inicio: 1000 ms hasta 200 m; 2000 ms por encima.

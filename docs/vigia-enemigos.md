@@ -64,7 +64,7 @@ la advertencia por su amenaza más cercana:
 - **50 metros o menos:** `sounds/sonar/alert3.wav`.
 - **Más de 50 metros:** `sounds/sonar/alert2.wav`.
 
-Reutiliza `MarkerMath::Calculate` y `MarkerAudio`, los mismos de Alt+F: origen en
+Reutiliza `MarkerMath::Calculate` y `MarkerAudio`, los mismos de Alt+M: origen en
 el personaje, orientación horizontal de cámara, paneo angular de potencia
 constante y pitch por componente hacia delante/detrás. Conserva las opciones de
 marcadores: por defecto una octava cada 100 metros, límite ×0,5..2, y volumen

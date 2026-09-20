@@ -596,13 +596,19 @@ namespace
         ReadHudRows(who, "StateText", state);
         // The fixed StateText layout is State, Goal, Encumbrance, Athletics.
         // Preserve blank rows while sorting so a missing caption cannot shift it.
+        // State and Goal are visible data too: HealthText only carries the
+        // medical summary (for example Normal), and can differ from StateText
+        // (for example Defensive).
         if (state.size() >= 3 && state[0].top < state[1].top &&
             state[1].top < state[2].top &&
-            (state.size() == 3 || state[2].top < state[3].top) &&
-            !state[2].text.name.empty() && !state[2].text.value.empty())
-            g_modifierSections[1].push_back(state[2].text);
+            (state.size() == 3 || state[2].top < state[3].top))
+        {
+            for (size_t i = 0; i < 3; ++i)
+                if (!state[i].text.name.empty() && !state[i].text.value.empty())
+                    g_modifierSections[1].push_back(state[i].text);
+        }
         else
-            Log::Write("Sheet: StateText has no unambiguous encumbrance row.");
+            Log::Write("Sheet: StateText has no unambiguous state, goal and encumbrance rows.");
         std::vector<HudRow> stats;
         ReadHudRows(who, "StatsText", stats);
         for (size_t i = 0; i < stats.size(); ++i)

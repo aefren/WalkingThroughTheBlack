@@ -1,5 +1,58 @@
 # Radar de combates
 
+## Correcciones de revisión del 21 sep 2026
+
+La migración del antiguo Alt+F reconoce ahora mayúsculas y los espacios
+admitidos por el lector de teclas: `alt+f`, `Alt+F` y `alt+ f` conservan el
+acceso a marcadores mediante Alt+M. Las listas de alternativas, las teclas
+desactivadas y las demás combinaciones personalizadas se conservan.
+Los errores de consulta, sonido y guardado identifican el radar afectado
+en inglés y español.
+
+El intervalo mínimo de 500 ms se aplica dentro de cada radar. Bajas y
+personajes peleando tienen turnos independientes y pueden sonar a la vez.
+
+El jugador confirma la apertura de marcadores con Alt+M. El log registra el
+menú para shu-shu a las 01:31:11, Focus 1 y siete opciones; Tolk devuelve éxito.
+A las 01:31:14 se cierra y restaura el teclado. El CFG instalado no declara
+`key_marker_menu`, por lo que usa Alt+M por defecto; esa sesión no prueba la
+migración de una asignación antigua ni los nuevos mensajes de error.
+
+Comprobaciones de esta corrección: 12 casos de migración con Config/Keys reales
+conservan el archivo de configuración; cubren mayúsculas, espacios, tecla
+desactivada, modificadores y listas personalizadas. Otras 16 comprobaciones por
+idioma simulan fallos de consulta, carga, observador, audio y guardado y verifican
+el radar anunciado. Pasan además las 8.275 comprobaciones por idioma de ambos
+radares y las 58 del reproductor. Estos fallos simulados no validan NVDA en el
+juego. Frontera local reproducible: `build/pending-review/run-fixes.ps1`.
+
+Release x64 v100 `/W4 /WX` compilada sin errores ni avisos e instalada mediante
+`tools/dev-install.ps1`. DLL y español coinciden con sus fuentes de instalación;
+los 44 archivos protegidos conservan sus hashes. SHA-256 de la DLL compilada e
+instalada: `2622E7022F25A44C5DF8989EBAA8DE13AC85271FB3AB107D1C0AE3ED3FEEBDD8`.
+Pendiente de confirmación auditiva de esta revisión; sin commit.
+
+## Separación del 21 sep 2026
+
+Alt+C queda dedicado a bajas: muerto, muriendo e inconsciente. Excluye el estado
+peleando tanto de la voz como de los grupos espaciales. Alt+F solicita una ronda
+manual separada que incluye únicamente personajes conscientes en combate y usa
+`combat1.wav`; las bajas usan `dead1.wav`. Los estados se mantienen mutuamente
+excluyentes mediante la prioridad muerto → muriendo → inconsciente → combate.
+
+Alt+Mayús+C conserva el interruptor automático y ahora actualiza solamente las
+bajas. Alt+Mayús+F activa o desactiva de manera independiente el radar automático
+de personajes peleando. Ambos valores persisten en `combat-watch.cfg` y pueden
+estar activos simultáneamente, con grupos, turnos y voces de audio separados.
+El menú de sonidos Focus se mueve de Alt+F a Alt+M; una configuración
+anterior que conserve exactamente el conflicto Alt+F se migra en memoria a
+Alt+M, sin alterar otras asignaciones personalizadas.
+
+La frontera simulada pasa 8.275 comprobaciones por idioma, incluidas activación,
+desactivación, persistencia, simultaneidad y aislamiento de ambos automáticos.
+Otras 58 comprobaciones del reproductor con WAV reales confirman que detener o
+reiniciar bajas no corta las voces del radar de personajes peleando, ni al revés.
+
 ## Revisión del 20 sep 2026
 
 Corregidos dos fallos: `dead1.wav` faltaba en el empaquetado y el instalador
@@ -9,7 +62,7 @@ pulsos. El instalador también se alinea con los trece sonidos utilizados por
 
 Cada grupo conserva el instante de su último pulso entre escaneos. En automático,
 la distancia actual decide cuándo vence el intervalo cercano o lejano; el
-reescanéo no adelanta ni retrasa ese plazo. Los turnos ya pendientes conservan su
+reescaneo no adelanta ni retrasa ese plazo. Los turnos ya pendientes conservan su
 antigüedad y respetan la separación mínima. Alt+C solicita una nueva ronda;
 con el automático apagado no se repite. No se acumulan pulsos atrasados.
 
@@ -30,14 +83,20 @@ comprobado y las rutas pendientes se detallan al final.
 
 ## Uso
 
-- **Alt+C** escanea alrededor del personaje seleccionado, anuncia cantidades por
-  nombre y estado y solicita una ronda sonora, incluso con el automático apagado.
+- **Alt+C** escanea alrededor del personaje seleccionado, anuncia cantidades de
+  muertos, moribundos e inconscientes por nombre y estado y solicita una ronda
+  `dead1`, incluso con el automático apagado.
+- **Alt+F** anuncia únicamente personajes peleando y solicita una ronda
+  `combat1`. No activa ningún modo automático.
 - **Alt+Mayús+C** activa o desactiva el escaneo automático. Comienza desactivado y
   recuerda la elección en `combat-watch.cfg`, dentro de la carpeta del mod.
+- **Alt+Mayús+F** activa o desactiva el escaneo automático de personajes
+  peleando. También comienza desactivado y conserva su preferencia por separado.
 - Incluye personajes de cualquier facción, también animales y otros miembros
   propios que devuelva la consulta nativa. Excluye al personaje observador.
-- Entran unidades **en combate, muertas, inconscientes o muriendo**. Una unidad
-  cuenta una sola vez, con prioridad muerto → muriendo → inconsciente → combate.
+- Alt+C admite unidades **muertas, inconscientes o muriendo**. Alt+F admite solo
+  **peleando**. Una unidad cuenta en una sola lista, con prioridad
+  muerto → muriendo → inconsciente → combate.
   No exige haber presenciado el combate: incluye bajas presentes al cargar.
 - Los grupos cuyo representante está en combate usan **`sounds/sonar/combat1.wav`**.
   Los grupos cuyo representante está inconsciente, muriendo o muerto usan
@@ -89,14 +148,15 @@ parte del miembro válido más cercano de ese grupo. Paneo, pitch y volumen sigu
 las opciones de favoritos: origen en el personaje y orientación de cámara.
 
 Los cambios de estado no duplican unidades ni crean un segundo sonido. El
-reescanéo conserva las voces por solapamiento de identidades y la antigüedad de
+reescaneo conserva las voces por solapamiento de identidades y la antigüedad de
 los turnos pendientes. Solo hay un pulso pendiente por grupo, sin acumular rondas.
 Los grupos numerosos pueden alargar la cadencia. La agrupación tiene coste
 cuadrático acotado por el cupo; no se ha medido su coste real en Kenshi.
 
-`MarkerAudio::Combat` separa las voces de favoritos y enemigos, aunque coincidan
-sus números. Detener o reiniciar un propietario no corta los otros. Las rondas
-de los tres propietarios son independientes y pueden coincidir en el tiempo.
+`MarkerAudio::Combat` y `MarkerAudio::Fighting` separan bajas y personajes
+peleando entre sí y de favoritos, enemigos y neutrales, aunque coincidan sus
+números. Detener o reiniciar un propietario no corta los otros. Sus rondas
+son independientes y pueden coincidir en el tiempo.
 
 Menús, pérdida de primer plano, cargas anidadas y título descartan objetivos y
 turnos. Al volver al mundo, cambiar de personaje o rehacer el HUD, un radar
@@ -108,6 +168,8 @@ audio se anuncian una vez; el escaneo manual permite reintentarlos.
 | Clave | Predeterminado | Límites |
 |---|---|---|
 | `key_combat_watch_scan` | `alt+c` | Asignación configurable |
+| `key_combat_fighting_scan` | `alt+f` | Escaneo manual de personajes peleando |
+| `key_combat_fighting_toggle` | `alt+shift+f` | Interruptor automático independiente |
 | `key_combat_watch_toggle` | `alt+shift+c` | Asignación configurable |
 | `combat_watch_radius_metres` | 100 | 1..1000 metros |
 | `combat_watch_group_metres` | 25 | 1..1000 metros de radio |

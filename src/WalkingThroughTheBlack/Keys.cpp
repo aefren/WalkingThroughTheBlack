@@ -425,6 +425,10 @@ namespace Keys
             Bind(g_gameplayBindings, Config::KeyCombatWatchToggle(), CombatWatchToggle, "key_combat_watch_toggle", false);
             Bind(g_worldBindings, Config::KeyCombatWatchScan(), CombatWatchScan, "key_combat_watch_scan", false);
             Bind(g_gameplayBindings, Config::KeyCombatWatchScan(), CombatWatchScan, "key_combat_watch_scan", false);
+            Bind(g_worldBindings, Config::KeyCombatFightingScan(), CombatFightingScan, "key_combat_fighting_scan", false);
+            Bind(g_gameplayBindings, Config::KeyCombatFightingScan(), CombatFightingScan, "key_combat_fighting_scan", false);
+            Bind(g_worldBindings, Config::KeyCombatFightingToggle(), CombatFightingToggle, "key_combat_fighting_toggle", false);
+            Bind(g_gameplayBindings, Config::KeyCombatFightingToggle(), CombatFightingToggle, "key_combat_fighting_toggle", false);
             Bind(g_worldBindings, Config::KeyCombatFeedbackToggle(), CombatFeedbackToggle, "key_combat_feedback_toggle", false);
             Bind(g_gameplayBindings, Config::KeyCombatFeedbackToggle(), CombatFeedbackToggle, "key_combat_feedback_toggle", false);
             Bind(g_worldBindings, Config::KeyNeutralWatchToggle(), NeutralWatchToggle, "key_neutral_watch_toggle", false);
@@ -441,6 +445,12 @@ namespace Keys
                  "key_sonar_item_previous", false);
             Bind(g_worldBindings, Config::KeySonarItemNext(), SonarItemNext,
                  "key_sonar_item_next", false);
+            // Curly braces are Shift+[ and Shift+]. They are exact shifted
+            // bindings, so plain brackets remain available for favourites.
+            Bind(g_worldBindings, Config::KeySonarAllyPrevious(), SonarAllyPrevious,
+                 "key_sonar_ally_previous", false);
+            Bind(g_worldBindings, Config::KeySonarAllyNext(), SonarAllyNext,
+                 "key_sonar_ally_next", false);
             // Plain Z beside the camera's Alt+Z, and the pairing is worth
             // having: Alt+Z says where the CAMERA is, Z says where in the
             // WORLD the cursor is. Bound in the gameplay map with the other
@@ -689,6 +699,8 @@ namespace Keys
         case HostileWatchScan: return "hostile_watch_scan";
         case CombatWatchToggle: return "combat_watch_toggle";
         case CombatWatchScan: return "combat_watch_scan";
+        case CombatFightingScan: return "combat_fighting_scan";
+        case CombatFightingToggle: return "combat_fighting_toggle";
         case CombatFeedbackToggle: return "combat_feedback_toggle";
         case NeutralWatchToggle: return "neutral_watch_toggle";
         case NeutralWatchScan: return "neutral_watch_scan";
@@ -697,6 +709,8 @@ namespace Keys
         case SonarCategoryNext: return "next sonar category";
         case SonarItemPrevious: return "previous sonar item";
         case SonarItemNext: return "next sonar item";
+        case SonarAllyPrevious: return "previous allied character";
+        case SonarAllyNext: return "next allied character";
         case SonarOrder:      return "sonar order";
         case SonarGoTo:       return "sonar go to";
         case SonarActions:    return "sonar actions";

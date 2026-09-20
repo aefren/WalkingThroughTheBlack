@@ -193,6 +193,8 @@ namespace Config
     const std::string& KeySonarCategoryNext();
     const std::string& KeySonarItemPrevious();
     const std::string& KeySonarItemNext();
+    const std::string& KeySonarAllyPrevious();
+    const std::string& KeySonarAllyNext();
 
     // Inside the nearby-object list: order the selected characters towards the
     // row, and ask the game what else can be done to it.
@@ -314,6 +316,8 @@ namespace Config
     const std::string& KeyHostileWatchScan();
     const std::string& KeyCombatWatchToggle();
     const std::string& KeyCombatWatchScan();
+    const std::string& KeyCombatFightingScan();
+    const std::string& KeyCombatFightingToggle();
     const std::string& KeyCombatFeedbackToggle();
     unsigned CombatWatchRadiusMetres();
     unsigned CombatWatchGroupMetres();

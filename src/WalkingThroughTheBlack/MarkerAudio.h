@@ -7,7 +7,7 @@
 // All calls belong to the game/UI thread; no game pointer enters the audio layer.
 namespace MarkerAudio
 {
-    enum Owner { Favourites, Hostiles, Combat, Neutrals, SonarSelection };
+    enum Owner { Favourites, Hostiles, Combat, Fighting, Neutrals, SonarSelection };
     enum Sound { Focus1 = 1, Focus2, Focus3, Focus4, Focus5, Focus6, Focus7, Alert2, Alert3, Combat1, Dead1, Units, Item1, SoundCount };
     bool Prepare(unsigned voice, unsigned tag, Owner owner = Favourites);
     bool Update(unsigned voice, float pan, float pitch, float volume, bool play, Owner owner = Favourites);

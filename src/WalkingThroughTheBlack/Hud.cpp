@@ -901,12 +901,15 @@ namespace Hud
                             else NeutralWatcher::Scan();
                         }
                     }
-                    else if (action == Keys::CombatWatchToggle || action == Keys::CombatWatchScan)
+                    else if (action == Keys::CombatWatchToggle || action == Keys::CombatWatchScan ||
+                             action == Keys::CombatFightingScan || action == Keys::CombatFightingToggle)
                     {
                         if (CanExplore(mainbar))
                         {
                             if (action == Keys::CombatWatchToggle) CombatWatcher::Toggle();
-                            else CombatWatcher::Scan();
+                            else if (action == Keys::CombatWatchScan) CombatWatcher::Scan();
+                            else if (action == Keys::CombatFightingToggle) CombatWatcher::ToggleFighting();
+                            else CombatWatcher::ScanFighting();
                         }
                     }
                     else if (action == Keys::CombatFeedbackToggle)

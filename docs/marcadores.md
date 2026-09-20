@@ -9,7 +9,7 @@ confirmación auditiva específica del escalonado a las pruebas documentadas.
 
 1. Seleccionar un objetivo en Alt+A, con Re/Av Pág en el sonar integrado o con
    Ctrl+Re/Av Pág en los objetos del explorador.
-2. Alt+F abre sus sonidos: Focus 1, Focus 2, Focus 3, Focus 4, Focus 5, Focus 6 y Focus 7. Arriba/abajo recorren
+2. Alt+M abre sus sonidos: Focus 1, Focus 2, Focus 3, Focus 4, Focus 5, Focus 6 y Focus 7. Arriba/abajo recorren
    las opciones; Intro o Espacio eligen; Retroceso cancela. Si el objetivo ya
    tiene marcador, aparece también Desactivar marcador. Cambiar el sonido no
    añade otro favorito para la misma identidad.
@@ -21,7 +21,7 @@ confirmación auditiva específica del escalonado a las pruebas documentadas.
    devuelven el foco a esos cursores. Girar la cámara conserva el favorito.
 
 Un objetivo descargado, desaparecido o que ya no es físico deja de sonar.
-Conserva su puesto y se anuncia como no disponible. Alt+F permite desactivarlo
+Conserva su puesto y se anuncia como no disponible. Alt+M permite desactivarlo
 desde la lista de favoritos. No se sustituye por otra persona u objeto, ni
 siquiera con el mismo nombre. Las escaleras geométricas sin `hand` no se marcan.
 Además, el sonido exige que el objetivo aparezca en los resultados actuales
@@ -245,7 +245,7 @@ por SHA-256. Los ocho archivos protegidos (CFG, preferencias del sonar, tres
 archivos externos y tres auxiliares de favoritos) conservan sus hashes.
 El CFG instalado no contiene `marker_fade_metres`, por lo que usa el nuevo
 valor predeterminado sin sobrescribir ajustes. Pendiente de prueba auditiva:
-marcar con Alt+F, acercarse y alejarse, comprobar volumen a 20/100/180 metros
+marcar con Alt+M, acercarse y alejarse, comprobar volumen a 20/100/180 metros
 y que continúa al mínimo más allá de 500 metros si el objetivo está disponible.
 El jugador autoriza el commit de esta revisión el 9 sep 2026. La autorización
 no documenta por separado la prueba auditiva de estos límites.

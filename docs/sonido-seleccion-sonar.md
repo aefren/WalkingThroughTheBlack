@@ -1,5 +1,44 @@
 # Sonido al seleccionar un elemento del sonar
 
+## Acceso directo a aliados con { y } (20–21 sep 2026, pendiente NVDA)
+
+`{` y `}`, configurables mediante `key_sonar_ally_previous` y
+`key_sonar_ally_next`, fijan el sonar integrado en Aliados y recorren sus filas
+en ambos sentidos. La consulta procede de `getAllPlayerCharacters()`: reúne los
+personajes de todos los escuadrones, no aplica el radio del sonar y omite solo al
+personaje que sirve de observador, igual que la categoría Aliados existente.
+
+El recorrido conserva identidad, orden por distancia, vuelta entre extremos,
+pulso espacial `item1.wav`, lectura, repetición, descripción, estadísticas,
+acción predeterminada y menú contextual del sonar. Al entrar desde otra categoría
+empieza por el primer aliado en `}` o el último en `{`, sin reutilizar el índice
+de un edificio u otro objetivo anterior. Una lista vacía detiene el pulso y dice
+el recuento nativo de aliados.
+
+Los valores predeterminados son `shift+leftbracket` y `shift+rightbracket`: las
+llaves son asignaciones desplazadas exactas, mientras `leftbracket` y
+`rightbracket` siguen recorriendo favoritos. Ambas parejas conviven sin quitarse
+teclas y continúan siendo configurables.
+
+Desde el 21 de septiembre, Inicio/Fin omiten Aliados además de las categorías
+vacías. Conservan el orden circular entre las otras once categorías. Si ninguna
+tiene resultados, lo dicen sin afirmar que tampoco existan aliados. Alt+A sigue
+abriendo en Aliados y permite recorrer todas las categorías con izquierda/derecha;
+Re/Av Pág conserva el filtro enfocado y las llaves siguen siendo la ruta directa.
+
+La frontera real de Config/Keys pasa 16 comprobaciones con valores predeterminados
+y 19 con configuración personalizada. Verifica la separación entre llaves y
+corchetes, la reasignación y la conservación de Re/Av Pág.
+También pasan 167 comprobaciones por idioma de acción y localización.
+Release x64 v100 con `/W4 /WX`: cero errores y cero avisos. Instalada mediante
+`tools/dev-install.ps1`; la DLL compilada y la instalada comparten SHA-256
+`C515826AF5D16C841F9B95ACA8BABCF05F80ED7EC283028EFE7E9067B8780C9A`.
+La frontera no ejecuta `getAllPlayerCharacters()` ni objetos reales de Kenshi.
+
+Pendiente con NVDA: confirmar varios personajes repartidos entre al menos dos
+escuadrones, ambos sentidos, vuelta entre extremos, entrada desde otra categoría,
+pulso espacial, lectura y una acción sobre el objetivo retenido.
+
 ## Extensión a marcadores con [ y ] (17 sep 2026, funcionamiento confirmado)
 
 `[` y `]`, o las asignaciones de MarkerPrevious/MarkerNext, solicitan ahora

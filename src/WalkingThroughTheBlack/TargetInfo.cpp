@@ -16,6 +16,7 @@
 
 #include <string>
 #include <vector>
+#include <set>
 #include <algorithm>
 #include <stdexcept>
 
@@ -79,7 +80,34 @@ namespace
         return a.top != b.top ? a.top < b.top : a.left < b.left;
     }
 
-    void ReadNativePanel(DatapanelGUI* panel)
+    void ReadInventoryItems(Inventory* inventory, bool& partial)
+    {
+        std::set<Item*> seen;
+        lektor<InventorySection*>& sections = inventory->getAllSections();
+        for (unsigned s = 0; s < sections.size(); ++s)
+        {
+            InventorySection* section = sections[s];
+            if (section == NULL || !section->getEnabled()) continue;
+            const Ogre::vector<InventorySection::SectionItem>::type& items = section->getItems();
+            for (size_t i = 0; i < items.size(); ++i)
+            {
+                Item* item = items[i].item;
+                if (item == NULL || !seen.insert(item).second) continue;
+                const std::string name = Text::Clean(item->getName());
+                if (name.empty() || item->quantity < 1)
+                {
+                    partial = true;
+                    Log::Write("TargetInfo: visible inventory item unavailable.");
+                    continue;
+                }
+                Add(name, L10n::Format("pack.stack", Text::Signed(item->quantity)));
+                Log::Write("TargetInfo: inventory row " + name + ", quantity " +
+                           Text::Signed(item->quantity) + ".");
+            }
+        }
+    }
+
+    void ReadNativePanel(DatapanelGUI* panel, bool ownVisibility = false)
     {
         if (panel == NULL || !Same(panel->getObject(), g_target))
             throw std::runtime_error("native panel owner mismatch");
@@ -99,7 +127,8 @@ namespace
             {
                 MyGUI::Widget* widget = w == -2 ? line->w1 :
                     (w == -1 ? line->w2 : line->getWidget(w));
-                if (widget == NULL || !widget->getInheritedVisible()) continue;
+                if (widget == NULL || !widget->getInheritedVisible() ||
+                    (ownVisibility && !widget->getVisible())) continue;
                 if (anchor == NULL) anchor = widget;
                 const std::string text = Text::Clean(Widgets::Caption(widget));
                 if (!text.empty() && std::find(pieces.begin(), pieces.end(), text) == pieces.end())
@@ -143,6 +172,39 @@ namespace
         if (partial) g_name = L10n::T("sonar.unnamed");
         g_rows.clear();
         g_descriptions.clear();
+        // Kenshi shares this optional banner between slavery, escaped-slave
+        // status and bounties. Read its rendered text rather than inferring
+        // slavery from a faction, shackles or the character's name.
+        if (g_target.getCharacter() != NULL)
+        {
+            MyGUI::Widget* banner = Widgets::Find(mainbar->mMainWidget, "BountyPanel");
+            if (banner != NULL && banner->getVisible() && banner->getInheritedVisible())
+            {
+                // MainBarGUI registers the data panel as BountyPanel, while
+                // its child widget is BountyText (unlike NameText/StatsText).
+                DatapanelGUI* panel = mainbar->getDatapanel("BountyPanel");
+                MyGUI::Widget* text = Widgets::Find(banner, "BountyText");
+                Log::Write(std::string("TargetInfo: character banner panel=") +
+                    (panel != NULL ? "present" : "missing") + "; owner=" +
+                    (panel != NULL ? panel->getObject().toString() : "none") +
+                    "; expected=" + g_target.toString() + "; text=" +
+                    (text == NULL ? "missing" :
+                    (text->getVisible() && text->getInheritedVisible() ? "visible" : "hidden")));
+                if (panel != NULL && Same(panel->getObject(), g_target) &&
+                    text != NULL && text->getVisible() && text->getInheritedVisible())
+                {
+                    const size_t before = g_rows.size();
+                    ReadNativePanel(panel, true);
+                    if (g_rows.size() == before) partial = true;
+                    Log::Write("TargetInfo: character banner rows " + Text::Number(g_rows.size() - before));
+                }
+                else
+                {
+                    partial = true;
+                    Log::Write("TargetInfo: visible character banner unavailable or owner mismatch.");
+                }
+            }
+        }
         MyGUI::Widget* status = Widgets::Find(mainbar->mMainWidget, "HealthText");
         const std::string state = status != NULL && status->getInheritedVisible()
             ? Text::Clean(Widgets::Caption(status)) : std::string();
@@ -173,6 +235,10 @@ namespace
         if (window != NULL && window->isVisible() &&
             window->getInventory() == inventory && window->getCallbackObject() == building)
         {
+            // Selecting some buildings opens their native inventory alongside
+            // the HUD. Include every visible stack in this same frozen list;
+            // otherwise an icon-only item such as a research book has no speech.
+            ReadInventoryItems(inventory, partial);
             MyGUI::Widget* root = window->getWidget();
             MyGUI::Widget* title = Widgets::Find(root, "OutputTitleText");
             MyGUI::Widget* product = Widgets::Find(root, "OutputText");

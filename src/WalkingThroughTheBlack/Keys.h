@@ -57,6 +57,8 @@ namespace Keys
         HostileWatchScan,
         CombatWatchToggle,
         CombatWatchScan,
+        CombatFightingScan,
+        CombatFightingToggle,
         CombatFeedbackToggle,
         NeutralWatchToggle,
         NeutralWatchScan,
@@ -65,6 +67,8 @@ namespace Keys
         SonarCategoryNext,
         SonarItemPrevious,
         SonarItemNext,
+        SonarAllyPrevious, // previous player character, across every squad
+        SonarAllyNext,
         SonarOrder,     // send the selection to the row the cursor is on
         SonarGoTo,     // move to the target without its default interaction
         SonarActions,   // ask the game what else can be done to that row

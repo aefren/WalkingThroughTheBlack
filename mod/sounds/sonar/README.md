@@ -2,7 +2,7 @@
 
 ## Ampliación del 16 sep 2026
 
-Alt+F incluye Focus 6 (PCM mono de 16 bits, 48.000 Hz, 420 ms) y Focus 7
+Alt+M incluye Focus 6 (PCM mono de 16 bits, 48.000 Hz, 420 ms) y Focus 7
 (PCM mono de 16 bits, 44.100 Hz, 937,506 ms). Focus 6 se conserva; Focus 7
 se convierte de estéreo a mono, con original en `build/focus67-originals/`.
 El radar de neutrales pasa a `unit1.wav`, por indicación del jugador, sin
@@ -16,7 +16,7 @@ Ya es PCM mono de 16 bits, 48.000 Hz y 300 ms; se distribuye sin conversión.
 Su reproducción tiene propietario independiente de favoritos, enemigos y
 combate. Funcionamiento confirmado por el jugador con NVDA: [radar de neutrales](../../../docs/radar-neutrales.md).
 
-Focus 4 y Focus 5, aportados por el jugador, se incluyen en Alt+F.
+Focus 4 y Focus 5, aportados por el jugador, se incluyen en Alt+M.
 Se convierten con FFmpeg a PCM mono de 16 bits y 48.000 Hz, el formato
 admitido por MarkerAudio, sin recortar su duración. Los originales de esta
 conversión se conservan localmente en `build/focus45-originals/`.

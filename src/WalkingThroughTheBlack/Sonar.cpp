@@ -1119,15 +1119,17 @@ namespace Sonar
                               action == Keys::SonarCategoryNext;
         const bool item = action == Keys::SonarItemPrevious ||
                           action == Keys::SonarItemNext;
+        const bool ally = action == Keys::SonarAllyPrevious ||
+                          action == Keys::SonarAllyNext;
         const bool repeat = action == Keys::Repeat;
-        if (!category && !item && (!g_liveActive ||
+        if (!category && !item && !ally && (!g_liveActive ||
             (!repeat && verb != Keys::SonarOrder && verb != Keys::SonarGoTo && verb != Keys::SonarActions &&
              verb != Keys::Describe && verb != Keys::MarkerMenu &&
              verb != Keys::TargetStats))) return false;
         if (IsOpen() || Modal::Holder() != NULL) return false;
 
-        if (category || item) MarkerAudio::StopAll(MarkerAudio::SonarSelection);
-        const bool entering = !g_liveActive;
+        if (category || item || ally) MarkerAudio::StopAll(MarkerAudio::SonarSelection);
+        const bool entering = !g_liveActive || (ally && g_liveFilter != FilterAllies);
         g_liveActive = true;
         try
         {
@@ -1138,13 +1140,14 @@ namespace Sonar
                 const int step = action == Keys::SonarCategoryNext ? 1 : -1;
                 g_liveHasEntry = false;
                 g_liveIndex = 0;
-                // World shortcuts skip empty categories using the current query.
-                // One full turn also handles a single populated category or none;
-                // the independent Alt+A list still visits every category.
+                // World shortcuts skip Allies as well as empty categories.
+                // Squadmates have their own { and } route; the independent
+                // Alt+A list still visits every category, including Allies.
                 for (int tried = 0; tried < FilterCount; ++tried)
                 {
                     g_liveFilter = static_cast<Filter>(
                         (static_cast<int>(g_liveFilter) + step + FilterCount) % FilterCount);
+                    if (g_liveFilter == FilterAllies) continue;
                     if (!QueryLive(entries, location, false)) return true;
                     if (!entries.empty())
                     {
@@ -1152,13 +1155,23 @@ namespace Sonar
                         return true;
                     }
                 }
-                SpeakLive(L10n::T("sonar.live_empty"));
+                SpeakLive(L10n::T("sonar.live_no_other_categories"));
                 return true;
             }
-            if (!QueryLive(entries, location)) return true;
-            if (item)
+            // Curly braces are a direct door into the Allies category. Query()
+            // obtains it from getAllPlayerCharacters(), so it crosses squad
+            // boundaries and is intentionally not cut by sonar range.
+            if (ally && g_liveFilter != FilterAllies)
             {
-                const bool next = action == Keys::SonarItemNext;
+                g_liveFilter = FilterAllies;
+                g_liveHasEntry = false;
+                g_liveIndex = 0;
+            }
+            if (!QueryLive(entries, location)) return true;
+            if (item || ally)
+            {
+                const bool next = action == Keys::SonarItemNext ||
+                                  action == Keys::SonarAllyNext;
                 const size_t count = entries.size();
                 if (count == 0)
                 {

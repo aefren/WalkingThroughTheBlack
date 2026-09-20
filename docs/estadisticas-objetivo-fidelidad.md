@@ -1,5 +1,72 @@
 # Mayús+V: correspondencia con el HUD de Kenshi
 
+## Corrección del nombre del panel — 21 sep 2026, pendiente NVDA
+
+La instalación anterior seguía omitiendo `[ESCLAVO]` y añadía «Some visible data
+could not be read». El log de las 02:02:05 y 02:03:04 registra el aviso visible
+pero inaccesible para el lector; las otras 24 filas, incluidas las nueve barras,
+se leen. La nueva captura confirma `[ESCLAVO]` y las cifras del HUD.
+
+La causa es una suposición incorrecta del lector: `BountyText` es el widget hijo,
+pero el identificador del `DatapanelGUI` es `BountyPanel`. El constructor nativo
+de MainBarGUI crea el panel con ese nombre en 0x14072D5B3–0x14072D5DE y lo
+registra en su mapa en 0x14072D690–0x14072D6BD. Se consulta ahora
+`getDatapanel("BountyPanel")`, conservando `BountyText` para buscar el widget.
+Las guardas de identidad/visibilidad y el aviso de datos parciales se mantienen.
+El log separa panel ausente, dueño actual/esperado y texto oculto/ausente.
+
+La prueba anterior simulaba erróneamente `BountyText` como clave del mapa.
+La frontera corregida devuelve nulo para esa clave y para cualquier identificador
+desconocido. Pasa 137 comprobaciones por idioma; reintroducir el nombre equivocado
+reproduce 16 fallos y la ausencia de la fila. Captura/log preservados como
+`build/slave-banner/wrong-panel-name.*`. Pendiente volver a probar Mayús+V con
+el mismo personaje y confirmar la fila Esclavo y su descripción con D.
+
+Release x64 v100 `/W4 /WX` compilada sin errores ni avisos e instalada mediante
+`tools/dev-install.ps1`. Los 45 archivos protegidos conservan sus hashes.
+DLL compilada e instalada SHA-256:
+`63199B1EC5B51F38C2442D660EFD8CD26CF31D574CD5776C5854CB30F160161E`.
+Sin commit; pendiente de confirmación auditiva de esta instalación.
+
+## Aviso de esclavitud — 21 sep 2026, pendiente NVDA
+
+La captura del Jefe de la Polvareda muestra `[ESCLAVO]` encima del nombre.
+El log de las 01:48:16 recoge 24 filas de Mayús+V, desde Inconsciente(36) hasta
+Pierna Derecha, sin ese aviso. El lector omitía `BountyText`, situado dentro
+de `BountyPanel` en `Kenshi_MainPanel.layout` (líneas 321–324).
+
+Mayús+V incorpora ahora las filas visibles de ese panel como primeras filas
+después de la cabecera, antes de la salud y el estado. D lee su descripción
+nativa. Se conserva el texto que Kenshi muestra, incluidas esclavitud, fuga,
+exesclavitud y recompensa cuando aparezcan allí. No se deduce esclavitud del
+nombre, la facción ni los grilletes. El productor nativo de la categoría 16
+contiene esos estados; la rama «Slave» está documentada en el desensamblado
+local, 0x1405D7A7B–0x1405D7B04. No se añaden hooks ni offsets.
+
+Se mantienen las dos actualizaciones de espera tras la selección y la identidad
+completa del dueño del panel. La visibilidad propia y heredada se comprueban
+en el panel, el contenedor de texto y los widgets de cada fila. Un aviso oculto
+se omite; si está visible pero falta su texto o pertenece a otro personaje,
+se conserva el resto de estadísticas y se avisa de datos parciales. Edificios
+y consultas propias S/V conservan su comportamiento.
+
+`build/target-hud-check/run.ps1` pasa 136 comprobaciones por idioma con el lector
+real y widgets/juego simulados: 109 anteriores y 27 nuevas. Incluye aviso de
+esclavitud, fuga, exesclavitud, recompensa, D, ocultación, las cinco partes de
+la identidad y cambio a un personaje libre. Retirar la nueva lectura reproduce
+24 fallos en la misma frontera. Esto no acredita la actualización de los widgets
+reales ni la lectura con NVDA. Captura y log conservados en `build/slave-banner/`.
+
+Prueba pendiente: abrir Mayús+V sobre el Jefe de la Polvareda, bajar a la primera
+fila y oír «Esclavo»; D debe leer el detalle nativo. Cambiar después a un personaje
+libre y comprobar que el aviso anterior no se repite. Sin commit.
+
+Release x64 v100 `/W4 /WX` compilada sin errores ni avisos e instalada mediante
+`tools/dev-install.ps1`, con Kenshi cerrado. Los 45 archivos protegidos,
+incluida la traducción española, conservan sus hashes. DLL compilada e instalada
+verificadas por SHA-256:
+`71DBD2E4D3142435F540802AC4CBFFB869E556BDDF68C4B76E4773A10C06B7FB`.
+
 ## Corrección implementada — 16 sep 2026, pendiente NVDA
 
 Mayús+V solicita la selección nativa y espera dos actualizaciones del HUD antes
@@ -255,3 +322,46 @@ SHA-256 de los archivos contrastados:
 Las RVA documentadas son las resueltas para este ejecutable por la tabla de
 RE_Kenshi; no son offsets que deba incorporar el lector. La futura corrección
 debe usar la integración existente y los widgets del juego.
+
+## Revisión de las capturas del 21 de septiembre, 02:12–02:13
+
+Las tres capturas se compararon con cada lectura registrada en
+`WalkingThroughTheBlack.log`:
+
+- Fedor: V obtuvo Estado defensivo, Objetivo sin objetivo, Carga 15 % y las seis
+  estadísticas visibles. La primera sección hablada contenía Recompensa y los
+  seis modificadores. Estado y Objetivo no se copiaban a ninguna sección aunque
+  `ReadHudRows` los hubiese leído.
+- shu-shu: V obtuvo Estado normal, Objetivo sin objetivo, Carga 34 % y las seis
+  estadísticas. Los dos trabajos visibles tienen su ruta propia por Mayús+J; las
+  barras Aceite, anatomía y Hambre corresponden a H. No son filas de V.
+- Mesa de Investigación Pequeña: Mayús+V habló Normal, Pueblo, Desmantelar,
+  Trabajadores 0/1, Eficacia 0 %, Máx. eficacia 85 % y Estado 3. La ventana que
+  abrió la selección contenía además un Libro con cantidad 3; no apareció en la
+  instantánea porque TargetInfo solo consultaba Salida y progreso de producción.
+
+V conserva ahora Estado, Objetivo y Carga, en ese orden, antes de Ataque,
+Defensa, Fuerza, Destreza, Resistencia y Esquivar. Se mantiene la posición por
+geometría y una fila incompleta no puede desplazar Carga al lugar de otra.
+
+Cuando la selección nativa abre un inventario de edificio, Mayús+V recorre sus
+secciones habilitadas, elimina referencias duplicadas y añade nombre y cantidad
+renderizable de cada pila. La lectura se admite solo con ventana visible y con
+coincidencia simultánea de `InventoryGUI::getInventory()` y
+`getCallbackObject()`; la prueba de una casa con la ventana de otra mesa abierta
+no incorpora ni el libro ni la salida. Una pila sin nombre o con cantidad no
+positiva genera el aviso de datos parciales en lugar de inventar contenido.
+
+Los botones **Mostrar investigación** y **Organizar** son acciones, no datos de
+la instantánea, y no se ejecutan desde Mayús+V. T abre la investigación accesible;
+la gestión interactiva del inventario conserva su flujo específico.
+
+La frontera de TargetInfo pasa 138 comprobaciones por idioma e incluye Libro x3,
+propietario ajeno, salida y progreso. La frontera de secciones de V pasa 373
+comprobaciones, incluidas todas las permutaciones de las cuatro filas de
+`StateText`, captions vacíos, geometría ambigua y paneles ausentes. Release x64
+v100 `/W4 /WX`: cero errores y cero avisos. Instalación mediante dev-install;
+DLL compilada e instalada:
+`748E5972BAB1D11544BB9E94E39D929E160B7A8465215EE810E318A6437EC8A0`.
+El jugador confirma ambas lecturas con NVDA y que todo funciona bien; autoriza
+el commit el 21 sep 2026. La confirmación no detalla cada caso por separado.
