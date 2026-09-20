@@ -93,6 +93,28 @@ namespace
         return inventory == NULL ? NULL : inventory->getSection(section.raw);
     }
 
+    bool CarriesContainer(Inventory* body, Item* bag)
+    {
+        if (body == NULL || bag == NULL) return false;
+        // Inventory::hasItem first checks an item flag and then _allItems.
+        // That is not the section membership used by Build: an attached bag
+        // can be listed in backpack_attach yet fail the inventory-wide query.
+        // Revalidate against the live body sections, without following contents
+        // or accepting a cached row from the time the accessible list opened.
+        lektor<InventorySection*>& sections = body->getAllSections();
+        for (unsigned i = 0; i < sections.size(); ++i)
+        {
+            InventorySection* section = sections[i];
+            if (section != NULL && section->hasItem(bag))
+            {
+                Log::Write("Pack: container " + bag->getHandle().toString() +
+                           " present in body section '" + section->name + "'.");
+                return true;
+            }
+        }
+        return false;
+    }
+
     std::string SectionName(const std::string& raw)
     {
         if (raw.empty()) return L10n::T("pack.section_unnamed");
@@ -408,7 +430,7 @@ namespace
         const bool bodySource = SameOwner(saved.owner, g_owner);
         Item* sourceBag = bodySource ? NULL : saved.owner.getItem();
         if (body == NULL || (!bodySource &&
-            (sourceBag == NULL || !body->hasItem(sourceBag))))
+            !CarriesContainer(body, sourceBag)))
         {
             Log::Write("Pack: rejected source ownership: " + saved.owner.toString() +
                        ", character " + g_owner.toString());
@@ -449,7 +471,7 @@ namespace
             const bool equipment = bodyDestination && destination.raw != "main";
             Item* destinationBag = bodyDestination ? NULL : destination.owner.getItem();
             if (!bodyDestination &&
-                (destinationBag == NULL || !body->hasItem(destinationBag)))
+                !CarriesContainer(body, destinationBag))
             {
                 Log::Write("Pack: rejected destination ownership: " + destination.owner.toString());
                 SayResult(L10n::T("pack.changed")); return;

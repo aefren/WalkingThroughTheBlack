@@ -50,6 +50,23 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Mochila de madera: falso cambio de inventario (21 sep 2026, funcionamiento confirmado).**
+Log 07:50:47/07:51:00: mover Material de Construcción a la mochila de Manko san
+falla en la pertenencia del destino; reabrir reproduce el fallo antes de retirar
+el objeto. El lector encuentra la mochila en backpack_attach, pero la consulta
+agregada Inventory::hasItem la rechaza. Pack revalida ahora origen/destino contra
+las secciones nativas actuales mediante InventorySection::hasItem y registra
+la sección encontrada. Siete comprobaciones simuladas pasan; la guarda anterior
+reproduce el rechazo. Release x64 v100 `/W4 /WX` compilada sin errores/avisos.
+DLL compilada/instalada SHA-256
+`09E056419F0631755AED5B52C90B1913FD204EAB1DED68D7D322FCDE6A71356A`.
+Log 08:05:40/08:05:45: dos unidades pasan del inventario principal a la pila
+de la mochila, que crece de 2 a 3 y a 4; la mochila se revalida en
+backpack_attach y todos los anuncios de Tolk tienen éxito. Sin excepciones ni
+rechazos. El jugador confirma el funcionamiento y autoriza el commit; el log no
+incluye traslado de vuelta ni valida origen en contenedor. Detalles:
+docs/mochila-pertenencia.md.
+
 **Alt+Intro: robo nativo; G: movimiento (21 sep 2026, funcionamiento confirmado por el log).**
 Los objetos soltados pueden conservar propietario ajeno; 15 intentos del log
 produjeron tarea 29 en lugar de recogida. Alt+Intro presta Alt/highlight al
