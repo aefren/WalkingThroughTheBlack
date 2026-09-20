@@ -1,5 +1,47 @@
 # Intro: acción nativa del clic derecho normal
 
+## Mayús+Intro: trabajos permanentes, 20 de septiembre de 2026
+
+Mayús+Intro entrega al mismo productor nativo que Intro un flanco de clic derecho
+con `InputHandler::shift=true`. Kenshi conserva la decisión: una acción compatible
+puede añadirse a la lista de Jobs, un movimiento puede encolarse y una acción no
+admitida puede rechazarse. El mod no crea ni escribe tareas permanentes directamente.
+
+La prueba real descubrió que el alta permanente no atraviesa siempre
+`Character::addOrder`: la mesa de investigación pasó de cero a un Job, pero el
+observador anunció erróneamente que no había orden. Mayús+Intro fotografía ahora
+los `getPermajobData` de todos los personajes seleccionados antes y después del
+callback. Cada identidad nueva se lee mediante los getters nativos de `Tasker` y
+se anuncia con acción y sujeto. Las repeticiones iguales de una selección múltiple
+se dicen una vez. Si Kenshi no añade un Job ni emite una orden puntual, se conserva
+el rechazo anterior.
+
+La combinación sirve en el sonar integrado, Alt+A, los objetos retenidos por el
+explorador y los favoritos. Alt+Intro continúa limpiando modificadores para solicitar
+solo Go to. Ctrl+Intro conserva la apertura del menú sostenido; dentro de ese menú,
+Mayús+Intro confirma la fila con Shift prestado y permite asignar también acciones no
+predeterminadas. Intro sin modificadores conserva la orden puntual.
+
+`Release` y `ContextAccess::Modifiers` restauran todos los estados anteriores incluso
+ante excepción o carga. Solo Shift solicitado alcanza el callback: Ctrl, Alt,
+highlight y el botón sostenido permanecen desactivados. El log registra el Shift del
+flanco y el que recibe cada `Character::addOrder`.
+
+La frontera simulada pasa 167 comprobaciones por idioma de acción predeterminada y
+129 por idioma del menú contextual. Incluye Intro, Mayús+Intro, Alt+Intro, Intro
+numérico, selección, alta permanente sin `addOrder`, nombre nativo, acción de menú,
+restauración, excepción y carga. El jugador confirma de oído el anuncio corregido.
+Log 21:41:44: Mayús+Intro sobre «Depósito: Cobre», un Job permanente añadido y Tolk
+acepta la voz; Mayús+J muestra después «Acarreando: Depósito: Cobre» como segunda fila
+de shu-shu, conservando «Manejando una máquina: Recurso de Cobre». No hay errores,
+excepciones ni fallos de voz en la sesión revisada. Release x64
+v100 `/W4 /WX` compilada y enlazada con cero errores y advertencias e instalada con
+`dev-install`. DLL compilada/instalada SHA-256
+`E5BEEC17B010D63EB78D49622447B4277010A2A8D36DC2F1D2AC2334FB1D4A02`; español
+compilado/instalado `C732DAEC3B1B0764B5C3F9C4EB1B4B60C49A038D341A9CC84E9BA0BEF6D8A2E4`.
+La sesión no acredita selección múltiple, una fila concreta de Ctrl+Intro, repetición
+sobre un trabajo ya asignado ni rechazo nativo.
+
 15 de septiembre de 2026. El jugador confirma que la acción predeterminada funciona.
 El jugador confirma el funcionamiento tras corregir el cierre del lector de nombres y autoriza el commit. La confirmación no detalla cada escenario por separado; las notas siguientes conservan el historial de pruebas y diagnóstico.
 
@@ -177,7 +219,8 @@ en el código:
   el original todavía puede rechazarla mediante `checkPlayerOrderForProblems`.
 
 El préstamo sincrónico pone `mRightUp=true`, los otros tres flancos de
-PlayerInterface a false, y limpia Shift/Ctrl/Alt/highlight/mRight de InputHandler.
+PlayerInterface a false, conserva exclusivamente el Shift solicitado y limpia
+Ctrl/Alt/highlight/mRight de InputHandler.
 Restaura los valores incluso con excepción; una carga anidada restaura antes de
 invalidar el mundo. No envía eventos al sistema ni mantiene botones pulsados.
 El contexto del observador es local al hilo, por lo que las órdenes de IA de

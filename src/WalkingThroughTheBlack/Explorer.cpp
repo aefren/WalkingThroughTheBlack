@@ -2003,7 +2003,8 @@ namespace Explorer
                 SayItem(description.empty() ? L10n::T("sheet.no_description") : description);
             }
             else if (verb == Keys::SonarOrder || verb == Keys::SonarGoTo)
-                Sonar::OrderTarget(item.handle, item.targetName, verb == Keys::SonarGoTo);
+                Sonar::OrderTarget(item.handle, item.targetName,
+                    verb == Keys::SonarGoTo, shift && verb == Keys::SonarOrder);
             else if (verb == Keys::SonarActions)
                 Sonar::OpenTargetActions(item.handle, item.targetName);
         }

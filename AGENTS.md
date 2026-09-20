@@ -50,6 +50,23 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Mayús+Intro: trabajos permanentes (20 sep 2026, funcionamiento confirmado).**
+Intro conserva la acción puntual; Mayús+Intro presta Shift durante el mismo clic
+derecho nativo para que Kenshi añada las acciones compatibles a Jobs. Funciona en
+sonar integrado, Alt+A, objetos del explorador y favoritos. Dentro del menú abierto
+con Ctrl+Intro, Mayús+Intro confirma también una acción concreta con Shift. Alt+Intro
+continúa siendo solo Go to. Sin escritura directa de permajobs; restauración RAII en
+excepción/carga y log del modificador real. El alta permanente evita a veces
+`Character::addOrder`; se comparan los Jobs nativos de todos los seleccionados antes
+y después y se anuncia el nombre del Tasker y su sujeto. 167 comprobaciones por idioma
+de acción predeterminada y 129 por idioma del menú contextual pasan con frontera
+simulada. Release x64 v100 /W4 /WX compilada con cero avisos/errores e instalada;
+DLL compilada/instalada SHA-256 E5BEEC17B010D63EB78D49622447B4277010A2A8D36DC2F1D2AC2334FB1D4A02.
+Log 21:41:44 confirma alta y anuncio de «Acarreando: Depósito: Cobre»; Mayús+J muestra
+el Job como segunda fila de shu-shu y conserva el anterior. Sin errores ni fallos de
+voz. No acredita fila concreta, selección múltiple, repetición ni rechazo nativo.
+Jugador confirma de oído y autoriza commit. Detalles: docs/accion-predeterminada.md.
+
 **Tareas permanentes (20 sep 2026, funcionamiento confirmado).**
 Mayús+J abre la lista nativa del personaje principal; flechas recorren,
 Ctrl+arriba/abajo reordena mediante arrastre nativo y Suprimir llama al handler

@@ -5,7 +5,7 @@ class hand;
 namespace DefaultAction
 {
     void Install();
-    bool Request(const hand& target, const std::string& name);
+    bool Request(const hand& target, const std::string& name, bool shifted = false);
     void BeginLoad();
     void EndLoad();
 }

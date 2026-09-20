@@ -352,6 +352,7 @@ sonar.type.object = objeto
 # quien esta seleccionado es lo unico que no se ve y lo que cambia la orden.
 sonar.order_needs_row = Elige antes algo de la lista
 default.requested = Solicitado {0}: {1}
+default.job_added = Trabajo permanente añadido, {0}: {1}
 default.unnamed = Orden {0} (nombre no disponible)
 default.no_order = Kenshi no ha emitido una orden por defecto sobre {0}
 default.unavailable = La acción por defecto sobre {0} no está disponible

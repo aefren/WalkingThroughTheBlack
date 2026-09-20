@@ -9,7 +9,7 @@ namespace ContextAccess
     bool Valid();
     bool Focus(const ContextGui::Row& row);
     int Hovered(const std::vector<ContextGui::Row>& rows);
-    bool Activate(const ContextGui::Row& row);
+    bool Activate(const ContextGui::Row& row, bool shifted = false);
     void Close();
     void BeginLoad();
     void EndLoad();

@@ -320,7 +320,9 @@ namespace Markers
             RootObject* object = Resolve(marker);
             if (object == NULL || !object->isPhysical()) { Announce(); return true; }
             if (verb == Keys::TargetStats) TargetInfo::Open(marker.target);
-            else if (verb == Keys::SonarOrder || verb == Keys::SonarGoTo) Sonar::OrderTarget(marker.target, marker.record.name, verb == Keys::SonarGoTo);
+            else if (verb == Keys::SonarOrder || verb == Keys::SonarGoTo)
+                Sonar::OrderTarget(marker.target, marker.record.name,
+                    verb == Keys::SonarGoTo, shift && verb == Keys::SonarOrder);
             else if (verb == Keys::SonarActions) Sonar::OpenTargetActions(marker.target, marker.record.name);
             else if (verb == Keys::Describe)
             {

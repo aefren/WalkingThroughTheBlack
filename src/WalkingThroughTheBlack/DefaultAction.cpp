@@ -32,14 +32,15 @@ namespace
         InputHandler* input;
         bool leftUp, leftDown, rightUp, rightDown, shift, ctrl, alt, highlight, right;
         bool restored;
-        Release(PlayerInterface* p) : player(p), input(::key),
+        Release(PlayerInterface* p, bool shifted) : player(p), input(::key),
             leftUp(p->mLeftUp), leftDown(p->mLeftDown), rightUp(p->mRightUp),
             rightDown(p->mRightDown), shift(input->shift), ctrl(input->ctrl),
             alt(input->alt), highlight(input->highlight), right(input->mRight), restored(false)
         {
             p->mLeftUp = p->mLeftDown = p->mRightDown = false;
             p->mRightUp = true;
-            input->shift = input->ctrl = input->alt = input->highlight = input->mRight = false;
+            input->shift = shifted;
+            input->ctrl = input->alt = input->highlight = input->mRight = false;
         }
         void Restore()
         {
@@ -78,6 +79,77 @@ namespace
         std::vector<Order> orders;
         explicit Capture(PlayerInterface* p) : player(p), generation(g_generation), release(NULL) {}
     };
+
+    struct Job
+    {
+        const Tasker* token;
+        TaskType task;
+        std::string subject, label, subjectName;
+        Ogre::Vector3 point;
+    };
+    typedef std::vector<Job> Jobs;
+    struct ActorJobs
+    {
+        hand actor;
+        Jobs jobs;
+    };
+    typedef std::vector<ActorJobs> JobSnapshot;
+
+    bool SameJob(const Job& a, const Job& b)
+    {
+        return a.token == b.token && a.task == b.task && a.subject == b.subject &&
+            a.point.x == b.point.x && a.point.y == b.point.y && a.point.z == b.point.z;
+    }
+
+    bool ReadJobs(const ogre_unordered_set<hand>::type& selection, JobSnapshot& snapshot)
+    {
+        try
+        {
+            snapshot.clear();
+            for (ogre_unordered_set<hand>::type::const_iterator it = selection.begin();
+                 it != selection.end(); ++it)
+            {
+                Character* actor = it->isValid() ? it->getCharacter() : NULL;
+                if (actor == NULL || !actor->isPlayerCharacter()) return false;
+                const int count = actor->getPermajobCount();
+                if (count < 0 || count > 10000) return false;
+                ActorJobs owner;
+                owner.actor = *it;
+                for (int i = 0; i < count; ++i)
+                {
+                    const Tasker* task = actor->getPermajobData(i);
+                    Job job;
+                    job.token = task;
+                    int taskKey = 0;
+                    if (!TaskText::Inspect(task, taskKey, job.subject, job.point,
+                                           job.label, job.subjectName)) return false;
+                    job.task = static_cast<TaskType>(taskKey);
+                    owner.jobs.push_back(job);
+                }
+                snapshot.push_back(owner);
+            }
+            return true;
+        }
+        catch (...) { snapshot.clear(); return false; }
+    }
+
+    bool AddedJobs(const JobSnapshot& before, const JobSnapshot& after, Jobs& added)
+    {
+        added.clear();
+        if (before.size() != after.size()) return false;
+        for (size_t i = 0; i < before.size(); ++i)
+        {
+            if (before[i].actor.toString() != after[i].actor.toString()) return false;
+            for (size_t j = 0; j < after[i].jobs.size(); ++j)
+            {
+                bool present = false;
+                for (size_t k = 0; k < before[i].jobs.size(); ++k)
+                    if (SameJob(after[i].jobs[j], before[i].jobs[k])) { present = true; break; }
+                if (!present) added.push_back(after[i].jobs[j]);
+            }
+        }
+        return true;
+    }
     // AI can issue orders on other threads. Never inspect their objects or
     // associate them with a keyboard request on the UI thread.
     __declspec(thread) Capture* g_capture = NULL;
@@ -181,7 +253,7 @@ namespace DefaultAction
             "Default: native order observer unavailable.");
     }
 
-    bool Request(const hand& requestedTarget, const std::string& requestedName)
+    bool Request(const hand& requestedTarget, const std::string& requestedName, bool shifted)
     {
         // Native callbacks can rebuild the originating sonar list.
         const hand target = requestedTarget;
@@ -210,12 +282,17 @@ namespace DefaultAction
                 capture.selected.push_back(it->toString());
             }
             if (capture.selected.empty()) return false;
+            JobSnapshot jobsBefore;
+            const bool observingJobs = shifted && ReadJobs(selection, jobsBefore);
+            if (shifted && !observingJobs)
+                Log::Write("Default: permanent job snapshot unavailable before native release.");
             const itemType type = object->getDataType();
             Log::Write("Default: right release for " + name + " " + target.toString() +
                 ", type " + Text::Signed(type) + ", item " + Text::Number(object->typeIsAnItem() ? 1 : 0) +
-                ", selected " + Text::Number(capture.selected.size()) + ".");
+                ", selected " + Text::Number(capture.selected.size()) +
+                ", shift " + Text::Number(shifted ? 1 : 0) + ".");
             {
-                Release release(player);
+                Release release(player, shifted);
                 capture.release = &release;
                 Scope scope(capture);
                 // These are mouseScan's hit-target callbacks (Steam 1.0.65).
@@ -246,7 +323,19 @@ namespace DefaultAction
                 }
             }
             if (!SameWorld(capture)) return false;
-            if (capture.orders.empty())
+            Jobs addedJobs;
+            JobSnapshot jobsAfter;
+            bool jobsCompared = false;
+            if (observingJobs)
+            {
+                jobsCompared = ReadJobs(selection, jobsAfter) &&
+                    AddedJobs(jobsBefore, jobsAfter, addedJobs);
+                if (!jobsCompared)
+                    Log::Write("Default: permanent job snapshot unavailable after native release.");
+                else
+                    Log::Write("Default: permanent jobs added " + Text::Number(addedJobs.size()) + ".");
+            }
+            if (capture.orders.empty() && addedJobs.empty())
             {
                 Log::Write("Default: no order issued for " + target.toString() + ".");
                 Speech::Say(L10n::Format("default.no_order", name), Speech::Queued, "default-action");
@@ -263,6 +352,19 @@ namespace DefaultAction
                     Navigation::TrackNativeMove(order.actor.getCharacter(), order.point, name);
             }
             std::vector<std::string> announcements;
+            for (size_t i = 0; i < addedJobs.size(); ++i)
+            {
+                const Job& job = addedJobs[i];
+                const std::string label = job.label.empty() ?
+                    L10n::Format("default.unnamed", Text::Signed(job.task)) : job.label;
+                const std::string text = L10n::Format("default.job_added", label,
+                    job.subjectName.empty() ? name : job.subjectName);
+                if (std::find(announcements.begin(), announcements.end(), text) == announcements.end())
+                {
+                    announcements.push_back(text);
+                    Speech::Say(text, Speech::Queued, "default-action");
+                }
+            }
             for (size_t i = 0; i < capture.orders.size(); ++i)
             {
                 const Order& order = capture.orders[i];

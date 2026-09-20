@@ -670,7 +670,7 @@ namespace
     // getPositionForWaypoint is how Kenshi answers "somebody wants to reach
     // you": a door answers with its threshold and a building with its door,
     // neither of which is the point in the middle that getPosition returns.
-    bool Order(const Entry* entry, bool goTo = false)
+    bool Order(const Entry* entry, bool goTo = false, bool shifted = false)
     {
         if (entry == NULL)
         {
@@ -701,7 +701,7 @@ namespace
         }
 
         return goTo ? Navigation::OrderToTarget(who, entry->handle, entry->name) :
-            DefaultAction::Request(entry->handle, entry->name);
+            DefaultAction::Request(entry->handle, entry->name, shifted);
     }
 
     typedef std::vector<ContextGui::Row> Actions;
@@ -774,11 +774,11 @@ namespace
         return true;
     }
 
-    void ActivateAction()
+    void ActivateAction(bool shifted = false)
     {
         if (g_actionIndex >= g_actions.size()) return;
         const ContextGui::Row row = g_actions[g_actionIndex];
-        const bool requested = ContextAccess::Activate(row);
+        const bool requested = ContextAccess::Activate(row, shifted);
         CloseActions();
         Speech::Say(requested ? L10n::Format("context.requested", row.label, row.owner)
             : L10n::T("sonar.actions_gone"), Speech::Interrupt, "sonar-order");
@@ -1062,7 +1062,7 @@ namespace Sonar
         catch (...) { Log::Write("Sonar selection: explicit target audio failed."); }
     }
 
-    bool OrderTarget(const hand& target, const std::string& name, bool goTo)
+    bool OrderTarget(const hand& target, const std::string& name, bool goTo, bool shifted)
     {
         // A world shortcut must never give an order behind another list.
         if (IsOpen() || Modal::Holder() != NULL) return false;
@@ -1073,7 +1073,7 @@ namespace Sonar
             entry.name = name;
             RootObject* object = TargetOf(entry);
             if (object != NULL) entry.type = CanonicalType(object->getDataType());
-            return Order(&entry, goTo);
+            return Order(&entry, goTo, shifted);
         }
         catch (...)
         {
@@ -1210,7 +1210,8 @@ namespace Sonar
             }
             else if (verb == Keys::SonarOrder || verb == Keys::SonarGoTo)
             {
-                Order(&g_liveEntry, verb == Keys::SonarGoTo);
+                Order(&g_liveEntry, verb == Keys::SonarGoTo,
+                      shift && verb == Keys::SonarOrder);
             }
             else if (verb == Keys::Describe)
             {
@@ -1311,7 +1312,7 @@ namespace Sonar
                 }
                 if (verb == Keys::SonarOrder)
                 {
-                    ActivateAction();
+                    ActivateAction(shift);
                     // Taking an order is the end of the errand. The list closes
                     // so the world can start moving again and carry it out.
                     Close(false, keyCode);
@@ -1342,7 +1343,8 @@ namespace Sonar
             }
             if (verb == Keys::SonarOrder || verb == Keys::SonarGoTo)
             {
-                if (Order(CurrentEntry(), verb == Keys::SonarGoTo))
+                if (Order(CurrentEntry(), verb == Keys::SonarGoTo,
+                          shift && verb == Keys::SonarOrder))
                 {
                     // Same reasoning as above: the order was the errand, and
                     // leaving the list open would leave the world frozen with

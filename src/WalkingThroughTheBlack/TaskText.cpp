@@ -6,6 +6,20 @@
 
 namespace TaskText
 {
+    bool Inspect(const Tasker* order, int& task, std::string& subject,
+                 Ogre::Vector3& point, std::string& label, std::string& subjectName)
+    {
+        if (order == NULL || order->getTaskData() == NULL) return false;
+        task = order->key();
+        subject = order->subject.toString();
+        point = order->getLocation();
+        label = Text::Clean(order->getDescription());
+        subjectName.clear();
+        RootObject* object = order->subject.isValid() ? order->subject.getRootObject() : NULL;
+        if (object != NULL && object->isValid()) subjectName = object->getName();
+        return true;
+    }
+
     bool MoveLocation(const Tasker* order, const std::string& subject,
                       Ogre::Vector3& point)
     {

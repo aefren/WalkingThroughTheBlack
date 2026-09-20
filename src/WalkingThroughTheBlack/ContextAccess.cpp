@@ -107,9 +107,9 @@ namespace
         InputHandler* input;
         bool shift, control, alt;
         Ogre::Vector2 position;
-        Modifiers() : input(::key), shift(input->shift), control(input->ctrl),
+        explicit Modifiers(bool shifted = false) : input(::key), shift(input->shift), control(input->ctrl),
             alt(input->alt), position(input->mPosAbs)
-        { input->shift = input->ctrl = input->alt = false; }
+        { input->shift = shifted; input->ctrl = input->alt = false; }
         ~Modifiers()
         {
             if (input != ::key) return;
@@ -340,7 +340,7 @@ namespace ContextAccess
         return -1;
     }
 
-    bool Activate(const ContextGui::Row& row)
+    bool Activate(const ContextGui::Row& row, bool shifted)
     {
         if (!Valid() || !row.enabled) return false;
         const unsigned generation = g_generation;
@@ -362,9 +362,11 @@ namespace ContextAccess
         target.fromString(row.target);
         if (!target.isValid() || target.getRootObject() == NULL) return false;
         if (row.task == DISMANTLE) Dismantle::Requested(target);
-        Modifiers modifiers; // Ctrl+Enter opens a menu; ignore shortcut modifiers.
+        // Ctrl+Enter opened the menu. Only an explicit Shift on the confirming
+        // Enter is lent to Kenshi, reproducing Shift-click on the native row.
+        Modifiers modifiers(shifted);
         Log::Write("Context: native release requested, task " + Text::Signed(row.task) +
-            ", target " + row.target + ".");
+            ", target " + row.target + ", shift " + Text::Number(shifted ? 1 : 0) + ".");
         const bool requested = ContextGui::Activate(row.panel == 0 ? g_menu->menuGUI :
                                                     g_menu->menuGUI2, row);
         if (generation != g_generation) return false;

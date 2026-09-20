@@ -565,6 +565,7 @@ namespace
         // cannot see and the one thing that changes what the order does.
         { "sonar.order_needs_row",     "Choose something on the list first" },
         { "default.requested", "{0} requested: {1}" },
+        { "default.job_added", "Permanent job added, {0}: {1}" },
         { "default.unnamed", "Order {0} (name unavailable)" },
         { "default.no_order", "Kenshi issued no default order for {0}" },
         { "default.unavailable", "The default action for {0} is unavailable" },

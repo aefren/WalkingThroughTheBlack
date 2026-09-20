@@ -400,7 +400,9 @@ states still need specific in-game verification.
 
   Enter requests the native default right-click action on the target just read
   (for example mining a resource or picking up a ground item) and announces the
-  native task name. Alt+Enter requests Go to that target. Ctrl+Enter opens its orders, with the
+  native task name. Shift+Enter gives that same native action with Shift held,
+  which adds supported actions to Kenshi's permanent Jobs list. Alt+Enter requests
+  Go to that target. Ctrl+Enter opens its orders, with the
   usual temporary pause and Backspace to return. D reads its description;
   F1 or numpad 5 repeats its current position. Using the world explorer's
   arrows or Alt+Home/End/Page Up/Page Down returns focus to the world cursor,
@@ -467,9 +469,13 @@ states still need specific in-game verification.
   A target with no default action does not receive an invented movement order.
   Non-interactive buildings and landmarks retain native movement. The explorer's
   bare ground cursor still requests walking. See [native default actions](docs/accion-predeterminada.md).
+  Shift+Enter requests the same native action with Shift held. Kenshi decides
+  whether it becomes a permanent Job, a queued movement order, or is unavailable.
   Ctrl+Enter opens the same visible context menu as holding right click.
   Up/Down highlight and speak its actual options, including displayed percentages.
-  Enter requests the highlighted native action; Backspace closes both views.
+  Enter requests the highlighted native action; Shift+Enter requests that action
+  with Shift held, allowing non-default actions to become permanent Jobs.
+  Backspace closes both views.
   A second native panel is included with its own target. Moving the mouse onto
   another option updates the spoken focus. Available actions follow Kenshi's
   current selection and rules. This integration awaits in-game NVDA verification.

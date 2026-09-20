@@ -134,8 +134,10 @@ El hook de KenshiLib sobre la limpieza presta `mRight=true` exclusivamente
 durante la llamada original que comprueba la duración del menú accesible.
 No deja un botón pulsado entre fotogramas. Los demás menús y el cierre nativo
 explícito conservan la limpieza original. Al abrir y confirmar se prestan
-Mayús/Ctrl/Alt desactivados para que la combinación de acceso no añada trabajos
-accidentalmente; la semántica propia de cada orden sigue siendo de Kenshi.
+Ctrl/Alt desactivados. Al abrir, Mayús también se limpia; al confirmar, solo se
+presta si el jugador usa Mayús+Intro sobre la fila. Así Ctrl+Intro no añade trabajos
+accidentalmente y Mayús+Intro reproduce deliberadamente la asignación permanente;
+la semántica propia de cada orden sigue siendo de Kenshi.
 
 ## Identidad y ciclo de vida
 
