@@ -1,5 +1,18 @@
 # Pasos iniciales — mod de accesibilidad para Kenshi
 
+**Alt+Intro: robo nativo; G: movimiento (21 sep 2026, pendiente NVDA).**
+Los objetos soltados conservaban a veces propietario ajeno y Kenshi convertía
+Intro en tarea 29, movimiento, porque faltaba el modificador de robo. Alt+Intro
+presta ahora Alt/highlight al mismo productor nativo; G sustituye a Alt+Intro
+para Go to. Funciona en sonar integrado, Alt+A, explorador y favoritos. Migra
+solo el antiguo valor predeterminado y conserva personalizaciones. Pendiente
+prueba auditiva. 171 comprobaciones por idioma de acción y 18 predeterminadas,
+21 personalizadas y 18 de migración de teclado pasan con frontera simulada.
+Release x64 v100 `/W4 /WX` sin errores/avisos e instalada; DLL compilada e
+instalada SHA-256
+`08D3AD545F3C014400E07F4311FFEC9D70B03A7B9EAB924C3BD3F4A250D614A4`.
+[Detalles](recogida-objetos-soltados.md).
+
 **Tareas permanentes (20 sep 2026, funcionamiento confirmado).**
 Mayús+J abre la lista nativa; flechas recorren, Ctrl+arriba/abajo mueve y
 Suprimir elimina. J pulsa el botón Tareas y anuncia el estado resultante.

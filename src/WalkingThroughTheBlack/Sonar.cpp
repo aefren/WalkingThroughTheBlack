@@ -670,7 +670,8 @@ namespace
     // getPositionForWaypoint is how Kenshi answers "somebody wants to reach
     // you": a door answers with its threshold and a building with its door,
     // neither of which is the point in the middle that getPosition returns.
-    bool Order(const Entry* entry, bool goTo = false, bool shifted = false)
+    bool Order(const Entry* entry, bool goTo = false, bool shifted = false,
+               bool stealing = false)
     {
         if (entry == NULL)
         {
@@ -701,7 +702,7 @@ namespace
         }
 
         return goTo ? Navigation::OrderToTarget(who, entry->handle, entry->name) :
-            DefaultAction::Request(entry->handle, entry->name, shifted);
+            DefaultAction::Request(entry->handle, entry->name, shifted, stealing);
     }
 
     typedef std::vector<ContextGui::Row> Actions;
@@ -1062,7 +1063,8 @@ namespace Sonar
         catch (...) { Log::Write("Sonar selection: explicit target audio failed."); }
     }
 
-    bool OrderTarget(const hand& target, const std::string& name, bool goTo, bool shifted)
+    bool OrderTarget(const hand& target, const std::string& name, bool goTo,
+                     bool shifted, bool stealing)
     {
         // A world shortcut must never give an order behind another list.
         if (IsOpen() || Modal::Holder() != NULL) return false;
@@ -1073,7 +1075,7 @@ namespace Sonar
             entry.name = name;
             RootObject* object = TargetOf(entry);
             if (object != NULL) entry.type = CanonicalType(object->getDataType());
-            return Order(&entry, goTo, shifted);
+            return Order(&entry, goTo, shifted, stealing);
         }
         catch (...)
         {
@@ -1123,7 +1125,8 @@ namespace Sonar
                           action == Keys::SonarAllyNext;
         const bool repeat = action == Keys::Repeat;
         if (!category && !item && !ally && (!g_liveActive ||
-            (!repeat && verb != Keys::SonarOrder && verb != Keys::SonarGoTo && verb != Keys::SonarActions &&
+            (!repeat && verb != Keys::SonarOrder && verb != Keys::SonarSteal &&
+             verb != Keys::SonarGoTo && verb != Keys::SonarActions &&
              verb != Keys::Describe && verb != Keys::MarkerMenu &&
              verb != Keys::TargetStats))) return false;
         if (IsOpen() || Modal::Holder() != NULL) return false;
@@ -1221,10 +1224,12 @@ namespace Sonar
             {
                 SpeakLive(Row(entries, g_liveFilter, g_liveIndex, false));
             }
-            else if (verb == Keys::SonarOrder || verb == Keys::SonarGoTo)
+            else if (verb == Keys::SonarOrder || verb == Keys::SonarSteal ||
+                     verb == Keys::SonarGoTo)
             {
                 Order(&g_liveEntry, verb == Keys::SonarGoTo,
-                      shift && verb == Keys::SonarOrder);
+                      shift && verb == Keys::SonarOrder,
+                      verb == Keys::SonarSteal);
             }
             else if (verb == Keys::Describe)
             {
@@ -1354,10 +1359,12 @@ namespace Sonar
                 else Speech::Say(L10n::T("markers.no_target"), Speech::Interrupt, "markers");
                 return;
             }
-            if (verb == Keys::SonarOrder || verb == Keys::SonarGoTo)
+            if (verb == Keys::SonarOrder || verb == Keys::SonarSteal ||
+                verb == Keys::SonarGoTo)
             {
                 if (Order(CurrentEntry(), verb == Keys::SonarGoTo,
-                          shift && verb == Keys::SonarOrder))
+                          shift && verb == Keys::SonarOrder,
+                          verb == Keys::SonarSteal))
                 {
                     // Same reasoning as above: the order was the errand, and
                     // leaving the list open would leave the world frozen with

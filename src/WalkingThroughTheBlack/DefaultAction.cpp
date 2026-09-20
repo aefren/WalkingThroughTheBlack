@@ -25,14 +25,15 @@ namespace
     PlayerInterface* Player() { return ::ou != NULL ? ::ou->player : NULL; }
 
     // Only this UI call lends the release edge. Native callbacks also read the
-    // live modifier flags; Shift would create jobs and highlight would steal.
+    // live modifier flags: Shift creates jobs, while Alt/highlight requests
+    // the same theft action as Alt+right-click in Kenshi.
     struct Release
     {
         PlayerInterface* player;
         InputHandler* input;
         bool leftUp, leftDown, rightUp, rightDown, shift, ctrl, alt, highlight, right;
         bool restored;
-        Release(PlayerInterface* p, bool shifted) : player(p), input(::key),
+        Release(PlayerInterface* p, bool shifted, bool stealing) : player(p), input(::key),
             leftUp(p->mLeftUp), leftDown(p->mLeftDown), rightUp(p->mRightUp),
             rightDown(p->mRightDown), shift(input->shift), ctrl(input->ctrl),
             alt(input->alt), highlight(input->highlight), right(input->mRight), restored(false)
@@ -40,7 +41,8 @@ namespace
             p->mLeftUp = p->mLeftDown = p->mRightDown = false;
             p->mRightUp = true;
             input->shift = shifted;
-            input->ctrl = input->alt = input->highlight = input->mRight = false;
+            input->ctrl = input->mRight = false;
+            input->alt = input->highlight = stealing;
         }
         void Restore()
         {
@@ -253,7 +255,8 @@ namespace DefaultAction
             "Default: native order observer unavailable.");
     }
 
-    bool Request(const hand& requestedTarget, const std::string& requestedName, bool shifted)
+    bool Request(const hand& requestedTarget, const std::string& requestedName,
+                 bool shifted, bool stealing)
     {
         // Native callbacks can rebuild the originating sonar list.
         const hand target = requestedTarget;
@@ -290,9 +293,10 @@ namespace DefaultAction
             Log::Write("Default: right release for " + name + " " + target.toString() +
                 ", type " + Text::Signed(type) + ", item " + Text::Number(object->typeIsAnItem() ? 1 : 0) +
                 ", selected " + Text::Number(capture.selected.size()) +
-                ", shift " + Text::Number(shifted ? 1 : 0) + ".");
+                ", shift " + Text::Number(shifted ? 1 : 0) +
+                ", steal " + Text::Number(stealing ? 1 : 0) + ".");
             {
-                Release release(player, shifted);
+                Release release(player, shifted, stealing);
                 capture.release = &release;
                 Scope scope(capture);
                 // These are mouseScan's hit-target callbacks (Steam 1.0.65).

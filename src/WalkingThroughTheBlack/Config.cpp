@@ -116,7 +116,8 @@ namespace
     std::string g_keySonarAllyPrevious = "shift+leftbracket";
     std::string g_keySonarAllyNext = "shift+rightbracket";
     std::string g_keySonarOrder = "return, numpadenter";
-    std::string g_keySonarGoTo = "alt+return, alt+numpadenter";
+    std::string g_keySonarSteal = "alt+return, alt+numpadenter";
+    std::string g_keySonarGoTo = "g";
     std::string g_keySonarActions = "ctrl+return, ctrl+numpadenter";
     bool g_sonarProbeAllOrders = false;
 
@@ -491,6 +492,22 @@ namespace
         }
     }
 
+    bool IsLegacySonarGoTo(const std::string& binding)
+    {
+        // The previous shipped default was this exact two-key list. Ignore
+        // case and insignificant whitespace, as Keys::Bind does, but preserve
+        // every custom key, modifier and alternative list.
+        std::string compact;
+        for (size_t i = 0; i < binding.size(); ++i)
+        {
+            char c = binding[i];
+            if (c == ' ' || c == '\t') continue;
+            if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+            compact.push_back(c);
+        }
+        return compact == "alt+return,alt+numpadenter";
+    }
+
     // An empty value is a deliberate "unbind this", not a mistake, so it is
     // kept. Only a missing line falls back to the default.
     void ReadText(const KeyValues::Map& values, const char* key, std::string& target)
@@ -611,6 +628,13 @@ namespace Config
             ReadText(values, "key_sonar_ally_next", g_keySonarAllyNext);
             ReadText(values, "key_sonar_order",      g_keySonarOrder);
             ReadText(values, "key_sonar_go_to",      g_keySonarGoTo);
+            if (values.find("key_sonar_steal") == values.end() &&
+                IsLegacySonarGoTo(g_keySonarGoTo))
+            {
+                g_keySonarGoTo = "g";
+                Log::Write("Config: key_sonar_go_to moved from Alt+Enter to G; Alt+Enter now requests the native theft action.");
+            }
+            ReadText(values, "key_sonar_steal",      g_keySonarSteal);
             ReadText(values, "key_sonar_actions",    g_keySonarActions);
             ReadFlag(values, "sonar_probe_all_orders", g_sonarProbeAllOrders);
             ReadText(values, "key_journal",          g_keyJournal);
@@ -870,6 +894,7 @@ namespace Config
     const std::string& KeySonarAllyPrevious() { return g_keySonarAllyPrevious; }
     const std::string& KeySonarAllyNext() { return g_keySonarAllyNext; }
     const std::string& KeySonarOrder()       { return g_keySonarOrder; }
+    const std::string& KeySonarSteal()       { return g_keySonarSteal; }
     const std::string& KeySonarGoTo()        { return g_keySonarGoTo; }
     const std::string& KeySonarActions()     { return g_keySonarActions; }
     bool SonarProbeAllOrders()              { return g_sonarProbeAllOrders; }

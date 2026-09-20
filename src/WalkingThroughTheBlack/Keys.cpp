@@ -334,6 +334,8 @@ namespace Keys
                  "key_sonar_order", false);
             Bind(g_gameplayBindings, Config::KeySonarGoTo(), SonarGoTo,
                  "key_sonar_go_to", false);
+            Bind(g_gameplayBindings, Config::KeySonarSteal(), SonarSteal,
+                 "key_sonar_steal", false);
             Bind(g_gameplayBindings, Config::KeySonarActions(), SonarActions,
                  "key_sonar_actions", false);
             Bind(g_gameplayBindings, Config::KeyJournal(), Journal,
@@ -558,6 +560,11 @@ namespace Keys
             if ((it->first & 0xff) == keyCode &&
                 (it->second == LocationReport || it->second == AdjacentRegions)) return true;
         }
+        // Go to moved from modified Enter to plain G. Reserve only an
+        // unmodified Go-to binding: a custom Alt/Control chord must not remove
+        // the underlying native key from Kenshi's command map.
+        const Bindings::const_iterator goTo = g_gameplayBindings.find(keyCode);
+        if (goTo != g_gameplayBindings.end() && goTo->second == SonarGoTo) return true;
         return false;
     }
 
@@ -712,6 +719,7 @@ namespace Keys
         case SonarAllyPrevious: return "previous allied character";
         case SonarAllyNext: return "next allied character";
         case SonarOrder:      return "sonar order";
+        case SonarSteal:      return "sonar steal";
         case SonarGoTo:       return "sonar go to";
         case SonarActions:    return "sonar actions";
         case ExplorerItemPrevious: return "previous cursor object";

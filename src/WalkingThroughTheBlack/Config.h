@@ -196,13 +196,10 @@ namespace Config
     const std::string& KeySonarAllyPrevious();
     const std::string& KeySonarAllyNext();
 
-    // Inside the nearby-object list: order the selected characters towards the
-    // row, and ask the game what else can be done to it.
-    //
-    // These are the sonar's two verbs and they mirror Kenshi's mouse exactly:
-    // the first is a right click on the thing, the second a shifted right
-    // click, which is the click that opens Kenshi's own menu of orders.
+    // World-target verbs: normal right-click, Alt+right-click for theft,
+    // explicit movement, and the held-right menu.
     const std::string& KeySonarOrder();
+    const std::string& KeySonarSteal();
     const std::string& KeySonarGoTo();
     const std::string& KeySonarActions();
 

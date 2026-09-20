@@ -863,7 +863,8 @@ namespace Hud
                     // the unmodified F4 speed announcement.
                     const Keys::Action action =
                         Keys::GameplayOf(code, shift, control, alt);
-                    const bool worldVerb = action == Keys::SonarOrder || action == Keys::SonarGoTo ||
+                    const bool worldVerb = action == Keys::SonarOrder || action == Keys::SonarSteal ||
+                        action == Keys::SonarGoTo ||
                         action == Keys::TargetStats ||
                         action == Keys::MarkerMenu ||
                         action == Keys::SonarActions ||
@@ -949,7 +950,8 @@ namespace Hud
                         }
                     }
                     else if (Keys::WorldOf(code, shift, control, alt) != Keys::None ||
-                             action == Keys::SonarOrder || action == Keys::SonarGoTo ||
+                             action == Keys::SonarOrder || action == Keys::SonarSteal ||
+                             action == Keys::SonarGoTo ||
                              action == Keys::LocationReport || action == Keys::AdjacentRegions)
                     {
                         if (CanExplore(mainbar))

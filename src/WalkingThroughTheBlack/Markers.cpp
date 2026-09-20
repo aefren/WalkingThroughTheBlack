@@ -372,7 +372,8 @@ namespace Markers
         const Keys::Action verb = Keys::GameplayOf(code, shift, control, alt);
         const bool cycle = action == Keys::MarkerPrevious || action == Keys::MarkerNext;
         if (!cycle && (!g_active || (action != Keys::Repeat && verb != Keys::MarkerMenu &&
-            verb != Keys::SonarOrder && verb != Keys::SonarGoTo && verb != Keys::SonarActions &&
+            verb != Keys::SonarOrder && verb != Keys::SonarSteal &&
+            verb != Keys::SonarGoTo && verb != Keys::SonarActions &&
             verb != Keys::Describe && verb != Keys::TargetStats))) return false;
         try
         {
@@ -423,9 +424,11 @@ namespace Markers
             RootObject* object = Resolve(marker);
             if (object == NULL || !object->isPhysical()) { Announce(); return true; }
             if (verb == Keys::TargetStats) TargetInfo::Open(marker.target);
-            else if (verb == Keys::SonarOrder || verb == Keys::SonarGoTo)
+            else if (verb == Keys::SonarOrder || verb == Keys::SonarSteal ||
+                     verb == Keys::SonarGoTo)
                 Sonar::OrderTarget(marker.target, marker.record.name,
-                    verb == Keys::SonarGoTo, shift && verb == Keys::SonarOrder);
+                    verb == Keys::SonarGoTo, shift && verb == Keys::SonarOrder,
+                    verb == Keys::SonarSteal);
             else if (verb == Keys::SonarActions) Sonar::OpenTargetActions(marker.target, marker.record.name);
             else if (verb == Keys::Describe)
             {

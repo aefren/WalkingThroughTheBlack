@@ -50,6 +50,23 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Alt+Intro: robo nativo; G: movimiento (21 sep 2026, funcionamiento confirmado por el log).**
+Los objetos soltados pueden conservar propietario ajeno; 15 intentos del log
+produjeron tarea 29 en lugar de recogida. Alt+Intro presta Alt/highlight al
+productor nativo y G ocupa la ruta anterior de Go to, en sonar, Alt+A,
+explorador y favoritos. Migra solo el antiguo valor predeterminado de Go to.
+171 comprobaciones por idioma de acción y 18 predeterminadas, 21 personalizadas
+y 18 de migración de teclado pasan con frontera simulada. Release x64 v100
+`/W4 /WX` sin errores/avisos e instalada por dev-install; DLL compilada/instalada
+SHA-256 `08D3AD545F3C014400E07F4311FFEC9D70B03A7B9EAB924C3BD3F4A250D614A4`.
+Log 05:21–05:33: G sobre unas Botas Samurái conserva las 17 filas y produce
+tarea 29, movimiento; Alt+Intro sobre el mismo identificador produce tarea 3,
+recogida, y el sonar baja a 16. El Protector del Corazón
+`34807-994750976-0-0-3` fue recogido, soltado desde el inventario y recogido de
+nuevo con Alt+Intro; la tarea terminó normalmente. Sin excepciones ni fallos de
+acción o Tolk. Pendiente confirmación auditiva explícita del jugador y las rutas
+Alt+A/explorador/favoritos. Detalles: docs/recogida-objetos-soltados.md.
+
 **Mayús+Intro: trabajos permanentes (20 sep 2026, funcionamiento confirmado).**
 Intro conserva la acción puntual; Mayús+Intro presta Shift durante el mismo clic
 derecho nativo para que Kenshi añada las acciones compatibles a Jobs. Funciona en

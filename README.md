@@ -476,10 +476,12 @@ states still need specific in-game verification.
 - Enter, on a row of that list: request Kenshi's default right-click action.
   The game chooses the action and recipients from the actual target and state:
   picking up items, using resources/furniture, interacting with doors or characters.
-  Speech names the requested native task and its actual target. Alt+Enter moves
-  to the selected target without performing its default interaction. Both work
-  in the live sonar, Alt+A, explorer objects and favourites, including numpad Enter.
-  Go to is configurable with `key_sonar_go_to`; it issues a single movement order.
+  Speech names the requested native task and its actual target. Alt+Enter sends
+  the same Alt+right-click as the game, allowing the explicit theft pickup of
+  protected ground items. G moves to the selected target without performing its
+  default interaction. These work in the live sonar, Alt+A, explorer objects and
+  favourites; Enter and Alt+Enter include numpad Enter. Theft and Go to are
+  configurable with `key_sonar_steal` and `key_sonar_go_to`.
   A target with no default action does not receive an invented movement order.
   Non-interactive buildings and landmarks retain native movement. The explorer's
   bare ground cursor still requests walking. See [native default actions](docs/accion-predeterminada.md).

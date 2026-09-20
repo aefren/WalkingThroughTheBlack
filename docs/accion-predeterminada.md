@@ -1,5 +1,34 @@
 # Intro: acción nativa del clic derecho normal
 
+## Alt+Intro: robo nativo; G: movimiento, 21 de septiembre de 2026
+
+Los objetos soltados desde Pack pueden conservar un `properOwner` ajeno. El log
+real mostró 15 intentos sobre esos objetos y los 15 produjeron tarea 29,
+movimiento, incluso a siete centímetros; ninguna solicitud llegó a tarea 3,
+recogida. El ejecutable confirma que `itemSelected` exige `InputHandler::highlight`
+para atravesar esa protección y muestra «Hold down the ALT key to steal items».
+
+Alt+Intro y Alt+Intro numérico ejecutan ahora el equivalente nativo de Alt+clic
+derecho: `DefaultAction::Release` presta `alt` y `highlight` solo durante el
+callback original y los restaura por RAII. No cambia la propiedad ni llama
+directamente a `pickupItem`. G ocupa la ruta anterior de Go to. La migración en
+memoria mueve solo el valor histórico exacto de `key_sonar_go_to`; las demás
+personalizaciones se conservan. Nueva clave `key_sonar_steal`.
+
+El contrato se comparte entre sonar integrado, Alt+A, objetos del explorador y
+favoritos. Intro y Mayús+Intro permanecen iguales; Ctrl+Intro sigue abriendo el
+menú contextual. Evidencia y análisis nativo:
+[recogida-objetos-soltados.md](recogida-objetos-soltados.md). 171 comprobaciones
+por idioma de acción y 18 predeterminadas, 21 personalizadas y 18 de migración
+de teclado pasan con frontera simulada. Release x64 v100 `/W4 /WX` sin errores
+ni avisos e instalada mediante dev-install; DLL compilada/instalada SHA-256
+`08D3AD545F3C014400E07F4311FFEC9D70B03A7B9EAB924C3BD3F4A250D614A4`.
+El log real 05:21–05:33 confirma G como tarea 29 y Alt+Intro como tarea 3 sobre
+el mismo objeto; el recuento del sonar baja solo tras Alt+Intro. También confirma
+la recogida con Alt+Intro de un objeto que acababa de soltarse desde el inventario.
+Sin excepciones ni fallos de acción o Tolk. Pendiente confirmación auditiva
+explícita y las rutas Alt+A, explorador y favoritos.
+
 ## Mayús+Intro: trabajos permanentes, 20 de septiembre de 2026
 
 Mayús+Intro entrega al mismo productor nativo que Intro un flanco de clic derecho
