@@ -22,6 +22,7 @@
 #include "Text.h"
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
+#include <algorithm>
 #include <float.h>
 #include <sstream>
 #include <vector>
@@ -51,6 +52,10 @@ namespace
     bool g_storeReadable = true;
     bool g_hasStarted = false;
     DWORD g_lastStarted = 0;
+    std::vector<size_t> g_navigationOrder;
+    std::string g_navigationObserver;
+    DWORD g_navigationUpdated = 0;
+    bool g_navigationValid = false;
 
     void SuspendAudio()
     {
@@ -99,6 +104,88 @@ namespace
             if (g_markers[i].record.handle == identity) return i;
         return g_markers.size();
     }
+    struct NavigationMarker
+    {
+        size_t index;
+        float distance;
+        bool available;
+    };
+    struct ByNavigationDistance
+    {
+        bool operator()(const NavigationMarker& left, const NavigationMarker& right) const
+        {
+            if (left.available != right.available) return left.available;
+            if (left.distance != right.distance) return left.distance < right.distance;
+            const Marker& leftMarker = g_markers[left.index];
+            const Marker& rightMarker = g_markers[right.index];
+            if (leftMarker.record.name != rightMarker.record.name)
+                return leftMarker.record.name < rightMarker.record.name;
+            return leftMarker.record.handle < rightMarker.record.handle;
+        }
+    };
+    void InvalidateNavigationOrder(bool forgetObserver = false)
+    {
+        g_navigationOrder.clear();
+        if (forgetObserver) g_navigationObserver.clear();
+        g_navigationUpdated = 0;
+        g_navigationValid = false;
+    }
+    bool RefreshNavigationOrder(bool force = false)
+    {
+        Character* selected = Selected();
+        if (selected == NULL)
+        {
+            InvalidateNavigationOrder(true);
+            return false;
+        }
+        const std::string observer = selected->getHandle().toString();
+        const DWORD now = GetTickCount();
+        const bool observerChanged = !g_navigationObserver.empty() && observer != g_navigationObserver;
+        const bool observerNeedsRefresh = observer != g_navigationObserver;
+        if (!force && !observerNeedsRefresh && g_navigationValid &&
+            g_navigationOrder.size() == g_markers.size() &&
+            now - g_navigationUpdated < 1000) return true;
+
+        Bearings::View view;
+        const bool hasView = Navigation::ReadView(selected, view);
+        std::vector<NavigationMarker> entries;
+        entries.reserve(g_markers.size());
+        for (size_t i = 0; i < g_markers.size(); ++i)
+        {
+            NavigationMarker entry;
+            entry.index = i;
+            entry.distance = FLT_MAX;
+            entry.available = false;
+            RootObject* object = Resolve(g_markers[i]);
+            if (hasView && object != NULL && object->isPhysical())
+            {
+                const Ogre::Vector3 at = object->getPosition();
+                const float distance = Bearings::Distance(view.x, view.z, at.x, at.z);
+                if (_finite(distance))
+                {
+                    entry.distance = distance;
+                    entry.available = true;
+                }
+            }
+            entries.push_back(entry);
+        }
+        std::sort(entries.begin(), entries.end(), ByNavigationDistance());
+        g_navigationOrder.clear();
+        g_navigationOrder.reserve(entries.size());
+        for (size_t i = 0; i < entries.size(); ++i)
+            g_navigationOrder.push_back(entries[i].index);
+        if (observerChanged)
+        {
+            g_active = false;
+            g_index = g_navigationOrder.empty() ? 0 : g_navigationOrder[0];
+        }
+        g_navigationObserver = observer;
+        g_navigationUpdated = now;
+        g_navigationValid = true;
+        if (observerChanged)
+            Log::Write("Markers: navigation order refreshed for " + selected->getName() + ".");
+        return true;
+    }
     MarkerStore::Records Records()
     {
         MarkerStore::Records records;
@@ -126,6 +213,10 @@ namespace
     {
         if (g_markers.empty()) { Say(L10n::T("markers.empty")); return; }
         Marker& marker = g_markers[g_index];
+        RefreshNavigationOrder();
+        size_t position = 0;
+        for (size_t i = 0; i < g_navigationOrder.size(); ++i)
+            if (g_navigationOrder[i] == g_index) { position = i; break; }
         RootObject* object = Resolve(marker);
         std::string text;
         if (object == NULL || !object->isPhysical())
@@ -144,7 +235,7 @@ namespace
         }
         text = Bearings::Append(text, Tag(marker.record.tag));
         Say(Bearings::Append(text, L10n::Format("ui.position",
-            Text::Number(g_index + 1), Text::Number(g_markers.size()))));
+            Text::Number(position + 1), Text::Number(g_markers.size()))));
     }
     size_t MenuCount() { return MarkerStore::FocusCount + (Find(g_menuTarget.record.handle) < g_markers.size() ? 1 : 0); }
     void AnnounceMenu(bool opening)
@@ -232,6 +323,7 @@ namespace Markers
                 {
                     MarkerAudio::Remove(g_markers[found].voice);
                     g_markers.erase(g_markers.begin() + found);
+                    InvalidateNavigationOrder();
                     if (g_active && g_index == found) g_active = false;
                     if (g_index > found) --g_index;
                     result = L10n::Format("markers.removed", name);
@@ -259,6 +351,7 @@ namespace Markers
                         try { g_markers.push_back(marker); }
                         catch (...) { MarkerAudio::Remove(marker.voice); throw; }
                     }
+                    InvalidateNavigationOrder();
                     result = L10n::Format("markers.assigned", name, Tag(tag));
                     Log::Write("Markers: assigned " + marker.record.handle + " base " + marker.record.base);
                 }
@@ -290,10 +383,20 @@ namespace Markers
             if (g_markers.empty()) { Say(L10n::T("markers.empty")); return true; }
             if (cycle)
             {
-                const size_t count = g_markers.size();
+                if (!RefreshNavigationOrder() || g_navigationOrder.empty())
+                {
+                    Say(L10n::T("hud.no_character"));
+                    return true;
+                }
+                const size_t count = g_navigationOrder.size();
                 const bool next = action == Keys::MarkerNext;
-                g_index = !g_active ? (next ? 0 : count - 1) :
-                    next ? (g_index + 1) % count : (g_index + count - 1) % count;
+                size_t position = count;
+                if (g_active)
+                    for (size_t i = 0; i < count; ++i)
+                        if (g_navigationOrder[i] == g_index) { position = i; break; }
+                position = !g_active || position == count ? (next ? 0 : count - 1) :
+                    next ? (position + 1) % count : (position + count - 1) % count;
+                g_index = g_navigationOrder[position];
                 g_active = true;
                 const Marker& marker = g_markers[g_index];
                 // Keep the saved identity/base check before sharing the sonar
@@ -338,13 +441,16 @@ namespace Markers
     {
         try
         {
-            if (!available || Selected() == NULL || g_markers.empty())
+            Character* selected = Selected();
+            if (!available || selected == NULL || g_markers.empty())
             {
+                if (selected == NULL) InvalidateNavigationOrder(true);
                 SuspendAudio();
                 return;
             }
+            RefreshNavigationOrder();
             Bearings::View view;
-            Navigation::ReadView(Selected(), view);
+            Navigation::ReadView(selected, view);
             if (!view.facingKnown || !_finite(view.facingX) || !_finite(view.facingZ))
             {
                 SuspendAudio();
@@ -451,6 +557,7 @@ namespace Markers
     {
         Close(0);
         g_active = false;
+        InvalidateNavigationOrder(true);
         SuspendAudio();
         Log::Write("Markers: HUD rebuilt; retained " + Text::Number(g_markers.size()) +
             " for " + g_saveKey);
@@ -470,6 +577,7 @@ namespace Markers
         g_active = false;
         g_hasStarted = false;
         g_lastStarted = 0;
+        InvalidateNavigationOrder(true);
     }
 
     void Load(const std::string& location, const std::string& name)
@@ -497,6 +605,7 @@ namespace Markers
                 loaded.push_back(marker);
             }
             g_markers.swap(loaded);
+            InvalidateNavigationOrder();
             g_storeReadable = true;
             const std::string failure = Persist();
             if (!failure.empty()) Speech::Say(failure, Speech::Queued, "markers-save");
