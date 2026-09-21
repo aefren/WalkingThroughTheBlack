@@ -369,6 +369,7 @@ namespace Keys
             Bind(g_buildBindings, Config::KeyBuildRight(), Increase, "key_build_right", false);
             Bind(g_buildBindings, Config::KeyBuildActivate(), Activate, "key_build_activate", false);
             Bind(g_buildBindings, Config::KeyBuildDescribe(), Describe, "key_build_describe", false);
+            Bind(g_buildBindings, Config::KeyBuildNearby(), BuildNearby, "key_build_nearby", false);
             Bind(g_buildBindings, Config::KeyBuildRepeat(), Repeat, "key_build_repeat", false);
             Bind(g_buildBindings, Config::KeyBuildClose(), Back, "key_build_close", false);
             Bind(g_buildBindings, Config::KeyBuildUndo(), BuildUndo, "key_build_undo", false);

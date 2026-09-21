@@ -118,6 +118,16 @@ namespace
         }
     };
 
+    struct NearbyBuildingDistance
+    {
+        bool operator()(const Sonar::NearbyBuilding& a,
+                        const Sonar::NearbyBuilding& b) const
+        {
+            return a.distance != b.distance ? a.distance < b.distance :
+                a.name < b.name;
+        }
+    };
+
     typedef std::vector<Entry> Entries;
 
     Entries g_entries;
@@ -927,6 +937,57 @@ namespace
 
 namespace Sonar
 {
+    bool FindNearbyBuildings(float x, float y, float z, const Bearings::View& from,
+                             unsigned radiusMetres, unsigned maximum,
+                             std::vector<NearbyBuilding>& buildings, bool& partial)
+    {
+        buildings.clear();
+        partial = false;
+        Character* selected = SelectedCharacter();
+        if (selected == NULL || !selected->isValid() || ::ou == NULL ||
+            ::ou->player == NULL || radiusMetres == 0 || maximum == 0) return false;
+
+        Ogre::Vector3 origin = selected->getPosition();
+        origin.x = x; origin.y = y; origin.z = z;
+        const float radius = Bearings::Units(radiusMetres);
+        const int nativeMaximum = static_cast<int>(Config::SonarMaxResults() * 10);
+        lektor<RootObject*> found;
+        ::ou->getObjectsWithinSphere(found, origin, radius, BUILDING,
+                                     nativeMaximum, selected);
+        partial = found.size() >= static_cast<size_t>(nativeMaximum);
+        const CategoryRules rules = ReadCategoryRules();
+        std::set<RootObject*> seen;
+        for (size_t i = 0; i < found.size(); ++i)
+        {
+            RootObject* object = found[static_cast<unsigned int>(i)];
+            if (object == NULL || !object->isValid() || !seen.insert(object).second)
+                continue;
+            PreviewBuilding* preview = dynamic_cast<PreviewBuilding*>(object);
+            if (preview != NULL && preview->isCurrent()) continue;
+            std::string why;
+            if (BuildingCategory(object, rules, why) == FilterCount) continue;
+            const Ogre::Vector3 position = object->getPosition();
+            NearbyBuilding row;
+            row.name = object->getName();
+            if (row.name.empty()) row.name = L10n::T("sonar.unnamed");
+            row.distance = Bearings::Distance(x, z, position.x, position.z);
+            row.metres = Bearings::Metres(row.distance);
+            row.clock = Bearings::Clock(from, position.x, position.z);
+            row.floors = object->getFloor() - from.floor;
+            buildings.push_back(row);
+        }
+        std::sort(buildings.begin(), buildings.end(), NearbyBuildingDistance());
+        if (buildings.size() > maximum)
+        {
+            partial = true;
+            buildings.resize(maximum);
+        }
+        Log::Write("Construction nearby: scanned " + Text::Number(found.size()) +
+            ", kept " + Text::Number(buildings.size()) +
+            (partial ? ", partial." : "."));
+        return true;
+    }
+
     bool FindCharacters(unsigned radiusMetres, std::vector<hand>& targets, bool& partial)
     {
         targets.clear();

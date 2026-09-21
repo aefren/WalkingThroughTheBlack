@@ -3,6 +3,8 @@
 // Licensed under the GNU General Public License v3.0 or later. See LICENSE.
 #pragma once
 
+#include "Bearings.h"
+
 #include <string>
 #include <vector>
 
@@ -16,6 +18,14 @@ class hand;
 // World shortcuts also browse fresh results without opening or pausing anything.
 namespace Sonar
 {
+    struct NearbyBuilding
+    {
+        std::string name;
+        unsigned clock, metres;
+        int floors;
+        float distance;
+    };
+
     bool IsOpen();
     void Open();
 
@@ -50,6 +60,12 @@ namespace Sonar
     // Unfiltered native nearby characters, including casualties and every
     // faction. Skips the observer; callers filter states and cap final results.
     bool FindCharacters(unsigned radiusMetres, std::vector<hand>& targets, bool& partial);
+
+    // Useful BUILDING objects around an arbitrary world point. This shares the
+    // sonar's category rules but does not change its cursor or speak.
+    bool FindNearbyBuildings(float x, float y, float z, const Bearings::View& from,
+                             unsigned radiusMetres, unsigned maximum,
+                             std::vector<NearbyBuilding>& buildings, bool& partial);
 
     // Reuse the same orders for an explicit target held by another world
     // cursor. These never rescan or replace sonar rows, category or live focus.

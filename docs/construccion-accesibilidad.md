@@ -132,6 +132,33 @@ toda la creación asíncrona posterior. Los mensajes nativos se leen por separad
 Las comprobaciones breves de la vista previa tampoco certifican que pase todas
 las restricciones; Kenshi vuelve a comprobarlas al solicitar la colocación.
 
+Cada lectura de la vista previa comienza por el resultado de esas comprobaciones,
+antes de la posición, planta, rotación y altura. La lectura reproduce además
+`building1.wav` si todas pasan o `building2.wav` si existe alguna razón de
+bloqueo. Los sonidos tienen un propietario de audio independiente, por lo que no
+interrumpen favoritos, radares ni el pulso de selección del sonar.
+
+Mayús+D consulta bajo demanda los edificios útiles alrededor de la posición real
+de la vista previa. Comparte la clasificación del sonar: incluye edificios,
+muebles utilizables, depósitos, recursos construidos, comercio, puertas y armas
+fijas, y omite señales, decoración y marcadores excluidos. Los ordena por
+distancia y anuncia nombre, hora relativa a la cámara, distancia horizontal y
+diferencia de piso. El radio y el límite se configuran con
+`build_nearby_radius_metres` (20) y `build_nearby_max` (8). Las distancias se
+miden entre los centros que expone Kenshi; no representan el espacio libre entre
+los bordes de dos modelos.
+
+Prueba real del 22 sep 2026, confirmada por el jugador: el log 00:02:08–00:03:03
+registra nueve consultas de Mayús+D con siete edificios (chozas, mesa de
+investigación, depósitos y maniquíes), ordenados por distancia y con horas y
+distancias que cambian al mover la vista previa. Todas las salidas de voz
+devuelven éxito. Los sonidos 14/15 cargan y sus controles nativos coinciden;
+el resultado precede a la posición. No aparecen excepciones ni fallos de voz
+o audio en la sesión. Confirmación y commit autorizados por el jugador.
+Esta prueba no cubre por separado otro piso, lista vacía, truncado ni teclas
+personalizadas. La muralla defensiva a las 01:02:58 devuelve posición no
+disponible, conforme a la limitación de paredes encadenadas indicada abajo.
+
 **Las paredes encadenadas quedan fuera de la colocación por teclado de esta
 versión.** Solo PREVIEW_NORMAL habilita la solicitud; no se suplanta el despacho
 virtual de otras subclases. Si no llega una vista previa reconocida, el plazo

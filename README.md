@@ -52,6 +52,7 @@ Opening construction and **F1/numpad 5** read the configured mod controls.
 **Enter** on a selected building enters placement. Arrows move the preview;
 comma/period rotate, minus/equals change height, brackets tilt, and Alt+Page Up/Down
 change floor. **Enter** requests one provisional plan. **Page Up/Down** returns to the menu;
+**Shift+D** lists useful buildings near the preview, with distance and clock position.
 **Backspace** undoes, and the native **Confirm** action submits construction.
 **B/Escape** cancels pending plans and closes. Space is not menu activation here.
 

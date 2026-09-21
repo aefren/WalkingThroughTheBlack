@@ -256,6 +256,7 @@ namespace Config
     const std::string& KeyBuildRight();
     const std::string& KeyBuildActivate();
     const std::string& KeyBuildDescribe();
+    const std::string& KeyBuildNearby();
     const std::string& KeyBuildRepeat();
     const std::string& KeyBuildClose();
     const std::string& KeyBuildUndo();
@@ -270,6 +271,8 @@ namespace Config
     const std::string& KeyBuildHome();
     unsigned BuildStepMetres();
     unsigned BuildWaitMs();
+    unsigned BuildNearbyRadiusMetres();
+    unsigned BuildNearbyMax();
     float BuildRotationDegrees();
     float BuildHeightStep();
     float BuildTiltDegrees();

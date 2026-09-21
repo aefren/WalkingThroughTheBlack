@@ -1,5 +1,21 @@
 # AGENTS.md
 
+**Colocación: resultado/audio y edificios cercanos (22 sep 2026, funcionamiento confirmado).**
+El log 22:33:59–22:34:14 alterna correctamente `building1`/sonido 14 y
+`building2`/sonido 15, con controles nativos coincidentes, y muestra el resultado
+antes de posición, planta, rotación y altura. El jugador confirma que funciona
+bien. Mayús+D consulta ahora desde la posición real de la vista previa hasta ocho
+construcciones útiles en 20 metros, ordenadas por distancia, con nombre, hora y
+piso; comparte los filtros del sonar y omite la vista previa actual. Tecla, radio
+y límite son configurables; seis claves bilingües. Release x64 v100 `/W4 /WX`
+sin errores/avisos e instalada por dev-install; DLL/español verificados por
+SHA-256 (`ABE23762...` / `3667735E...`). Log del 22 sep, 00:02:08–00:03:03:
+nueve consultas con siete edificios, distancias y horas actualizadas; voz correcta.
+Ambos sonidos cargan y sus controles nativos coinciden. Sin excepciones ni fallos
+de voz/audio. El jugador confirma funcionamiento y autoriza el commit. La muralla
+defensiva de 01:02:58 conserva la limitación documentada de paredes encadenadas.
+Detalles: docs/construccion-accesibilidad.md.
+
 This file provides guidance to Codex (Codex.ai/code) when working with code in this repository.
 
 ## Qué es este proyecto

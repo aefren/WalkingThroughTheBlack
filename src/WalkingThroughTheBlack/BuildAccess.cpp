@@ -11,9 +11,11 @@
 #include "Keys.h"
 #include "L10n.h"
 #include "Log.h"
+#include "MarkerAudio.h"
 #include "Modal.h"
 #include "Navigation.h"
 #include "Ring.h"
+#include "Sonar.h"
 #include "Speech.h"
 #include "Text.h"
 #include "Widgets.h"
@@ -34,6 +36,9 @@ namespace
     DWORD g_thread = 0;
     size_t g_section = 0, g_index[6] = {0, 0, 0, 0, 0, 0};
     float g_x = 0, g_y = 0, g_z = 0;
+    float g_previewX = 0, g_previewY = 0, g_previewZ = 0;
+    int g_previewFloor = 0;
+    bool g_hasPreviewPosition = false;
     // mouseTrace/isBuildMode are shared engine entry points, including worker
     // threads. A thread-local scope keeps those calls out of our UI state.
     __declspec(thread) bool g_inPlayer = false;
@@ -67,6 +72,14 @@ namespace
         Log::Write("Construction: " + text);
         Speech::Say(text, Speech::Interrupt, "construction");
     }
+    void PlayCheckSound(bool passed)
+    {
+        const unsigned sound = passed ? MarkerAudio::Building1 : MarkerAudio::Building2;
+        if (!MarkerAudio::Prepare(1, sound, MarkerAudio::Construction) ||
+            !MarkerAudio::Update(1, 0.0f, 1.0f, 1.0f, true, MarkerAudio::Construction))
+            Log::Write(std::string("Construction: could not play ") +
+                (passed ? "building1.wav." : "building2.wav."));
+    }
     std::string Join(const std::string& a, const std::string& b)
     {
         return a.empty() ? b : b.empty() ? a : L10n::Format("build.join", a, b);
@@ -76,6 +89,7 @@ namespace
         g_place = false; g_readPreview = false; g_adjust = Keys::None;
         g_waitVariant = false;
         g_reasons.clear();
+        g_hasPreviewPosition = false;
     }
     class Unlinker : public MyGUI::IUnlinkWidget
     {
@@ -159,6 +173,7 @@ namespace
                 if (::key->keyboard->isKeyDown(static_cast<OIS::KeyCode>(i))) { closingKey = i; break; }
         g_closing = closingKey != 0;
         g_open = false; g_spatial = false; Discard();
+        MarkerAudio::StopAll(MarkerAudio::Construction);
         try
         {
             MyGUI::InputManager* input = MyGUI::InputManager::getInstancePtr();
@@ -203,6 +218,8 @@ namespace
         text = Join(text, L10n::Format("build.help.variants", Config::KeyBuildLeft(), Config::KeyBuildRight()));
         text = Join(text, L10n::Format("build.help.activate", Config::KeyBuildActivate()));
         text = Join(text, L10n::Format("build.help.describe", Config::KeyBuildDescribe(), Config::KeyBuildRepeat()));
+        text = Join(text, L10n::Format("build.help.nearby", Config::KeyBuildNearby(),
+            Text::Number(Config::BuildNearbyRadiusMetres())));
         text = Join(text, L10n::Format("build.help.move", Config::KeyBuildHome(), Config::KeyBuildSectionPrevious(), Config::KeyBuildSectionNext()));
         text = Join(text, L10n::Format("build.help.rotate", Config::KeyBuildRotateLeft(), Config::KeyBuildRotateRight()));
         text = Join(text, L10n::Format("build.help.height", Config::KeyBuildHeightDown(), Config::KeyBuildHeightUp()));
@@ -322,6 +339,47 @@ namespace
         if (g_spatial) text = Join(text, Join(g_reasons, Message(Window())));
         Say(text.empty() ? L10n::T("build.empty") : text);
     }
+    void Nearby()
+    {
+        if (!g_spatial || !g_hasPreviewPosition)
+        {
+            Say(L10n::T("build.nearby_unavailable"));
+            return;
+        }
+        Character* selected = ::ou != NULL && ::ou->player != NULL
+            ? ::ou->player->selectedCharacter.getCharacter() : NULL;
+        Bearings::View view;
+        if (selected == NULL || !Navigation::ReadView(selected, view) ||
+            !view.facingKnown)
+        {
+            Say(L10n::T("build.nearby_unavailable"));
+            return;
+        }
+        view.x = g_previewX; view.y = g_previewY; view.z = g_previewZ;
+        view.floor = g_previewFloor;
+        std::vector<Sonar::NearbyBuilding> buildings;
+        bool partial = false;
+        if (!Sonar::FindNearbyBuildings(g_previewX, g_previewY, g_previewZ, view,
+            Config::BuildNearbyRadiusMetres(), Config::BuildNearbyMax(), buildings, partial))
+        {
+            Say(L10n::T("build.nearby_unavailable"));
+            return;
+        }
+        if (buildings.empty())
+        {
+            Say(L10n::Format("build.nearby_empty",
+                Text::Number(Config::BuildNearbyRadiusMetres())));
+            return;
+        }
+        std::string text = L10n::Format("build.nearby_count", Text::Number(buildings.size()),
+            Text::Number(Config::BuildNearbyRadiusMetres()));
+        for (size_t i = 0; i < buildings.size(); ++i)
+            text = Join(text, L10n::Format("build.nearby_row", buildings[i].name,
+                Bearings::Bearing(buildings[i].clock, buildings[i].metres, buildings[i].floors)));
+        if (partial) text = Join(text, L10n::Format("build.nearby_partial",
+            Text::Number(buildings.size())));
+        Say(text);
+    }
     void Select()
     {
         BuildModeWindow* w = Window();
@@ -425,6 +483,7 @@ namespace
             Announce(); return;
         }
         if (action == Keys::Describe) { Describe(); return; }
+        if (action == Keys::BuildNearby) { Nearby(); return; }
         if (action == Keys::Repeat) { Say(Help()); return; }
         if (g_spatial)
         {
@@ -729,6 +788,8 @@ namespace BuildAccess
             const Ogre::Vector3 position = preview->getPosition();
             if (_finite(position.x) == 0 || _finite(position.y) == 0 || _finite(position.z) == 0)
             { Discard(); return; }
+            g_previewX = position.x; g_previewY = position.y; g_previewZ = position.z;
+            g_previewFloor = preview->getFloor(); g_hasPreviewPosition = true;
             if (g_readPreview)
             {
                 // Keep the requested horizontal cursor: native snapping or an
@@ -737,18 +798,19 @@ namespace BuildAccess
                 Bearings::View view;
                 if (Navigation::ReadView(::ou->player->selectedCharacter.getCharacter(), view))
                 {
-                    std::string text = L10n::Format("build.position",
+                    const bool passed = g_reasons.empty();
+                    std::string text = passed ? L10n::T("build.checks_pass") : g_reasons;
+                    text = Join(text, L10n::Format("build.position",
                         Text::Number(Bearings::Clock(view, position.x, position.z)),
                         Text::Number(Bearings::Metres(Bearings::Distance(view.x, view.z, position.x, position.z))),
-                        Text::Signed(preview->getFloor()));
+                        Text::Signed(preview->getFloor())));
                     text = Join(text, L10n::Format("build.orientation",
                         Text::Decimal(preview->yaw / 0.017453292519943295f, 0), Text::Decimal(position.y, 2)));
                     if (Bearings::Distance(g_x, g_z, position.x, position.z) > (Bearings::Units(1) * 0.25f))
                         text = Join(text, L10n::Format("build.cursor_position",
                             Text::Number(Bearings::Clock(view, g_x, g_z)),
                             Text::Decimal(Bearings::Distance(view.x, view.z, g_x, g_z) / Bearings::Units(1), 1)));
-                    text = Join(text, g_reasons.empty() ? L10n::T("build.checks_pass") : g_reasons);
-                    if (!requested) Say(text);
+                    if (!requested) { PlayCheckSound(passed); Say(text); }
                     Log::Write("Construction: preview '" + g_variant + "' at " +
                         Text::Decimal(position.x, 3) + "," + Text::Decimal(position.y, 3) + "," +
                         Text::Decimal(position.z, 3) + "; cursor " + Text::Decimal(g_x, 3) + "," +

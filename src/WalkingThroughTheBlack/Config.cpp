@@ -144,6 +144,7 @@ namespace
     std::string g_keyBuildRight = "arrowright";
     std::string g_keyBuildActivate = "return,numpadenter";
     std::string g_keyBuildDescribe = "d";
+    std::string g_keyBuildNearby = "shift+d";
     std::string g_keyBuildRepeat = "f1,numpad5";
     std::string g_keyBuildClose = "escape";
     std::string g_keyBuildUndo = "backspace";
@@ -158,6 +159,8 @@ namespace
     std::string g_keyBuildHome = "home";
     unsigned g_buildStepMetres = 1;
     unsigned g_buildWaitMs = 2000;
+    unsigned g_buildNearbyRadiusMetres = 20;
+    unsigned g_buildNearbyMax = 8;
     float g_buildRotationDegrees = 15.0f;
     float g_buildHeightStep = 0.1f;
     float g_buildTiltDegrees = 1.0f;
@@ -656,6 +659,7 @@ namespace Config
             ReadText(values, "key_build_right", g_keyBuildRight);
             ReadText(values, "key_build_activate", g_keyBuildActivate);
             ReadText(values, "key_build_describe", g_keyBuildDescribe);
+            ReadText(values, "key_build_nearby", g_keyBuildNearby);
             ReadText(values, "key_build_repeat", g_keyBuildRepeat);
             ReadText(values, "key_build_close", g_keyBuildClose);
             ReadText(values, "key_build_undo", g_keyBuildUndo);
@@ -670,6 +674,8 @@ namespace Config
             ReadText(values, "key_build_home", g_keyBuildHome);
             ReadNumber(values, "build_step_metres", 1, 10, g_buildStepMetres);
             ReadNumber(values, "build_wait_ms", 250, 10000, g_buildWaitMs);
+            ReadNumber(values, "build_nearby_radius_metres", 1, 100, g_buildNearbyRadiusMetres);
+            ReadNumber(values, "build_nearby_max", 1, 50, g_buildNearbyMax);
             ReadReal(values, "build_rotation_degrees", 1.0f, 90.0f, g_buildRotationDegrees);
             ReadReal(values, "build_height_step", 0.01f, 1.0f, g_buildHeightStep);
             ReadReal(values, "build_tilt_degrees", 0.1f, 15.0f, g_buildTiltDegrees);
@@ -917,6 +923,7 @@ namespace Config
     const std::string& KeyBuildRight() { return g_keyBuildRight; }
     const std::string& KeyBuildActivate() { return g_keyBuildActivate; }
     const std::string& KeyBuildDescribe() { return g_keyBuildDescribe; }
+    const std::string& KeyBuildNearby() { return g_keyBuildNearby; }
     const std::string& KeyBuildRepeat() { return g_keyBuildRepeat; }
     const std::string& KeyBuildClose() { return g_keyBuildClose; }
     const std::string& KeyBuildUndo() { return g_keyBuildUndo; }
@@ -931,6 +938,8 @@ namespace Config
     const std::string& KeyBuildHome() { return g_keyBuildHome; }
     unsigned BuildStepMetres() { return g_buildStepMetres; }
     unsigned BuildWaitMs() { return g_buildWaitMs; }
+    unsigned BuildNearbyRadiusMetres() { return g_buildNearbyRadiusMetres; }
+    unsigned BuildNearbyMax() { return g_buildNearbyMax; }
     float BuildRotationDegrees() { return g_buildRotationDegrees; }
     float BuildHeightStep() { return g_buildHeightStep; }
     float BuildTiltDegrees() { return g_buildTiltDegrees; }

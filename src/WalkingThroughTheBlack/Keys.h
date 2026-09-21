@@ -103,7 +103,7 @@ namespace Keys
         Squad,
         Map,
         Prospect,
-        Build, BuildUndo, BuildFloorUp, BuildFloorDown,
+        Build, BuildUndo, BuildNearby, BuildFloorUp, BuildFloorDown,
         BuildRotateLeft, BuildRotateRight, BuildHeightUp, BuildHeightDown, BuildTiltUp, BuildTiltDown,
         ResearchRemove,
         ResearchUp,
