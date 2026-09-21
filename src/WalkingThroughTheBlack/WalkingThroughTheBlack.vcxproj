@@ -206,6 +206,7 @@
 
   <ItemGroup>
     <ClInclude Include="Bearings.h" />
+    <ClInclude Include="BuildingTraits.h" />
     <ClInclude Include="Behaviour.h" />
     <ClInclude Include="Descriptions.h" />
     <ClInclude Include="Dismantle.h" />

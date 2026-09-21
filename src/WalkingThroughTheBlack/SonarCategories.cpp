@@ -3,6 +3,7 @@
 // Licensed under the GNU General Public License v3.0 or later. See LICENSE.
 
 #include "SonarCategories.h"
+#include "BuildingTraits.h"
 #include "Config.h"
 #define WTTB_GAME_CHARACTER_ACTION
 #include "Game.h"
@@ -257,8 +258,7 @@ namespace SonarCategories
         }
         // Classify doors by capability before names: a leaf can carry its
         // owner's house name, and an open leaf need not have collision.
-        if (building->doorStuff() != NULL || building->isDoor() ||
-            building->isGate() != NULL || building->isAWallRamp())
+        if (BuildingTraits::IsNavigationStructure(building))
         {
             why = "navigation structure";
             return FilterNavigation;

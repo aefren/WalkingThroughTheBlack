@@ -23,6 +23,7 @@
 #include <algorithm>
 #include <stdexcept>
 #include <vector>
+#include "BuildWallState.h"
 
 namespace
 {
@@ -49,6 +50,9 @@ namespace
     std::string g_variant, g_pendingVariant, g_message, g_nativeCommands;
     std::string g_reasons;
     bool g_waitVariant = false;
+    bool g_projectionLogged = false;
+    bool g_wallReady = false, g_wallFrame = false, g_wallArmed = false, g_finish = false, g_finishing = false;
+    unsigned g_generation = 0;
 
     struct Row
     {
@@ -86,6 +90,9 @@ namespace
     }
     void Discard()
     {
+        ++g_generation;
+        g_finish = false; g_finishing = false; g_wallFrame = false; g_wallArmed = false;
+        g_attempted = false; g_placed = false;
         g_place = false; g_readPreview = false; g_adjust = Keys::None;
         g_waitVariant = false;
         g_reasons.clear();
@@ -112,13 +119,17 @@ namespace
         return g_loading == 0 && GetCurrentThreadId() == g_thread && Foreground() &&
             !Cursor::OwnsGameplay() && input != NULL && !input->isModalAny();
     }
-    BuildModeWindow* Window()
+    BuildModeWindow* VisibleWindow()
     {
         if (g_loading != 0 || g_window == NULL || g_root == NULL ||
             g_window->mMainWidget != g_root || g_window->levelEditorMode ||
-            !g_root->getInheritedVisible() || ::ou == NULL || ::ou->player == NULL ||
-            !::ou->player->isBuildMode()) return NULL;
+            !g_root->getInheritedVisible() || ::ou == NULL || ::ou->player == NULL) return NULL;
         return g_window;
+    }
+    BuildModeWindow* Window()
+    {
+        BuildModeWindow* window = VisibleWindow();
+        return window != NULL && ::ou->player->isBuildMode() ? window : NULL;
     }
     void Barrier()
     {
@@ -217,6 +228,7 @@ namespace
         text = Join(text, L10n::Format("build.help.select", Config::KeyBuildPrevious(), Config::KeyBuildNext()));
         text = Join(text, L10n::Format("build.help.variants", Config::KeyBuildLeft(), Config::KeyBuildRight()));
         text = Join(text, L10n::Format("build.help.activate", Config::KeyBuildActivate()));
+        text = Join(text, L10n::Format("build.wall.help", Config::KeyBuildActivate(), Config::KeyBuildFinish()));
         text = Join(text, L10n::Format("build.help.describe", Config::KeyBuildDescribe(), Config::KeyBuildRepeat()));
         text = Join(text, L10n::Format("build.help.nearby", Config::KeyBuildNearby(),
             Text::Number(Config::BuildNearbyRadiusMetres())));
@@ -413,7 +425,23 @@ namespace
     }
     void RequestPreview()
     {
+        g_projectionLogged = false;
         g_readPreview = true; g_requestedAt = GetTickCount();
+    }
+    bool ProjectCursor(float x, float y, float z, float& px, float& py, bool announce)
+    {
+        bool outside = false;
+        std::string failure;
+        if (Explorer::ProjectWorld(x, y, z, px, py, outside, failure)) return true;
+        if (announce || (g_readPreview && !g_projectionLogged))
+        {
+            Log::Write("Construction: cursor projection failed at " + Text::Decimal(x, 3) + "," +
+                Text::Decimal(y, 3) + "," + Text::Decimal(z, 3) +
+                "; outside=" + (outside ? "yes" : "no") + "; " + failure);
+            g_projectionLogged = true;
+        }
+        if (announce) Say(L10n::T(outside ? "build.cursor_offscreen" : "build.projection_unavailable"));
+        return false;
     }
     bool Anchor()
     {
@@ -427,6 +455,9 @@ namespace
     {
         Snapshot();
         if (g_variant.empty() || !Anchor()) { Say(L10n::T("build.choose")); return; }
+        BuildWallState::State native;
+        if (g_wallReady && BuildWallState::Read(Window()->playerBuildMode, native) && native.current == NULL)
+            Window()->build(); // A finished trace has no current preview; restart via the catalog's native action.
         g_spatial = true; Barrier(); RequestPreview();
         Say(L10n::Format("build.spatial", Config::KeyBuildActivate(), Config::KeyBuildSectionNext()));
     }
@@ -458,7 +489,7 @@ namespace
         {
             Discard();
             if (w->undoButton != NULL && w->undoButton->getInheritedEnabled())
-            { w->undo(w->undoButton); Say(L10n::T("build.undo")); }
+            { w->undo(w->undoButton); Say(L10n::T("build.undo")); if (g_spatial) RequestPreview(); }
             else Say(L10n::T("build.disabled"));
             return;
         }
@@ -487,7 +518,15 @@ namespace
         if (action == Keys::Repeat) { Say(Help()); return; }
         if (g_spatial)
         {
-            if (g_place || g_attempted) return; // one outstanding placement, never a delayed queue
+            if (g_place || g_attempted || g_finish || g_finishing) return;
+            if (action == Keys::BuildFinish)
+            {
+                BuildWallState::State native;
+                if (!g_wallReady || !BuildWallState::Read(w->playerBuildMode, native) || !native.wall)
+                { Say(L10n::T("build.wall.unavailable")); return; }
+                Log::Write("Construction: wall finish requested; pending plans " + Text::Number(native.plans) + ".");
+                g_finish = true; RequestPreview(); Barrier(); return;
+            }
             if (action == Keys::Activate) { g_place = true; RequestPreview(); Barrier(); return; }
             if (action == Keys::First) { if (Anchor()) RequestPreview(); return; }
             if (action == Keys::BuildRotateLeft || action == Keys::BuildRotateRight ||
@@ -506,8 +545,7 @@ namespace
                     (action == Keys::Next || action == Keys::Decrease ? -1.0f : 1.0f);
                 const float x = g_x + dx * step, z = g_z + dz * step;
                 float px = 0, py = 0;
-                if (!Explorer::ProjectWorld(x, g_y, z, px, py))
-                { Say(L10n::T("build.offscreen")); return; }
+                if (!ProjectCursor(x, g_y, z, px, py, true)) return;
                 g_x = x; g_z = z; RequestPreview();
             }
             return;
@@ -567,7 +605,13 @@ namespace
 
 namespace BuildAccess
 {
-    void Ready(bool ready) { g_ready = ready; }
+    void Ready(bool ready)
+    {
+        g_ready = ready;
+        g_wallReady = ready && BuildWallState::Supported();
+        Log::Write(g_wallReady ? "Construction: Steam 1.0.65 wall layout verified." :
+            "Construction: wall layout unavailable; normal placement retained.");
+    }
     bool IsOpen() { return g_open || g_closing; }
     void Register(BuildModeWindow* window)
     {
@@ -671,6 +715,7 @@ namespace BuildAccess
                 left = input->mLUp; right = input->mRUp; escape = input->escape; space = input->space;
                 input->mLUp = input->mRUp = input->escape = input->space = false;
                 g_inPlayer = true; g_aimed = false; g_attempted = false; g_placed = false;
+                g_wallFrame = false; g_finishing = false; g_wallArmed = false;
             }
             ~Scope()
             {
@@ -680,10 +725,97 @@ namespace BuildAccess
                 input->mLUp = left; input->mRUp = right; input->escape = escape; input->space = space;
             }
         } scope;
-        original(player);
+        BuildModeWindow* frameWindow = Window();
+        const unsigned generation = g_generation;
+        BuildWallState::State before;
+        bool captured = false;
         try
         {
-            if (scope.active && g_attempted)
+            captured = scope.active && g_spatial && g_wallReady && frameWindow != NULL &&
+                (g_readPreview || g_place || g_finish) && BuildWallState::Read(frameWindow->playerBuildMode, before);
+        }
+        catch (...) { captured = false; }
+        g_wallArmed = captured && before.wall;
+        try { original(player); }
+        catch (...) { if (scope.active) Discard(); throw; }
+        try
+        {
+            if (scope.active && generation == g_generation && Window() == frameWindow &&
+                captured && (g_wallFrame || g_finishing) && Eligible())
+            {
+                BuildWallState::State after;
+                if (!BuildWallState::Read(frameWindow->playerBuildMode, after))
+                { Discard(); Say(L10n::T("build.wall.unavailable")); return; }
+                Log::Write("Construction: wall result plans " + Text::Number(before.plans) + " -> " +
+                    Text::Number(after.plans) + "; chain " + (before.chain ? "yes" : "no") + " -> " +
+                    (after.chain ? "yes" : "no") + "; pieces " + Text::Number(after.pieces.size()));
+                if (g_finishing)
+                {
+                    const bool finished = after.current == NULL && after.plans == before.plans;
+                    Discard();
+                    if (finished) g_spatial = false;
+                    Say(L10n::T(finished ? "build.wall.finished" : "build.wall.unavailable"));
+                    return;
+                }
+                if (g_attempted)
+                {
+                    if (after.plans > before.plans)
+                        Say(L10n::Format("build.wall.added", Text::Number(after.plans - before.plans), Text::Number(after.plans)));
+                    else if (!before.chain && after.chain)
+                        Say(L10n::T("build.wall.started"));
+                    else
+                        Say(L10n::Format("build.rejected", Message(Window()).empty() ?
+                            L10n::T("build.reason.unknown") : Message(Window())));
+                    g_attempted = false;
+                    g_readPreview = false;
+                    // The wall owner can retire the controller. Never inspect before.current here.
+                    g_hasPreviewPosition = false;
+                    return;
+                }
+                if (g_readPreview && after.wall && after.current->isCurrent() &&
+                    after.current->getGameData() != NULL && after.current->getGameData()->stringID == g_variant)
+                {
+                    PreviewBuilding* current = after.current;
+                    const bool passed = current->placementVerification(); // virtual: validates the entire native chain
+                    const Ogre::Vector3 position = after.chain ? after.end : current->getPosition();
+                    if (!BuildWallState::Finite(position)) { Discard(); return; }
+                    g_previewX = position.x; g_previewY = position.y; g_previewZ = position.z;
+                    g_previewFloor = current->getFloor(); g_hasPreviewPosition = true; g_y = position.y;
+                    g_reasons.clear();
+                    if (!passed)
+                    {
+                        std::vector<std::string> reasons;
+                        if (!after.chain) reasons.push_back(Reasons(current));
+                        for (size_t i = 0; i < after.pieces.size(); ++i)
+                        {
+                            const std::string reason = Reasons(after.pieces[i]);
+                            if (!reason.empty() && std::find(reasons.begin(), reasons.end(), reason) == reasons.end())
+                                reasons.push_back(reason);
+                        }
+                        for (size_t i = 0; i < reasons.size(); ++i) g_reasons = Join(g_reasons, reasons[i]);
+                        if (g_reasons.empty()) g_reasons = L10n::T("build.wall.blocked");
+                    }
+                    Bearings::View view;
+                    if (Navigation::ReadView(::ou->player->selectedCharacter.getCharacter(), view))
+                    {
+                        std::string text = passed ? L10n::T("build.checks_pass") : g_reasons;
+                        text = Join(text, L10n::T(after.chain ? "build.wall.extending" : "build.wall.choose_start"));
+                        if (after.chain) text = Join(text, L10n::Format("build.wall.length",
+                            Text::Number(after.pieces.size()), Text::Decimal(Bearings::Distance(after.start.x,
+                                after.start.z, after.end.x, after.end.z) / Bearings::Units(1), 1)));
+                        text = Join(text, L10n::Format("build.position", Text::Number(Bearings::Clock(view, position.x, position.z)),
+                            Text::Number(Bearings::Metres(Bearings::Distance(view.x, view.z, position.x, position.z))),
+                            Text::Signed(current->getFloor())));
+                        text = Join(text, L10n::Format("build.orientation",
+                            Text::Decimal(current->yaw / 0.017453292519943295f, 0), Text::Decimal(position.y, 2)));
+                        PlayCheckSound(passed); Say(text);
+                        Log::Write("Construction: wall preview at " + Text::Decimal(position.x, 3) + "," +
+                            Text::Decimal(position.y, 3) + "," + Text::Decimal(position.z, 3) + "; " + text);
+                    }
+                    g_readPreview = false;
+                }
+            }
+            if (scope.active && generation == g_generation && Window() == frameWindow && g_attempted)
             {
                 if (!Cursor::OwnsGameplay())
                 {
@@ -700,12 +832,29 @@ namespace BuildAccess
     {
         // PlayerInterface::update derives its own release flags from mouse
         // history, independently of InputHandler::mLUp/mRUp. Its isBuildMode
-        // call immediately precedes the owner's placement handler. Clear those
-        // flags here; only our explicit one-shot request can enable placement.
+        // calls precede the owner's placement handler. Clear those flags here;
+        // keep an explicit finish armed through both queries in this update.
         if (g_inPlayer && g_open && GetCurrentThreadId() == g_thread && ::ou != NULL && ::ou->player == player)
         {
             PlayerInterface* live = ::ou->player;
             live->mLeftUp = live->mRightUp = live->mLeftDown = live->mRightDown = false;
+            try
+            {
+                if ((g_finish || g_finishing) && g_spatial && Eligible() && g_wallReady && g_wallArmed)
+                {
+                    // We are inside isBuildMode's hook. Window() queries that
+                    // same hook and would recurse before consuming g_finish.
+                    BuildModeWindow* window = VisibleWindow();
+                    BuildWallState::State state;
+                    if (window != NULL && BuildWallState::Read(window->playerBuildMode, state) && state.wall)
+                    {
+                        if (g_finish) Log::Write("Construction: wall finish armed for native update.");
+                        g_finish = false; g_finishing = true;
+                        live->mRightUp = true; // Owner consumes right before calling the preview's virtual update.
+                    }
+                }
+            }
+            catch (...) { Discard(); }
         }
     }
     void Trace(physHit& hit, const Ogre::Vector2& mouse, unsigned mask,
@@ -719,7 +868,7 @@ namespace BuildAccess
             // the same mask without bit 2. Preserve its mask and both passes.
             redirect = g_inPlayer && GetCurrentThreadId() == g_thread && g_spatial &&
                 ::key != NULL && (mask & 0x88c240u) == 0x88c240u && Eligible() &&
-                Explorer::ProjectWorld(g_x, g_y, g_z, px, py);
+                ProjectCursor(g_x, g_y, g_z, px, py, false);
         }
         catch (...) { redirect = false; }
         if (g_inPlayer && GetCurrentThreadId() == g_thread &&
@@ -754,10 +903,15 @@ namespace BuildAccess
         const bool owned = g_open && GetCurrentThreadId() == g_thread;
         bool valid = false;
         bool requested = false;
+        bool wall = false;
         try
         {
+            wall = owned && preview->type() == PreviewBuilding::PREVIEW_WALL;
+            BuildWallState::State state;
+            const bool supported = !wall || (g_wallReady && g_wallArmed && Window() != NULL &&
+                BuildWallState::Read(Window()->playerBuildMode, state) && state.wall && state.current == preview);
             valid = owned && g_inPlayer && g_spatial && g_aimed && Eligible() &&
-                preview->isCurrent() && preview->type() == PreviewBuilding::PREVIEW_NORMAL &&
+                preview->isCurrent() && supported &&
                 preview->getGameData() != NULL && preview->getGameData()->stringID == g_variant &&
                 hit.hit && !hit.traceWasAborted();
             if (owned) { right = false; left = false; }
@@ -784,6 +938,7 @@ namespace BuildAccess
         {
             if (owned) { right = false; if (!requested) left = false; }
             if (!valid) return;
+            if (wall) { g_wallFrame = true; return; } // Derived update still has to consume the start click.
             g_reasons = Reasons(preview);
             const Ogre::Vector3 position = preview->getPosition();
             if (_finite(position.x) == 0 || _finite(position.y) == 0 || _finite(position.z) == 0)

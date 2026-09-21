@@ -269,7 +269,7 @@ namespace
             _finite(clipW) == 0 || clipW <= 0.0001f)
         {
             if (outsideView != NULL && _finite(clipX) != 0 &&
-                _finite(clipY) != 0 && _finite(clipW) != 0 && clipW <= 0.0f)
+                _finite(clipY) != 0 && _finite(clipW) != 0 && clipW < 0.0f)
                 *outsideView = true;
             failure =
                 "invalid clip coordinates x=" + Scaled(clipX) +
@@ -1925,6 +1925,13 @@ namespace Explorer
         // to Ogre::Camera::getCameraToViewportRay: normalised [0,1], not pixels.
         std::string failure;
         return ProjectPoint(Ogre::Vector3(x, y, z), 1.0f, 1.0f, screenX, screenY, failure);
+    }
+    bool ProjectWorld(float x, float y, float z, float& screenX, float& screenY,
+        bool& outsideView, std::string& failure)
+    {
+        failure.clear();
+        return ProjectPoint(Ogre::Vector3(x, y, z), 1.0f, 1.0f,
+            screenX, screenY, failure, &outsideView);
     }
     void Suspend()
     {

@@ -1,5 +1,76 @@
 # AGENTS.md
 
+**Muros en el sonar (22 sep 2026, funcionamiento confirmado).**
+Jugador señala omisión en Inicio/Fin. Log 03:10:25–03:10:38: el explorador detecta
+Muro Corto Improvisado a 8–11 metros; recorrido 03:11 solo ofrece mesa/choza y
+puerta, sin muros. BuildingCategory omite isAWall; el filtro genérico de edificios
+utilizables está activo. WallBuilding::getUseableStuff devuelve NULL, contrastado
+en Steam 1.0.65; isAWall devuelve this. BuildingTraits reconoce ahora isAWall en
+Estructuras de navegación y elegibilidad compartida, después de las exclusiones;
+no habilita decoraciones genéricas. Nueve comprobaciones compiladas de capacidades
+y dos de precedencia pasan. Release x64 v100 `/W4 /WX` sin errores/avisos e
+instalada por dev-install; DLL/español verificados y 272 archivos protegidos sin
+cambios. DLL SHA-256 `2F721BF784D027BAEF92309B1BD90CED81717192BCCCA1EEC7800BF007560CB5`.
+Log 03:39:07–03:39:17: cuatro estructuras; los tres primeros son los tres Muro
+Corto Improvisado construidos, con handle propio, a 9–10 m; pulso y voz correctos.
+En Estación de Paso reconoce también dos Muro Defensivo III Corto entre seis.
+Sin excepciones ni fallos de voz/audio asociados. Jugador confirma y autoriza
+commit; no valida exclusiones personalizadas ni cada tipo de pared.
+Detalles: docs/construccion-accesibilidad.md.
+
+**Muros y Ctrl+Intro (22 sep 2026, funcionamiento confirmado).**
+El jugador comunica que parece funcionar. Log 02:54:52 fija inicio; 02:55:27
+acepta tres piezas (0 → 3 planos); Ctrl+Intro a las 02:55:36 termina la cadena
+y conserva 3 → 3. Confirmar a las 02:56:01 libera sesión/restaura teclado;
+02:56:10 Manko san pasa a Construcción. Actividad normal después de las 03:00,
+sin nueva excepción ni fallos Tolk/audio. Pendiente detalle de continuación:
+alturas crecientes tras aceptar el tramo, rayos sin impacto y posición no
+disponible a las 02:55:34; no perdió planos. El sonar posterior individualiza
+las tres piezas construidas. Jugador confirma y autoriza commit. No acredita
+Deshacer ni una unión nueva a otro muro.
+Detalles: docs/construccion-accesibilidad.md. Las notas siguientes son historial.
+
+**Cierre con Ctrl+Intro al terminar muro (22 sep 2026, corrección pendiente NVDA).**
+Log 02:33:22 fija inicio; después hasta tres piezas de vista previa, pero cero
+planos aceptados hasta 02:35:01. Volcado 02:35:07 vacío, ZIP antiguo: sin pila
+del cierre. Se reproduce la recursión isBuildMode → SuppressNativeClicks →
+Window → isBuildMode cuando hay cierre pendiente. La guarda usa ahora ventana
+visible sin consultar otra vez el método interceptado. Se conserva el clic entre
+las dos consultas nativas de modo previas al propietario. Frontera anterior
+ocultaba la recursión; con ventana/hook reales reproduce seis fallos del código
+anterior y pasa 29 comprobaciones corregidas. Evidencia: build/wall-finish-crash.
+Release x64 v100 `/W4 /WX` sin errores/avisos e instalada por dev-install;
+DLL/español coinciden por SHA-256 y 279 archivos protegidos sin cambios. DLL:
+`DDC3D7F916939B7303E0CD817E42E0D88C7D8E8F44C20906B24503238FB3EB8A`.
+Pendiente NVDA y sin commit. Detalles: docs/construccion-accesibilidad.md.
+
+**Muros encadenados (22 sep 2026, pendiente NVDA).**
+El log 01:35 muestra rayos válidos pero la lectura excluía PREVIEW_WALL.
+La lectura y el resultado esperan ahora a la actualización derivada: primer
+Intro fija inicio, flechas extienden y otro Intro añade piezas mediante Kenshi.
+Se relee el propietario porque la aceptación sustituye la vista previa.
+Ctrl+Intro termina mediante clic derecho nativo, descarta el tramo no aceptado,
+conserva planos y vuelve al catálogo; Confirmar los aplica. Retroceso conserva
+Deshacer nativo. Lector de estado acotado a Steam 1.0.65 y validación agregada
+nativa; no se fuerzan colocaciones. 22 comprobaciones del flujo, 11 del lector
+y 10 de teclas pasan con frontera simulada; nueve claves bilingües.
+Release x64 v100 `/W4 /WX` sin errores/avisos e instalada por dev-install;
+DLL/español verificados y 279 archivos protegidos conservados. DLL SHA-256:
+`430EB2A082E10DCF9A0E9555D5BB96F286883C22F37E1B2BA0EC10449AA4AF6B`.
+Pendientes inicio, tramo, continuación, rechazo, deshacer, terminar y confirmar
+en partida con NVDA. Sin commit. Detalles: docs/construccion-accesibilidad.md.
+
+**Construcción: aviso de encuadre del cursor (22 sep 2026, pendiente NVDA).**
+Las flechas ya distinguen un punto fuera del encuadre de cámara ausente o
+proyección indeterminada; W cero no prueba que esté detrás. Dos claves bilingües
+aclaran que se habla del cursor solicitado, no del modelo visible. Diagnóstico
+con coordenadas y motivo, limitado por petición durante el rayo. 18 comprobaciones
+de proyección con frontera simulada pasan. No habilita muros encadenados ni
+demuestra un error matemático en las capturas anteriores. Sin commit.
+Release x64 v100 `/W4 /WX` sin errores/avisos e instalada por dev-install;
+DLL/español verificados por SHA-256 y 279 archivos protegidos conservados.
+Detalles: docs/construccion-accesibilidad.md.
+
 **Colocación: resultado/audio y edificios cercanos (22 sep 2026, funcionamiento confirmado).**
 El log 22:33:59–22:34:14 alterna correctamente `building1`/sonido 14 y
 `building2`/sonido 15, con controles nativos coincidentes, y muestra el resultado

@@ -1,5 +1,179 @@
 # Construcción: accesibilidad e investigación
 
+## Muros en el sonar (22 sep 2026, funcionamiento confirmado)
+
+Tras la prueba de colocación, el jugador señala que Inicio/Fin no encuentran
+los muros. El log 03:10:25–03:10:38 identifica por rayos del explorador Muro
+Corto Improvisado a 8–11 metros. A las 03:11:01–03:11:14 el sonar solo ofrece
+dos edificios (mesa y choza), una estructura de navegación (puerta de la choza)
+y las demás categorías conocidas, sin piezas de muro. Por tanto la ausencia
+del sonar no significa que las piezas hayan desaparecido del mundo.
+
+`SonarCategories::BuildingCategory` reconoce puertas, portones y rampas, pero
+omite `isAWall`. Un muro sin asignación explícita cae en el filtro genérico
+`World::IsInteractableBuilding`; `sonar_buildings_interactable_only` es verdadero
+por defecto y no está personalizado en la configuración instalada. El método
+nativo `WallBuilding::getUseableStuff` devuelve NULL (Steam 1.0.65 RVA 0x591c70:
+xor eax,eax; ret). `isAWall` devuelve this (0x591cd0). El filtro genérico puede
+rechazar así una pared física como «nothing to do with it». Inicio/Fin consultan
+sin auditoría individual, por lo que este log no contiene el descarte de cada
+pieza ni permite excluir además problemas de enumeración.
+
+La corrección reconoce paredes por `isAWall` en Estructuras de navegación y en
+la elegibilidad compartida del mundo. La capacidad queda en `BuildingTraits.h`,
+sin nombres traducidos ni identificadores particulares. Las exclusiones explícitas,
+carteles y objetos no físicos se evalúan antes en el filtro compartido; los demás
+edificios decorativos siguen fuera. Puertas, portones y rampas conservan su ruta.
+
+Pasan nueve comprobaciones compiladas de capacidades con edificio simulado y dos
+del orden de precedencia de exclusiones. La prueba no ejecuta la enumeración de
+objetos de Kenshi. Release x64 v100 `/W4 /WX` compilada sin errores/avisos e
+instalada mediante `tools/dev-install.ps1`. DLL y español coinciden por SHA-256;
+272 archivos protegidos conservan sus hashes. DLL:
+`2F721BF784D027BAEF92309B1BD90CED81717192BCCCA1EEC7800BF007560CB5`.
+El jugador confirma el funcionamiento y autoriza el commit. Log 03:39:07–03:39:17:
+Inicio/Fin encuentra cuatro estructuras de navegación; las tres primeras son los
+tres Muro Corto Improvisado construidos, individualizados por handle, a 9, 10 y
+10 metros. Selección, pulso espacial y voz devuelven éxito. El mismo criterio
+encuentra después seis estructuras en Estación de Paso, incluidos dos Muro
+Defensivo III Corto. No aparecen excepciones ni fallos de voz/audio asociados.
+La sesión no prueba exclusiones personalizadas ni todos los tipos de pared.
+
+## Prueba de muro y Ctrl+Intro (22 sep 2026, funcionamiento confirmado)
+
+El jugador comunica que parece funcionar. Sesión 02:54–03:00 con la DLL corregida:
+02:54:52 fija inicio; 02:55:27 acepta tres piezas y los planos pasan de 0 a 3.
+A las 02:55:36 se registra solicitud de terminar, entrega al propietario y cadena
+sí → no, conservando 3 → 3 planos. Se anuncia el fin del trazado y se navega al
+catálogo. A las 02:56:01 se solicita Confirmar, se libera la sesión y se restaura
+el teclado; a las 02:56:10 Manko san pasa de Sin objetivo a Construcción.
+El juego continúa con actividad normal hasta después de las 03:00, sin nueva
+excepción ni fallos de Tolk/audio registrados. El volcado sigue siendo el archivo
+vacío de 02:35:07. Esta sesión confirma que Ctrl+Intro ya termina sin el cierre
+anterior y conserva las piezas aceptadas.
+
+Detalle pendiente: al continuar tras aceptar el tramo, las alturas leídas suben
+de 908,84 a 937,34 y 966,42; desde 02:55:32,953 el rayo deja de acertar terreno.
+A las 02:55:34,946 vence la consulta y anuncia posición no disponible. No se
+deduce de este log por sí solo la causa de esas alturas, ni se confunde el aviso
+con pérdida de planos: la terminación posterior confirma que los tres siguen ahí.
+También hay tres pasos rechazados por coordenadas fuera del encuadre.
+La prueba posterior del sonar individualiza las tres piezas ya construidas. El
+jugador confirma el funcionamiento y autoriza el commit. No se acredita Deshacer
+ni una unión nueva a otro muro en esta sesión.
+
+## Cierre al terminar el muro con Ctrl+Intro (22 sep 2026, pendiente NVDA)
+
+El jugador comunica cierre al terminar. Log 02:33:22: el primer Intro fija el
+inicio y cambia cadena no → sí. Las flechas leen hasta tres piezas y alternan
+validación/sonido; hasta 02:35:01 todos los recuentos siguen en cero planos.
+No aparece una segunda solicitud de colocación ni aceptación de piezas.
+El archivo de volcado de 02:35:07 está vacío; el ZIP disponible es del 15 sep,
+por lo que no hay una pila de este cierre que permita atribuirle una dirección.
+
+Se encuentra una recursión determinista en la ruta nueva: `isBuildMode` →
+`SuppressNativeClicks` → `Window` → `isBuildMode`. Con terminar pendiente y
+armado vuelve a entrar antes de consumir la solicitud. La prueba anterior
+simulaba `Window` devolviendo directamente la ventana, ocultando este fallo.
+Ahora el control ya invocado desde `isBuildMode` comprueba la ventana visible
+sin volver a consultar ese mismo método. Las demás rutas conservan la
+comprobación completa de modo de construcción.
+
+El ejecutable llama a `isBuildMode` dos veces durante `PlayerInterface::update`
+(RVA 0x800de3 y 0x8011d1) antes de entregar los clics al propietario (0x801238).
+También se conserva la solicitud de terminar entre ambas consultas: consumirla
+solo en la primera hacía que la segunda borrara el clic. La siguiente actualización
+ya no repite la acción. El log añade solicitud y entrega al procesamiento nativo.
+
+La frontera revisada usa las funciones reales de ventana, hook y flujo, y simula
+ambas consultas nativas. Un límite de recursión evita desbordar la pila del propio
+test. Con el código anterior falla seis de 29 comprobaciones; con la corrección
+pasan las 29, incluidas conservación de planos, lista vacía, ausencia de repetición,
+foco, carga, ventana oculta y las regresiones de lectura/colocación.
+Evidencia local: `build/wall-finish-crash/`. Pendiente repetir Ctrl+Intro con NVDA;
+los resultados simulados no confirman aún la corrección en partida. Sin commit.
+
+Release x64 v100 `/W4 /WX` compilada sin errores/avisos e instalada mediante
+`tools/dev-install.ps1`. DLL y español verificados por SHA-256; 279 archivos
+protegidos sin cambios. DLL corregida:
+`DDC3D7F916939B7303E0CD817E42E0D88C7D8E8F44C20906B24503238FB3EB8A`.
+
+## Muros encadenados (22 sep 2026, implementación pendiente NVDA)
+
+El log 01:35 confirma que las flechas producen rayos dentro de la vista y aciertos
+de terreno; faltaba admitir la vista previa de muro y esperar al resultado de su
+actualización derivada. El primer clic nativo fija el inicio: no crea todavía un
+plano. El siguiente puede añadir varias piezas y destruir o sustituir la vista
+previa. Por ello se consulta de nuevo el propietario después de la actualización,
+sin utilizar el puntero anterior para anunciar el resultado.
+
+Intro fija el inicio; las flechas mueven el extremo; otro Intro solicita añadir el
+tramo mediante las comprobaciones nativas. La voz distingue inicio fijado, piezas
+añadidas y rechazo. La lectura incluye fase, número de piezas, distancia horizontal
+entre extremos y resultado de la validación nativa agregada, con el sonido habitual.
+Los colores de la captura no se usan como fuente del resultado.
+
+Ctrl+Intro termina el trazado mediante la ruta nativa de clic derecho: descarta
+el tramo todavía sin aceptar y conserva los planos anteriores. Devuelve al catálogo;
+Confirmar aplica esos planos. `key_build_finish=ctrl+return,ctrl+numpadenter` es
+configurable. Retroceso conserva Deshacer nativo, que puede retirar una sola pieza
+del conjunto; no promete deshacer todo el tramo. Se puede volver a elegir el muro
+para comenzar otro trazado.
+
+`BuildWallState.h` lee el propietario, la cadena y sus piezas únicamente para el
+ejecutable Steam 1.0.65 contrastado (PE 0x65d604d7, tamaño 0x232c000). Comprueba
+lecturas, límites, coordenadas finitas y vtable. No escribe esos campos ni instala
+hooks nuevos. La consulta del resultado llama a la validación virtual nativa del
+muro. RVA contrastados: fábrica 0x4e0bd0, actualización 0x427d60, validación
+0x4281d0, aceptación 0x428c40 y actualización del propietario 0x4e1d50.
+Propietario: cantidad de planos +8 y actual +0x18; muro: cadena +0x158;
+cadena: cantidad +0x10, piezas +0x18, extremos +0x28/+0x44. Vtable 0x16d1e68.
+Los resultados pendientes se descartan al invalidar la sesión; entrada prestada
+restaurada incluso ante excepción. No se reintenta automáticamente un rechazo.
+
+Pasan 22 comprobaciones del flujo extraído del código real con frontera nativa
+simulada, 11 del lector de memoria y 10 de teclas predeterminadas/personalizadas.
+Nueve claves bilingües con parámetros coincidentes. Release x64 v100 `/W4 /WX`
+compilada sin errores/avisos e instalada mediante `tools/dev-install.ps1`.
+DLL y español coinciden por SHA-256; 279 archivos protegidos conservan sus hashes.
+DLL: `430EB2A082E10DCF9A0E9555D5BB96F286883C22F37E1B2BA0EC10449AA4AF6B`.
+
+Pendiente prueba en Kenshi con NVDA: inicio, desplazamiento del extremo, aceptación
+de tramo corto, continuación, rechazo, Deshacer, terminar y Confirmar. También
+uniones a muros existentes y terreno irregular. La simulación no acredita esos
+resultados en partida. Sin commit hasta confirmación del jugador.
+
+## Aviso de encuadre del cursor (22 sep 2026, pendiente NVDA)
+
+El aviso de las flechas trataba cualquier fallo de `ProjectWorld` como posición
+fuera de la cámara. Ahora construcción recibe la clasificación de `ProjectPoint`:
+punto finito detrás de cámara o fuera de los límites, frente a cámara ausente,
+datos no finitos o proyección degenerada. W igual a cero es indeterminado, no
+evidencia de que el punto esté detrás. La posición aceptada y las colisiones no
+se modifican; un paso rechazado conserva el cursor anterior.
+
+Dos mensajes bilingües distinguen ambos casos y especifican que se trata del
+punto solicitado para el cursor, no de la visibilidad del modelo completo.
+El log conserva coordenadas, clasificación y motivo de proyección; el rayo
+registra el fallo una vez por petición, evitando repetirlo cada fotograma.
+
+El log 01:19:48–01:19:59 muestra movimiento y validación del depósito. A las
+01:25:10–01:25:11, el muro obtiene rayos dentro del encuadre y aciertos de terreno,
+pero no una lectura admitida: sigue excluido por PREVIEW_NORMAL. Las capturas
+no permiten reconstruir las matrices de los rechazos de 01:02 y 01:12. Esta
+corrección no demuestra ni corrige un desplazamiento matemático erróneo de esos
+intentos y no habilita la colocación encadenada de muros.
+
+18 comprobaciones con la función real de proyección y frontera simulada pasan:
+centro, bordes, fuera de encuadre, cámara/jugador ausentes, detrás de cámara,
+W cero, NaN y origen flotante. No sustituyen una prueba con el juego y NVDA.
+Sin commit hasta confirmación auditiva.
+
+Release x64 v100 `/W4 /WX` compilada sin errores ni avisos e instalada mediante
+`tools/dev-install.ps1`. DLL y español verificados por SHA-256; 279 archivos
+protegidos conservan sus hashes. DLL:
+`5D1A28852BBA0B846220C88BFE9D91488AA4A060240C12A658110B2ED3E30762`.
+
 12 sep 2026. **El jugador confirma que construyó un Torch Post y autoriza el commit.**
 B abre el modo nativo y la navegación hablada, conservando la ventana y su distribución.
 El log 23:59–00:05 confirma selección de categoría y edificio, bloqueo por personaje,
@@ -78,7 +252,8 @@ motivo concreto del rechazo de esa captura. Pendiente prueba auditiva; sin commi
 | Menos / igual | Baja / sube la altura mediante el método nativo, paso 0,1 |
 | Corchete izquierdo / derecho, o numérico menos / más | Inclina un grado |
 | Alt+Re Pág / Alt+Av Pág | Sube / baja el piso nativo |
-| Intro, en colocación | Solicita un solo plano provisional, sujeto a las comprobaciones de Kenshi |
+| Intro, en colocación | Solicita un plano; en muros fija el inicio o añade el tramo, sujeto a las comprobaciones de Kenshi |
+| Ctrl+Intro, trazando un muro | Termina el trazado, descarta el tramo no aceptado y conserva los planos anteriores |
 | Re Pág / Av Pág, en colocación | Vuelve al catálogo manteniendo la sesión |
 | Retroceso | Solicita deshacer al juego |
 | Intro sobre Confirmar, en acciones | Solicita confirmar los planos mediante el botón nativo |
@@ -159,8 +334,8 @@ Esta prueba no cubre por separado otro piso, lista vacía, truncado ni teclas
 personalizadas. La muralla defensiva a las 01:02:58 devuelve posición no
 disponible, conforme a la limitación de paredes encadenadas indicada abajo.
 
-**Las paredes encadenadas quedan fuera de la colocación por teclado de esta
-versión.** Solo PREVIEW_NORMAL habilita la solicitud; no se suplanta el despacho
+**Limitación histórica, sustituida por la implementación pendiente NVDA descrita
+al inicio.** Solo PREVIEW_NORMAL habilitaba la solicitud; no se suplanta el despacho
 virtual de otras subclases. Si no llega una vista previa reconocida, el plazo
 configurable vence, descarta la petición y anuncia que no hay posición disponible.
 El catálogo y los detalles siguen siendo navegables. Interiores, ajuste a otros

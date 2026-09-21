@@ -148,6 +148,7 @@ namespace
     std::string g_keyBuildRepeat = "f1,numpad5";
     std::string g_keyBuildClose = "escape";
     std::string g_keyBuildUndo = "backspace";
+    std::string g_keyBuildFinish = "ctrl+return,ctrl+numpadenter";
     std::string g_keyBuildFloorUp = "alt+pageup";
     std::string g_keyBuildFloorDown = "alt+pagedown";
     std::string g_keyBuildRotateLeft = "comma";
@@ -663,6 +664,7 @@ namespace Config
             ReadText(values, "key_build_repeat", g_keyBuildRepeat);
             ReadText(values, "key_build_close", g_keyBuildClose);
             ReadText(values, "key_build_undo", g_keyBuildUndo);
+            ReadText(values, "key_build_finish", g_keyBuildFinish);
             ReadText(values, "key_build_floor_up", g_keyBuildFloorUp);
             ReadText(values, "key_build_floor_down", g_keyBuildFloorDown);
             ReadText(values, "key_build_rotate_left", g_keyBuildRotateLeft);
@@ -927,6 +929,7 @@ namespace Config
     const std::string& KeyBuildRepeat() { return g_keyBuildRepeat; }
     const std::string& KeyBuildClose() { return g_keyBuildClose; }
     const std::string& KeyBuildUndo() { return g_keyBuildUndo; }
+    const std::string& KeyBuildFinish() { return g_keyBuildFinish; }
     const std::string& KeyBuildFloorUp() { return g_keyBuildFloorUp; }
     const std::string& KeyBuildFloorDown() { return g_keyBuildFloorDown; }
     const std::string& KeyBuildRotateLeft() { return g_keyBuildRotateLeft; }

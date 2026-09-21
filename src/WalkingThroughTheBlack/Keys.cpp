@@ -373,6 +373,7 @@ namespace Keys
             Bind(g_buildBindings, Config::KeyBuildRepeat(), Repeat, "key_build_repeat", false);
             Bind(g_buildBindings, Config::KeyBuildClose(), Back, "key_build_close", false);
             Bind(g_buildBindings, Config::KeyBuildUndo(), BuildUndo, "key_build_undo", false);
+            Bind(g_buildBindings, Config::KeyBuildFinish(), BuildFinish, "key_build_finish", false);
             Bind(g_buildBindings, Config::KeyBuildFloorUp(), BuildFloorUp, "key_build_floor_up", false);
             Bind(g_buildBindings, Config::KeyBuildFloorDown(), BuildFloorDown, "key_build_floor_down", false);
             Bind(g_buildBindings, Config::KeyBuildRotateLeft(), BuildRotateLeft, "key_build_rotate_left", false);

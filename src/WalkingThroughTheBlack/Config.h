@@ -260,6 +260,7 @@ namespace Config
     const std::string& KeyBuildRepeat();
     const std::string& KeyBuildClose();
     const std::string& KeyBuildUndo();
+    const std::string& KeyBuildFinish();
     const std::string& KeyBuildFloorUp();
     const std::string& KeyBuildFloorDown();
     const std::string& KeyBuildRotateLeft();

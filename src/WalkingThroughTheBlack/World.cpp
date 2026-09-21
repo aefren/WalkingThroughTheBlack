@@ -4,6 +4,7 @@
 
 #include "World.h"
 #include "Bearings.h"
+#include "BuildingTraits.h"
 #include "Config.h"
 #include "Game.h"
 #include "L10n.h"
@@ -359,6 +360,16 @@ namespace World
                 why = "excluded";
                 return false;
             }
+        }
+
+        // Wall sections have no furniture/use action, but they are physical
+        // navigation boundaries and valid targets for sonar and exploration.
+        // Use the native type instead of names so upgrades, translations and
+        // mod-added walls follow the same rule. Explicit exclusions above win.
+        if (BuildingTraits::IsWall(building))
+        {
+            why = "wall";
+            return true;
         }
 
         why.clear();
