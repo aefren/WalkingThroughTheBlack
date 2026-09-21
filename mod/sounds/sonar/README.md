@@ -12,6 +12,9 @@ Ver [comprobaciones y prueba pendiente](../../../docs/focus67.md).
 ## Ampliación del 13 sep 2026
 
 `units.wav`, aportado por el jugador, se asigna al radar de neutrales de Alt+U.
+
+`ally1.wav`, aportado por el jugador, se asigna al radar de personajes aliados
+de Alt+A. Es PCM mono de 16 bits a 48 kHz y usa un canal independiente.
 Ya es PCM mono de 16 bits, 48.000 Hz y 300 ms; se distribuye sin conversión.
 Su reproducción tiene propietario independiente de favoritos, enemigos y
 combate. Funcionamiento confirmado por el jugador con NVDA: [radar de neutrales](../../../docs/radar-neutrales.md).

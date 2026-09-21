@@ -137,6 +137,23 @@ same spatial pulse, spoken position and target actions as Page Up/Page Down are
 available. The shortcuts are configurable as `key_sonar_ally_previous` and
 `key_sonar_ally_next`. Plain **[ and ]** continue to browse favourites.
 
+### Allied-character radar
+
+**Alt+A** scans living, conscious player-owned characters and animals within
+100 metres of the selected character, across every squad. It speaks totals by
+native name and plays **ally1.wav** from the nearest valid member of each
+25-metre-radius group. The selected character is not included. A manual scan
+plays one round even while automatic scanning is off.
+
+**Alt+Shift+A** toggles automatic scans, initially off and remembered in
+`ally-watch.cfg`. Scans repeat every two real seconds and group sounds begin at
+least 500 ms apart. This radar has an independent audio channel, so enemies,
+neutrals, casualties, fighting characters and favourites do not stop it.
+Menus, loading and loss of foreground suspend it; manual pause does not.
+Keys, range, grouping and timing are configurable. The player confirmed the
+radar in Kenshi with NVDA; individual scenarios and the session log have not yet
+been reviewed separately.
+
 ### Enemy alerts
 
 Enemy alerts are available in the world with **Alt+Shift+W** to toggle automatic
@@ -425,7 +442,7 @@ states still need specific in-game verification.
   current category on the next sonar query. This integration is awaiting
   in-game screen-reader verification.
 
-- Alt+A: open the nearby-object list. Up and Down move, Home and End jump to its
+- Alt+L: open the nearby-object list. Up and Down move, Home and End jump to its
   first and last entries, Left and Right change what the list is a list of, and
   Backspace closes it.
 
@@ -433,7 +450,7 @@ states still need specific in-game verification.
   hostiles, buildings, navigation structures, environmental objects,
   interactable objects, resources, containers, trading,
   stationary weapons, and items. Neutral characters are everybody who is
-  neither yours nor hostile, including shopkeepers and townsfolk. Alt+A includes
+  neither yours nor hostile, including shopkeepers and townsfolk. Alt+L includes
   all categories, even those with zero targets. Home/End during play skips empty
   categories and Allies; { / } is the direct route to allies.
 
@@ -480,7 +497,7 @@ states still need specific in-game verification.
   Speech names the requested native task and its actual target. Alt+Enter sends
   the same Alt+right-click as the game, allowing the explicit theft pickup of
   protected ground items. G moves to the selected target without performing its
-  default interaction. These work in the live sonar, Alt+A, explorer objects and
+  default interaction. These work in the live sonar, Alt+L, explorer objects and
   favourites; Enter and Alt+Enter include numpad Enter. Theft and Go to are
   configurable with `key_sonar_steal` and `key_sonar_go_to`.
   A target with no default action does not receive an invented movement order.
@@ -525,7 +542,7 @@ states still need specific in-game verification.
   jobs and taunt; Enter toggles the current mode for the selection. Backspace
   closes the menu and restores the previous pause state. The read state belongs
   to the primary selected character, as in Kenshi's HUD.
-- In the Alt+A sonar, Ctrl+Enter opens the target's native context menu.
+- In the Alt+L sonar, Ctrl+Enter opens the target's native context menu.
   D outside that menu reads the game's description of the current building,
   resource, item or character, if available; items use the same tooltips as I.
 
@@ -620,7 +637,7 @@ states still need specific in-game verification.
   details in-game with NVDA.
 
   The explorer also reads the cursor's settlement, terrain biome and geographic
-  region, using the same labels as Alt+A. Each is repeated only when its identity
+  region, using the same labels as Alt+L. Each is repeated only when its identity
   changes, so a terrain change is distinguishable from a regional border.
   Leaving a town is announced too: "Out of The Hub". Set
   `explorer_repeat_location = true` to hear all available fields on every reading.
@@ -677,8 +694,8 @@ states still need specific in-game verification.
   character using the camera's heading: 3 o'clock is right and 9 o'clock is left.
   If the camera is off-centre, screen regions and character-relative directions
   can differ.
-  Alt+Shift+A opens sonar settings (`key_sonar_settings`) to control this detail.
-  Shift+A continues to open behaviour modes; Alt+A opens the sonar list.
+  Alt+Shift+L opens sonar settings (`key_sonar_settings`) to control this detail.
+  Shift+A continues to open behaviour modes; Alt+L opens the sonar list.
   Up/Down browse twelve sonar categories and settlements, including Resources
   immediately after Interactable objects; Space or Enter checks
   or unchecks a category, and Backspace closes. Checked categories read the
@@ -720,7 +737,7 @@ states still need specific in-game verification.
   cursor and never changes the pause you chose. You can keep exploring while
   the character walks; the cursor neither follows them nor speaks automatically.
   A requested cursor reading interrupts the current speech.
-  Alt+A, Alt+D, C and I remain available for the sonar, message log, character
+  Alt+L, Alt+D, C and I remain available for the sonar, message log, character
   sheet and inventory. Those lists pause the world temporarily; closing them
   returns to the same cursor and restores the previous pause state. Menus,
   dialogs and text fields take priority over world navigation. Alt+E and
@@ -771,7 +788,7 @@ states still need specific in-game verification.
   Bag contents appear as additional sections, so items can also be moved out.
   A destination that cannot accept the item leaves it in place; if the game
   accepts only part of a stack, the remaining items return to the original slot.
-  To pick up a dropped item, open Alt+A, choose the Objects category, select the
+  To pick up a dropped item, open Alt+L, choose the Objects category, select the
   item and press Enter for its native pickup action. Alt+Enter only approaches it.
   Orders run when the game resumes.
   Moving equipment to the main inventory, dropping it and equipping it have been
@@ -779,7 +796,7 @@ states still need specific in-game verification.
   inside bags and removing shackles through this menu are not included yet.
 
 - Shift+V on a character selected with Page Up/Down, Ctrl+Page Up/Down, the favourite
-  brackets, or inside Alt+A selects it in Kenshi as a normal left click and opens
+  brackets, or inside Alt+L selects it in Kenshi as a normal left click and opens
   that character's statistics. This includes
   enemies and animals. The opening line gives their name and faction.
   Up/Down reads one row at a time from Kenshi's HUD: a visible slavery or bounty
@@ -787,7 +804,7 @@ states still need specific in-game verification.
   body parts. Labels, values and modifiers follow the game's display. D reads
   the current row's native description, including the slavery notice.
   F1 or numpad 5 repeats the row; Home returns to the title and End goes to
-  the last row. Shift+V or Backspace closes it, keeping the target. Inside Alt+A it
+  the last row. Shift+V or Backspace closes it, keeping the target. Inside Alt+L it
   returns to the same sonar row. The game pauses while the snapshot is open
   and restores the previous pause when you return to the world.
   Buildings and resource deposits use the same shortcut: Up/Down reads their

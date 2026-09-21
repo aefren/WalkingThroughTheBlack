@@ -107,8 +107,8 @@ namespace
     unsigned g_MarkerNearMs = 1000;
     unsigned g_MarkerFarMs = 2000;
     unsigned g_markerStaggerMs = 500;
-    std::string g_keySonar = "alt+a";
-    std::string g_keySonarSettings = "alt+shift+a";
+    std::string g_keySonar = "alt+l";
+    std::string g_keySonarSettings = "alt+shift+l";
     std::string g_keySonarCategoryPrevious = "home";
     std::string g_keySonarCategoryNext = "end";
     std::string g_keySonarItemPrevious = "pageup";
@@ -121,7 +121,7 @@ namespace
     std::string g_keySonarActions = "ctrl+return, ctrl+numpadenter";
     bool g_sonarProbeAllOrders = false;
 
-    // Alt+D for the dialogue log, next to Alt+A for the nearby-object list.
+    // Alt+D for the dialogue log, next to Alt+L for the nearby-object list.
     // Plain D is a camera key and is already taken out of Kenshi's command map,
     // so the modified pair are the two things Alt does in this mod: look
     // around you, and hear what you missed.
@@ -218,6 +218,12 @@ namespace
     unsigned g_neutralWatchGroupMetres = 25;
     unsigned g_neutralWatchStaggerMs = 500;
     unsigned g_neutralWatchScanSeconds = 2;
+    std::string g_keyAllyWatchToggle = "alt+shift+a";
+    std::string g_keyAllyWatchScan = "alt+a";
+    unsigned g_allyWatchRadiusMetres = 100;
+    unsigned g_allyWatchGroupMetres = 25;
+    unsigned g_allyWatchStaggerMs = 500;
+    unsigned g_allyWatchScanSeconds = 2;
 
     // Three quarters, half and a quarter. Coarse on purpose: this is meant to
     // be the difference between "hurt", "in trouble" and "get out", not a
@@ -512,6 +518,19 @@ namespace
         return compact == "alt+return,alt+numpadenter";
     }
 
+    bool IsExactBinding(const std::string& binding, const char* expected)
+    {
+        std::string compact;
+        for (size_t i = 0; i < binding.size(); ++i)
+        {
+            char c = binding[i];
+            if (c == ' ' || c == '\t') continue;
+            if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+            compact.push_back(c);
+        }
+        return compact == expected;
+    }
+
     // An empty value is a deliberate "unbind this", not a mistake, so it is
     // kept. Only a missing line falls back to the default.
     void ReadText(const KeyValues::Map& values, const char* key, std::string& target)
@@ -624,6 +643,19 @@ namespace Config
             ReadNumber(values, "marker_stagger_ms", 1, 10000, g_markerStaggerMs);
             ReadText(values, "key_sonar",            g_keySonar);
             ReadText(values, "key_sonar_settings", g_keySonarSettings);
+            // Alt+A now belongs to the allied-character radar. Move only the
+            // two exact historical defaults; every genuinely custom binding
+            // (including lists and unbound values) remains untouched.
+            if (IsExactBinding(g_keySonar, "alt+a"))
+            {
+                g_keySonar = "alt+l";
+                Log::Write("Config: key_sonar moved from Alt+A to Alt+L; Alt+A now scans allied characters.");
+            }
+            if (IsExactBinding(g_keySonarSettings, "alt+shift+a"))
+            {
+                g_keySonarSettings = "alt+shift+l";
+                Log::Write("Config: key_sonar_settings moved from Alt+Shift+A to Alt+Shift+L; Alt+Shift+A now toggles the allied-character radar.");
+            }
             ReadText(values, "key_sonar_category_previous", g_keySonarCategoryPrevious);
             ReadText(values, "key_sonar_category_next", g_keySonarCategoryNext);
             ReadText(values, "key_sonar_item_previous", g_keySonarItemPrevious);
@@ -723,6 +755,12 @@ namespace Config
             ReadNumber(values, "neutral_watch_group_metres", 1, 1000, g_neutralWatchGroupMetres);
             ReadNumber(values, "neutral_watch_stagger_ms", 1, 10000, g_neutralWatchStaggerMs);
             ReadNumber(values, "neutral_watch_scan_seconds", 1, 60, g_neutralWatchScanSeconds);
+            ReadText(values, "key_ally_watch_toggle", g_keyAllyWatchToggle);
+            ReadText(values, "key_ally_watch_scan", g_keyAllyWatchScan);
+            ReadNumber(values, "ally_watch_radius_metres", 1, 1000, g_allyWatchRadiusMetres);
+            ReadNumber(values, "ally_watch_group_metres", 1, 1000, g_allyWatchGroupMetres);
+            ReadNumber(values, "ally_watch_stagger_ms", 1, 10000, g_allyWatchStaggerMs);
+            ReadNumber(values, "ally_watch_scan_seconds", 1, 60, g_allyWatchScanSeconds);
             ReadNumber(values, "hostile_watch_radius_metres", 1, 1000, g_hostileWatchRadiusMetres);
             ReadNumber(values, "hostile_watch_group_metres", 1, 1000, g_hostileWatchGroupMetres);
             ReadNumber(values, "hostile_watch_near_metres", 1, 1000, g_hostileWatchNearMetres);
@@ -979,6 +1017,12 @@ namespace Config
     unsigned NeutralWatchGroupMetres() { return g_neutralWatchGroupMetres; }
     unsigned NeutralWatchStaggerMs() { return g_neutralWatchStaggerMs; }
     unsigned NeutralWatchScanSeconds() { return g_neutralWatchScanSeconds; }
+    const std::string& KeyAllyWatchToggle() { return g_keyAllyWatchToggle; }
+    const std::string& KeyAllyWatchScan() { return g_keyAllyWatchScan; }
+    unsigned AllyWatchRadiusMetres() { return g_allyWatchRadiusMetres; }
+    unsigned AllyWatchGroupMetres() { return g_allyWatchGroupMetres; }
+    unsigned AllyWatchStaggerMs() { return g_allyWatchStaggerMs; }
+    unsigned AllyWatchScanSeconds() { return g_allyWatchScanSeconds; }
     unsigned HostileWatchRadiusMetres() { return g_hostileWatchRadiusMetres; }
     unsigned HostileWatchGroupMetres() { return g_hostileWatchGroupMetres; }
     unsigned HostileWatchNearMetres() { return g_hostileWatchNearMetres; }

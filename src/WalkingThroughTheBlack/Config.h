@@ -333,6 +333,12 @@ namespace Config
     unsigned NeutralWatchGroupMetres();
     unsigned NeutralWatchStaggerMs();
     unsigned NeutralWatchScanSeconds();
+    const std::string& KeyAllyWatchToggle();
+    const std::string& KeyAllyWatchScan();
+    unsigned AllyWatchRadiusMetres();
+    unsigned AllyWatchGroupMetres();
+    unsigned AllyWatchStaggerMs();
+    unsigned AllyWatchScanSeconds();
     unsigned HostileWatchRadiusMetres();
     unsigned HostileWatchGroupMetres();
     unsigned HostileWatchNearMetres();
@@ -473,7 +479,7 @@ namespace Config
     // other part of the mod can tell a blind player.
     //
     // On for anyone who would rather have the full context every time, and for
-    // anyone checking the two against what Alt+A says.
+    // anyone checking the two against what Alt+L says.
     bool ExplorerRepeatLocation();
 
     // How much of a settlement's claimed radius counts as being IN it, as a

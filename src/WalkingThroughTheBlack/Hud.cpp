@@ -25,6 +25,7 @@
 #include "CombatWatcher.h"
 #include "CombatFeedback.h"
 #include "NeutralWatcher.h"
+#include "AllyWatcher.h"
 #include "Modal.h"
 #include "Navigation.h"
 #include "Pack.h"
@@ -560,6 +561,7 @@ namespace Hud
             HostileWatcher::Reset();
             CombatWatcher::Reset();
             NeutralWatcher::Reset();
+            AllyWatcher::Reset();
             Environment::Suspend();
             SonarSettings::Reset();
             Journal::Reset();
@@ -607,6 +609,7 @@ namespace Hud
                 HostileWatcher::Suspend();
                 CombatWatcher::Suspend();
                 NeutralWatcher::Suspend();
+                AllyWatcher::Suspend();
                 Environment::Suspend();
                 return;
             }
@@ -633,6 +636,7 @@ namespace Hud
             HostileWatcher::Tick(canExplore);
             CombatWatcher::Tick(canExplore);
             NeutralWatcher::Tick(canExplore);
+            AllyWatcher::Tick(canExplore);
             Navigation::Tick();
             Watcher::Tick();
             Environment::Tick(mainbar, canExplore);
@@ -733,7 +737,7 @@ namespace Hud
                         }
                     }
 
-                    // A target sheet opened inside Alt+A borrows its pause;
+                    // A target sheet opened inside Alt+L borrows its pause;
                     // it owns keys until closing back into that same list.
                     if (TargetInfo::IsOpen())
                     {
@@ -859,7 +863,7 @@ namespace Hud
                     }
 
                     // Modifier combinations only match explicit bindings.
-                    // Thus Alt+A opens the sonar while Alt+F4 never leaks into
+                    // Thus Alt+L opens the sonar while Alt+F4 never leaks into
                     // the unmodified F4 speed announcement.
                     const Keys::Action action =
                         Keys::GameplayOf(code, shift, control, alt);
@@ -900,6 +904,14 @@ namespace Hud
                         {
                             if (action == Keys::NeutralWatchToggle) NeutralWatcher::Toggle();
                             else NeutralWatcher::Scan();
+                        }
+                    }
+                    else if (action == Keys::AllyWatchToggle || action == Keys::AllyWatchScan)
+                    {
+                        if (CanExplore(mainbar))
+                        {
+                            if (action == Keys::AllyWatchToggle) AllyWatcher::Toggle();
+                            else AllyWatcher::Scan();
                         }
                     }
                     else if (action == Keys::CombatWatchToggle || action == Keys::CombatWatchScan ||

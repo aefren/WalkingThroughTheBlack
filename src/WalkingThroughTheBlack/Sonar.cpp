@@ -537,7 +537,7 @@ namespace
         const Entry& entry = entries[entryIndex];
         std::string text = entry.description;
 
-        // Resolve only the spoken row, never every scanned character. Alt+A
+        // Resolve only the spoken row, never every scanned character. Alt+L
         // and the world sonar share this path and read current faction/state.
         if (!entry.staircase && entry.handle.isValid())
             text = Append(text, SonarCategories::DescribeCharacterDetails(entry.handle.getRootObject()));
@@ -1206,7 +1206,7 @@ namespace Sonar
                 g_liveIndex = 0;
                 // World shortcuts skip Allies as well as empty categories.
                 // Squadmates have their own { and } route; the independent
-                // Alt+A list still visits every category, including Allies.
+                // Alt+L list still visits every category, including Allies.
                 for (int tried = 0; tried < FilterCount; ++tried)
                 {
                     g_liveFilter = static_cast<Filter>(
@@ -1340,7 +1340,7 @@ namespace Sonar
 
             // Every opening starts on the same list, so the first thing heard
             // is always the same kind of thing. A filter remembered across
-            // openings would mean Alt+A answered a question asked ten minutes
+            // openings would mean Alt+L answered a question asked ten minutes
             // ago.
             g_filter = FilterAllies;
             Query(selected, g_filter, g_entries, g_location);

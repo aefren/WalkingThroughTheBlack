@@ -439,6 +439,10 @@ namespace Keys
             Bind(g_gameplayBindings, Config::KeyNeutralWatchToggle(), NeutralWatchToggle, "key_neutral_watch_toggle", false);
             Bind(g_worldBindings, Config::KeyNeutralWatchScan(), NeutralWatchScan, "key_neutral_watch_scan", false);
             Bind(g_gameplayBindings, Config::KeyNeutralWatchScan(), NeutralWatchScan, "key_neutral_watch_scan", false);
+            Bind(g_worldBindings, Config::KeyAllyWatchToggle(), AllyWatchToggle, "key_ally_watch_toggle", false);
+            Bind(g_gameplayBindings, Config::KeyAllyWatchToggle(), AllyWatchToggle, "key_ally_watch_toggle", false);
+            Bind(g_worldBindings, Config::KeyAllyWatchScan(), AllyWatchScan, "key_ally_watch_scan", false);
+            Bind(g_gameplayBindings, Config::KeyAllyWatchScan(), AllyWatchScan, "key_ally_watch_scan", false);
             Bind(g_worldBindings, Config::KeyMarkerPrevious(), MarkerPrevious, "key_marker_previous", false);
             Bind(g_worldBindings, Config::KeyMarkerNext(), MarkerNext, "key_marker_next", false);
             Bind(g_worldBindings, Config::KeySonarCategoryPrevious(), SonarCategoryPrevious,
@@ -713,6 +717,8 @@ namespace Keys
         case CombatFeedbackToggle: return "combat_feedback_toggle";
         case NeutralWatchToggle: return "neutral_watch_toggle";
         case NeutralWatchScan: return "neutral_watch_scan";
+        case AllyWatchToggle: return "ally_watch_toggle";
+        case AllyWatchScan: return "ally_watch_scan";
         case SonarSettings:   return "sonar settings";
         case SonarCategoryPrevious: return "previous sonar category";
         case SonarCategoryNext: return "next sonar category";

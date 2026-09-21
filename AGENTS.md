@@ -1,5 +1,21 @@
 # AGENTS.md
 
+**Radar de personajes aliados (22 sep 2026, funcionamiento confirmado).**
+Alt+A anuncia miembros vivos y conscientes de la plantilla real del jugador
+dentro de 100 m, excluido el observador, y solicita una ronda `ally1`; Alt+Mayús+A
+activa el automático persistente. Agrupación de 25 m, consulta cada 2 s e inicios
+separados 500 ms; canal independiente. El sonar completo pasa a Alt+L y sus
+ajustes a Alt+Mayús+L, con migración en memoria de los dos valores históricos
+exactos. Seis opciones configurables y diez claves bilingües. `ally1.wav` es PCM
+mono de 16 bits a 48 kHz y se incluye en instalación/release. Release x64 v100
+`/W4 /WX` compila sin errores/avisos; pasan 15 comprobaciones específicas y
+8.191 regresiones de neutrales más 8.142 del vigía por idioma; siete del audio
+real. Instalada por dev-install; DLL/español/ally1 verificados por SHA-256, DLL
+`BB760C8507ED63FCE2B20A4AC02883E0390AE7108ECE449422568B73998E9F66`.
+El jugador confirma el funcionamiento y autoriza el commit; no se ha revisado
+todavía el log ni cada escenario por separado.
+Detalles: docs/radar-aliados.md.
+
 **Muros en el sonar (22 sep 2026, funcionamiento confirmado).**
 Jugador señala omisión en Inicio/Fin. Log 03:10:25–03:10:38: el explorador detecta
 Muro Corto Improvisado a 8–11 metros; recorrido 03:11 solo ofrece mesa/choza y

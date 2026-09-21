@@ -8,7 +8,7 @@ class hand;
 namespace TargetInfo
 {
     // Native left-click selection, followed by a text snapshot of the target.
-    // Alt+A lends its existing modal session; world targets take their own.
+    // Alt+L lends its existing modal session; world targets take their own.
     void Open(const hand& target, bool borrowed = false);
     bool IsOpen();
     void Tick(bool canQuery);

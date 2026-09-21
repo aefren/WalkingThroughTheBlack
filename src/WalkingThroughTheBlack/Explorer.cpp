@@ -815,7 +815,7 @@ namespace
     }
 
     // The retained point's settlement, terrain biome and geographic region.
-    // Use the same labels as Alt+A, tracking each identity independently.
+    // Use the same labels as Alt+L, tracking each identity independently.
     //
     // Both now come from the point itself. Leaving a settlement is spoken as
     // well as entering one, and it needs its own phrase rather than silence:
