@@ -129,6 +129,11 @@ options.no_description = Sin descripción
 plugin.loaded = {0}, versión {1}
 
 # Saqueo de personajes caidos: las ranuras de equipo forman parte de la lista.
+exchange.opening = Abriendo intercambio con {0}
+exchange.opened = Intercambiando objetos con {0}
+exchange.guide = Arriba y abajo recorren objetos. Izquierda y derecha alternan sus objetos y los tuyos. {0} transfiere una unidad al otro personaje. {1} describe. {2} cierra el intercambio
+exchange.closed = Intercambio cerrado
+exchange.range = Demasiado lejos para intercambiar objetos. Cierra este inventario y acerca los personajes entre sí
 loot.opening = Abriendo saqueo: {0}
 order.resource_inventory = Abrir inventario
 resource.opening = Abriendo inventario: {0}

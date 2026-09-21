@@ -71,8 +71,27 @@ namespace
         Pending() : deposit(false) {}
     } g_transfer;
 
+    bool CompanionExchange()
+    {
+        Character* target = g_target.isValid() ? g_target.getCharacter() : NULL;
+        return !g_building && target != NULL && target->isPlayerCharacter();
+    }
+
     const char* SessionKey(const char* key)
     {
+        if (CompanionExchange())
+        {
+            const char* const keys[][2] = {
+                { "loot.opening", "exchange.opening" },
+                { "loot.opened", "exchange.opened" },
+                { "loot.guide", "exchange.guide" },
+                { "loot.closed", "exchange.closed" },
+                { "loot.range", "exchange.range" },
+                { "loot.deposit_range", "exchange.range" }
+            };
+            for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); ++i)
+                if (std::strcmp(key, keys[i][0]) == 0) return keys[i][1];
+        }
         if (!g_building) return key;
         const char* const keys[][2] = {
             { "loot.opening", "resource.opening" },
@@ -179,7 +198,8 @@ namespace
         {
             Character* target = g_target.getCharacter();
             if (target == NULL) return "loot.gone";
-            if (!g_nativePair && !target->isDead() && !target->isUnconcious() && !target->isDown())
+            if (!g_nativePair && !target->isPlayerCharacter() &&
+                !target->isDead() && !target->isUnconcious() && !target->isDown())
                 return "loot.awake";
         }
         return NULL;
@@ -226,10 +246,10 @@ namespace
         return true;
     }
 
-    bool InRange(const Session& session)
+    bool InRange(const Session& session, int sourceSide)
     {
-        return session.body[0]->isWithinRangeToTrade(session.owners[1],
-            session.body[0]->isStealing(session.body[1]));
+        return session.body[sourceSide]->isWithinRangeToTrade(session.owners[1 - sourceSide],
+            session.body[sourceSide]->isStealing(session.body[1 - sourceSide]));
     }
 
     bool InPickupRange(const Session& session)
@@ -433,11 +453,12 @@ namespace
     {
         if (g_index == 0) { Announce(); return; }
         const bool deposit = g_side != 0;
-        if (deposit && !g_building) { Say(SessionText("loot.own_readonly")); return; }
+        const bool exchange = CompanionExchange();
+        if (deposit && !g_building && !exchange) { Say(SessionText("loot.own_readonly")); return; }
         const Row row = g_rows[g_side][g_index - 1];
-        // Start with main-inventory deposits. Equipped items and backpack contents
-        // need their own native transfer checks and remain available for inspection.
-        if (deposit && (row.bag || row.section != "main"))
+        // Building deposits still accept only main-inventory items. Companion
+        // exchanges use the same native source-window transfer as taking items.
+        if (deposit && !exchange && (row.bag || row.section != "main"))
         { Say(SessionText("loot.deposit_main_only")); return; }
         InventoryGUI* from = Source(session, row);
         int x = 0, y = 0;
@@ -448,10 +469,11 @@ namespace
             else Announce(L10n::T("trade.changed"));
             return;
         }
-        if (!deposit && !InPickupRange(session)) return;
+        if (!deposit && !exchange && !InPickupRange(session)) return;
         // Keep the native proximity, ownership, interior and capacity checks in
-        // both directions; the custom 15 m limit only applies to picking up.
-        if (!InRange(session))
+        // both directions; the custom pickup limit does not govern exchanges
+        // between player characters. Match the direction of RClickAutoTrade.
+        if (!InRange(session, deposit ? 1 : 0))
         { Event(SessionText(deposit ? "loot.deposit_range" : "loot.range")); return; }
         g_transfer.item = row.item.toString();
         g_transfer.name = row.name;

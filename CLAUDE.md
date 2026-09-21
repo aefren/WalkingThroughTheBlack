@@ -16,6 +16,16 @@ de voz/audio. El jugador confirma funcionamiento y autoriza el commit. La murall
 defensiva de 01:02:58 conserva la limitación documentada de paredes encadenadas.
 Detalles: docs/construccion-accesibilidad.md.
 
+**Intercambio entre compañeros conscientes (21 sep 2026, pendiente NVDA).**
+El log 21:49:53 muestra Comerciar con Manko san cancelado por `loot.awake`.
+El lector admite ahora personajes del jugador conscientes y permite transferir
+una unidad en ambos sentidos mediante el callback nativo, incluida mochila/equipo.
+Conserva las guardas del saqueo ajeno y el alcance nativo desde cada origen;
+el límite propio de recogida no se aplica al intercambio. Cinco claves bilingües.
+2.274 comprobaciones con frontera simulada pasan. Release x64 v100 /W4 /WX sin errores/avisos, instalada por dev-install; DLL/español verificados. Pendiente prueba real; commit autorizado el 22 sep 2026.
+Detalles: docs/intercambio-personajes.md.
+
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Qué es este proyecto
