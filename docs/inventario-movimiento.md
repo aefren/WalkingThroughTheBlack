@@ -1,5 +1,93 @@
 # Mover objetos desde el inventario accesible
 
+## Equipar un Juncoarco, 21 sep 2026
+
+Funcionamiento confirmado por el jugador; commit autorizado.
+
+La captura muestra ambas ranuras de arma vacías después de desequipar el
+Wakizashi y el Juncoarco en `main`. El log 08:37:03–08:37:27 contiene cuatro
+intentos. Al principio, `back` aún estaba ocupado por el Wakizashi y Pack lo
+rechaza correctamente. Después de moverlo a `main`, hip y back están vacíos,
+pero ambos intentos anuncian que el objeto no cabe. El menú ofrece las dos
+ranuras porque `isLimitedSlotCompatible(Item*)` devuelve verdadero para ambas.
+
+El contrato real de `Inventory::equipItem`, RVA `0x74bb10` en Steam 1.0.65,
+no llama a `InventorySection::hasRoomForItem`. Recorre las secciones de equipo,
+exige que estén habilitadas y vacías, comprueba `isLimitedSlotCompatible`, compara
+`Item::itemWidth/itemHeight` con `InventorySection::width/height` y finalmente
+llama `addItem(item, 1)`. Pack añadía una consulta genérica de capacidad que
+devuelve falso incluso para la sección de equipo vacía.
+
+El menú y la ejecución usan ahora la huella viva para equipo. Así se omite hip,
+de 7×1, para un arma de dos filas y se conserva back, de 10×2. Las secciones
+ordinarias y contenedores mantienen `hasRoomForItem`; la inserción, retirada y
+devolución al origen siguen pasando por la transferencia existente. El log
+desglosa habilitación, compatibilidad, huella, espacio y contenedor anidado, y
+cada fila de inventario registra sus dimensiones.
+
+Ocho comprobaciones de frontera validan Juncoarco y Wakizashi contra 10×2 y 7×1,
+objeto sobredimensionado, punteros nulos y el falso rechazo de la consulta
+genérica. Pasan con v100 `/W4 /WX`; no ejecutan widgets ni inventarios reales.
+Evidencia local en `build/equipment-footprint-check/`.
+
+Release x64 v100 `/W4 /WX` compilada sin errores ni avisos; registro en
+`build/equipment-footprint-build.log`. Instalada mediante
+`tools/dev-install.ps1`. La DLL compilada y la instalada coinciden: SHA-256
+`4DE80247FAAD14A434CE125454D6D85251C41F6E9ADCC37899F786285BAD495B`.
+
+El log 08:54:15–08:54:22 confirma la prueba real. Para el Juncoarco 6×2, el
+menú ofrece únicamente `Equip in Back`; no expone hip 7×1. Al confirmar, el
+destino back registra `enabled=1`, `compatible=1`, `footprint=1`, `room=1` y
+`nested container=0`. La reconstrucción encuentra el Juncoarco equipado y Tolk
+anuncia el resultado. A las 08:55:29–08:55:33 un Wakizashi 6×1 sí recibe las
+dos opciones y se equipa en hip con las mismas cinco comprobaciones válidas.
+No aparecen rechazos ni excepciones del mod. El jugador confirma que funciona.
+
+## Soltar desde una mochila, 21 sep 2026
+
+Funcionamiento confirmado por el jugador; commit autorizado.
+
+El log 08:15:30–08:16:55 muestra dos intentos de soltar una pila de cinco Placas
+de Hierro desde `backpack_content` de la Mochila de Madera equipada por Caitlin.
+La pertenencia del contenedor se revalida correctamente en `backpack_attach`,
+pero ambos intentos terminan en `pack.unconfirmed`; al reconstruir la lista, la
+pila sigue dentro de la mochila con cantidad cinco y peso diez. No se pierde ni
+duplica. Tolk devuelve éxito en todos los anuncios y no hay excepciones.
+
+El orden de las llamadas era incorrecto para un inventario contenedor. Pack
+pedía primero a `CharacterHuman::dropItem` la colocación física y después llamaba
+`removeItemDontDestroy_returnsItem` sobre la mochila. La primera llamada limpia
+`Item::isInInventory`; la segunda comienza rechazando el objeto cuando esa marca
+ya está limpia, de modo que nunca retira su fila. Es la secuencia observada en
+Steam 1.0.65: `CharacterHuman::dropItem` RVA `0x5c9cb0` e
+`Inventory::removeItemDontDestroy_returnsItem` RVA `0x749e10`.
+
+Para una sección de contenedor, Pack retira ahora la pila completa con
+`removeItemDontDestroy_returnsItem(item, -1, false)` antes de llamar al personaje
+que la coloca físicamente. Conserva las coordenadas de la fila y la restaura con
+`_addItem` si Kenshi no confirma `onGround()`, también ante una excepción. La
+ruta del inventario corporal conserva `Inventory::dropItem`, ya validada en la
+prueba del 6 de septiembre. El log añade el estado final: handle válido, suelo y
+presencia en la sección de origen.
+
+La frontera simulada reproduce el rechazo con el orden anterior y comprueba el
+nuevo orden, la restauración cuando no se alcanza el suelo y el rechazo de una
+fila obsoleta: siete comprobaciones pasan con v100 `/W4 /WX`. No ejecutan el
+objeto real ni validan NVDA. Evidencia local en `build/container-drop-check/`.
+
+Release x64 v100 `/W4 /WX` compilada sin errores ni avisos; registro en
+`build/container-drop-build.log`. Instalada mediante `tools/dev-install.ps1`.
+La DLL compilada y la instalada coinciden: SHA-256
+`66FB2304765C60E3338BD4B120CA680F827D3AEAFC6738B4CF94A8F120979E1B`.
+
+El log confirma dos recorridos desde la Mochila de Madera: Material de
+Construcción x2 a las 08:26:39 y Placas de Hierro a las 08:29:52. También
+confirma cinco objetos desde `main` entre 08:26:52 y 08:31:51. Todos producen
+handle válido, `on ground=1`, `in source=0` y anuncio de éxito; no se ejecuta la
+restauración defensiva ni aparecen excepciones. El jugador confirma que funciona.
+Dos recorridos posteriores, a las 09:09:26 y 09:09:29, vuelven a terminar con
+handle válido, `on ground=1` e `in source=0`.
+
 6 sep 2026. Traslado al inventario, soltar al suelo y equipar verificados por el
 jugador. Bolsas, pilas y recogida siguen pendientes de comprobación específica.
 

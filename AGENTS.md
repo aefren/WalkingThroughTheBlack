@@ -50,6 +50,43 @@ GPLv3 y exige que sus plugins también lo sean.
 
 ## Estado actual (8 sep 2026)
 
+**Equipar Juncoarco en ranuras de arma (21 sep 2026, funcionamiento confirmado).**
+Log 08:37:07–08:37:27: Pack ofrece hip 7×1 y back 10×2 al Juncoarco; hip no
+puede alojar un objeto de dos filas y back vacío también se rechaza. La ruta
+usaba hasRoomForItem, ajena al contrato nativo de equipamiento y falsa incluso
+para la sección vacía. Pack filtra ahora el menú por itemWidth/itemHeight y, al
+ejecutar, usa para equipo compatibilidad, sección vacía y huella, como
+Inventory::equipItem; las demás secciones conservan hasRoomForItem. Ocho
+comprobaciones de frontera distinguen Juncoarco y Wakizashi en 10×2/7×1 y
+reproducen el falso rechazo genérico. Release x64 v100 `/W4 /WX` compilada sin
+errores/avisos e instalada por dev-install; DLL compilada/instalada SHA-256
+`4DE80247FAAD14A434CE125454D6D85251C41F6E9ADCC37899F786285BAD495B`.
+Log 08:54:15–08:54:22: el menú ofrece solo Back para el Juncoarco 6×2; la
+comprobación del destino da habilitado, compatible, huella y espacio válidos y
+la lista reconstruida lo marca equipado. A las 08:55:29–08:55:33 ofrece ambas
+ranuras para un Wakizashi 6×1 y lo equipa en hip. Sin rechazos ni excepciones
+del mod. El jugador confirma el funcionamiento y autoriza el commit. Detalles:
+docs/inventario-movimiento.md.
+
+**Soltar pilas desde una mochila (21 sep 2026, funcionamiento confirmado).**
+Log 08:15:46/08:16:02: Pack revalida la Mochila de Madera equipada de Caitlin,
+pero no consigue soltar sus cinco Placas de Hierro; la pila permanece en
+backpack_content. La ruta llamaba primero CharacterHuman::dropItem, que limpia
+isInInventory, y después intentaba retirar la fila de la mochila; la retirada
+nativa rechaza un ítem cuya marca ya está limpia. Para contenedores, Pack retira
+ahora la pila primero sin destruirla y después solicita al personaje su colocación
+física. Si no llega al suelo, devuelve la pila a sus coordenadas originales.
+Siete comprobaciones de frontera reproducen el fallo anterior y validan éxito,
+restauración y fila obsoleta. Release x64 v100 `/W4 /WX` compilada sin
+errores/avisos e instalada por dev-install; DLL compilada/instalada SHA-256
+`66FB2304765C60E3338BD4B120CA680F827D3AEAFC6738B4CF94A8F120979E1B`.
+Log 08:26:39 y 08:29:52 confirma pilas soltadas desde la Mochila de Madera;
+08:30:04, 08:31:37 y 08:31:51 confirman la ruta del inventario principal.
+Todos quedan onGround=1 y fuera de origen, sin restauraciones ni excepciones.
+Dos recorridos adicionales a las 09:09:26 y 09:09:29 conservan el mismo
+resultado. El jugador confirma el funcionamiento y autoriza el commit. Detalles:
+docs/inventario-movimiento.md.
+
 **Mochila de madera: falso cambio de inventario (21 sep 2026, funcionamiento confirmado).**
 Log 07:50:47/07:51:00: mover Material de Construcción a la mochila de Manko san
 falla en la pertenencia del destino; reabrir reproduce el fallo antes de retirar

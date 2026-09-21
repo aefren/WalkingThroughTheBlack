@@ -115,6 +115,12 @@ namespace
         return false;
     }
 
+    bool FitsSectionFootprint(const InventorySection* section, const Item* item)
+    {
+        return section != NULL && item != NULL &&
+            item->itemWidth <= section->width && item->itemHeight <= section->height;
+    }
+
     std::string SectionName(const std::string& raw)
     {
         if (raw.empty()) return L10n::T("pack.section_unnamed");
@@ -189,7 +195,9 @@ namespace
         Log::Write("Pack:   '" + name + "' quantity " +
                    Text::Signed(quantity) + ", weight " +
                    Text::Decimal(weight, 3) + " of which one is " +
-                   Text::Decimal(single, 3) +
+                   Text::Decimal(single, 3) + ", footprint " +
+                   Text::Signed(item->itemWidth) + " by " +
+                   Text::Signed(item->itemHeight) +
                    (equipped ? ", equipped." : "."));
         return text;
     }
@@ -385,7 +393,8 @@ namespace
                 // consults the owner's restrictions as well as the attach slot.
                 if (slot == NULL || !slot->getEnabled() ||
                     !(slot->isAnEquippedItemSection || slot->containerSlot) ||
-                    !slot->isLimitedSlotCompatible(item)) continue;
+                    !slot->isLimitedSlotCompatible(item) ||
+                    !FitsSectionFootprint(slot, item)) continue;
             }
             if (!SameOwner(destination.owner, g_owner) && item->getInventory() != NULL) continue;
             Choice choice;
@@ -450,16 +459,41 @@ namespace
         std::string result;
         if (destinationIndex == g_sections.size())
         {
-            // ContainerItem::dropItem delegates to its equipper, which can be
-            // absent for a bag carried in main. Use our validated character
-            // for physical placement, then remove from the actual inventory.
+            // Inventory::dropItem asks its owner to place the item first. For a
+            // container, that delegates to the character, whose dropItem marks
+            // the item as no longer in an inventory before the container gets
+            // a chance to remove its row. Remove it from the bag first, then use
+            // the validated character for physical placement. A carried bag can
+            // also lack the equipper ContainerItem::dropItem delegates through.
             if (bodySource) from->dropItem(item);
             else
             {
-                static_cast<RootObject*>(who)->dropItem(item);
-                from->removeItemDontDestroy_returnsItem(item, -1, true);
+                int oldX = 0, oldY = 0;
+                const Ogre::vector<InventorySection::SectionItem>::type& items = source->getItems();
+                for (size_t i = 0; i < items.size(); ++i)
+                    if (items[i].item == item) { oldX = items[i].x; oldY = items[i].y; break; }
+                Item* detached = from->removeItemDontDestroy_returnsItem(item, -1, false);
+                if (detached == NULL) { SayResult(L10n::T("pack.changed")); return; }
+                try
+                {
+                    static_cast<RootObject*>(who)->dropItem(detached);
+                }
+                catch (...)
+                {
+                    if (!detached->onGround() && !source->hasItem(detached))
+                        source->_addItem(detached, oldX, oldY);
+                    throw;
+                }
+                if (!detached->onGround() && !source->hasItem(detached))
+                {
+                    source->_addItem(detached, oldX, oldY);
+                    Log::Write("Pack: container drop did not reach the ground; restored the source row.");
+                }
             }
             Item* after = target.isValid() ? target.getItem() : NULL;
+            Log::Write("Pack: drop result item valid=" + Text::Signed(after != NULL ? 1 : 0) +
+                       ", on ground=" + Text::Signed(after != NULL && after->onGround() ? 1 : 0) +
+                       ", in source=" + Text::Signed(after != NULL && source->hasItem(after) ? 1 : 0));
             result = L10n::Format(after != NULL && after->onGround() && !source->hasItem(after)
                 ? "pack.dropped" : "pack.unconfirmed", name);
         }
@@ -480,10 +514,23 @@ namespace
             { SayResult(L10n::T("pack.slot_occupied")); return; }
             if (equipment && quantity != 1)
             { SayResult(L10n::T("pack.equip_stack")); return; }
-            if (to == NULL || to == source || !to->getEnabled() ||
-                !to->isLimitedSlotCompatible(item) ||
-                (!bodyDestination && item->getInventory() != NULL) ||
-                !to->hasRoomForItem(item->getGameData(), quantity))
+            const bool enabled = to != NULL && to->getEnabled();
+            const bool compatible = to != NULL && to->isLimitedSlotCompatible(item);
+            const bool footprint = FitsSectionFootprint(to, item);
+            const bool nestedContainer = !bodyDestination && item->getInventory() != NULL;
+            // Kenshi's native Inventory::equipItem checks the empty slot,
+            // compatibility and the item's live footprint before addItem. Its
+            // generic hasRoomForItem query rejects empty equipment sections.
+            const bool room = to != NULL && (equipment ? footprint :
+                to->hasRoomForItem(item->getGameData(), quantity));
+            Log::Write("Pack: destination check '" + destination.raw +
+                       "': enabled=" + Text::Signed(enabled ? 1 : 0) +
+                       ", compatible=" + Text::Signed(compatible ? 1 : 0) +
+                       ", footprint=" + Text::Signed(footprint ? 1 : 0) +
+                       ", room=" + Text::Signed(room ? 1 : 0) +
+                       ", nested container=" + Text::Signed(nestedContainer ? 1 : 0) + ".");
+            if (to == NULL || to == source || !enabled || !compatible ||
+                nestedContainer || !room)
             { SayResult(L10n::T("pack.no_room")); return; }
             int oldX = 0, oldY = 0;
             const Ogre::vector<InventorySection::SectionItem>::type& items = source->getItems();
