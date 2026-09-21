@@ -1,5 +1,40 @@
 # AGENTS.md
 
+**Otros / Misc y cobertura del sonar (22 sep 2026, funcionamiento confirmado).**
+Nueva decimotercera categoría tras Objetos recogibles: edificios físicos sin otra
+clasificación y carteles; hasta 500 resultados con límite independiente. Conserva
+exclusiones explícitas y asignaciones previas; permite reclasificar por ID FCS.
+«Cerca» comparte BuildingCategory e incluye yacimientos. Quince modelos adicionales
+de escaleras, con archivo y referencia local comprobados. Consultas incompletas y
+recortes se anuncian; Inicio/Fin audita la clasificación e identifica Otros por FCS.
+Preferencias persistentes por clave, incluidos ajustes anteriores de asentamientos.
+Se conservan los cambios pendientes de Alt+1–8. No enumera piezas sin objeto propio.
+221 comprobaciones específicas, 48 de teclas y 171 regresiones de acción por
+idioma pasan. Release x64 v100 `/W4 /WX` sin errores/avisos, instalada mediante
+dev-install; DLL/español verificados y 276 archivos protegidos conservados.
+DLL SHA-256 `96EFB8B1BD92B9F44DE807BA716B0BEF45F434F6E1D3ED7761E4292A1FF7907E`.
+Log 06:55:07–06:55:17: 46 Otros; Re/Av Pág recorre tiendas, alfombras,
+estanterías, repisas, tanque y carteles con ID FCS; seis Muro Interior quedan en
+navegación. Sin consultas parciales, excepciones ni fallos de voz/audio. El
+jugador confirma el funcionamiento y autoriza commit; no valida cada modelo de
+escalera, recorte ni configuración personalizada. Detalles: docs/sonar-otros.md.
+
+**Alt+1–8: acceso directo a categorías del sonar (22 sep 2026, funcionamiento confirmado).**
+Alt+1–8 seleccionan Neutrales, Hostiles, Recursos, Objetos interactuables,
+Contenedores, Objetos recogibles, Edificios y Estructuras de navegación. Una
+categoría vacía queda seleccionada y anuncia su nombre (`0 buildings`, `0
+hostiles`, etc.); Re/Av Pág conserva su recorrido de elementos e Inicio/Fin su
+recorrido de categorías no vacías.
+Ocho claves configurables; 1–8 sin Alt conservan la selección nativa de Kenshi.
+Pasan 48 comprobaciones de teclas predeterminadas/personalizadas y 171 regresiones
+por idioma. Release x64 v100 `/W4 /WX` sin errores/avisos e instalada por
+dev-install; DLL/español verificados. DLL SHA-256
+`96EFB8B1BD92B9F44DE807BA716B0BEF45F434F6E1D3ED7761E4292A1FF7907E`.
+Log 06:55–07:02 confirma recuentos directos, incluidos `0 hostiles`, `0
+resources`, `0 neutrals`, `0 interactable objects` y `0 containers`, y recorridos
+posteriores con Re/Av Pág. Sin excepciones ni fallos de voz/audio. El jugador
+confirma el funcionamiento y autoriza commit. Detalles: docs/pasos-iniciales.md.
+
 **Radar de personajes aliados (22 sep 2026, funcionamiento confirmado).**
 Alt+A anuncia miembros vivos y conscientes de la plantilla real del jugador
 dentro de 100 m, excluido el observador, y solicita una ronda `ally1`; Alt+Mayús+A

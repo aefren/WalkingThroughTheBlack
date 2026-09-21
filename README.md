@@ -419,6 +419,16 @@ states still need specific in-game verification.
   skipping allies and empty categories and announcing the current count. Allies
   use { / } instead. Each press checks current results; if every remaining
   category is empty, it announces that none are available.
+- Alt+1 through Alt+8 jump directly to neutrals, hostiles, resources,
+  interactable objects, containers, pickup items, buildings and navigation
+  structures (ramps and doors), respectively. An empty destination announces
+  its category-specific count, such as "0 buildings" or "0 hostiles", and
+  remains selected. Plain 1 through 8 keep Kenshi's character selection. All
+  eight chords are configurable as
+  `key_sonar_category_neutrals`, `key_sonar_category_hostiles`,
+  `key_sonar_category_resources`, `key_sonar_category_interactables`,
+  `key_sonar_category_containers`, `key_sonar_category_items`,
+  `key_sonar_category_buildings` and `key_sonar_category_navigation`.
 - Page Up / Page Down: previous / next target in that category, wrapping at
   both ends. Each press refreshes the list, distances, directions and door
   states. The initial category is allies; after changing category, Page Down
@@ -449,15 +459,15 @@ states still need specific in-game verification.
   It opens on your allies. Left/Right here cycles allies, neutral characters,
   hostiles, buildings, navigation structures, environmental objects,
   interactable objects, resources, containers, trading,
-  stationary weapons, and items. Neutral characters are everybody who is
+  stationary weapons, items, and Misc. Neutral characters are everybody who is
   neither yours nor hostile, including shopkeepers and townsfolk. Alt+L includes
   all categories, even those with zero targets. Home/End during play skips empty
   categories and Allies; { / } is the direct route to allies.
 
   Buildings includes Small Shack, Storm House, Old Storm House, L House,
-  Bughouse and Residential Small. Other buildings keep their existing use,
-  interior or shop filter unless assigned to one of the following categories.
-  Navigation structures replaces Others and contains gates, doors in every
+  Bughouse and Residential Small. Other functional buildings use the same
+  category unless assigned to one of the following categories.
+  Navigation structures contains walls, gates, doors in every
   state, ramps and recognized staircases. Environmental objects contains Small
   Barrel, Rum Barrels, Large Basket, Wooden Barrel, Table, Torch Post, Ceiling
   Lamp and Holy Street Torch. Interactable objects contains Camp Bed, Bench,
@@ -465,8 +475,11 @@ states still need specific in-game verification.
   deposits in its own category. Containers contains Safe
   and Weapon Cabinet; Trading contains Shop Counter; Stationary weapons contains
   Mounted Crossbow and Mounted Crossbow mkII. Items retains the existing loose
-  objects. Each target belongs to one category even with the buildings use
-  filter disabled. These categories are awaiting in-game screen-reader verification.
+  objects. Misc follows Items and includes other physical buildings and signs
+  awaiting classification, with up to 500 results (`sonar_misc_max_results`, 1-500).
+  Each target belongs to one category. Add a reviewed object's FCS id to the
+  appropriate `sonar_*` list to move it out of Misc. Explicit invisible-marker
+  exclusions still apply. Incomplete lists announce that more objects may be present.
 
   Doors report whether they are open, closed, opening, closing or broken.
   Doors attached to scanned buildings are included as separate targets.
@@ -480,8 +493,11 @@ states still need specific in-game verification.
   remain optional. The old `sonar_resource_names` setting is no longer used.
   Mines, storage, beds, chairs, counters, lights and turrets are recognized by
   native function. Physical buildings with an inventory offer Open inventory,
-  including empty inventories. Use requests the building's native default action. `sonar_buildings_interactable_only` controls only
-  unassigned buildings; signs and invisible markers remain excluded.
+  including empty inventories. Use requests the building's native default action.
+  `sonar_buildings_interactable_only` is retained as a legacy setting; unassigned
+  physical objects now go to Misc with either value. The explorer's Nearby list
+  uses the same eligibility, including resources and Misc. Category changes log
+  classification decisions and FCS ids for later review.
   The first entry counts and names the category, then says where you are:
   the way the camera is facing, the
   town and region around you, and the floor when you are not on the ground one.
@@ -672,7 +688,7 @@ states still need specific in-game verification.
   Very far (500 or more). Each band reads screen left, centre, right. It counts
   each occupied sonar category, in the same order: allies, neutrals, hostiles,
   buildings, navigation structures, environmental objects, interactable objects,
-  resources, containers, trading objects, stationary weapons and pickup items. Animals use
+  resources, containers, trading objects, stationary weapons, pickup items and Misc. Animals use
   their ally, neutral or hostile category too. Discovered settlements follow the
   categories in each sector. Empty bands, categories, columns and your selected
   character are omitted. Each occupied band is named only once. Groups read only
@@ -696,7 +712,7 @@ states still need specific in-game verification.
   can differ.
   Alt+Shift+L opens sonar settings (`key_sonar_settings`) to control this detail.
   Shift+A continues to open behaviour modes; Alt+L opens the sonar list.
-  Up/Down browse twelve sonar categories and settlements, including Resources
+  Up/Down browse thirteen sonar categories and settlements, including Resources
   immediately after Interactable objects; Space or Enter checks
   or unchecks a category, and Backspace closes. Checked categories read the
   number of objects with each name: for example, "1 Small Sack and 1 Table"

@@ -869,6 +869,14 @@ namespace Hud
                         Keys::GameplayOf(code, shift, control, alt);
                     const bool worldVerb = action == Keys::SonarOrder || action == Keys::SonarSteal ||
                         action == Keys::SonarGoTo ||
+                        action == Keys::SonarCategoryNeutrals ||
+                        action == Keys::SonarCategoryHostiles ||
+                        action == Keys::SonarCategoryResources ||
+                        action == Keys::SonarCategoryInteractables ||
+                        action == Keys::SonarCategoryContainers ||
+                        action == Keys::SonarCategoryItems ||
+                        action == Keys::SonarCategoryBuildings ||
+                        action == Keys::SonarCategoryNavigation ||
                         action == Keys::TargetStats ||
                         action == Keys::MarkerMenu ||
                         action == Keys::SonarActions ||

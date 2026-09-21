@@ -12,11 +12,9 @@ class Character;
 // Which of the things Kenshi files as a BUILDING are worth telling a player
 // about.
 //
-// This judgement was the hardest-won part of Phase 2.2 and it now has two
-// callers -- the nearby-object list and the world explorer -- so it lives on
-// its own. Two copies of it would drift, and the drift would be invisible: the
-// list would offer a door the cursor said was not there, or the other way
-// round, and nothing the player can hear would say which of the two was wrong.
+// SonarCategories owns shared eligibility for sonar and exploration. The use
+// predicate here distinguishes functional buildings from physical Misc objects;
+// a false result is no longer grounds to hide the object from navigation.
 namespace World
 {
     // Copied geometry only. A staircase is a building part, not a RootObject

@@ -147,6 +147,7 @@ namespace Config
     unsigned MarkerStaggerMs();
     unsigned SonarRadiusMetres();
     unsigned SonarMaxResults();
+    unsigned SonarMiscMaxResults();
     unsigned SonarUnitsPerMetre();
 
     // Rotation applied to the spoken heading, in degrees. Kenshi's recovered
@@ -156,8 +157,8 @@ namespace Config
     // left/right convention is fixed and must never depend on this setting.
     unsigned SonarNorthOffsetDegrees();
 
-    // Whether unassigned buildings must pass the use/interior/shop filter.
-    // Explicit category assignments and marker exclusions always take priority.
+    // Legacy setting, still parsed for compatibility. Unassigned physical
+    // buildings now go to Misc under either value.
     bool SonarBuildingsInteractableOnly();
 
     // Name fragments that mark a building as an ore deposit, comma separated
@@ -175,6 +176,7 @@ namespace Config
     const std::string& SonarTrading();
     const std::string& SonarStationaryWeapons();
     const std::string& SonarBuildings();
+    const std::string& SonarMisc();
 
     // Buildings the list must never offer, by name fragment or by FCS id,
     // comma separated and matched without case.
@@ -191,6 +193,14 @@ namespace Config
     const std::string& KeySonarSettings();
     const std::string& KeySonarCategoryPrevious();
     const std::string& KeySonarCategoryNext();
+    const std::string& KeySonarCategoryNeutrals();
+    const std::string& KeySonarCategoryHostiles();
+    const std::string& KeySonarCategoryResources();
+    const std::string& KeySonarCategoryInteractables();
+    const std::string& KeySonarCategoryContainers();
+    const std::string& KeySonarCategoryItems();
+    const std::string& KeySonarCategoryBuildings();
+    const std::string& KeySonarCategoryNavigation();
     const std::string& KeySonarItemPrevious();
     const std::string& KeySonarItemNext();
     const std::string& KeySonarAllyPrevious();

@@ -1140,7 +1140,8 @@ namespace
                  RootObject* focused, Character* selected,
                  std::set<RootObject*>& seen,
                  std::vector<Neighbour>& out, bool judgeBuildings,
-                 const SonarCategories::Squad& squad)
+                 const SonarCategories::Squad& squad,
+                 const SonarCategories::CategoryRules& rules)
     {
         // Open doors can disappear from the physical scan while remaining
         // attached to their building. They belong in Nearby, with the same
@@ -1173,17 +1174,13 @@ namespace
             }
             seen.insert(object);
 
-            // The same judgement the sonar applies, for the same reason and
-            // through the same code: on a wooden deck an unjudged scan reads
-            // out the planks, the mats and the invisible sit-here markers.
+            // Share the actual category decision, including resources, ramps,
+            // explicit assignments and physical objects awaiting review in Misc.
             if (judgeBuildings)
             {
                 std::string why;
-                Building* building = dynamic_cast<Building*>(object);
-                const bool door = building != NULL &&
-                    (building->doorStuff() != NULL || building->isDoor());
-                if (!World::IsInteractableBuilding(object, why) ||
-                    (!door && World::IsResource(object)))
+                if (SonarCategories::BuildingCategory(object, rules, why) ==
+                    SonarCategories::FilterCount)
                 {
                     continue;
                 }
@@ -1237,6 +1234,7 @@ namespace
 
         std::set<RootObject*> seen;
         std::vector<Neighbour> neighbours;
+        const SonarCategories::CategoryRules rules = SonarCategories::ReadCategoryRules();
 
         int maximum = initialMaximum;
         for (;;)
@@ -1247,7 +1245,7 @@ namespace
                                             selected);
             if (GrowNearbyQuery(people.size(), maximum)) continue;
             Collect(people, reach, rise, focused, selected, seen, neighbours,
-                    false, squad);
+                    false, squad, rules);
             break;
         }
 
@@ -1263,7 +1261,7 @@ namespace
                                              maximum, selected);
                 if (GrowNearbyQuery(found.size(), maximum)) continue;
                 Collect(found, reach, rise, focused, selected, seen, neighbours,
-                        kinds[i] == BUILDING, squad);
+                        kinds[i] == BUILDING, squad, rules);
                 break;
             }
         }
@@ -1301,7 +1299,7 @@ namespace
                    " units of the cursor.");
         if (neighbours.empty())
         {
-            return std::string();
+            return partialStairs ? L10n::T("explorer.nearby_partial") : std::string();
         }
 
         std::string list;
@@ -1317,7 +1315,8 @@ namespace
             // commas, so a listener can hear where one thing ends.
             list = Bearings::Append(list, one);
         }
-        return L10n::Format("explorer.nearby", list);
+        const std::string text = L10n::Format("explorer.nearby", list);
+        return partialStairs ? Bearings::Append(text, L10n::T("explorer.nearby_partial")) : text;
     }
 
     // What the ray landed on, and nothing else. Empty for ground and for a
@@ -1659,7 +1658,7 @@ namespace
         {
             lektor<RootObject*> objects;
             const bool buildings = kinds[i] == BUILDING;
-            const int limit = buildings ? cap * 10 : cap;
+            const int limit = buildings ? static_cast<int>(SonarCategories::BuildingScanLimit()) : cap;
             ::ou->getObjectsWithinSphere(objects, at, radius, kinds[i], limit, NULL);
             if (objects.size() >= static_cast<size_t>(limit)) partial = true;
             CountViewObjects(objects, false, buildings, camera, selected,

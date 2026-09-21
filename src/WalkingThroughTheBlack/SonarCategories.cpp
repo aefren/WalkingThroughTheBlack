@@ -13,6 +13,7 @@
 #include "World.h"
 
 #include <cctype>
+#include <algorithm>
 
 namespace SonarCategories
 {
@@ -33,6 +34,7 @@ namespace SonarCategories
         case FilterTrading: return "trading";
         case FilterStationaryWeapons: return "stationary weapons";
         case FilterItems:     return "items";
+        case FilterMisc:      return "misc";
         case FilterHostiles:  return "hostiles";
         case FilterNeutrals:  return "neutrals";
         case FilterCount:
@@ -67,6 +69,8 @@ namespace SonarCategories
             return count == 1 ? "sonar.count.stationary_weapon" : "sonar.count.stationary_weapons";
         case FilterItems:
             return count == 1 ? "sonar.count.item" : "sonar.count.items";
+        case FilterMisc:
+            return count == 1 ? "sonar.count.misc_one" : "sonar.count.misc_many";
         case FilterHostiles:
             return count == 1 ? "sonar.count.hostile" : "sonar.count.hostiles";
         case FilterNeutrals:
@@ -92,8 +96,21 @@ namespace SonarCategories
         case FilterTrading: return "sonar.category.trading";
         case FilterStationaryWeapons: return "sonar.category.stationary_weapons";
         case FilterItems: return "sonar.category.items";
+        case FilterMisc: return "sonar.category.misc";
         default: return "sonar.unnamed";
         }
+    }
+
+    unsigned ResultLimit(Filter filter)
+    {
+        return filter == FilterMisc ? Config::SonarMiscMaxResults() : Config::SonarMaxResults();
+    }
+
+    unsigned BuildingScanLimit()
+    {
+        // The engine caps candidates before classification. All building
+        // categories need the same candidate pool, including Misc's larger list.
+        return (std::max)(Config::SonarMaxResults(), Config::SonarMiscMaxResults()) * 10;
     }
 
     bool IsHostile(RootObject* object)
@@ -235,6 +252,7 @@ namespace SonarCategories
         AddCategoryRules(rules, Config::SonarTrading(), FilterTrading);
         AddCategoryRules(rules, Config::SonarStationaryWeapons(), FilterStationaryWeapons);
         AddCategoryRules(rules, Config::SonarBuildings(), FilterBuildings);
+        AddCategoryRules(rules, Config::SonarMisc(), FilterMisc);
         return rules;
     }
 
@@ -250,10 +268,10 @@ namespace SonarCategories
         GameData* data = object->getGameData();
         const std::string name = object->getName();
         const std::string& excluded = Config::SonarExcludedBuildings();
-        if (building->isSign() || World::MatchesList(name, excluded) ||
+        if (World::MatchesList(name, excluded) ||
             (data != NULL && World::MatchesList(data->stringID, excluded)))
         {
-            why = "sign or excluded marker";
+            why = "explicitly excluded marker";
             return FilterCount;
         }
         // Classify doors by capability before names: a leaf can carry its
@@ -276,6 +294,19 @@ namespace SonarCategories
                 why = std::string("assigned to ") + FilterName(match->second);
                 return match->second;
             }
+        }
+        // Keep existing explicit assignments authoritative, even when an
+        // object's current collision/physical flag is off. Only the automatic
+        // fallback requires a physical object.
+        if (!building->isPhysical())
+        {
+            why = "not physically there";
+            return FilterCount;
+        }
+        if (building->isSign())
+        {
+            why = "physical sign pending classification";
+            return FilterMisc;
         }
         if (World::IsResource(building))
         {
@@ -305,16 +336,12 @@ namespace SonarCategories
             default: break;
             }
         }
-        // Unlisted buildings retain their previous eligibility. Switching off
-        // that filter never moves explicitly assigned objects back here.
+        // A physical object without a known use is still a useful landmark.
+        // Keep it reviewable in Misc, independently of the old filtering flag.
         const bool interactable = World::IsInteractableBuilding(object, why);
         if (interactable) return FilterBuildings;
-        if (!Config::SonarBuildingsInteractableOnly())
-        {
-            why = "unfiltered unassigned building";
-            return FilterBuildings;
-        }
-        return FilterCount;
+        why = "physical object pending classification; " + why;
+        return FilterMisc;
     }
 
 }

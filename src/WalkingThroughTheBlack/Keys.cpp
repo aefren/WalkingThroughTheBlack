@@ -325,6 +325,25 @@ namespace Keys
                  "key_sonar_settings", false);
             Bind(g_gameplayBindings, Config::KeySonar(), Sonar,
                  "key_sonar", false);
+            // Exact modified chords belong here rather than in the world map.
+            // Keeping number keys out of IsWorldKey preserves Kenshi's native
+            // unmodified 1-8 character selection.
+            Bind(g_gameplayBindings, Config::KeySonarCategoryNeutrals(), SonarCategoryNeutrals,
+                 "key_sonar_category_neutrals", false);
+            Bind(g_gameplayBindings, Config::KeySonarCategoryHostiles(), SonarCategoryHostiles,
+                 "key_sonar_category_hostiles", false);
+            Bind(g_gameplayBindings, Config::KeySonarCategoryResources(), SonarCategoryResources,
+                 "key_sonar_category_resources", false);
+            Bind(g_gameplayBindings, Config::KeySonarCategoryInteractables(), SonarCategoryInteractables,
+                 "key_sonar_category_interactables", false);
+            Bind(g_gameplayBindings, Config::KeySonarCategoryContainers(), SonarCategoryContainers,
+                 "key_sonar_category_containers", false);
+            Bind(g_gameplayBindings, Config::KeySonarCategoryItems(), SonarCategoryItems,
+                 "key_sonar_category_items", false);
+            Bind(g_gameplayBindings, Config::KeySonarCategoryBuildings(), SonarCategoryBuildings,
+                 "key_sonar_category_buildings", false);
+            Bind(g_gameplayBindings, Config::KeySonarCategoryNavigation(), SonarCategoryNavigation,
+                 "key_sonar_category_navigation", false);
             // The sonar's own two verbs go in the gameplay map rather than the
             // menu one, and that placement is the whole point: Return is
             // already "activate" for the pre-game cursor, and the later
@@ -722,6 +741,14 @@ namespace Keys
         case SonarSettings:   return "sonar settings";
         case SonarCategoryPrevious: return "previous sonar category";
         case SonarCategoryNext: return "next sonar category";
+        case SonarCategoryNeutrals: return "neutral sonar category";
+        case SonarCategoryHostiles: return "hostile sonar category";
+        case SonarCategoryResources: return "resource sonar category";
+        case SonarCategoryInteractables: return "interactable sonar category";
+        case SonarCategoryContainers: return "container sonar category";
+        case SonarCategoryItems: return "pickup item sonar category";
+        case SonarCategoryBuildings: return "building sonar category";
+        case SonarCategoryNavigation: return "navigation sonar category";
         case SonarItemPrevious: return "previous sonar item";
         case SonarItemNext: return "next sonar item";
         case SonarAllyPrevious: return "previous allied character";

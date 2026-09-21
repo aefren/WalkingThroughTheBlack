@@ -111,6 +111,14 @@ namespace
     std::string g_keySonarSettings = "alt+shift+l";
     std::string g_keySonarCategoryPrevious = "home";
     std::string g_keySonarCategoryNext = "end";
+    std::string g_keySonarCategoryNeutrals = "alt+1";
+    std::string g_keySonarCategoryHostiles = "alt+2";
+    std::string g_keySonarCategoryResources = "alt+3";
+    std::string g_keySonarCategoryInteractables = "alt+4";
+    std::string g_keySonarCategoryContainers = "alt+5";
+    std::string g_keySonarCategoryItems = "alt+6";
+    std::string g_keySonarCategoryBuildings = "alt+7";
+    std::string g_keySonarCategoryNavigation = "alt+8";
     std::string g_keySonarItemPrevious = "pageup";
     std::string g_keySonarItemNext = "pagedown";
     std::string g_keySonarAllyPrevious = "shift+leftbracket";
@@ -362,6 +370,8 @@ namespace
 
     unsigned g_sonarRadiusMetres = 100;
     unsigned g_sonarMaxResults = 200;
+    unsigned g_sonarMiscMaxResults = 500;
+    std::string g_sonarMisc;
     // TEN, measured, where this said a hundred for four months.
     //
     // The scale was a guess from the start -- the recovered API documents no
@@ -385,7 +395,7 @@ namespace
     bool g_sonarBuildingsInteractableOnly = true;
     // Verified BUILDING record ids from the installed base data. Native
     // functions classify other variants; display names never supply defaults.
-    std::string g_sonarNavigationStructures = "1092-gamedata.base, 1112-gamedata.base";
+    std::string g_sonarNavigationStructures = "1092-gamedata.base, 1112-gamedata.base, 5431-new_furniture_otto.mod";
     std::string g_sonarEnvironmentalObjects =
         "5355-furniture_otto.mod, 895-gamedata.base, 5353-furniture_otto.mod, "
         "5465-new_furniture_otto.mod, 5351-furniture_otto.mod, 3472-otto.mod, "
@@ -406,7 +416,15 @@ namespace
         "Storm_House_07_InteriorStairs.mesh, Storm_House_08_Interior[Stairs].mesh, "
         "Storm_House_09_Interior_Staircase01.mesh, bravo-stairs.mesh, "
         "AshDome_SpiralStairs_00.mesh, AshDome_SpiralStairs_01.mesh, "
-        "AshDome_SpiralStairs_02.mesh";
+        "AshDome_SpiralStairs_02.mesh, "
+        "moor03-stairs.mesh, moor04-base-stairs.mesh, moor04-basextra-stairs.mesh, "
+        "moor04-upperxtra-stairs.mesh, moor05-stairs.mesh, moor07-stairs.mesh, "
+        "moor08-stairs.mesh, moorhouse01-stairs.mesh, moorhouse01_Int_Staircase.mesh, "
+        "moorstairs.mesh, Storm_House_09_Interior_02 [STAIRCASE-MESH.mesh, "
+        "Storm_House_09_Interior_03_[STAIRCASE_MESH].mesh, "
+        "Outpost01_Non-Concrete_Interior_Level01_STAIRCASE.mesh, "
+        "Outpost01_Non-Concrete_Interior_GroundFloor_STAIRCASE.mesh, "
+        "Vast_FactorySHED_StairsUP.mesh";
     unsigned g_stairOwnerRadiusMetres = 100;
     std::string g_sonarExcludedBuildings = "16851-gamedata.base, 97847-__March 18.mod";
     std::string g_blockedGameplayKeys = "q, w, e, a, s, d, h, c, v, i";
@@ -576,6 +594,8 @@ namespace Config
             ReadNumber(values, "section_panel_percent", 1, 100, g_sectionPanelPercent);
             ReadNumber(values, "sonar_radius_metres", 1, 1000, g_sonarRadiusMetres);
             ReadNumber(values, "sonar_max_results", 1, 1000, g_sonarMaxResults);
+            ReadNumber(values, "sonar_misc_max_results", 1, 500, g_sonarMiscMaxResults);
+            ReadText(values, "sonar_misc", g_sonarMisc);
             ReadNumber(values, "sonar_units_per_metre", 1, 1000,
                        g_sonarUnitsPerMetre);
             ReadNumber(values, "sonar_north_offset_degrees", 0, 359,
@@ -658,6 +678,14 @@ namespace Config
             }
             ReadText(values, "key_sonar_category_previous", g_keySonarCategoryPrevious);
             ReadText(values, "key_sonar_category_next", g_keySonarCategoryNext);
+            ReadText(values, "key_sonar_category_neutrals", g_keySonarCategoryNeutrals);
+            ReadText(values, "key_sonar_category_hostiles", g_keySonarCategoryHostiles);
+            ReadText(values, "key_sonar_category_resources", g_keySonarCategoryResources);
+            ReadText(values, "key_sonar_category_interactables", g_keySonarCategoryInteractables);
+            ReadText(values, "key_sonar_category_containers", g_keySonarCategoryContainers);
+            ReadText(values, "key_sonar_category_items", g_keySonarCategoryItems);
+            ReadText(values, "key_sonar_category_buildings", g_keySonarCategoryBuildings);
+            ReadText(values, "key_sonar_category_navigation", g_keySonarCategoryNavigation);
             ReadText(values, "key_sonar_item_previous", g_keySonarItemPrevious);
             ReadText(values, "key_sonar_item_next", g_keySonarItemNext);
             ReadText(values, "key_sonar_ally_previous", g_keySonarAllyPrevious);
@@ -916,6 +944,8 @@ namespace Config
     unsigned MarkerStaggerMs() { return g_markerStaggerMs; }
     unsigned SonarRadiusMetres()            { return g_sonarRadiusMetres; }
     unsigned SonarMaxResults()              { return g_sonarMaxResults; }
+    unsigned SonarMiscMaxResults()          { return g_sonarMiscMaxResults; }
+    const std::string& SonarMisc()          { return g_sonarMisc; }
     unsigned SonarUnitsPerMetre()           { return g_sonarUnitsPerMetre; }
     unsigned SonarNorthOffsetDegrees()      { return g_sonarNorthOffsetDegrees; }
     bool SonarBuildingsInteractableOnly()
@@ -935,6 +965,14 @@ namespace Config
     const std::string& KeySonar()            { return g_keySonar; }
     const std::string& KeySonarCategoryPrevious() { return g_keySonarCategoryPrevious; }
     const std::string& KeySonarCategoryNext() { return g_keySonarCategoryNext; }
+    const std::string& KeySonarCategoryNeutrals() { return g_keySonarCategoryNeutrals; }
+    const std::string& KeySonarCategoryHostiles() { return g_keySonarCategoryHostiles; }
+    const std::string& KeySonarCategoryResources() { return g_keySonarCategoryResources; }
+    const std::string& KeySonarCategoryInteractables() { return g_keySonarCategoryInteractables; }
+    const std::string& KeySonarCategoryContainers() { return g_keySonarCategoryContainers; }
+    const std::string& KeySonarCategoryItems() { return g_keySonarCategoryItems; }
+    const std::string& KeySonarCategoryBuildings() { return g_keySonarCategoryBuildings; }
+    const std::string& KeySonarCategoryNavigation() { return g_keySonarCategoryNavigation; }
     const std::string& KeySonarItemPrevious() { return g_keySonarItemPrevious; }
     const std::string& KeySonarItemNext() { return g_keySonarItemNext; }
     const std::string& KeySonarAllyPrevious() { return g_keySonarAllyPrevious; }

@@ -10,6 +10,7 @@
 #include "L10n.h"
 #include "Log.h"
 #include "Navigation.h"
+#include "SonarCategories.h"
 #include "Text.h"
 
 #include <cctype>
@@ -88,7 +89,7 @@ namespace World
         at.x = x; at.y = y; at.z = z;
         const Ogre::Vector3 origin = ::au->render->getSceneRelativeOrigin();
         const float ownerRadius = radius + Bearings::Units(Config::StairOwnerRadiusMetres());
-        const int cap = static_cast<int>(Config::SonarMaxResults()) * 10;
+        const int cap = static_cast<int>(SonarCategories::BuildingScanLimit());
         lektor<RootObject*> found;
         ::ou->getObjectsWithinSphere(found, at, ownerRadius, BUILDING, cap, selected);
         if (found.size() >= static_cast<size_t>(cap)) partial = true;
@@ -126,7 +127,13 @@ namespace World
             const bool inventory = audit && (building == inside || building == selectedInside);
             if (inventory) log += building->getName() +
                 (physical == NULL ? "; physical not loaded\n" : "; loaded parts\n");
-            if (physical == NULL) continue; // No forced loading or visibility changes.
+            if (physical == NULL)
+            {
+                // A shell with unavailable interior parts cannot establish
+                // that its surroundings contain no staircases.
+                if (building->hasInterior()) partial = true;
+                continue; // No forced loading or visibility changes.
+            }
             std::set<std::string> placements;
             for (size_t i = 0; i < physical->staticEnts.size(); ++i)
             {

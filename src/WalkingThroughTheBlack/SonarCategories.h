@@ -28,6 +28,7 @@ namespace SonarCategories
         FilterTrading,
         FilterStationaryWeapons,
         FilterItems,
+        FilterMisc,
         FilterCount
     };
 
@@ -38,6 +39,8 @@ namespace SonarCategories
     // Localized checkbox labels; keys also identify persisted detail preferences.
     const char* FilterLabelKey(Filter filter);
     const char* FilterCountKey(Filter filter, unsigned count);
+    unsigned ResultLimit(Filter filter);
+    unsigned BuildingScanLimit();
     CategoryRules ReadCategoryRules();
     Filter BuildingCategory(RootObject* object, const CategoryRules& rules,
                             std::string& why);

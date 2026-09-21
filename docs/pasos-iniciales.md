@@ -1,5 +1,43 @@
 # Pasos iniciales — mod de accesibilidad para Kenshi
 
+**Otros / Misc (22 sep 2026, funcionamiento confirmado).**
+Decimotercera categoría después de Objetos recogibles; edificios físicos sin otra
+clasificación y carteles, hasta 500 resultados con límite independiente.
+«Cerca» comparte categorías e incluye yacimientos; quince modelos adicionales de
+escaleras. Inicio/Fin registra decisiones e IDs FCS para reclasificar los objetos
+que el jugador revise. Las consultas incompletas se anuncian. Se conservan las
+exclusiones explícitas, asignaciones previas, preferencias y cambios de Alt+1–8.
+221 comprobaciones específicas y regresiones de teclas/acciones pasan con frontera
+simulada. Release x64 v100 `/W4 /WX` sin errores/avisos e instalada por dev-install;
+DLL/español verificados y 276 archivos protegidos conservados. Log
+06:55:07–06:55:17: 46 Otros y recorrido real de tiendas, alfombras, estanterías,
+repisas, tanque y carteles; seis Muro Interior se clasifican en navegación. Sin
+recorte, excepciones ni fallos de voz/audio. El jugador confirma y autoriza el
+commit; no valida cada escalera, recorte ni configuración personalizada.
+Detalles y límites: [Otros / Misc](sonar-otros.md).
+
+**Alt+1–8: acceso directo a categorías del sonar (22 sep 2026, funcionamiento confirmado).**
+Alt+1 selecciona Neutrales; Alt+2, Hostiles; Alt+3, Recursos; Alt+4, Objetos
+interactuables; Alt+5, Contenedores; Alt+6, Objetos recogibles; Alt+7,
+Edificios; y Alt+8, Estructuras de navegación (rampas y puertas). Cada acceso
+consulta la categoría aunque esté vacía, borra el objetivo anterior y anuncia
+su recuento localizado (`0 buildings`, `0 hostiles`, etc.) cuando no encuentra
+filas. Re/Av Pág conserva su
+recorrido circular por los elementos de la categoría elegida; Inicio/Fin conserva
+su recorrido por categorías no vacías. Las ocho teclas son configurables. Los
+números 1–8 sin Alt siguen perteneciendo a la selección nativa de personajes y
+no se retiran del mapa global de Kenshi. Pasan 24 comprobaciones predeterminadas
+y 24 personalizadas de teclado, más 171 regresiones por idioma de la acción
+predeterminada. Release x64 v100 `/W4 /WX` compilada sin errores ni avisos e
+instalada mediante dev-install; DLL y español coinciden por SHA-256. DLL:
+`96EFB8B1BD92B9F44DE807BA716B0BEF45F434F6E1D3ED7761E4292A1FF7907E`.
+Log 06:55–07:02 confirma consultas directas con categorías vacías y no vacías:
+`0 hostiles`, `0 resources`, `0 neutrals`, `0 interactable objects`, `0
+containers`, 2 estructuras de navegación, 3 contenedores, 5 objetos recogibles,
+14 hostiles y 16 neutrales. Re/Av Pág recorre después los objetivos y solicita
+item1; Tolk y los controles de audio devuelven éxito. El jugador confirma el
+funcionamiento y autoriza el commit. Sin excepciones ni fallos asociados.
+
 **Colocación: resultado/audio y edificios cercanos (22 sep 2026, funcionamiento confirmado).**
 El log 22:33:59–22:34:14 alterna correctamente `building1`/sonido 14 y
 `building2`/sonido 15, con controles nativos coincidentes, y muestra el resultado
