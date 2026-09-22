@@ -1,5 +1,9 @@
 # Radar de combates
 
+Adaptación por planta y lowpass confirmada por el jugador el 23 sep:
+[comportamiento y validación](radares-plantas-lowpass.md). Alt+C y Alt+F anuncian
+solo su planta y reproducen también los grupos de otras plantas.
+
 ## Correcciones de revisión del 21 sep 2026
 
 La migración del antiguo Alt+F reconoce ahora mayúsculas y los espacios

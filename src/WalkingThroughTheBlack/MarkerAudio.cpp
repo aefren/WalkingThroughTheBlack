@@ -3,6 +3,7 @@
 // Licensed under the GNU General Public License v3.0 or later. See LICENSE.
 #include "MarkerAudio.h"
 #include "MarkerMath.h"
+#include "LowPass.h"
 #include "Paths.h"
 #include "Log.h"
 #include "Text.h"
@@ -12,6 +13,7 @@
 #include <mmsystem.h>
 #include <dsound.h>
 #include <cstring>
+#include <float.h>
 #include <fstream>
 #include <map>
 #include <vector>
@@ -31,8 +33,10 @@ namespace
         bool traced;
         LONG lastPan, lastVolume;
         DWORD lastFrequency;
+        DWORD pulseFrequency;
+        std::vector<char> filtered;
         Voice() : buffer(NULL), tag(0), traced(false), lastPan(0),
-            lastVolume(0), lastFrequency(0) {}
+            lastVolume(0), lastFrequency(0), pulseFrequency(0) {}
     };
     IDirectSound8* g_device = NULL;
     Wave g_waves[MarkerAudio::SoundCount - 1];
@@ -106,14 +110,15 @@ namespace
     bool Fill(Voice& voice)
     {
         const Wave& wave = g_waves[voice.tag - 1];
+        const std::vector<char>& samples = voice.filtered.empty() ? wave.samples : voice.filtered;
         void* first = NULL;
         void* second = NULL;
         DWORD firstBytes = 0, secondBytes = 0;
         if (FAILED(voice.buffer->Lock(0, static_cast<DWORD>(wave.samples.size()),
             &first, &firstBytes, &second, &secondBytes, 0))) return false;
-        std::memcpy(first, &wave.samples[0], firstBytes);
+        std::memcpy(first, &samples[0], firstBytes);
         if (secondBytes != 0)
-            std::memcpy(second, &wave.samples[firstBytes], secondBytes);
+            std::memcpy(second, &samples[firstBytes], secondBytes);
         return SUCCEEDED(voice.buffer->Unlock(first, firstBytes, second, secondBytes));
     }
 
@@ -213,19 +218,43 @@ namespace MarkerAudio
         catch (...) { return false; }
     }
 
-    bool Update(unsigned id, float pan, float pitch, float volume, bool play, Owner owner)
+    static bool UpdateVoice(unsigned id, float pan, float pitch, float volume, bool play,
+                            Owner owner, bool radar, unsigned cutoffHz)
     {
         const std::map<std::pair<MarkerAudio::Owner, unsigned>, Voice>::iterator it = g_voices.find(std::make_pair(owner, id));
         if (it == g_voices.end()) return false;
         Voice& voice = it->second;
+        const Wave& wave = g_waves[voice.tag - 1];
+        const double requestedFrequency = radar ?
+            static_cast<double>(wave.format.nSamplesPerSec) * pitch :
+            static_cast<double>(wave.format.nSamplesPerSec * pitch);
+        if (!_finite(pan) || !_finite(volume) || !_finite(requestedFrequency) ||
+            requestedFrequency < 100.0 || requestedFrequency > 200000.0) return false;
+        const DWORD frequency = radar && !play && voice.pulseFrequency != 0 ?
+            voice.pulseFrequency : static_cast<DWORD>(requestedFrequency);
+        std::vector<char> filtered;
+        double sourceCutoff = 0.0;
+        if (radar && play && cutoffHz != 0)
+        {
+            // Compensate the integer rate actually sent to DirectSound, not
+            // just the requested float pitch. Refilter ORIGINAL samples once
+            // per pulse; never accumulate filtering or share state across voices.
+            sourceCutoff = static_cast<double>(cutoffHz) * wave.format.nSamplesPerSec / frequency;
+            filtered = wave.samples;
+            LowPass::State state;
+            if (!LowPass::ProcessPcm16(&filtered[0], filtered.size(), wave.format.nSamplesPerSec,
+                                      sourceCutoff, state)) return false;
+        }
         DWORD status = 0;
         if (FAILED(voice.buffer->GetStatus(&status))) return false;
-        if ((status & DSBSTATUS_BUFFERLOST) != 0)
+        const bool lost = (status & DSBSTATUS_BUFFERLOST) != 0;
+        if (lost && FAILED(voice.buffer->Restore())) return false;
+        if (radar && play)
         {
-            if (FAILED(voice.buffer->Restore()) || !Fill(voice)) return false;
+            if (FAILED(voice.buffer->Stop())) return false;
+            voice.filtered.swap(filtered);
         }
-        const DWORD frequency = static_cast<DWORD>(
-            g_waves[voice.tag - 1].format.nSamplesPerSec * pitch);
+        if ((lost || (radar && play)) && !Fill(voice)) return false;
         const LONG nativePan = MarkerMath::Balance(pan);
         const LONG nativeVolume = MarkerMath::Attenuation(volume * MarkerMath::PanGain(pan));
         if (FAILED(voice.buffer->SetPan(nativePan)) ||
@@ -236,9 +265,41 @@ namespace MarkerAudio
         {
             if (FAILED(voice.buffer->SetCurrentPosition(0))) return false;
             if (FAILED(voice.buffer->Play(0, 0, 0))) return false;
+            if (radar)
+            {
+                voice.pulseFrequency = frequency;
+                Log::Write("Marker audio: radar owner " + Text::Number(owner) +
+                    "; voice " + Text::Number(id) + "; cutoff_hz " + Text::Number(cutoffHz) +
+                    "; source_cutoff_hz " + Text::Decimal(sourceCutoff, 3) +
+                    "; latched_frequency_hz " + Text::Number(frequency));
+            }
             TraceControls(id, voice, nativePan, frequency, nativeVolume);
         }
         return true;
+    }
+
+    bool Update(unsigned id, float pan, float pitch, float volume, bool play, Owner owner)
+    {
+        return UpdateVoice(id, pan, pitch, volume, play, owner, false, 0);
+    }
+
+    bool UpdateRadar(unsigned id, float pan, float pitch, float volume, bool play, Owner owner, unsigned cutoffHz)
+    {
+        if (owner != Hostiles && owner != Allies && owner != Combat && owner != Fighting && owner != Neutrals) return false;
+        try { return UpdateVoice(id, pan, pitch, volume, play, owner, true, cutoffHz); }
+        catch (...) { return false; }
+    }
+
+    bool UpdateMarker(unsigned id, float pan, float pitch, float volume, bool play, unsigned cutoffHz)
+    {
+        try { return UpdateVoice(id, pan, pitch, volume, play, Favourites, true, cutoffHz); }
+        catch (...) { return false; }
+    }
+
+    bool PlaySelection(unsigned id, float pan, float pitch, float volume, unsigned cutoffHz)
+    {
+        try { return UpdateVoice(id, pan, pitch, volume, true, SonarSelection, true, cutoffHz); }
+        catch (...) { return false; }
     }
 
     void Stop(unsigned id, Owner owner)

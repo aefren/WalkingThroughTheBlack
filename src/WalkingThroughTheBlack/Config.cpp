@@ -208,6 +208,8 @@ namespace
     unsigned g_hostileWatchNearMetres = 50;
     unsigned g_hostileWatchStaggerMs = 500;
     unsigned g_watchScanSeconds = 2;
+    unsigned g_radarOtherFloorLowPassHz = 100;
+    unsigned g_markerSelectionOtherFloorLowPassHz = 500;
     std::string g_keyCombatWatchToggle = "alt+shift+c";
     std::string g_keyCombatWatchScan = "alt+c";
     std::string g_keyCombatFightingScan = "alt+f";
@@ -757,6 +759,9 @@ namespace Config
             ReadNumber(values, "watch_max_spoken", 1, 20, g_watchMaxSpoken);
             ReadText(values, "key_hostile_watch_toggle", g_keyHostileWatchToggle);
             ReadText(values, "key_hostile_watch_scan", g_keyHostileWatchScan);
+            ReadNumber(values, "radar_other_floor_lowpass_hz", 20, 20000, g_radarOtherFloorLowPassHz);
+            ReadNumber(values, "marker_selection_other_floor_lowpass_hz", 20, 20000,
+                g_markerSelectionOtherFloorLowPassHz);
             ReadText(values, "key_combat_watch_toggle", g_keyCombatWatchToggle);
             ReadText(values, "key_combat_watch_scan", g_keyCombatWatchScan);
             ReadText(values, "key_combat_fighting_scan", g_keyCombatFightingScan);
@@ -1062,6 +1067,8 @@ namespace Config
     unsigned AllyWatchStaggerMs() { return g_allyWatchStaggerMs; }
     unsigned AllyWatchScanSeconds() { return g_allyWatchScanSeconds; }
     unsigned HostileWatchRadiusMetres() { return g_hostileWatchRadiusMetres; }
+    unsigned RadarOtherFloorLowPassHz() { return g_radarOtherFloorLowPassHz; }
+    unsigned MarkerSelectionOtherFloorLowPassHz() { return g_markerSelectionOtherFloorLowPassHz; }
     unsigned HostileWatchGroupMetres() { return g_hostileWatchGroupMetres; }
     unsigned HostileWatchNearMetres() { return g_hostileWatchNearMetres; }
     unsigned HostileWatchStaggerMs() { return g_hostileWatchStaggerMs; }

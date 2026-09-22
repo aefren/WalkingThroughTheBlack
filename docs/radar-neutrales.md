@@ -1,5 +1,10 @@
 # Radar de unidades neutrales
 
+Ampliación del 23 sep 2026, confirmada por el jugador con NVDA: separa grupos por planta nativa,
+anuncia solo los neutrales de la planta del observador y filtra los de otras
+plantas a 100 Hz con pitch compensado. Detalles y comprobaciones en
+[radares por planta](radares-plantas-lowpass.md).
+
 Implementación del 13 de septiembre de 2026. Funcionamiento confirmado por el jugador con NVDA; commit autorizado.
 
 ## Uso

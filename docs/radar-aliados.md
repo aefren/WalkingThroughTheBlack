@@ -1,5 +1,10 @@
 # Radar de personajes aliados
 
+Adaptación por planta y lowpass confirmada por el jugador el 23 sep:
+[comportamiento y validación](radares-plantas-lowpass.md). Alt+A anuncia solo su
+planta y reproduce también los grupos de otras plantas. La confirmación
+histórica siguiente corresponde al comportamiento anterior.
+
 Implementado el 22 de septiembre de 2026. Funcionamiento confirmado por el
 jugador en Kenshi con NVDA; commit autorizado. La confirmación no documenta cada
 escenario por separado y el log de la sesión aún no se ha revisado.

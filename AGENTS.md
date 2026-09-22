@@ -1,5 +1,71 @@
 # AGENTS.md
 
+**[ / ] a 500 Hz; Focus/radares a 100 Hz (23 sep 2026, funcionamiento confirmado).**
+El jugador confirma que la corrección Focus se oye mucho mejor. El item1 al
+pulsar `[ / ]` filtra ahora otras plantas a 500 Hz, con clave independiente
+`marker_selection_other_floor_lowpass_hz`; misma planta conserva PCM original
+y Re/Av Pág no filtra. Focus1–7 y Alt+W/A/F/C/U mantienen 100 Hz. Pasan 192
+comprobaciones DSP/audio, 27 de selección/Focus y 220 de plantas con fronteras
+simuladas. Jugador confirma funcionamiento con NVDA y autoriza commit. Log
+01:43:27–01:47:06: 1.004 pulsos Focus/neutrales/bajas con planta y corte 0/100
+coherentes; item1 de Camarero/Cama a 500 Hz y otras selecciones sin filtro.
+Sin excepciones ni fallos de voz/audio. Sin pulsos de hostiles, aliados o
+peleando en esa sesión; no valida cada escenario por separado.
+Release x64 v100 `/W4 /WX` sin errores/avisos e instalada por dev-install;
+configuración instalada sin anulaciones, DLL/español verificados y 188 archivos
+protegidos conservados. DLL SHA-256
+`352DA1CBB917A01C0B9D94C1D5668FA08A53B659851CB43A984393A8FFA9722C`.
+Detalles: docs/radares-plantas-lowpass.md.
+
+**Markers: lowpass en Focus, selección original (23 sep 2026, pendiente NVDA).**
+El jugador confirma que 100 Hz se distingue y pide mantenerlo. Aclara que los
+markers son sus Focus asignados. Tick filtra Focus1–7 de otras plantas a 100 Hz,
+con pitch fijado por pulso y pan/volumen vivos. `[ / ]` recupera item1 original
+sin filtro; Sonar.cpp vuelve a su comportamiento previo. Radares a 100 Hz.
+Pasan 220 comprobaciones de plantas, 189 DSP/audio, 27 de selección/Tick y 48
+regresiones de audio, con fronteras simuladas. La corrección Focus no queda
+validada por la confirmación anterior del corte. Sin commit.
+Release x64 v100 `/W4 /WX` sin errores/avisos e instalada por dev-install;
+188 archivos protegidos conservados. DLL compilada/instalada SHA-256
+`4D8120899FCF725596149716DEBB0FB51327BE4ED885864DEA0BC37DF33C748A`.
+Detalles: docs/radares-plantas-lowpass.md.
+
+**Prueba de lowpass a 100 Hz (23 sep 2026, pendiente NVDA).**
+A petición del jugador se reduce el corte predeterminado de 1000 a 100 Hz para
+Alt+W/A/F/C/U y el pulso de `[ / ]`. Misma planta conserva PCM original y pitch
+compensado; Focus periódicos sin cambios. CFG instalado sin anulación explícita.
+220 comprobaciones de plantas con el nuevo valor pasan; 101 de DSP/audio pasan.
+Medición con WAV instalados: neutrales -14,66 dB y bajas -5,99 dB de energía RMS
+frente a los originales con pitches de la sesión; no sustituye prueba auditiva.
+Release x64 v100 `/W4 /WX` sin errores/avisos e instalada por dev-install;
+188 archivos protegidos conservados. DLL compilada/instalada SHA-256
+`58E5B665E32EEC51F5CFA44D67F9D6DC693456D136BDD304F5544C5C8DEA961E`.
+Sin commit. Detalles: docs/radares-plantas-lowpass.md.
+
+**Lowpass de neutrales y markers (23 sep 2026, pendiente NVDA).**
+Alt+U incorpora grupos por planta nativa, anuncios solo de la planta del
+observador y lowpass de 1000 Hz en otras plantas, con pitch fijado por pulso.
+`[ / ]` filtra el item1 de otras plantas conservando su lectura identificativa.
+Re/Av Pág restaura PCM original; Focus periódicos y construcción sin cambios.
+Pasan 220 comprobaciones de plantas, 101 DSP/audio, 13 de selección y las
+49.246 regresiones de radares más 48 de audio con fronteras simuladas.
+Release x64 v100 `/W4 /WX` sin errores/avisos e instalada por dev-install;
+DLL/español verificados y 191 archivos protegidos conservados. DLL SHA-256
+`B948269FC3C6BFC197F11E7601DEB5AC47E05B268DCB6DC5CDB2E6D523FFC96D`.
+Sin commit. Detalles: docs/radares-plantas-lowpass.md.
+
+**Radares por planta y lowpass (22 sep 2026, primera implementación, pendiente NVDA).**
+Alt+W/A/F/C separan grupos por getFloor nativo y anuncian solo la planta del
+observador. Otras plantas usan lowpass de 1000 Hz configurable, compensado por
+la frecuencia real de DirectSound. Pitch/filtro se fijan por pulso; pan/volumen
+siguen vivos. Subdivisión de grupos cacheados conserva turnos/cadencia. Markers,
+neutrales y selección sin cambios. Pasan 176 comprobaciones de plantas, 89 de
+DSP/audio, 49.246 regresiones de radares y 48 de selección con fronteras
+simuladas. Release x64 v100 `/W4 /WX` sin errores/avisos, instalada mediante
+dev-install; DLL/español verificados y 191 archivos protegidos conservados.
+DLL SHA-256 `740A3A9FAD8A737513F72CFCC5915B665CE2D953B379457497B02044058C0D6D`.
+Sin commit. Detalles: docs/radares-plantas-lowpass.md.
+
 **Otros / Misc y cobertura del sonar (22 sep 2026, funcionamiento confirmado).**
 Nueva decimotercera categoría tras Objetos recogibles: edificios físicos sin otra
 clasificación y carteles; hasta 500 resultados con límite independiente. Conserva

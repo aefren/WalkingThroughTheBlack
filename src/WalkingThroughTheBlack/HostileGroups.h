@@ -14,7 +14,9 @@ namespace HostileGroups
     struct Point
     {
         double x, z;
-        Point(double px, double pz) : x(px), z(pz) {}
+        int floor;
+        // Existing callers without a floor retain the horizontal-only cover.
+        Point(double px, double pz, int pfloor = 0) : x(px), z(pz), floor(pfloor) {}
     };
     struct Group
     {
@@ -33,7 +35,7 @@ namespace HostileGroups
             {
                 const double dx = points[i].x - points[j].x;
                 const double dz = points[i].z - points[j].z;
-                if (dx * dx + dz * dz <= radius * radius)
+                if (points[i].floor == points[j].floor && dx * dx + dz * dz <= radius * radius)
                 {
                     neighbours[i].push_back(j);
                     ++remaining[i];

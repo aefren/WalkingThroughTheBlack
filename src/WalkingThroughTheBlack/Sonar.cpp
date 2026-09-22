@@ -644,7 +644,7 @@ namespace
 
     // One immediate cue per world-list key press, independent of repeating
     // favourites/radars. No game pointer or pending playback survives this call.
-    void PlaySelection(const Entry& entry)
+    void PlaySelection(const Entry& entry, bool marker = false)
     {
         try
         {
@@ -654,6 +654,7 @@ namespace
             if (!Navigation::ReadView(selected, view)) return;
             if (!view.facingKnown || !_finite(view.facingX) || !_finite(view.facingZ)) return;
             float x = entry.x, z = entry.z;
+            unsigned cutoff = 0;
             if (!entry.staircase)
             {
                 RootObject* target = TargetOf(entry);
@@ -661,6 +662,8 @@ namespace
                 const Ogre::Vector3 at = target->getPosition();
                 x = at.x;
                 z = at.z;
+                if (marker && target->getFloor() != view.floor)
+                    cutoff = Config::MarkerSelectionOtherFloorLowPassHz();
             }
             const float units = static_cast<float>(Config::SonarUnitsPerMetre());
             x = (x - view.x) / units;
@@ -674,7 +677,7 @@ namespace
                 Config::MarkerPitchDistanceMetres(), Config::MarkerFadeMetres(), Config::MarkerNearMetres(),
                 Config::MarkerNearMs(), Config::MarkerFarMs());
             if (!MarkerAudio::Prepare(1, MarkerAudio::Item1, MarkerAudio::SonarSelection) ||
-                !MarkerAudio::Update(1, mix.pan, mix.pitch, mix.volume, true, MarkerAudio::SonarSelection))
+                !MarkerAudio::PlaySelection(1, mix.pan, mix.pitch, mix.volume, cutoff))
             {
                 MarkerAudio::Remove(1, MarkerAudio::SonarSelection);
                 Log::Write("Sonar selection: item1 audio unavailable.");
@@ -682,7 +685,7 @@ namespace
             }
             Log::Write("Sonar selection: item1; " + entry.name + "; metres " + Text::Decimal(distance, 3) +
                 "; pan " + Text::Decimal(mix.pan, 3) + "; pitch " + Text::Decimal(mix.pitch, 3) +
-                "; volume " + Text::Decimal(mix.volume, 3));
+                "; volume " + Text::Decimal(mix.volume, 3) + "; cutoff_hz " + Text::Number(cutoff));
         }
         catch (...) { Log::Write("Sonar selection: audio failed."); }
     }
@@ -1146,7 +1149,7 @@ namespace Sonar
             Entry entry;
             entry.handle = target;
             entry.name = name;
-            PlaySelection(entry);
+            PlaySelection(entry, true);
         }
         catch (...) { Log::Write("Sonar selection: explicit target audio failed."); }
     }

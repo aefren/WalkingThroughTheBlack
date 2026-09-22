@@ -3,6 +3,7 @@
 // Licensed under the GNU General Public License v3.0 or later. See LICENSE.
 #include "AllyWatcher.h"
 #include "HostileGroups.h"
+#include "RadarFloors.h"
 #include "Game.h"
 #include "Bearings.h"
 #include "Config.h"
@@ -34,6 +35,7 @@ namespace
         hand handle;
         std::string id, base, name;
         float x, z, distance;
+        int floor;
     };
     struct Group
     {
@@ -42,7 +44,8 @@ namespace
         unsigned voice, sound;
         DWORD ready;
         bool pending;
-        Group() : voice(0), sound(0), ready(0), pending(true) {}
+        int floor;
+        Group() : voice(0), sound(0), ready(0), pending(true), floor(0) {}
     };
     std::vector<Group> g_groups;
     std::string g_observer;
@@ -159,13 +162,14 @@ namespace
                 if (!seen.insert(target.id).second) continue;
                 target.name = character->getName();
                 if (target.name.empty()) target.name = L10n::T("sonar.unnamed");
-                ++names[target.name];
+                target.floor = character->getFloor();
+                if (target.floor == view.floor) ++names[target.name];
                 targets.push_back(target);
             }
             std::sort(targets.begin(), targets.end(), ByDistance());
             std::vector<HostileGroups::Point> points;
             for (size_t i = 0; i < targets.size(); ++i)
-                points.push_back(HostileGroups::Point(targets[i].x, targets[i].z));
+                points.push_back(HostileGroups::Point(targets[i].x, targets[i].z, targets[i].floor));
             const std::vector<HostileGroups::Group> cover = HostileGroups::Cover(points, Config::AllyWatchGroupMetres());
             std::vector<Group> next;
             std::vector<bool> retained(g_groups.size(), false);
@@ -173,6 +177,7 @@ namespace
             {
                 Group group;
                 group.centre = targets[cover[i].centre].id;
+                group.floor = targets[cover[i].centre].floor;
                 group.ready = g_scanAt;
                 for (size_t j = 0; j < cover[i].members.size(); ++j)
                     group.members.push_back(targets[cover[i].members[j]]);
@@ -205,7 +210,9 @@ namespace
                 std::string members;
                 for (size_t j = 0; j < g_groups[i].members.size(); ++j)
                     members += " " + g_groups[i].members[j].id;
-                Log::Write("Ally radar: group centre " + g_groups[i].centre + "; members" + members);
+                Log::Write("Ally radar: group centre " + g_groups[i].centre +
+                    "; floor " + Text::Signed(g_groups[i].floor) +
+                    "; observer_floor " + Text::Signed(view.floor) + "; members" + members);
             }
             if (spoken)
             {
@@ -244,6 +251,15 @@ namespace
         { MarkerAudio::StopAll(MarkerAudio::Allies); return; }
         float rightX = 0, rightZ = 0;
         Bearings::CameraRight(view.facingX, view.facingZ, rightX, rightZ);
+        for (size_t i = 0; i < g_groups.size(); ++i)
+            for (size_t j = 0; j < g_groups[i].members.size(); ++j)
+            {
+                Target& target = g_groups[i].members[j];
+                Character* character = Resolve(target, squad);
+                if (character != NULL) target.floor = character->getFloor();
+            }
+        if (RadarFloors::SplitChanged(g_groups, g_nextVoice, MarkerAudio::Allies))
+            Log::Write("Ally radar: regrouped cached targets after floor change.");
         const DWORD now = GetTickCount();
         size_t next = g_groups.size();
         DWORD longest = 0;
@@ -275,7 +291,8 @@ namespace
                 x * view.facingX + z * view.facingZ, Config::MarkerPanningStrength(), Config::MarkerPitchScale(),
                 Config::MarkerPitchDistanceMetres(), Config::MarkerFadeMetres(), Config::MarkerNearMetres(),
                 Config::MarkerNearMs(), Config::MarkerFarMs());
-            if (group.sound != 0 && !MarkerAudio::Update(group.voice, mix.pan, mix.pitch, mix.volume, false, MarkerAudio::Allies))
+            if (group.sound != 0 && !MarkerAudio::UpdateRadar(group.voice, mix.pan, mix.pitch, mix.volume, false,
+                MarkerAudio::Allies, group.floor == view.floor ? 0 : Config::RadarOtherFloorLowPassHz()))
             { AudioFailed(); return; }
             const DWORD waited = now - group.ready;
             if (group.pending && (next == g_groups.size() || waited > longest ||
@@ -288,7 +305,8 @@ namespace
         if (next == g_groups.size() || (g_started && now - g_lastStarted < Config::AllyWatchStaggerMs())) return;
         Group& group = g_groups[next];
         if (!MarkerAudio::Prepare(group.voice, soundNext, MarkerAudio::Allies) ||
-            !MarkerAudio::Update(group.voice, mixNext.pan, mixNext.pitch, mixNext.volume, true, MarkerAudio::Allies))
+            !MarkerAudio::UpdateRadar(group.voice, mixNext.pan, mixNext.pitch, mixNext.volume, true,
+                MarkerAudio::Allies, group.floor == view.floor ? 0 : Config::RadarOtherFloorLowPassHz()))
         { AudioFailed(); return; }
         group.sound = soundNext;
         group.pending = false;
@@ -298,7 +316,9 @@ namespace
             "; ally1; metres " +
             Text::Decimal(nearestNext, 3) + "; pan " + Text::Decimal(mixNext.pan, 3) +
             "; pitch " + Text::Decimal(mixNext.pitch, 3) + "; volume " + Text::Decimal(mixNext.volume, 3) +
-            "; waited_ms " + Text::Number(longest));
+            "; waited_ms " + Text::Number(longest) +
+            "; floor " + Text::Signed(group.floor) + "; observer_floor " + Text::Signed(view.floor) +
+            "; cutoff_hz " + Text::Number(group.floor == view.floor ? 0 : Config::RadarOtherFloorLowPassHz()));
     }
 }
 namespace AllyWatcher

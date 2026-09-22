@@ -350,6 +350,8 @@ namespace Config
     unsigned AllyWatchStaggerMs();
     unsigned AllyWatchScanSeconds();
     unsigned HostileWatchRadiusMetres();
+    unsigned RadarOtherFloorLowPassHz();
+    unsigned MarkerSelectionOtherFloorLowPassHz();
     unsigned HostileWatchGroupMetres();
     unsigned HostileWatchNearMetres();
     unsigned HostileWatchStaggerMs();

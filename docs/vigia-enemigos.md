@@ -1,5 +1,9 @@
 # Vigía de enemigos por círculos
 
+Adaptación por planta y lowpass confirmada por el jugador el 23 sep:
+[comportamiento y validación](radares-plantas-lowpass.md). Los anuncios se
+limitan ahora a la planta del observador; el audio cubre también otras plantas.
+
 Implementado el 10 de septiembre de 2026. Compilado con v100, Release x64,
 `/W4 /WX`, sin errores ni avisos. **Funcionamiento confirmado por el jugador con NVDA en Kenshi; commit autorizado tras revisar el log.** No añade dependencias.
 

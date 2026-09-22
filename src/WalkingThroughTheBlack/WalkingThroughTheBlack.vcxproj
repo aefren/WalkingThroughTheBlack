@@ -167,6 +167,7 @@
     <ClCompile Include="Log.cpp" />
     <ClCompile Include="Loot.cpp" />
     <ClCompile Include="InventoryAccess.cpp" />
+    <ClCompile Include="LowPass.cpp" />
     <ClCompile Include="MarkerAudio.cpp" />
     <ClCompile Include="Markers.cpp" />
     <ClCompile Include="MarkerStore.cpp" />
@@ -234,6 +235,7 @@
     <ClInclude Include="Loot.h" />
     <ClInclude Include="LootReceipt.h" />
     <ClInclude Include="InventoryAccess.h" />
+    <ClInclude Include="LowPass.h" />
     <ClInclude Include="MarkerAudio.h" />
     <ClInclude Include="Markers.h" />
     <ClInclude Include="MarkerStore.h" />
@@ -270,6 +272,7 @@
     <ClInclude Include="NeutralWatcher.h" />
     <ClInclude Include="AllyWatcher.h" />
     <ClInclude Include="HostileGroups.h" />
+    <ClInclude Include="RadarFloors.h" />
     <ClInclude Include="Environment.h" />
     <ClInclude Include="Widgets.h" />
     <ClInclude Include="World.h" />

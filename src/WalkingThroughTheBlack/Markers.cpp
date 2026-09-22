@@ -453,8 +453,8 @@ namespace Markers
             }
             RefreshNavigationOrder();
             Bearings::View view;
-            Navigation::ReadView(selected, view);
-            if (!view.facingKnown || !_finite(view.facingX) || !_finite(view.facingZ))
+            if (!Navigation::ReadView(selected, view) ||
+                !view.facingKnown || !_finite(view.facingX) || !_finite(view.facingZ))
             {
                 SuspendAudio();
                 return;
@@ -472,6 +472,7 @@ namespace Markers
             DWORD longestWait = 0;
             MarkerMath::Mix nextMix = {};
             float nextDistance = 0, nextLateral = 0, nextForward = 0;
+            int nextFloor = view.floor;
             for (size_t i = 0; i < g_markers.size(); ++i)
             {
                 Marker& marker = g_markers[i];
@@ -503,8 +504,10 @@ namespace Markers
                 if (mix.volume == 0.0f)
                 { MarkerAudio::Stop(marker.voice); marker.pending = true; marker.waiting = false; continue; }
                 if (marker.failed) continue;
+                const int floor = object->getFloor();
                 if (!MarkerAudio::Prepare(marker.voice, marker.record.tag) ||
-                    !MarkerAudio::Update(marker.voice, mix.pan, mix.pitch, mix.volume, false))
+                    !MarkerAudio::UpdateMarker(marker.voice, mix.pan, mix.pitch, mix.volume, false,
+                        floor == view.floor ? 0 : Config::RadarOtherFloorLowPassHz()))
                 {
                     AudioFailed(marker);
                     continue;
@@ -529,13 +532,15 @@ namespace Markers
                     nextDistance = distance;
                     nextLateral = lateral;
                     nextForward = forward;
+                    nextFloor = floor;
                 }
             }
 
             if (next == g_markers.size() ||
                 (g_hasStarted && now - g_lastStarted < Config::MarkerStaggerMs())) return;
             Marker& marker = g_markers[next];
-            if (!MarkerAudio::Update(marker.voice, nextMix.pan, nextMix.pitch, nextMix.volume, true))
+            if (!MarkerAudio::UpdateMarker(marker.voice, nextMix.pan, nextMix.pitch, nextMix.volume, true,
+                nextFloor == view.floor ? 0 : Config::RadarOtherFloorLowPassHz()))
             { AudioFailed(marker); return; }
             // Count from successful playback, not from the start of a frame
             // that may have spent time resolving targets or writing the log.
@@ -551,7 +556,9 @@ namespace Markers
                 ", lateral " + Text::Decimal(nextLateral, 3) + ", forward " + Text::Decimal(nextForward, 3) +
                 ", pitch " + Text::Decimal(nextMix.pitch, 3) + ", volume " + Text::Decimal(nextMix.volume, 3) +
                 ", interval " + Text::Number(nextMix.interval) +
-                ", waited_ms " + Text::Number(marker.last - marker.readySince) + ", gap_ms " + Text::Number(gap));
+                ", waited_ms " + Text::Number(marker.last - marker.readySince) + ", gap_ms " + Text::Number(gap) +
+                ", floor " + Text::Signed(nextFloor) + ", observer_floor " + Text::Signed(view.floor) +
+                ", cutoff_hz " + Text::Number(nextFloor == view.floor ? 0 : Config::RadarOtherFloorLowPassHz()));
         }
         catch (...) { SuspendAudio(); Log::Write("Markers: audio frame failed; stopped sounds."); }
     }
