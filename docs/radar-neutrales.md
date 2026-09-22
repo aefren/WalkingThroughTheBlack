@@ -66,7 +66,7 @@ vez; Alt+U permite reintentar.
 | `key_neutral_watch_scan` | `alt+u` | Tecla configurable |
 | `key_neutral_watch_toggle` | `alt+shift+u` | Tecla configurable |
 | `neutral_watch_radius_metres` | 100 | 1..1000 m |
-| `neutral_watch_group_metres` | 25 | 1..1000 m |
+| `neutral_watch_group_metres` | 40 | 1..1000 m |
 | `neutral_watch_scan_seconds` | 2 | 1..60 s |
 | `neutral_watch_stagger_ms` | 500 | 1..10000 ms |
 

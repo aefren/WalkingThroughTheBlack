@@ -1,5 +1,14 @@
 # AGENTS.md
 
+**Radio de agrupación de radares a 40 m (23 sep 2026, commit autorizado).**
+Hostiles, bajas/combates y neutrales pasan de 25 a 40 metros de radio por grupo;
+Alt+A conserva 25 metros. Código, CFG y documentación coinciden. Las 278
+comprobaciones de radares/plantas y 49.246 regresiones por idioma pasan con
+fronteras simuladas. Release x64 v100 `/W4 /WX` sin errores/avisos e instalada.
+Log 03:37:49–03:40:28 declara radio 40 en cada barrido W/C/F/U y 25 en A, sin
+excepciones ni fallos de audio/voz. No hubo varios objetivos simultáneos de una
+misma categoría para validar auditivamente la nueva cobertura. Commit autorizado.
+
 **Sonar vinculado a la cámara (23 sep 2026, funcionamiento confirmado).**
 Sonar, Alt+A/C/F/U/W y marcadores usan centro absoluto, orientación y planta
 de cámara mediante Listener. Selección simple conserva la escucha; doble número

@@ -204,7 +204,7 @@ namespace
     std::string g_keyHostileWatchToggle = "alt+shift+w";
     std::string g_keyHostileWatchScan = "alt+w";
     unsigned g_hostileWatchRadiusMetres = 100;
-    unsigned g_hostileWatchGroupMetres = 25;
+    unsigned g_hostileWatchGroupMetres = 40;
     unsigned g_hostileWatchNearMetres = 50;
     unsigned g_hostileWatchStaggerMs = 500;
     unsigned g_watchScanSeconds = 2;
@@ -216,7 +216,7 @@ namespace
     std::string g_keyCombatFightingToggle = "alt+shift+f";
     std::string g_keyCombatFeedbackToggle = "alt+x";
     unsigned g_combatWatchRadiusMetres = 100;
-    unsigned g_combatWatchGroupMetres = 25;
+    unsigned g_combatWatchGroupMetres = 40;
     unsigned g_combatWatchNearMetres = 200;
     unsigned g_combatWatchNearMs = 1000;
     unsigned g_combatWatchFarMs = 2000;
@@ -225,7 +225,7 @@ namespace
     std::string g_keyNeutralWatchToggle = "alt+shift+u";
     std::string g_keyNeutralWatchScan = "alt+u";
     unsigned g_neutralWatchRadiusMetres = 100;
-    unsigned g_neutralWatchGroupMetres = 25;
+    unsigned g_neutralWatchGroupMetres = 40;
     unsigned g_neutralWatchStaggerMs = 500;
     unsigned g_neutralWatchScanSeconds = 2;
     std::string g_keyAllyWatchToggle = "alt+shift+a";

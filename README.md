@@ -167,7 +167,7 @@ Enemy alerts are available in the world with **Alt+Shift+W** to toggle automatic
 watching and **Alt+W** to scan immediately and hear totals per native enemy name.
 The toggle starts off and is remembered in `hostile-watch.cfg` inside the mod.
 Every two real seconds, by default, enemies within 100 metres of the camera
-centre are grouped by greedy coverage with **25-metre-radius circles**.
+centre are grouped by greedy coverage with **40-metre-radius circles**.
 Each group plays one sound from its nearest live enemy: Alert 3 at 50 metres
 or less, Alert 2 farther away, with the same camera-relative panning, pitch and
 volume as favourites. Each enemy belongs to one group; lone enemies also sound.
@@ -188,7 +188,7 @@ dead and unconscious units are excluded. Becoming hostile or joining your
 roster removes a unit from the neutral radar during playback.
 
 Defaults match the enemy watcher: 100 metres around the camera centre,
-25-metre group radius, scans every 2 real seconds and sound starts at least
+40-metre group radius, scans every 2 real seconds and sound starts at least
 500 ms apart. Groups use **unit1.wav**, from their nearest valid member, with
 the same panning, pitch and volume controls as favourites. Audio is independent
 of enemies, combat and favourites. Menus and loading suspend the radar;
@@ -209,7 +209,7 @@ states count once, with death, dying and unconsciousness in that order.
 Casualties already present when loading a save are included when detected by
 Kenshi.
 
-Defaults: 100 metres from the camera centre, 25-metre-radius groups, scans every two real seconds and
+Defaults: 100 metres from the camera centre, 40-metre-radius groups, scans every two real seconds and
 sound starts at least 500 ms apart within each radar. Both radars can start a
 sound simultaneously. Casualty groups use **dead1.wav** and fighting
 groups use **combat1.wav**, positioned at their nearest qualifying member, with
