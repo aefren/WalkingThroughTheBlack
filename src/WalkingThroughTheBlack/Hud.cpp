@@ -10,6 +10,7 @@
 #include "JobsAccess.h"
 #include "Cursor.h"
 #include "Camera.h"
+#include "Listener.h"
 #include "Config.h"
 #include "Explorer.h"
 #include "RegionMap.h"
@@ -601,6 +602,7 @@ namespace Hud
         {
             if (::key == NULL || ::key->keyboard == NULL)
             {
+                Listener::Tick(false);
                 RegionMenu::Tick(false);
                 JobsAccess::Tick(mainbar, false);
                 Sonar::Tick(false);
@@ -654,6 +656,9 @@ namespace Hud
                     SpeakStatus(mainbar);
                 }
             }
+
+            // Queue tracking feedback after the selected character's status.
+            Listener::Tick(canExplore);
 
             // Not on the first visible frame, which is what this used to do and
             // why the dump came back with "Money c.0" and "Day: 1, 00:00" and

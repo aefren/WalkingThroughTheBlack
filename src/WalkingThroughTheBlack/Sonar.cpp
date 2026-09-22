@@ -20,6 +20,7 @@
 #include "MarkerMath.h"
 #include "Modal.h"
 #include "Navigation.h"
+#include "Listener.h"
 #include "Ring.h"
 #include "Speech.h"
 #include "TargetInfo.h"
@@ -42,8 +43,7 @@ namespace
     using Bearings::Append;
     using namespace SonarCategories;
 
-    // Everything a row is measured against: where the selected character
-    // stands, which way the camera faces and which floor the character is on. The
+    // Everything a row is measured against: the camera centre, heading and floor. The
     // shape of it belongs to Bearings, because the explorer measures from the
     // same place in the same words.
     //
@@ -146,7 +146,7 @@ namespace
     bool g_liveActions = false;
     Entry g_liveEntry;
     size_t g_liveIndex = 0;
-    hand g_liveObserver;
+    std::string g_liveObserver;
 
     // Spoken cursor over the held-right native menu. ContextAccess owns its
     // lifetime and revalidates the visible rows; Sonar retains only snapshots.
@@ -188,10 +188,10 @@ namespace
         }
     }
 
-    // Where the player is, which is the other half of this list and the half
+    // Where the camera is, which is the other half of this list and the half
     // that has to be said first: every clock position in it is relative to the
     // heading, and a player who cannot see has no other way to learn it.
-    std::string Where(Character* selected, const Viewpoint& from,
+    std::string Where(const Viewpoint& from,
                       const Ogre::Vector3& origin)
     {
         // A heading the mod could not read is said as missing, never guessed.
@@ -202,8 +202,11 @@ namespace
             ? L10n::Format("sonar.facing", L10n::T(Bearings::Compass(from)))
             : L10n::T("sonar.facing_unknown");
 
-        TownBase* town = selected->getCurrentTownLocation();
-        if (town != NULL)
+        TownBase* town = ::shou != NULL && ::shou->townList != NULL
+            ? ::shou->townList->getNearestWithinItsRadius(origin, false) : NULL;
+        if (town != NULL && town != ::shou->townList->getNullTown() &&
+            town->withinBordersRange(origin,
+                static_cast<float>(Config::ExplorerTownBordersPercent()) / 100.0f))
         {
             // getKnownName, not getName: the game keeps a place nameless until
             // the player has discovered it, and the mod does not leak what the
@@ -302,24 +305,20 @@ namespace
         location.clear();
         if (partial != NULL) *partial = false;
 
-        const Ogre::Vector3 origin = selected->getPosition();
         Viewpoint from;
-        Navigation::ReadView(selected, from);
+        if (!Listener::Read(from)) throw 0;
+        const Ogre::Vector3 origin(from.x, from.y, from.z);
+        Character* excluded = Listener::Follows(selected) ? selected : NULL;
 
-        if (describe) location = Where(selected, from, origin);
+        if (describe) location = Where(from, origin);
 
-        // The character's own collision radius, which is the one length in
-        // this scan whose real size is known: a person is roughly half a metre
-        // across. sonar_units_per_metre is a reverse-engineered convention and
-        // has never been checked against anything, so every distance the mod
-        // speaks rests on it, and this is the cheapest anchor available.
-        if (audit) Log::Write("Sonar: measuring from " +
+        if (audit) Log::Write("Sonar: measuring from camera " +
                    Text::Signed(static_cast<long long>(origin.x)) + "," +
                    Text::Signed(static_cast<long long>(origin.y)) + "," +
                    Text::Signed(static_cast<long long>(origin.z)) +
-                   "; the selected character's radius is " +
-                   Text::Signed(static_cast<long long>(selected->getRadius())) +
-                   " units, and one metre is configured as " +
+                   "; floor " + Text::Signed(from.floor) +
+                   "; excluded " + (excluded != NULL ? excluded->getName() : std::string("none")) +
+                   "; units per metre " +
                    Text::Number(Config::SonarUnitsPerMetre()) + ".");
 
         const float radius =
@@ -342,7 +341,7 @@ namespace
                 ::ou->player->getAllPlayerCharacters();
             for (size_t i = 0; i < squad.size(); ++i)
             {
-                AddObject(squad[static_cast<unsigned int>(i)], selected, from,
+                AddObject(squad[static_cast<unsigned int>(i)], excluded, from,
                           seen, entries, audit, describe);
             }
             break;
@@ -363,7 +362,7 @@ namespace
             bool partialStairs = false;
             if (filter == FilterNavigation)
                 World::FindStaircases(origin.x, origin.y, origin.z, radius,
-                                     selected, stairs, audit && Config::LogScreens(), partialStairs);
+                                     excluded, stairs, audit && Config::LogScreens(), partialStairs);
             if (partial != NULL && partialStairs) *partial = true;
             for (size_t i = 0; i < stairs.size(); ++i)
             {
@@ -393,7 +392,7 @@ namespace
             lektor<RootObject*> found;
             const int buildingLimit = static_cast<int>(BuildingScanLimit());
             ::ou->getObjectsWithinSphere(found, origin, radius, BUILDING,
-                                         buildingLimit, selected);
+                                         buildingLimit, excluded);
             if (partial != NULL && found.size() >= static_cast<size_t>(buildingLimit)) *partial = true;
 
             // Doors belong to their buildings and need not be returned as
@@ -455,7 +454,7 @@ namespace
                 if (wanted)
                 {
                     ++kept;
-                    AddObject(object, selected, from, seen, entries, audit, describe);
+                    AddObject(object, excluded, from, seen, entries, audit, describe);
                 }
                 else
                 {
@@ -492,7 +491,7 @@ namespace
                 { ITEM, WEAPON, CROSSBOW, ARMOUR, CONTAINER };
             for (size_t i = 0; i < sizeof(types) / sizeof(types[0]); ++i)
             {
-                AddSphere(types[i], origin, radius, maximum, selected, from,
+                AddSphere(types[i], origin, radius, maximum, excluded, from,
                           seen, entries, audit, describe, partial);
             }
             break;
@@ -505,13 +504,13 @@ namespace
             lektor<RootObject*> found;
             ::ou->getCharactersWithinSphere(found, origin, radius,
                                             radius / 3.0f, radius / 10.0f,
-                                            maximum, maximum, selected);
+                                            maximum, maximum, excluded);
             if (partial != NULL && found.size() >= static_cast<size_t>(maximum)) *partial = true;
             for (size_t i = 0; i < found.size(); ++i)
             {
                 RootObject* object = found[static_cast<unsigned int>(i)];
                 if (CharacterCategory(object, squad) == filter)
-                    AddObject(object, selected, from, seen, entries, audit, describe);
+                    AddObject(object, excluded, from, seen, entries, audit, describe);
             }
             break;
         }
@@ -651,7 +650,7 @@ namespace
             Character* selected = SelectedCharacter();
             if (selected == NULL || !selected->isValid()) return;
             Viewpoint view;
-            if (!Navigation::ReadView(selected, view)) return;
+            if (!Listener::Read(view)) return;
             if (!view.facingKnown || !_finite(view.facingX) || !_finite(view.facingZ)) return;
             float x = entry.x, z = entry.z;
             unsigned cutoff = 0;
@@ -838,21 +837,18 @@ namespace
         if (selected == NULL)
         {
             g_liveHasEntry = false;
-            g_liveObserver.setNull();
+            g_liveObserver.clear();
             Speech::Say(L10n::T("hud.no_character"), Speech::Interrupt,
                         "sonar-no-character");
             return false;
         }
-        // Like Trade::SameSession, resolve the saved hand during this call.
-        // The SDK's overloaded virtual hand equality does not recognise copies
-        // of the same object (also measured in Pack::SameOwner).
-        if (!g_liveObserver.isValid() || g_liveObserver.getCharacter() != selected)
+        const std::string observer = Listener::Identity();
+        if (g_liveObserver != observer)
         {
-            g_liveObserver = selected->getHandle();
+            g_liveObserver = observer;
             g_liveHasEntry = false;
             g_liveIndex = 0;
-            Log::Write("Sonar live: observer changed to " + selected->getName() +
-                       " [" + g_liveObserver.toString() + "].");
+            Log::Write("Sonar live: camera listener changed to " + observer + ".");
         }
         Query(selected, g_liveFilter, entries, location, false, describe, 0,
               &g_livePartial, classificationAudit);
@@ -1025,18 +1021,22 @@ namespace Sonar
         Character* selected = SelectedCharacter();
         if (selected == NULL || !selected->isValid() || ::ou == NULL || ::ou->player == NULL)
             return false;
+        Bearings::View view;
+        if (!Listener::Read(view)) return false;
+        const Ogre::Vector3 origin(view.x, view.y, view.z);
+        Character* excluded = Listener::Follows(selected) ? selected : NULL;
         const float radius = static_cast<float>(radiusMetres) *
             static_cast<float>(Config::SonarUnitsPerMetre());
         const int maximum = static_cast<int>(Config::SonarMaxResults());
         lektor<RootObject*> found;
-        ::ou->getCharactersWithinSphere(found, selected->getPosition(), radius,
-            radius / 3.0f, radius / 10.0f, maximum, maximum, selected);
+        ::ou->getCharactersWithinSphere(found, origin, radius,
+            radius / 3.0f, radius / 10.0f, maximum, maximum, excluded);
         partial = found.size() >= static_cast<size_t>(maximum);
         std::set<RootObject*> seen;
         for (size_t i = 0; i < found.size(); ++i)
         {
             RootObject* object = found[static_cast<unsigned int>(i)];
-            if (object == NULL || object == selected || !object->isValid() ||
+            if (object == NULL || object == excluded || !object->isValid() ||
                 !object->isPhysical() || !seen.insert(object).second) continue;
             Character* character = dynamic_cast<Character*>(object);
             if (character != NULL) targets.push_back(character->getHandle());
@@ -1078,6 +1078,7 @@ namespace Sonar
         available.assign(targets.size(), false);
         Character* selected = SelectedCharacter();
         if (selected == NULL || targets.empty()) return;
+        Character* excluded = Listener::Follows(selected) ? selected : NULL;
         const Squad squad = ReadSquad();
         const CategoryRules rules = ReadCategoryRules();
         std::vector<Filter> categories(targets.size(), FilterCount);
@@ -1086,7 +1087,7 @@ namespace Sonar
         {
             if (!targets[i].isValid() || !targets[i].canCastToRootObject()) continue;
             RootObject* object = targets[i].getRootObject();
-            if (object == NULL || object == selected || !object->isValid()) continue;
+            if (object == NULL || object == excluded || !object->isValid()) continue;
             Filter category = CharacterCategory(object, squad);
             if (category == FilterCount)
             {
@@ -1577,6 +1578,6 @@ namespace Sonar
         g_liveHasEntry = false;
         g_liveIndex = 0;
         g_liveEntry = Entry();
-        g_liveObserver.setNull();
+        g_liveObserver.clear();
     }
 }

@@ -13,6 +13,7 @@
 #include "MarkerAudio.h"
 #include "MarkerMath.h"
 #include "Navigation.h"
+#include "Listener.h"
 #include "Paths.h"
 #include "Sonar.h"
 #include "Speech.h"
@@ -141,7 +142,7 @@ namespace
             Bearings::View view;
             std::vector<hand> handles;
             bool partial = false;
-            if (selected == NULL || !Navigation::ReadView(selected, view) ||
+            if (selected == NULL || !Listener::Read(view) ||
                 !Sonar::FindHostiles(Config::HostileWatchRadiusMetres(), handles, partial))
                 throw 0;
             std::vector<Target> targets;
@@ -351,7 +352,7 @@ namespace HostileWatcher
             Load();
             Character* selected = Selected();
             if (selected == NULL) { Suspend(); Say(L10n::T("hostile_watch.unavailable")); return; }
-            const std::string observer = selected->getHandle().toString();
+            const std::string observer = Listener::Identity();
             if (observer != g_observer) Suspend();
             g_observer = observer;
             g_audioFailed = false;
@@ -367,13 +368,13 @@ namespace HostileWatcher
             Load();
             Character* selected = Selected();
             if (selected == NULL) { Suspend(); return; }
-            const std::string observer = selected->getHandle().toString();
+            const std::string observer = Listener::Identity();
             if (observer != g_observer) Suspend();
             g_observer = observer;
             if (g_enabled && (!g_scanned || GetTickCount() - g_scanAt >= Config::WatchScanSeconds() * 1000u))
                 Refresh(false);
             Bearings::View view;
-            if (Navigation::ReadView(selected, view)) PlayGroups(view);
+            if (Listener::Read(view)) PlayGroups(view);
         }
         catch (...)
         {

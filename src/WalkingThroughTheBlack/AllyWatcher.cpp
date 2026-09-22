@@ -13,6 +13,7 @@
 #include "MarkerAudio.h"
 #include "MarkerMath.h"
 #include "Navigation.h"
+#include "Listener.h"
 #include "Paths.h"
 #include "Sonar.h"
 #include "SonarCategories.h"
@@ -100,6 +101,9 @@ namespace
         if (character == NULL || !character->isValid() || !character->isPhysical() ||
             Base(character) != target.base || character->isDead() || character->isUnconcious() ||
             ::ou == NULL || ::ou->player == NULL || SonarCategories::CharacterCategory(character, squad) != SonarCategories::FilterAllies) return NULL;
+        // A cached round must also honour a new native follow target before
+        // its next scan. A selected ally remains audible when not followed.
+        if (character == Selected() && Listener::Follows(character)) return NULL;
         return character;
     }
     bool Position(Character* character, const Bearings::View& view, float& x, float& z, float& distance)
@@ -142,7 +146,7 @@ namespace
             Bearings::View view;
             std::vector<hand> handles;
             bool partial = false;
-            if (selected == NULL || !Navigation::ReadView(selected, view) ||
+            if (selected == NULL || !Listener::Read(view) ||
                 !Sonar::FindCharacters(Config::AllyWatchRadiusMetres(), handles, partial))
                 throw 0;
             const SonarCategories::Squad squad = SonarCategories::ReadSquad();
@@ -354,7 +358,7 @@ namespace AllyWatcher
             Load();
             Character* selected = Selected();
             if (selected == NULL) { Suspend(); Say(L10n::T("ally_watch.unavailable")); return; }
-            const std::string observer = selected->getHandle().toString();
+            const std::string observer = Listener::Identity();
             if (observer != g_observer) Suspend();
             g_observer = observer;
             g_audioFailed = false;
@@ -370,13 +374,13 @@ namespace AllyWatcher
             Load();
             Character* selected = Selected();
             if (selected == NULL) { Suspend(); return; }
-            const std::string observer = selected->getHandle().toString();
+            const std::string observer = Listener::Identity();
             if (observer != g_observer) Suspend();
             g_observer = observer;
             if (g_enabled && (!g_scanned || GetTickCount() - g_scanAt >= Config::AllyWatchScanSeconds() * 1000u))
                 Refresh(false);
             Bearings::View view;
-            if (Navigation::ReadView(selected, view)) PlayGroups(view);
+            if (Listener::Read(view)) PlayGroups(view);
         }
         catch (...)
         {

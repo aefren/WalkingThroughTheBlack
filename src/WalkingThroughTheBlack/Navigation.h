@@ -23,7 +23,8 @@ namespace Ogre
 namespace Navigation
 {
     // Reads the selected character's position and the CAMERA'S horizontal
-    // facing. Clock positions and the explorer arrows share this view.
+    // facing. Explicit character-relative movement/placement reports use this;
+    // sonar and radar perception use Listener::Read instead.
     bool ReadView(Character* character, Bearings::View& view);
 
     // Replaces point.y with the floor/terrain height Kenshi reports at x,z.

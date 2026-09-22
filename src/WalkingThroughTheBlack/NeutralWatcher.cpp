@@ -13,6 +13,7 @@
 #include "MarkerAudio.h"
 #include "MarkerMath.h"
 #include "Navigation.h"
+#include "Listener.h"
 #include "Paths.h"
 #include "Sonar.h"
 #include "SonarCategories.h"
@@ -142,7 +143,7 @@ namespace
             Bearings::View view;
             std::vector<hand> handles;
             bool partial = false;
-            if (selected == NULL || !Navigation::ReadView(selected, view) ||
+            if (selected == NULL || !Listener::Read(view) ||
                 !Sonar::FindNeutrals(Config::NeutralWatchRadiusMetres(), handles, partial))
                 throw 0;
             const SonarCategories::Squad squad = SonarCategories::ReadSquad();
@@ -355,7 +356,7 @@ namespace NeutralWatcher
             Load();
             Character* selected = Selected();
             if (selected == NULL) { Suspend(); Say(L10n::T("neutral_watch.unavailable")); return; }
-            const std::string observer = selected->getHandle().toString();
+            const std::string observer = Listener::Identity();
             if (observer != g_observer) Suspend();
             g_observer = observer;
             g_audioFailed = false;
@@ -371,13 +372,13 @@ namespace NeutralWatcher
             Load();
             Character* selected = Selected();
             if (selected == NULL) { Suspend(); return; }
-            const std::string observer = selected->getHandle().toString();
+            const std::string observer = Listener::Identity();
             if (observer != g_observer) Suspend();
             g_observer = observer;
             if (g_enabled && (!g_scanned || GetTickCount() - g_scanAt >= Config::NeutralWatchScanSeconds() * 1000u))
                 Refresh(false);
             Bearings::View view;
-            if (Navigation::ReadView(selected, view)) PlayGroups(view);
+            if (Listener::Read(view)) PlayGroups(view);
         }
         catch (...)
         {

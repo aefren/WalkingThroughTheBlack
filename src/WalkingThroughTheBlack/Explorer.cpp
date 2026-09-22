@@ -14,6 +14,7 @@
 #include "L10n.h"
 #include "Log.h"
 #include "Navigation.h"
+#include "Listener.h"
 #include "Speech.h"
 #include "TargetInfo.h"
 #include "Sonar.h"
@@ -966,7 +967,7 @@ namespace
     // Membership and order belong to the last explicit cursor reading. Handles
     // survive frames; resolved objects never do. Equal names remain separate.
     std::vector<Neighbour> g_cursorItems;
-    hand g_itemsObserver;
+    std::string g_itemsObserver;
     bool g_itemsReady = false;
     bool g_itemActive = false;
     bool g_hasItem = false;
@@ -976,7 +977,7 @@ namespace
     void ClearCursorItems()
     {
         g_cursorItems.clear();
-        g_itemsObserver.setNull();
+        g_itemsObserver.clear();
         g_itemsReady = false;
         g_itemActive = false;
         g_hasItem = false;
@@ -1038,13 +1039,11 @@ namespace
                                                 : "explorer.items_empty"));
             return false;
         }
-        Character* observer = g_itemsObserver.isValid()
-            ? g_itemsObserver.getCharacter() : NULL;
-        if (observer == NULL || observer != SelectedCharacter())
+        if (g_itemsObserver != Listener::Identity())
         {
             ClearCursorItems();
             g_itemActive = true;
-            SayItem(L10n::T("explorer.items_changed_character"));
+            SayItem(L10n::T("explorer.items_changed_camera"));
             return false;
         }
         if (g_cursorItems.empty())
@@ -1353,8 +1352,7 @@ namespace
         const SonarCategories::Squad squad = SonarCategories::ReadSquad();
         text = Bearings::Append(text, DescribeFocus(result, focused, squad));
         const std::string nearby = DescribeNearby(focused, from, squad);
-        Character* selected = SelectedCharacter();
-        if (selected != NULL) g_itemsObserver = selected->getHandle();
+        g_itemsObserver = Listener::Identity();
         g_itemsReady = true;
         Log::Write("Explorer: retained " + Text::Number(g_cursorItems.size()) +
                    " cursor objects.");
@@ -1892,6 +1890,27 @@ namespace
         return Navigation::OrderToPoint(who, Cursor(), g_floor, where);
     }
 
+    bool SyncCameraCursor()
+    {
+        Bearings::View view;
+        if (!Listener::Read(view)) return false;
+        if (!g_hasCursor)
+        {
+            g_sayLocation = true;
+            g_explainFocusIssue = false;
+            g_stairAuditPending = true;
+            Log::Write("Explorer: cursor initialised at the camera centre.");
+        }
+        if (g_x != view.x || g_z != view.z || g_floor != view.floor)
+            g_townKnown = false;
+        g_x = view.x;
+        g_y = view.y;
+        g_z = view.z;
+        g_floor = view.floor;
+        g_hasCursor = true;
+        return true;
+    }
+
     bool EnsureCursor()
     {
         if (SelectedCharacter() == NULL || ::ou == NULL || ::ou->player == NULL)
@@ -1900,19 +1919,9 @@ namespace
                         "explorer-no-character");
             return false;
         }
-        if (g_hasCursor) return true;
-        Character* selected = SelectedCharacter();
-        const Ogre::Vector3 origin = selected->getPosition();
-        g_x = origin.x;
-        g_y = origin.y;
-        g_z = origin.z;
-        g_floor = selected->getFloor();
-        g_hasCursor = true;
-        g_sayLocation = true;
-        g_explainFocusIssue = false;
-        g_stairAuditPending = true;
-        Log::Write("Explorer: cursor initialised on " + selected->getName() + ".");
-        return true;
+        if (SyncCameraCursor()) return true;
+        Speech::Say(L10n::T("camera.unavailable"), Speech::Interrupt, "explorer-camera");
+        return false;
     }
 }
 
@@ -2084,7 +2093,10 @@ namespace Explorer
                 Suspend();
                 return;
             }
-            if (!g_hasCursor) return;
+            // Native number-key focus and subsequent tracking move the camera
+            // without calling Explorer. Read it before rays and before the
+            // next arrow, so old free-cursor coordinates cannot pull it back.
+            if (!SyncCameraCursor()) { Suspend(); return; }
             SpeakNextSector();
             if (g_reportPending == 0) return;
             --g_reportPending;
@@ -2121,6 +2133,7 @@ namespace Explorer
 
     void Reset()
     {
+        Listener::Tick(false);
         Suspend();
         ClearCursorItems();
         g_hasCursor = false;

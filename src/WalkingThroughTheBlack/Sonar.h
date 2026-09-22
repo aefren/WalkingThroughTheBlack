@@ -13,9 +13,10 @@ class hand;
 // Phase 2's cursor over the world.
 //
 // Unlike the Phase 1 cursor this does not traverse MyGUI: nearby world objects
-// are not widgets. Open takes one frozen snapshot around the selected player
-// character; arrows move through that snapshot and Backspace releases it.
+// are not widgets. Open takes one frozen snapshot around the camera centre;
+// arrows move through that snapshot and Backspace releases it.
 // World shortcuts also browse fresh results without opening or pausing anything.
+// Both scan and sound measure from the camera centre, through Listener.
 namespace Sonar
 {
     struct NearbyBuilding
@@ -58,7 +59,8 @@ namespace Sonar
     bool FindHostiles(unsigned radiusMetres, std::vector<hand>& targets, bool& partial);
     bool FindNeutrals(unsigned radiusMetres, std::vector<hand>& targets, bool& partial);
     // Unfiltered native nearby characters, including casualties and every
-    // faction. Skips the observer; callers filter states and cap final results.
+    // faction. Skips the selected character only while the camera follows it;
+    // callers filter states and cap final results.
     bool FindCharacters(unsigned radiusMetres, std::vector<hand>& targets, bool& partial);
 
     // Useful BUILDING objects around an arbitrary world point. This shares the

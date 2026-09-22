@@ -15,6 +15,7 @@
 #include "Log.h"
 #include "Modal.h"
 #include "Navigation.h"
+#include "Listener.h"
 #include "Sonar.h"
 #include "Speech.h"
 #include "SonarCategories.h"
@@ -138,7 +139,7 @@ namespace
             InvalidateNavigationOrder(true);
             return false;
         }
-        const std::string observer = selected->getHandle().toString();
+        const std::string observer = Listener::Identity();
         const DWORD now = GetTickCount();
         const bool observerChanged = !g_navigationObserver.empty() && observer != g_navigationObserver;
         const bool observerNeedsRefresh = observer != g_navigationObserver;
@@ -147,7 +148,7 @@ namespace
             now - g_navigationUpdated < 1000) return true;
 
         Bearings::View view;
-        const bool hasView = Navigation::ReadView(selected, view);
+        const bool hasView = Listener::Read(view);
         std::vector<NavigationMarker> entries;
         entries.reserve(g_markers.size());
         for (size_t i = 0; i < g_markers.size(); ++i)
@@ -183,7 +184,7 @@ namespace
         g_navigationUpdated = now;
         g_navigationValid = true;
         if (observerChanged)
-            Log::Write("Markers: navigation order refreshed for " + selected->getName() + ".");
+            Log::Write("Markers: navigation order refreshed for camera " + observer + ".");
         return true;
     }
     MarkerStore::Records Records()
@@ -225,7 +226,7 @@ namespace
         {
             marker.record.name = object->getName();
             Bearings::View view;
-            if (!Navigation::ReadView(Selected(), view)) { Say(L10n::T("hud.no_character")); return; }
+            if (!Listener::Read(view)) { Say(L10n::T("camera.unavailable")); return; }
             const Ogre::Vector3 at = object->getPosition();
             const unsigned metres = Bearings::Metres(Bearings::Distance(view.x, view.z, at.x, at.z));
             text = marker.record.name + ", " + Bearings::Bearing(
@@ -453,7 +454,7 @@ namespace Markers
             }
             RefreshNavigationOrder();
             Bearings::View view;
-            if (!Navigation::ReadView(selected, view) ||
+            if (!Listener::Read(view) ||
                 !view.facingKnown || !_finite(view.facingX) || !_finite(view.facingZ))
             {
                 SuspendAudio();

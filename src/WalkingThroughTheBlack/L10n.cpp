@@ -732,6 +732,7 @@ namespace
         { "explorer.items_pending",    "Reading cursor" },
         { "explorer.item_gone",        "{0}, unavailable" },
         { "explorer.items_changed_character", "Move the cursor to refresh objects" },
+        { "explorer.items_changed_camera", "The camera changed. Move the cursor to refresh objects" },
 
         // What the ground is made of, from Kenshi's own footstep classes --
         // the same reading that decides which sound a boot makes on it.
@@ -779,6 +780,8 @@ namespace
         { "camera.zoom_one",           "Camera {0} metre out" },
         { "camera.zoom_many",          "Camera {0} metres out" },
         { "camera.unavailable",        "The camera cannot be reached" },
+        { "camera.following",          "Camera following {0}" },
+        { "camera.free",               "Free camera" },
         { "camera.preset_unset",       "No camera preset on that key" },
 
         // Movement feedback remains available after either world list closes.

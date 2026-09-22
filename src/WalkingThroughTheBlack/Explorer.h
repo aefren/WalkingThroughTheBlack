@@ -15,8 +15,8 @@ namespace Explorer
     // outsideView is true only for a finite point outside the camera frustum.
     bool ProjectWorld(float x, float y, float z, float& screenX, float& screenY,
         bool& outsideView, std::string& failure);
-    // False for an unrelated key. First use anchors silently on the selected
-    // character; it never starts a mode or changes the pause state.
+    // False for an unrelated key. The cursor follows the actual camera centre;
+    // an arrow ends native tracking. Never starts a mode or changes pause.
     bool HandleKey(int keyCode, bool shift, bool control, bool alt);
 
     // The last cursor reading's objects. Cycling selects a retained identity;
@@ -25,6 +25,7 @@ namespace Explorer
     void ReleaseItemFocus();
 
     // Finish only a reading requested by a key (including bounded ray retries).
+    // Silently synchronises coordinates with the camera while available.
     // No pointer writes, camera movement or speech while idle or suspended.
     void Tick(bool available);
     void Suspend();

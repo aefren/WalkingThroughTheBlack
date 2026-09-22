@@ -1,5 +1,25 @@
 # AGENTS.md
 
+**Sonar vinculado a la cámara (23 sep 2026, funcionamiento confirmado).**
+Sonar, Alt+A/C/F/U/W y marcadores usan centro absoluto, orientación y planta
+de cámara mediante Listener. Selección simple conserva la escucha; doble número
+conserva enfoque/seguimiento nativo. Flechas sincronizan el cursor con el centro
+actual y liberan seguimiento, con anuncios por transición. Alt+A incluye al
+seleccionado cuando la cámara no lo sigue, incluso si sigue a otro. Órdenes
+conservan el actor seleccionado. Cortes de otras plantas conservados: radares/Focus
+100 Hz, [ / ] 500 Hz. Pasan 38 comprobaciones del listener/cursor, 278 de radares
+y plantas, 192 DSP/audio, 32 selección/Focus, 49.246 regresiones de radares y 48
+de audio; consultas/categorías y 171 acciones por idioma también pasan, con
+fronteras simuladas. Release x64 v100 `/W4 /WX` sin errores/avisos, instalada
+mediante dev-install; DLL/español verificados y 164 archivos protegidos conservados.
+DLL SHA-256 `B1D09039B44E0017185B9034D74C5B43290C6771481334D478F6C984FC77D153`.
+Log 03:37:49–03:40:28: seguimiento excluye a Majjno de Alt+A; cámara libre lo
+incluye entre 10 y 100 m y lo pierde fuera del radio. Focus y `[ / ]` cambian
+posición con la cámara; controles de audio coinciden. Seis favoritos salen del
+sonar y paran como corresponde. Sin excepciones, cierres ni fallos de Tolk/audio.
+El jugador confirma funcionamiento y autoriza commit; no valida por separado cada
+radar, planta u orden. Detalles: docs/sonar-camara.md.
+
 **[ / ] a 500 Hz; Focus/radares a 100 Hz (23 sep 2026, funcionamiento confirmado).**
 El jugador confirma que la corrección Focus se oye mucho mejor. El item1 al
 pulsar `[ / ]` filtra ahora otras plantas a 500 Hz, con clave independiente

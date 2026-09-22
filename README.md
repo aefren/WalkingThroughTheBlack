@@ -139,10 +139,17 @@ available. The shortcuts are configurable as `key_sonar_ally_previous` and
 
 ### Allied-character radar
 
+Sonar, all five radars and favourites now listen from the **camera centre**.
+Press **1–0** once to select a character, twice to focus and follow through
+Kenshi's native controls. Arrow keys release following and move the camera and
+listening position. Target actions still use the selected character. This behavior
+is player-confirmed in game with NVDA; see [camera sonar](docs/sonar-camara.md).
+
 **Alt+A** scans living, conscious player-owned characters and animals within
-100 metres of the selected character, across every squad. It speaks totals by
+100 metres of the camera centre, across every squad. It speaks totals by
 native name and plays **ally1.wav** from the nearest valid member of each
-25-metre-radius group. The selected character is not included. A manual scan
+25-metre-radius group. The selected character is excluded only while the camera
+follows that character; otherwise it is eligible like any other ally. A manual scan
 plays one round even while automatic scanning is off.
 
 **Alt+Shift+A** toggles automatic scans, initially off and remembered in
@@ -159,8 +166,8 @@ been reviewed separately.
 Enemy alerts are available in the world with **Alt+Shift+W** to toggle automatic
 watching and **Alt+W** to scan immediately and hear totals per native enemy name.
 The toggle starts off and is remembered in `hostile-watch.cfg` inside the mod.
-Every two real seconds, by default, enemies within 100 metres of the selected
-character are grouped by greedy coverage with **25-metre-radius circles**.
+Every two real seconds, by default, enemies within 100 metres of the camera
+centre are grouped by greedy coverage with **25-metre-radius circles**.
 Each group plays one sound from its nearest live enemy: Alert 3 at 50 metres
 or less, Alert 2 farther away, with the same camera-relative panning, pitch and
 volume as favourites. Each enemy belongs to one group; lone enemies also sound.
@@ -180,7 +187,7 @@ including traders, townsfolk and friendly factions. Like the enemy watcher,
 dead and unconscious units are excluded. Becoming hostile or joining your
 roster removes a unit from the neutral radar during playback.
 
-Defaults match the enemy watcher: 100 metres around the selected character,
+Defaults match the enemy watcher: 100 metres around the camera centre,
 25-metre group radius, scans every 2 real seconds and sound starts at least
 500 ms apart. Groups use **unit1.wav**, from their nearest valid member, with
 the same panning, pitch and volume controls as favourites. Audio is independent
@@ -196,12 +203,13 @@ name and state: dead, unconscious or dying. **Alt+F** performs a separate manual
 scan which reports only conscious characters currently fighting. **Alt+Shift+C**
 toggles automatic casualty scanning, initially off and remembered in
 `combat-watch.cfg`; **Alt+Shift+F** independently toggles automatic fighting
-scans and is remembered in the same file. The selected observer is excluded. Overlapping casualty
+scans and is remembered in the same file. The selected character is excluded
+only when the camera follows that character. Overlapping casualty
 states count once, with death, dying and unconsciousness in that order.
 Casualties already present when loading a save are included when detected by
 Kenshi.
 
-Defaults: 100 metres, 25-metre-radius groups, scans every two real seconds and
+Defaults: 100 metres from the camera centre, 25-metre-radius groups, scans every two real seconds and
 sound starts at least 500 ms apart within each radar. Both radars can start a
 sound simultaneously. Casualty groups use **dead1.wav** and fighting
 groups use **combat1.wav**, positioned at their nearest qualifying member, with
@@ -379,10 +387,11 @@ states still need specific in-game verification.
   waiting markers can extend that interval. Angular stereo panning places
   12/6 o'clock in the centre and 9/3 at the left/right extremes, with strength
   1.0. Pitch rises ahead and falls behind, reaching one octave at 100 m in
-  either direction, with base pitch scale 1.0. Height does not affect audio.
+  either direction, with base pitch scale 1.0. Other floors use a 100 Hz low-pass
+  filter for Focus pulses and 500 Hz for selection with [ and ].
   Volume decreases continuously by 0.1 per 20 m, staying at a minimum of 0.1
-  from 180 m onwards. The selected character
-  is the origin; camera heading sets the horizontal axes.
+  from 180 m onwards. The camera centre is the origin; camera heading sets the
+  horizontal axes and the camera's current floor is the floor reference.
   Manual pause keeps the sounds; menus, dialogues and loss of foreground suspend
   them. Saves made within the same campaign share its latest favourites,
   including tag changes and removals, inside the mod's `markers` folder.
@@ -572,7 +581,9 @@ states still need specific in-game verification.
   the old refusal back.
 
 - World exploration is available directly during play; no activation key is
-  needed. The cursor moves only when you ask, with the camera on it. The arrows follow the screen -- up goes where the camera faces,
+  needed. The cursor follows the camera centre, including native character
+  following. Arrows release following and move from that current centre.
+  The arrows follow the screen -- up goes where the camera faces,
   down goes back, and left and right follow its sides. A normal step is three
   metres -- short enough to land on a person or a barrel rather than stride
   over them, long enough that empty ground does not cost twenty presses; shift
@@ -642,7 +653,7 @@ states still need specific in-game verification.
   details are omitted. No normal-health message is added.
   The list keeps the same objects until another
   cursor reading; it does not scan automatically. If an object disappears,
-  it is reported as unavailable. A change of selected character requires a new
+  it is reported as unavailable. A change of camera follow target requires a new
   cursor reading. Using sonar navigation transfers the target focus to the sonar.
   Moving the cursor, recentering or changing floors clears the item selection
   and prepares a new list; Enter then goes to the ground point until you select
@@ -695,7 +706,7 @@ states still need specific in-game verification.
   counts and names/categories; no individual metres or distance ranges:
   "Very near: centre, 1 hostile. Right, 5 hostiles. Medium: right, 1 resource."
   Band distances are horizontal from your selected character, rounded to whole
-  metres as in the sonar; camera zoom and tilt do not change them. Town distances
+  metres; camera zoom and tilt do not change them. Town distances
   refer to their centres and stair distances to
   the nearest point of their volume, not the walking route or entrance.
   `explorer_view_near_metres`, `explorer_view_medium_metres` and
@@ -706,10 +717,9 @@ states still need specific in-game verification.
   to Near minus one; existing custom boundaries are preserved.
   Doors and recognized staircases count as navigation structures. The same
   configurable category rules and exclusions apply as in the sonar.
-  Left and right here are screen regions. The sonar's clock measures from your
-  character using the camera's heading: 3 o'clock is right and 9 o'clock is left.
-  If the camera is off-centre, screen regions and character-relative directions
-  can differ.
+  Left and right here are screen regions. The sonar's clock measures from the
+  camera centre using its heading: 3 o'clock is right and 9 o'clock is left.
+  Screen projection and horizontal clock bearings can differ.
   Alt+Shift+L opens sonar settings (`key_sonar_settings`) to control this detail.
   Shift+A continues to open behaviour modes; Alt+L opens the sonar list.
   Up/Down browse thirteen sonar categories and settlements, including Resources

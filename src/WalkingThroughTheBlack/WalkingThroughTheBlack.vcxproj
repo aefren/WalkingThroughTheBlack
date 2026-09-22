@@ -173,6 +173,7 @@
     <ClCompile Include="MarkerStore.cpp" />
     <ClCompile Include="Modal.cpp" />
     <ClCompile Include="Navigation.cpp" />
+    <ClCompile Include="Listener.cpp" />
     <ClCompile Include="Pack.cpp" />
     <ClCompile Include="ResearchAccess.cpp" />
     <ClCompile Include="JobsAccess.cpp" />
@@ -242,6 +243,7 @@
     <ClInclude Include="MarkerMath.h" />
     <ClInclude Include="Modal.h" />
     <ClInclude Include="Navigation.h" />
+    <ClInclude Include="Listener.h" />
     <ClInclude Include="Pack.h" />
     <ClInclude Include="ResearchAccess.h" />
     <ClInclude Include="JobsAccess.h" />

@@ -508,6 +508,7 @@ explorer.items_empty = Sin objetos en el cursor
 explorer.items_pending = Leyendo cursor
 explorer.item_gone = {0}, no disponible
 explorer.items_changed_character = Mueve el cursor para actualizar los objetos
+explorer.items_changed_camera = La cámara ha cambiado. Mueve el cursor para actualizar los objetos
 
 # De que es el suelo, leido de las mismas clases con las que Kenshi decide que
 # sonido hace una bota encima. En minuscula porque van dentro de la frase, no
@@ -543,6 +544,8 @@ camera.elevation.overhead = cenital
 camera.zoom_one = Cámara a {0} metro
 camera.zoom_many = Cámara a {0} metros
 camera.unavailable = No se puede acceder a la cámara
+camera.following = Cámara siguiendo a {0}
+camera.free = Cámara libre
 camera.preset_unset = Esa tecla no tiene ajuste de cámara
 
 # Resultado de una orden de movimiento, incluso con las listas ya cerradas.
