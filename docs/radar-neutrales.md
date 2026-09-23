@@ -36,7 +36,7 @@ sonar y observador excluido. Consulta saturada o recortada se anuncia parcial,
 incluso si el filtro posterior no conserva unidades. Un fallo de consulta
 no se anuncia como ausencia de neutrales.
 
-Radio horizontal de 100 m, círculos de 25 m inclusivos, una pertenencia por
+Radio horizontal de 150 m, círculos de 40 m inclusivos, una pertenencia por
 unidad. Cobertura greedy y desempate por distancia e identidad como Alt+W.
 El representante sonoro es el miembro válido más cercano. Revisión cada
 2 segundos reales, un pulso pendiente por grupo, inicios separados al menos
@@ -65,7 +65,7 @@ vez; Alt+U permite reintentar.
 |---|---|---|
 | `key_neutral_watch_scan` | `alt+u` | Tecla configurable |
 | `key_neutral_watch_toggle` | `alt+shift+u` | Tecla configurable |
-| `neutral_watch_radius_metres` | 100 | 1..1000 m |
+| `neutral_watch_radius_metres` | 150 | 1..1000 m |
 | `neutral_watch_group_metres` | 40 | 1..1000 m |
 | `neutral_watch_scan_seconds` | 2 | 1..60 s |
 | `neutral_watch_stagger_ms` | 500 | 1..10000 ms |

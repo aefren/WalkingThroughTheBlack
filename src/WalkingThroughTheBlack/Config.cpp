@@ -206,7 +206,7 @@ namespace
     // Enemy alerts: fixed-radius circles, rescanned in real seconds.
     std::string g_keyHostileWatchToggle = "alt+shift+w";
     std::string g_keyHostileWatchScan = "alt+w";
-    unsigned g_hostileWatchRadiusMetres = 100;
+    unsigned g_hostileWatchRadiusMetres = 150;
     unsigned g_hostileWatchGroupMetres = 40;
     unsigned g_hostileWatchNearMetres = 50;
     unsigned g_hostileWatchStaggerMs = 500;
@@ -218,7 +218,7 @@ namespace
     std::string g_keyCombatFightingScan = "alt+f";
     std::string g_keyCombatFightingToggle = "alt+shift+f";
     std::string g_keyCombatFeedbackToggle = "alt+x";
-    unsigned g_combatWatchRadiusMetres = 100;
+    unsigned g_combatWatchRadiusMetres = 150;
     unsigned g_combatWatchGroupMetres = 40;
     unsigned g_combatWatchNearMetres = 200;
     unsigned g_combatWatchNearMs = 1000;
@@ -227,13 +227,13 @@ namespace
     unsigned g_combatWatchScanSeconds = 2;
     std::string g_keyNeutralWatchToggle = "alt+shift+u";
     std::string g_keyNeutralWatchScan = "alt+u";
-    unsigned g_neutralWatchRadiusMetres = 100;
+    unsigned g_neutralWatchRadiusMetres = 150;
     unsigned g_neutralWatchGroupMetres = 40;
     unsigned g_neutralWatchStaggerMs = 500;
     unsigned g_neutralWatchScanSeconds = 2;
     std::string g_keyAllyWatchToggle = "alt+shift+a";
     std::string g_keyAllyWatchScan = "alt+a";
-    unsigned g_allyWatchRadiusMetres = 100;
+    unsigned g_allyWatchRadiusMetres = 150;
     unsigned g_allyWatchGroupMetres = 25;
     unsigned g_allyWatchStaggerMs = 500;
     unsigned g_allyWatchScanSeconds = 2;
@@ -261,10 +261,9 @@ namespace
     // Both numbers finally mean what they say: until the scale was measured,
     // one "metre" here was ten of them.
     unsigned g_explorerStepMetres = 3;
-    // Ten and not four, because four was four at the old scale and forty
-    // metres at the true one. One metre a press is what the comment above
-    // always meant and never was; ten is what crossing ground needs.
-    unsigned g_explorerLongStepMetres = 10;
+    // Fifty metres with Shift is the deliberate travel jump: the plain step
+    // keeps its precision while the modified arrows cross open ground quickly.
+    unsigned g_explorerLongStepMetres = 50;
     unsigned g_explorerViewMax = 8;
     unsigned g_explorerViewVeryNearMetres = 20;
     unsigned g_explorerViewNearMetres = 50;
@@ -373,7 +372,7 @@ namespace
     // world units and that is what two thousand turns out to be worth.
     unsigned g_cameraZoomMaxMetres = 200;
 
-    unsigned g_sonarRadiusMetres = 100;
+    unsigned g_sonarRadiusMetres = 80;
     unsigned g_sonarMaxResults = 200;
     unsigned g_sonarMiscMaxResults = 500;
     std::string g_sonarMisc;

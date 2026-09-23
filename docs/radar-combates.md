@@ -175,7 +175,7 @@ audio se anuncian una vez; el escaneo manual permite reintentarlos.
 | `key_combat_fighting_scan` | `alt+f` | Escaneo manual de personajes peleando |
 | `key_combat_fighting_toggle` | `alt+shift+f` | Interruptor automático independiente |
 | `key_combat_watch_toggle` | `alt+shift+c` | Asignación configurable |
-| `combat_watch_radius_metres` | 100 | 1..1000 metros |
+| `combat_watch_radius_metres` | 150 | 1..1000 metros |
 | `combat_watch_group_metres` | 40 | 1..1000 metros de radio |
 | `combat_watch_near_metres` | 200 | 1..10000 metros |
 | `combat_watch_near_ms` | 1000 | 100..60000 milisegundos |

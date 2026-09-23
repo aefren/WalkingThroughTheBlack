@@ -19,7 +19,7 @@ Las diez claves nuevas tienen traducción y parámetros coincidentes.
 - **Alt+W** escanea inmediatamente, incluso desactivado, emite una ronda sonora
   y anuncia cantidades por nombre nativo: «3 Slave Master, 2 Dogs, 4 Warmongers».
   No enumera individuos ni añade distancia y dirección a cada nombre.
-- Por defecto busca hasta **100 metros** del personaje seleccionado, cada
+- Por defecto busca hasta **150 metros** del personaje seleccionado, cada
   **2 segundos reales**. Repite las alertas mientras sigan los enemigos.
 - El vigía anterior conserva salud, hambre, combate y cambios de tarea;
   únicamente pierde su antigua detección y anuncio de enemigos recién llegados.
@@ -101,7 +101,7 @@ Reiniciar Kenshi después de editarlas. El instalador conserva el CFG existente.
 | `key_hostile_watch_toggle` | `alt+shift+w` | Asignación de tecla |
 | `key_hostile_watch_scan` | `alt+w` | Asignación de tecla |
 | `watch_scan_seconds` | `2` | 1..60 segundos enteros |
-| `hostile_watch_radius_metres` | `100` | 1..1000 metros |
+| `hostile_watch_radius_metres` | `150` | 1..1000 metros |
 | `hostile_watch_group_metres` | `40` | 1..1000 metros de radio |
 | `hostile_watch_near_metres` | `50` | 1..1000 metros, inclusive |
 | `hostile_watch_stagger_ms` | `500` | 1..10000 milisegundos |

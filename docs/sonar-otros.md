@@ -30,7 +30,7 @@ cuántos objetos ausentes había alrededor del jugador.
 - Otros devuelve hasta **500 elementos**, ordenados por distancia. Tiene su
   propio ajuste `sonar_misc_max_results`, de 1 a 500, predeterminado 500. Las demás
   listas conservan `sonar_max_results`, predeterminado 200. El radio sigue siendo
-  `sonar_radius_metres`, predeterminado 100 metros.
+  `sonar_radius_metres`, predeterminado 80 metros.
 - `sonar_misc` admite asignaciones explícitas y está vacío por defecto: la captura
   de objetos sin clasificación no necesita una lista previa. Para mover un objeto
   a otra categoría, añadir su ID al `sonar_*` de destino.

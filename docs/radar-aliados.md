@@ -27,7 +27,7 @@ de `getAllPlayerCharacters()`, incluidos animales y personajes de otros
 escuadrones. Excluye al observador, muertos, inconscientes, objetos no físicos,
 identidades inválidas y objetivos situados fuera del radio actual.
 
-El valor predeterminado es 100 metros. El cupo procede de `sonar_max_results`;
+El valor predeterminado es 150 metros. El cupo procede de `sonar_max_results`;
 si la consulta nativa puede estar truncada, el anuncio manual se declara
 parcial. Los cambios de plantilla y estado se revalidan antes de cada pulso.
 
@@ -51,7 +51,7 @@ la pausa manual conserva el radar.
 |---|---|
 | `key_ally_watch_scan` | `alt+a` |
 | `key_ally_watch_toggle` | `alt+shift+a` |
-| `ally_watch_radius_metres` | `100` |
+| `ally_watch_radius_metres` | `150` |
 | `ally_watch_group_metres` | `25` |
 | `ally_watch_scan_seconds` | `2` |
 | `ally_watch_stagger_ms` | `500` |
