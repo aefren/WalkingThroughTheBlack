@@ -90,6 +90,9 @@ namespace
     std::string g_keyWalkSpeedNext = "w";
     std::string g_keyWalkSpeedPrevious = "shift+w";
     std::string g_keySneak = "e";
+    std::string g_keySneakStatus = "alt+e";
+    std::string g_keySneakLight = "alt+l";
+    unsigned g_sneakStatusSettleMs = 250;
     std::string g_keyBehaviour = "shift+a";
     std::string g_keyJobs = "shift+j";
     std::string g_keyJobsToggle = "j";
@@ -107,7 +110,7 @@ namespace
     unsigned g_MarkerNearMs = 1000;
     unsigned g_MarkerFarMs = 2000;
     unsigned g_markerStaggerMs = 500;
-    std::string g_keySonar = "alt+l";
+    std::string g_keySonar = "alt+shift+e";
     std::string g_keySonarSettings = "alt+shift+l";
     std::string g_keySonarCategoryPrevious = "home";
     std::string g_keySonarCategoryNext = "end";
@@ -642,6 +645,10 @@ namespace Config
             ReadText(values, "key_walk_speed_next", g_keyWalkSpeedNext);
             ReadText(values, "key_walk_speed_previous", g_keyWalkSpeedPrevious);
             ReadText(values, "key_sneak", g_keySneak);
+            ReadText(values, "key_sneak_status", g_keySneakStatus);
+            ReadText(values, "key_sneak_light", g_keySneakLight);
+            ReadNumber(values, "sneak_status_settle_ms", 0, 5000,
+                       g_sneakStatusSettleMs);
             ReadText(values, "key_behaviour", g_keyBehaviour);
             ReadText(values, "key_jobs", g_keyJobs);
             ReadText(values, "key_jobs_toggle", g_keyJobsToggle);
@@ -665,13 +672,18 @@ namespace Config
             ReadNumber(values, "marker_stagger_ms", 1, 10000, g_markerStaggerMs);
             ReadText(values, "key_sonar",            g_keySonar);
             ReadText(values, "key_sonar_settings", g_keySonarSettings);
+            if (IsExactBinding(g_keySonar, "alt+l"))
+            {
+                g_keySonar = "alt+shift+e";
+                Log::Write("Config: key_sonar moved from Alt+L to Alt+Shift+E; Alt+L now reads light.");
+            }
             // Alt+A now belongs to the allied-character radar. Move only the
             // two exact historical defaults; every genuinely custom binding
             // (including lists and unbound values) remains untouched.
             if (IsExactBinding(g_keySonar, "alt+a"))
             {
-                g_keySonar = "alt+l";
-                Log::Write("Config: key_sonar moved from Alt+A to Alt+L; Alt+A now scans allied characters.");
+                g_keySonar = "alt+shift+e";
+                Log::Write("Config: key_sonar moved from Alt+A to Alt+Shift+E; Alt+A now scans allied characters.");
             }
             if (IsExactBinding(g_keySonarSettings, "alt+shift+a"))
             {
@@ -930,6 +942,9 @@ namespace Config
     const std::string& KeyWalkSpeedNext()    { return g_keyWalkSpeedNext; }
     const std::string& KeyWalkSpeedPrevious(){ return g_keyWalkSpeedPrevious; }
     const std::string& KeySneak()            { return g_keySneak; }
+    const std::string& KeySneakStatus()      { return g_keySneakStatus; }
+    const std::string& KeySneakLight()       { return g_keySneakLight; }
+    unsigned SneakStatusSettleMs()           { return g_sneakStatusSettleMs; }
     const std::string& KeyBehaviour()        { return g_keyBehaviour; }
     const std::string& KeyJobs()             { return g_keyJobs; }
     const std::string& KeyJobsToggle()       { return g_keyJobsToggle; }

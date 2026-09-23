@@ -11,6 +11,9 @@ namespace Behaviour
 {
     void CycleSpeed(MainBarGUI* mainbar, bool previous);
     void ToggleSneak(MainBarGUI* mainbar);
+    void ReportSneakStatus();
+    void ReportSneakLight();
+    void Tick(bool canSpeak);
     void Open(MainBarGUI* mainbar);
     bool IsOpen();
     void HandleKey(MainBarGUI* mainbar, int code, bool shift, bool control, bool alt);

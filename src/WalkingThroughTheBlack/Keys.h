@@ -47,6 +47,8 @@ namespace Keys
         WalkSpeedNext,
         WalkSpeedPrevious,
         SneakToggle,
+        SneakStatus,
+        SneakLight,
         Behaviour,
         Jobs, JobsToggle, JobsRemove, JobsUp, JobsDown,
         Sonar,

@@ -10,6 +10,7 @@
 #include "Environment.h"
 #include "RegionMap.h"
 #include "RegionMenu.h"
+#include "StealthAccess.h"
 #include "Explorer.h"
 #include "Journal.h"
 #include "L10n.h"
@@ -76,6 +77,7 @@ namespace
     void (*g_dialogueText)(DialogueWindow*, const std::string&) = 0;
     void (*g_dialogueResponses)(DialogueWindow*, const Ogre::vector<std::string>::type&) = 0;
     void (*g_mainBarUpdate)(MainBarGUI*) = 0;
+    void (*g_stealthUpdate)(Character*, float) = 0;
     int (*g_saveGame)(SaveManager*, const std::string&, const std::string&) = 0;
     int (*g_loadGame)(SaveManager*, const std::string&, const std::string&) = 0;
     void (*g_resetGame)(GameWorld*) = 0;
@@ -94,6 +96,13 @@ namespace
         catch (...) { Log::Write("Hooks: combat feedback callback failed."); }
     }
 
+    void StealthUpdateHook(Character* self, float time)
+    {
+        g_stealthUpdate(self, time);
+        try { StealthAccess::Capture(self); }
+        catch (...) { Log::Write("Hooks: stealth arrow snapshot failed."); }
+    }
+
     bool NewGameVisible(void* context)
     {
         NewGameWindow* window = static_cast<NewGameWindow*>(context);
@@ -106,8 +115,8 @@ namespace
     // RE_Kenshi executable); the return value and arguments are untouched.
     struct EnvironmentLoadScope
     {
-        explicit EnvironmentLoadScope(const char* reason) { JobsAccess::BeginLoad(); RegionMap::BeginLoad(); RegionMenu::Reset(); Explorer::Reset(); DefaultAction::BeginLoad(); ContextAccess::BeginLoad(); Sonar::Reset(); TargetInfo::BeginLoad(); Dismantle::BeginLoad(); BuildAccess::BeginLoad(); MapAccess::BeginLoad(); ResearchAccess::BeginLoad(); SquadAccess::BeginLoad(); HostileWatcher::BeginLoad(); CombatWatcher::BeginLoad(); NeutralWatcher::BeginLoad(); AllyWatcher::BeginLoad(); Environment::BeginLoad(reason); }
-        ~EnvironmentLoadScope() { Environment::EndLoad(); AllyWatcher::EndLoad(); NeutralWatcher::EndLoad(); CombatWatcher::EndLoad(); HostileWatcher::EndLoad(); SquadAccess::EndLoad(); ResearchAccess::EndLoad(); MapAccess::EndLoad(); BuildAccess::EndLoad(); Dismantle::EndLoad(); TargetInfo::EndLoad(); ContextAccess::EndLoad(); DefaultAction::EndLoad(); RegionMap::EndLoad(); JobsAccess::EndLoad(); }
+        explicit EnvironmentLoadScope(const char* reason) { StealthAccess::BeginLoad(); JobsAccess::BeginLoad(); RegionMap::BeginLoad(); RegionMenu::Reset(); Explorer::Reset(); DefaultAction::BeginLoad(); ContextAccess::BeginLoad(); Sonar::Reset(); TargetInfo::BeginLoad(); Dismantle::BeginLoad(); BuildAccess::BeginLoad(); MapAccess::BeginLoad(); ResearchAccess::BeginLoad(); SquadAccess::BeginLoad(); HostileWatcher::BeginLoad(); CombatWatcher::BeginLoad(); NeutralWatcher::BeginLoad(); AllyWatcher::BeginLoad(); Environment::BeginLoad(reason); }
+        ~EnvironmentLoadScope() { Environment::EndLoad(); AllyWatcher::EndLoad(); NeutralWatcher::EndLoad(); CombatWatcher::EndLoad(); HostileWatcher::EndLoad(); SquadAccess::EndLoad(); ResearchAccess::EndLoad(); MapAccess::EndLoad(); BuildAccess::EndLoad(); Dismantle::EndLoad(); TargetInfo::EndLoad(); ContextAccess::EndLoad(); DefaultAction::EndLoad(); RegionMap::EndLoad(); JobsAccess::EndLoad(); StealthAccess::EndLoad(); }
     };
 
     int SaveGameHook(SaveManager* self, const std::string& location, const std::string& name)
@@ -281,6 +290,7 @@ namespace
             AllyWatcher::Reset();
             Environment::Reset("title screen");
             RegionMenu::Reset();
+            StealthAccess::Reset();
             RegionMap::Reset();
             Explorer::Reset();
             RegisterTitleFlow(screen);
@@ -531,6 +541,8 @@ namespace Hooks
                 &g_dialogueResponses, "DialogueWindow::setResponses");
             Add(&MainBarGUI::_NV_update, MainBarUpdateHook,
                 &g_mainBarUpdate, "MainBarGUI::update");
+            Add(&Character::stealthUpdate, StealthUpdateHook,
+                &g_stealthUpdate, "Character::stealthUpdate");
             bool build = Add(&BuildModeWindow::_CONSTRUCTOR, BuildCtorHook, &g_buildCtor, "BuildModeWindow");
             build = Add(&BuildModeWindow::_DESTRUCTOR, BuildDtorHook, &g_buildDtor, "BuildModeWindow destructor") && build;
             build = Add(&BuildModeWindow::update, BuildUpdateHook, &g_buildUpdate, "BuildModeWindow::update") && build;

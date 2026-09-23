@@ -146,6 +146,7 @@
     <ClCompile Include="Bearings.cpp" />
     <ClCompile Include="SelfActions.cpp" />
     <ClCompile Include="Behaviour.cpp" />
+    <ClCompile Include="StealthAccess.cpp" />
     <ClCompile Include="Descriptions.cpp" />
     <ClCompile Include="Dismantle.cpp" />
     <ClCompile Include="Camera.cpp" />
@@ -211,6 +212,8 @@
     <ClInclude Include="Bearings.h" />
     <ClInclude Include="BuildingTraits.h" />
     <ClInclude Include="Behaviour.h" />
+    <ClInclude Include="StealthAccess.h" />
+    <ClInclude Include="StealthRules.h" />
     <ClInclude Include="Descriptions.h" />
     <ClInclude Include="Dismantle.h" />
     <ClInclude Include="Camera.h" />

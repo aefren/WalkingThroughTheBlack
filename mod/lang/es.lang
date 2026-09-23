@@ -585,6 +585,16 @@ behaviour.taunt = Provocar
 behaviour.sneak = Sigilo
 behaviour.unavailable = Control no disponible
 behaviour.closed = Modos de comportamiento cerrados
+stealth.hidden = {0}: oculto
+stealth.almost_seen = {0}: expuesto
+stealth.seen = {0}: te ven
+stealth.off = {0}: sin sigilo
+stealth.unavailable = Sigilo sin datos
+stealth.dark = Oscuro
+stealth.dim = Poca luz
+stealth.light = Luz
+stealth.light_unknown = Luz sin datos
+stealth.at = a las {0}
 movement.blocked = La ruta de {0} hasta {1} está bloqueada
 movement.cancelled = Movimiento cancelado
 

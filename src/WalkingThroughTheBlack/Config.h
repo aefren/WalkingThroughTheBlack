@@ -124,6 +124,9 @@ namespace Config
     const std::string& KeyWalkSpeedNext();
     const std::string& KeyWalkSpeedPrevious();
     const std::string& KeySneak();
+    const std::string& KeySneakStatus();
+    const std::string& KeySneakLight();
+    unsigned SneakStatusSettleMs();
     const std::string& KeyBehaviour();
     const std::string& KeyJobs();
     const std::string& KeyJobsToggle();

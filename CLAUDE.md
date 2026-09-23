@@ -1,5 +1,47 @@
 # CLAUDE.md
 
+**Sigilo: direcciones breves y luz separada (24 sep 2026, funcionamiento confirmado).**
+Alt+E dice estado y añade horas de flechas del mismo color, sin menú, aliados,
+nombres, distancia ni planta. Alt+L consulta solo la luz, aun sin sigilo. El sonar
+completo pasa a Alt+Mayús+E con migración de su valor anterior exacto. El hook
+copia ojo y flechas tras `stealthUpdate`; conserva
+la última captura durante la pausa e invalida al alternar sigilo. No recalcula
+la caducidad de cuatro segundos con tiempo real. Cargas y selección invalidan.
+El log 04:34–04:35 motivó la corrección: ojo rojo y dos consultas con cero,
+una tras 24 s pausados. Pasan 22 comprobaciones por idioma, 31 de teclas por
+configuración y 10 claves por idioma. Release x64 v100 `/W4 /WX` sin errores ni
+avisos. Build final SHA-256
+`9EB2CC4D9DF2F9DDA07DE43FDE08B1076C764A084C43167D043497D41E5530DC`;
+la DLL probada e instalada es `F7B93DE2...`. Kenshi abierto impide reemplazarla.
+Cuatro archivos protegidos conservados. Log 06:14–06:18: Alt+E anuncia de una
+a tres horas, agrupa fuentes en la misma hora y cambia con la cámara; oculto no
+añade rumbos. Alt+L lee luz para Majjno y Fujita. Tolk siempre devuelve true,
+hook activo y sin errores/excepciones. El jugador confirma funcionamiento y
+autoriza commit.
+Detalles: docs/sigilo-deteccion.md.
+
+**Indicador accesible de sigilo (24 sep 2026, funcionamiento confirmado).**
+Alt+E consulta el resultado nativo del ojo del personaje seleccionado: oculto
+(azul), en línea de visión aún no detectado (amarillo), detectado (rojo), o
+sigilo desactivado. E conserva la alternancia nativa. Los cambios estables se
+anuncian automáticamente tras 250 ms configurables; la consulta usa voz
+interruptora y las transiciones la cola de eventos. Cambio de selección,
+interfaces y reconstrucción del HUD resincronizan sin atribuir estados al dueño
+equivocado. Se lee `Character::stealthUnseen`, contrastado en Steam 1.0.65;
+combate fuerza rojo. Las flechas por observador quedan fuera de este paso.
+Pasan 27 comprobaciones de teclas predeterminadas y 27 con configuración
+personalizada, más cinco mensajes por idioma. Release x64 v100 `/W4 /WX` sin
+errores ni avisos e instalada
+mediante dev-install; DLL compilada/instalada SHA-256
+`17E6F5C52B969EE10E9C360E0B7F8649645CB49816AC586D324DAD32E6B0ADDE`.
+El jugador confirma los tres estados. Log 03:50:53 oculto, 03:52:40 amarillo y
+03:52:41 detectado; Alt+E lee desactivado, oculto y detectado. Tolk correcto,
+sin errores registrados. No acredita consulta manual del amarillo ni cada
+escenario de selección/carga/combate. DLL instalada en esta revisión:
+`227869C42DD3738211C4C98BC8023C4205222632D375F873AA785669D2843536`.
+Sin commit; no se ha solicitado en este turno.
+Detalles: docs/sigilo-deteccion.md.
+
 **Comparación de estadísticas con 1–0 (24 sep 2026, funcionamiento confirmado).**
 Dentro de la ficha de C, 1–0 solicitan la selección nativa del puesto del
 escuadrón sin cerrar el menú. En el HUD siguiente reconstruyen el mismo grupo,

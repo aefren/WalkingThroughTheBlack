@@ -3,6 +3,7 @@
 // Licensed under the GNU General Public License v3.0 or later. See LICENSE.
 
 #include "Behaviour.h"
+#include "Config.h"
 #include "Game.h"
 #include "Keys.h"
 #include "L10n.h"
@@ -10,18 +11,28 @@
 #include "Modal.h"
 #include "Ring.h"
 #include "Speech.h"
+#include "StealthAccess.h"
 #include "Text.h"
 #include "Widgets.h"
+
+#define WIN32_LEAN_AND_MEAN
+#include <Windows.h>
 
 namespace
 {
     bool g_open = false;
     size_t g_index = 0;
     enum Mode { Passive, Hold, Ranged, Block, Jobs, Taunt, ModeCount, Sneak };
+    enum Detection { DetectionUnknown = -1, Hidden, AlmostSeen, Seen };
+    std::string g_detectionOwner;
+    Detection g_detection = DetectionUnknown;
+    Detection g_candidate = DetectionUnknown;
+    DWORD g_candidateSince = 0;
+    bool g_wasSneaking = false;
 
     Character* Selected()
     {
-        return ::ou != NULL && ::ou->player != NULL
+        return !StealthAccess::Loading() && ::ou != NULL && ::ou->player != NULL
             ? ::ou->player->selectedCharacter.getCharacter() : NULL;
     }
 
@@ -73,6 +84,55 @@ namespace
     {
         Log::Write("Behaviour: " + text);
         Speech::Say(text, Speech::Interrupt, "behaviour");
+    }
+
+    Detection DetectionOf(Character* character)
+    {
+        if (character == NULL || !character->stealthMode) return DetectionUnknown;
+        int native = 0;
+        if (!StealthAccess::Detection(character, native)) return DetectionUnknown;
+        switch (native)
+        {
+        case YesNoMaybe::YES:   return Hidden;
+        case YesNoMaybe::MAYBE: return AlmostSeen;
+        case YesNoMaybe::NO:    return Seen;
+        default:                return DetectionUnknown;
+        }
+    }
+
+    const char* DetectionKey(Detection detection)
+    {
+        switch (detection)
+        {
+        case Hidden:     return "stealth.hidden";
+        case AlmostSeen: return "stealth.almost_seen";
+        case Seen:       return "stealth.seen";
+        default:         return "stealth.unavailable";
+        }
+    }
+
+    std::string DetectionText(Character* character, Detection detection)
+    {
+        return character == NULL ? L10n::T("stealth.unavailable") :
+            L10n::Format(DetectionKey(detection), character->getName());
+    }
+
+    void ClearDetection()
+    {
+        g_detectionOwner.clear();
+        g_detection = DetectionUnknown;
+        g_candidate = DetectionUnknown;
+        g_candidateSince = 0;
+        g_wasSneaking = false;
+    }
+
+    void Observe(Character* character, Detection detection)
+    {
+        g_detectionOwner = character != NULL ? character->getHandle().toString() : std::string();
+        g_wasSneaking = detection != DetectionUnknown;
+        g_detection = detection;
+        g_candidate = DetectionUnknown;
+        g_candidateSince = 0;
     }
 
     bool Usable(MyGUI::Button* button)
@@ -133,6 +193,115 @@ namespace
 
 namespace Behaviour
 {
+    void ReportSneakStatus()
+    {
+        try
+        {
+            Character* character = Selected();
+            if (character == NULL)
+            {
+                Log::Write("Stealth: manual status unavailable; no selected character.");
+                Speech::Say(L10n::T("stealth.unavailable"), Speech::Interrupt,
+                            "stealth-status");
+                return;
+            }
+            const Detection detection = DetectionOf(character);
+            std::string text = !character->stealthMode
+                ? L10n::Format("stealth.off", character->getName())
+                : DetectionText(character, detection);
+            if (character->stealthMode)
+                text += StealthAccess::Directions(character);
+            Observe(character, detection);
+            Log::Write("Stealth: manual status for " + character->getHandle().toString() +
+                       ": " + text + ".");
+            Speech::Say(text, Speech::Interrupt, "stealth-status");
+        }
+        catch (...)
+        {
+            Log::Write("Stealth: manual status failed.");
+            Speech::Say(L10n::T("stealth.unavailable"), Speech::Interrupt,
+                        "stealth-status");
+        }
+    }
+
+    void ReportSneakLight()
+    {
+        try
+        {
+            Character* character = Selected();
+            const std::string text = character == NULL
+                ? L10n::T("stealth.light_unknown")
+                : character->getName() + ": " + StealthAccess::Light(character);
+            Log::Write("Stealth: manual light: " + text + ".");
+            Speech::Say(text, Speech::Interrupt, "stealth-light");
+        }
+        catch (...)
+        {
+            Speech::Say(L10n::T("stealth.light_unknown"), Speech::Interrupt,
+                        "stealth-light");
+        }
+    }
+
+    void Tick(bool canSpeak)
+    {
+        // Do not resolve a selected handle during loading or another UI owner.
+        if (!canSpeak || StealthAccess::Loading()) { ClearDetection(); return; }
+        try
+        {
+            Character* character = Selected();
+            if (character == NULL)
+            {
+                ClearDetection();
+                return;
+            }
+            const std::string owner = character->getHandle().toString();
+            const Detection measured = DetectionOf(character);
+            if (owner != g_detectionOwner)
+            {
+                // A selection change is not a detection transition. Establish
+                // the new owner's native state without competing with the
+                // selected-character announcement.
+                Observe(character, measured);
+                return;
+            }
+            if (measured == DetectionUnknown)
+            {
+                g_wasSneaking = false;
+                g_detection = DetectionUnknown;
+                g_candidate = DetectionUnknown;
+                return;
+            }
+            if (!g_wasSneaking)
+            {
+                g_wasSneaking = true;
+                g_detection = DetectionUnknown;
+            }
+            if (measured == g_detection)
+            {
+                g_candidate = DetectionUnknown;
+                return;
+            }
+            const DWORD now = GetTickCount();
+            if (measured != g_candidate)
+            {
+                g_candidate = measured;
+                g_candidateSince = now;
+                return;
+            }
+            if (now - g_candidateSince < Config::SneakStatusSettleMs()) return;
+            g_detection = measured;
+            g_candidate = DetectionUnknown;
+            const std::string text = DetectionText(character, measured);
+            Log::Write("Stealth: transition for " + owner + ": " + text + ".");
+            Speech::Say(text, Speech::Queued, "stealth-transition");
+        }
+        catch (...)
+        {
+            Log::Write("Stealth: automatic status update failed.");
+            ClearDetection();
+        }
+    }
+
     void CycleSpeed(MainBarGUI* mainbar, bool previous)
     {
         OrdersPanel* panel = Panel(mainbar);
@@ -174,7 +343,17 @@ namespace Behaviour
         Say(L10n::T(key));
     }
 
-    void ToggleSneak(MainBarGUI* mainbar) { Toggle(mainbar, Sneak); }
+    void ToggleSneak(MainBarGUI* mainbar)
+    {
+        Character* before = Selected();
+        const bool wasSneaking = before != NULL && before->stealthMode;
+        const std::string owner = before != NULL ? before->getHandle().toString() : std::string();
+        Toggle(mainbar, Sneak);
+        Character* after = Selected();
+        if (after != NULL && after->getHandle().toString() == owner &&
+            after->stealthMode != wasSneaking)
+            StealthAccess::Invalidate(after);
+    }
     bool IsOpen() { return g_open; }
 
     void Open(MainBarGUI* mainbar)
@@ -231,5 +410,5 @@ namespace Behaviour
         }
     }
 
-    void Reset() { Close(0); }
+    void Reset() { Close(0); ClearDetection(); }
 }

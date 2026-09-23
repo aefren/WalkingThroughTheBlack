@@ -319,6 +319,10 @@ namespace Keys
                  "key_walk_speed_previous", false);
             Bind(g_gameplayBindings, Config::KeySneak(), SneakToggle,
                  "key_sneak", false);
+            Bind(g_gameplayBindings, Config::KeySneakStatus(), SneakStatus,
+                 "key_sneak_status", false);
+            Bind(g_gameplayBindings, Config::KeySneakLight(), SneakLight,
+                 "key_sneak_light", false);
             Bind(g_gameplayBindings, Config::KeyBehaviour(), Behaviour,
                  "key_behaviour", false);
             Bind(g_gameplayBindings, Config::KeySonarSettings(), SonarSettings,
@@ -717,6 +721,8 @@ namespace Keys
         case WalkSpeedNext:   return "next walking speed";
         case WalkSpeedPrevious: return "previous walking speed";
         case SneakToggle:     return "toggle sneak";
+        case SneakStatus:     return "sneak detection status";
+        case SneakLight:      return "sneak light";
         case Behaviour:       return "behaviour modes";
         case Jobs:            return "jobs list";
         case JobsToggle:      return "toggle jobs";

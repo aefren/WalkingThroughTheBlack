@@ -15,6 +15,7 @@
 #include "Explorer.h"
 #include "RegionMap.h"
 #include "RegionMenu.h"
+#include "StealthAccess.h"
 #include "Game.h"
 #include "Journal.h"
 #include "Keys.h"
@@ -441,6 +442,8 @@ namespace
         case Keys::WalkSpeedNext: Behaviour::CycleSpeed(mainbar, false); break;
         case Keys::WalkSpeedPrevious: Behaviour::CycleSpeed(mainbar, true); break;
         case Keys::SneakToggle: Behaviour::ToggleSneak(mainbar); break;
+        case Keys::SneakStatus: Behaviour::ReportSneakStatus(); break;
+        case Keys::SneakLight: Behaviour::ReportSneakLight(); break;
         case Keys::Behaviour: Behaviour::Open(mainbar); break;
         case Keys::Jobs: JobsAccess::Open(mainbar); break;
         case Keys::JobsToggle: JobsAccess::Toggle(mainbar); break;
@@ -578,6 +581,7 @@ namespace Hud
             JobsAccess::Reset();
             Explorer::Reset();
             RegionMenu::Reset();
+            StealthAccess::Reset();
             RegionMap::Reset();
             Navigation::Reset();
             Watcher::Reset();
@@ -608,6 +612,7 @@ namespace Hud
                 Sonar::Tick(false);
                 SquadAccess::WorldTick(false);
                 Markers::Tick(false);
+                Behaviour::Tick(false);
                 HostileWatcher::Suspend();
                 CombatWatcher::Suspend();
                 NeutralWatcher::Suspend();
@@ -642,6 +647,7 @@ namespace Hud
             Navigation::Tick();
             Watcher::Tick();
             Environment::Tick(mainbar, canExplore);
+            Behaviour::Tick(canExplore);
 
             WatchPause();
 
@@ -959,6 +965,15 @@ namespace Hud
                     {
                         if (CanExplore(mainbar))
                             Speech::Say(L10n::T("target.no_character"), Speech::Interrupt, "target");
+                    }
+                    else if (action == Keys::SneakLight || action == Keys::SneakStatus)
+                    {
+                        if (CanExplore(mainbar))
+                        {
+                            Explorer::Suspend();
+                            if (action == Keys::SneakLight) Behaviour::ReportSneakLight();
+                            else Behaviour::ReportSneakStatus();
+                        }
                     }
                     else if (action == Keys::Jobs || action == Keys::JobsToggle)
                     {

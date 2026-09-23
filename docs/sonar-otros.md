@@ -17,7 +17,7 @@ cuántos objetos ausentes había alrededor del jugador.
 ## Comportamiento
 
 - **Otros**, **Misc** en inglés, es la decimotercera categoría, después de Objetos
-  recogibles. Aparece en Inicio/Fin, Alt+L, el resumen de Alt+Fin y los ajustes de
+  recogibles. Aparece en Inicio/Fin, Alt+Mayús+E, el resumen de Alt+Fin y los ajustes de
   Alt+Mayús+L. Re/Av Pág y las acciones del objetivo conservan sus rutas.
 - Recibe edificios físicos que no tienen otra categoría, incluidos carteles.
   Una asignación explícita permite reclasificarlos por ID FCS o nombre exacto.
