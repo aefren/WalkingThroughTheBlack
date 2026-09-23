@@ -29,6 +29,8 @@ namespace Sheet
     bool IsOpen();
 
     // Takes a reading of the selected character and starts reading it out.
+    // While it is open, unmodified 1-0 use Kenshi's native squad slots and
+    // rebuild the same group without moving the current row.
     void Open();
 
     // V reads modifiers, current HUD attributes and contextual self actions.

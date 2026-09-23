@@ -183,6 +183,14 @@ namespace
     bool g_windowShown = false;
     hand g_windowOwner;
 
+    // Number keys are handled while Modal deliberately keeps Kenshi's normal
+    // input disabled. Ask PlayerInterface for the same squad-slot selection,
+    // then rebuild on the following HUD update so both the selected character
+    // and the native window have finished changing.
+    bool g_selectionPending = false;
+    int g_selectionSlot = 0;
+    hand g_selectionOwner;
+
     // V reads the HUD modifiers and their tooltip breakdowns as a separate
     // frozen list. The internal Derived action is retained for existing cfgs.
     bool g_derived = false;
@@ -293,6 +301,24 @@ namespace
     {
         if (::ou == NULL || ::ou->player == NULL) return NULL;
         return ::ou->player->selectedCharacter.getCharacter();
+    }
+
+    int CharacterSlot(int keyCode)
+    {
+        switch (static_cast<OIS::KeyCode>(keyCode))
+        {
+        case OIS::KC_1: return 1;
+        case OIS::KC_2: return 2;
+        case OIS::KC_3: return 3;
+        case OIS::KC_4: return 4;
+        case OIS::KC_5: return 5;
+        case OIS::KC_6: return 6;
+        case OIS::KC_7: return 7;
+        case OIS::KC_8: return 8;
+        case OIS::KC_9: return 9;
+        case OIS::KC_0: return 10;
+        default: return 0;
+        }
     }
 
     // Kenshi's name for the stat when it has one, ours when it does not.
@@ -690,6 +716,83 @@ namespace
         Speech::Say(text, Speech::Interrupt, "sheet-cursor");
     }
 
+    void AnnounceSelection()
+    {
+        Character* who = Selected();
+        if (g_index == 0 || who == NULL)
+        {
+            Announce();
+            return;
+        }
+        const std::string name = Text::Clean(who->getName());
+        const std::string text = L10n::Format("sheet.append",
+            name.empty() ? L10n::T("sonar.unnamed") : name,
+            RowText(g_index - 1));
+        Log::Write("Sheet: character comparison: " + text);
+        Speech::Say(text, Speech::Interrupt, "sheet-cursor");
+    }
+
+    void RequestSelection(int slot)
+    {
+        Character* before = Selected();
+        if (::ou == NULL || ::ou->player == NULL || before == NULL) return;
+        g_selectionOwner = before->getHandle();
+        g_selectionSlot = slot;
+        ::ou->player->selectPlayerCharacter(slot - 1, false, false);
+        g_selectionPending = true;
+        Log::Write("Sheet: requested native character slot " +
+                   Text::Number(slot) + "; comparison queued.");
+    }
+
+    void RefreshSelection()
+    {
+        if (!g_selectionPending) return;
+        g_selectionPending = false;
+
+        Character* who = Selected();
+        if (who == NULL)
+        {
+            Log::Write("Sheet: character slot " + Text::Number(g_selectionSlot) +
+                       " left no selected character.");
+            Speech::Say(L10n::T("hud.no_character"), Speech::Interrupt,
+                        "sheet-no-character");
+            g_selectionOwner.setNull();
+            g_selectionSlot = 0;
+            return;
+        }
+
+        // A configured visible C window normally follows the world selection.
+        // If this modal selection reached it before the GUI's own update, use
+        // the window's native handoff explicitly and retain its new owner for
+        // closeCharacterStatsWindow.
+        if (g_windowShown && Window(who) == NULL && g_selectionOwner.isValid())
+        {
+            Character* previous = g_selectionOwner.getCharacter();
+            CharacterStatsWindow* window = Window(previous);
+            if (window != NULL)
+                window->autoChangeSelectedObject(who->getHandle());
+        }
+        if (g_windowShown) g_windowOwner = who->getHandle();
+
+        if (!Build())
+        {
+            Log::Write("Sheet: failed to refresh character slot " +
+                       Text::Number(g_selectionSlot) + ".");
+            Speech::Say(L10n::T("sheet.unavailable"), Speech::Interrupt,
+                        "sheet-unavailable");
+            g_selectionOwner.setNull();
+            g_selectionSlot = 0;
+            return;
+        }
+
+        Log::Write("Sheet: character slot " + Text::Number(g_selectionSlot) +
+                   " refreshed at group " + Text::Number(g_group) +
+                   ", cursor " + Text::Number(g_index) + ".");
+        AnnounceSelection();
+        g_selectionOwner.setNull();
+        g_selectionSlot = 0;
+    }
+
     void Close(bool announce, int closingKey)
     {
         if (!g_open) return;
@@ -706,6 +809,9 @@ namespace
         g_modifierSections[2].clear();
         g_selfActions.clear();
         g_derivedOwner.setNull();
+        g_selectionPending = false;
+        g_selectionOwner.setNull();
+        g_selectionSlot = 0;
         Log::Write("Sheet: closed.");
         if (announce)
         {
@@ -878,6 +984,14 @@ namespace Sheet
         {
             if (!g_open) return;
 
+            const int characterSlot = CharacterSlot(keyCode);
+            if (!g_derived && characterSlot != 0 &&
+                !shift && !control && !alt)
+            {
+                RequestSelection(characterSlot);
+                return;
+            }
+
             const Keys::Action action = Keys::Of(keyCode, shift);
             const Keys::Action verb =
                 Keys::GameplayOf(keyCode, shift, control, alt);
@@ -984,9 +1098,15 @@ namespace Sheet
 
     void Tick(bool eligible)
     {
-        if (!g_open || !g_derived || !eligible) return;
+        if (!g_open || !eligible) return;
         try
         {
+            if (!g_derived && g_selectionPending)
+            {
+                RefreshSelection();
+                return;
+            }
+            if (!g_derived) return;
             if (!DerivedOwnerCurrent())
             {
                 Close(false, 0);

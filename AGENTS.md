@@ -1,5 +1,18 @@
 # AGENTS.md
 
+**Comparación de estadísticas con 1–0 (24 sep 2026, funcionamiento confirmado).**
+Dentro de la ficha de C, 1–0 solicitan la selección nativa del puesto del
+escuadrón sin cerrar el menú. En el HUD siguiente reconstruyen el mismo grupo,
+conservan la fila enfocada y anuncian nombre, estadística y valor nuevos; la
+ventana visual sigue al nuevo dueño. Mayús/Ctrl/Alt y V quedan sin cambios.
+Release x64 v100 `/W4 /WX` sin errores ni avisos e instalada por dev-install;
+DLL compilada/instalada SHA-256
+`7BC5BA6310A296DAB42E0CBD55A6F1CE8490A0F507EF19E3A1AB364FFC477401`.
+El jugador confirma que funciona bien con NVDA y autoriza el commit; no detalla
+por separado cabecera, 0, puesto vacío, cierre ni selección/doble enfoque fuera
+de C.
+Detalles: docs/comparacion-estadisticas.md.
+
 **Editor al reclutar (23 sep 2026, funcionamiento confirmado).**
 El hook de `CharacterEditWindow` excluía `EDIT_MIDGAME`: tras pagar por Zan el
 cursor no registraba el editor. Ahora comparte la navegación accesible del editor

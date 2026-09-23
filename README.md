@@ -808,7 +808,11 @@ states still need specific in-game verification.
   the window ends the spoken list. The inventory guide reads the native total
   weight/capacity and burden classification as shown on screen. Up and Down
   move through entries, Left and Right change groups or inventory sections,
-  and Backspace closes the list. Press D on a stat to hear its description,
+  and Backspace closes the list. In the character sheet, 1 through 0 change
+  the squad character while the sheet remains open. The character sheet keeps
+  the focused stat and reads that stat again
+  with the new character's name, for immediate comparison.
+  Press D on a stat to hear its description,
   or on an item to hear its tooltip. D on the guide or an empty slot says
   "No description". Tooltip reading has been verified in game with a screen reader.
   In the inventory, Enter on an item opens its action list: move to the main
