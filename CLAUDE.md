@@ -1,5 +1,15 @@
 # CLAUDE.md
 
+**Editor al reclutar (23 sep 2026, funcionamiento confirmado).**
+El hook de `CharacterEditWindow` excluía `EDIT_MIDGAME`: tras pagar por Zan el
+cursor no registraba el editor. Ahora comparte la navegación accesible del editor
+inicial; `EDIT_DEBUG` sigue excluido. Release x64 v100 `/W4 /WX` sin errores ni
+avisos e instalada por dev-install; DLL/español verificados y 177 archivos
+protegidos conservados. DLL SHA-256
+`6B65FC816DCC5C7DEAC819A31F0C3B8A9E2782231C02915BB54E2F919091191B`.
+El jugador confirma funcionamiento con NVDA y autoriza commit; no detalla cada
+panel, ajuste ni importación por separado. Detalles: docs/reclutar-editor.md.
+
 **[ / ] a 500 Hz; Focus/radares a 100 Hz (23 sep 2026, funcionamiento confirmado).**
 El jugador confirma que la corrección Focus se oye mucho mejor. El item1 al
 pulsar `[ / ]` filtra ahora otras plantas a 500 Hz, con clave independiente

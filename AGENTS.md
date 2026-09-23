@@ -1,5 +1,15 @@
 # AGENTS.md
 
+**Editor al reclutar (23 sep 2026, funcionamiento confirmado).**
+El hook de `CharacterEditWindow` excluía `EDIT_MIDGAME`: tras pagar por Zan el
+cursor no registraba el editor. Ahora comparte la navegación accesible del editor
+inicial; `EDIT_DEBUG` sigue excluido. Release x64 v100 `/W4 /WX` sin errores ni
+avisos e instalada por dev-install; DLL/español verificados y 177 archivos
+protegidos conservados. DLL SHA-256
+`6B65FC816DCC5C7DEAC819A31F0C3B8A9E2782231C02915BB54E2F919091191B`.
+El jugador confirma funcionamiento con NVDA y autoriza commit; no detalla cada
+panel, ajuste ni importación por separado. Detalles: docs/reclutar-editor.md.
+
 **Radio de agrupación de radares a 40 m (23 sep 2026, commit autorizado).**
 Hostiles, bajas/combates y neutrales pasan de 25 a 40 metros de radio por grupo;
 Alt+A conserva 25 metros. Código, CFG y documentación coinciden. Las 278

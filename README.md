@@ -240,6 +240,10 @@ columns arrive shuffled together, so the arrows walk one panel and Page Up and
 Page Down change which. Small screens are a single list and the arrows walk all
 of it.
 
+The character editor shown after recruiting someone uses these same controls.
+Move between panels with Page Up/Page Down, find Confirm, and press Enter to
+finish editing and return to the game.
+
 Going back is Backspace rather than Escape, which looks like the obvious choice
 and is not: Kenshi handles Escape itself, so binding it here would take you two
 steps back instead of one. Escape still does whatever Kenshi does with it.

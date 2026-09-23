@@ -1,5 +1,13 @@
 # Pasos iniciales — mod de accesibilidad para Kenshi
 
+**Editor al reclutar (23 sep 2026, funcionamiento confirmado).**
+El hook excluía `EDIT_MIDGAME`: tras pagar por Zan el cursor no registraba su
+editor. Ahora comparte el lector del editor inicial. Release x64 v100 `/W4 /WX`
+sin errores/avisos, instalada por dev-install; DLL/español verificados y 177
+archivos protegidos conservados. El jugador confirma funcionamiento con NVDA y
+autoriza el commit; no detalla cada control por separado.
+Detalles: [Editor al reclutar](reclutar-editor.md).
+
 **Otros / Misc (22 sep 2026, funcionamiento confirmado).**
 Decimotercera categoría después de Objetos recogibles; edificios físicos sin otra
 clasificación y carteles, hasta 500 resultados con límite independiente.

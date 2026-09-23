@@ -299,9 +299,14 @@ namespace
         CharacterEditWindow* editor = g_characterEditCtor(self, characters, mode, races);
         try
         {
-            if (mode == EDIT_NEWGAME)
+            // Recruitment uses the same native editor during an existing game.
+            // Register its tree too; restricting this to new games left the
+            // player without keyboard access after paying for a recruit.
+            if (mode == EDIT_NEWGAME || mode == EDIT_MIDGAME)
             {
-                Log::Write("Hooks: the new-game character editor was built.");
+                Log::Write(mode == EDIT_NEWGAME
+                    ? "Hooks: the new-game character editor was built."
+                    : "Hooks: the in-game character editor was built.");
                 Cursor::Register(LayoutRoot(editor, "the character editor"),
                                  "screen.character", 0, kCharacterPriority,
                                  true, 0, 0, 0, std::string());
