@@ -363,6 +363,7 @@ namespace Config
     unsigned MarkerSelectionOtherFloorLowPassHz();
     unsigned HostileWatchGroupMetres();
     unsigned HostileWatchNearMetres();
+    unsigned HostileWatchMediumMetres();
     unsigned HostileWatchStaggerMs();
 
     // Blood levels worth a word, as percentages of the character's own

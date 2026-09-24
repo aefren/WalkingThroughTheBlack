@@ -108,6 +108,7 @@ $files = @(
         @{ From = (Join-Path $Root 'mod\sounds\sonar\focus5.wav'); To = 'sounds\sonar\focus5.wav' },
         @{ From = (Join-Path $Root 'mod\sounds\sonar\focus6.wav'); To = 'sounds\sonar\focus6.wav' },
         @{ From = (Join-Path $Root 'mod\sounds\sonar\focus7.wav'); To = 'sounds\sonar\focus7.wav' },
+        @{ From = (Join-Path $Root 'mod\sounds\sonar\alert1.wav'); To = 'sounds\sonar\alert1.wav' },
         @{ From = (Join-Path $Root 'mod\sounds\sonar\alert2.wav'); To = 'sounds\sonar\alert2.wav' },
         @{ From = (Join-Path $Root 'mod\sounds\sonar\alert3.wav'); To = 'sounds\sonar\alert3.wav' },
         @{ From = (Join-Path $Root 'mod\sounds\sonar\combat1.wav'); To = 'sounds\sonar\combat1.wav' },

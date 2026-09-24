@@ -85,6 +85,10 @@ namespace
     void (*g_addMessage)(ManagementScreen*, const std::string&,
                          const std::string&, MessageLogColor) = 0;
     void (*g_xpMelee)(CharStats*, CharStats::DeadTimeState, Character*, const Damages&) = 0;
+    GameData* (*g_addWound)(MedicalSystem*, bool, CutDirection, Damages&, int&,
+                            RootObject*, AttackDirection::Enum&, Harpoon*) = 0;
+    void (*g_rangedShoot)(GunClass*, Character*, RootObject*, StatsEnumerated,
+                          const Ogre::Vector3&) = 0;
 
     void XpMeleeHook(CharStats* self, CharStats::DeadTimeState state,
                      Character* target, const Damages& damage)
@@ -95,6 +99,29 @@ namespace
             CombatFeedback::Melee(self, static_cast<int>(state), target, damage);
         }
         catch (...) { Log::Write("Hooks: combat feedback callback failed."); }
+    }
+
+    GameData* AddWoundHook(MedicalSystem* self, bool lowBlow, CutDirection area,
+                           Damages& damage, int& material, RootObject* attacker,
+                           AttackDirection::Enum& direction, Harpoon* projectile)
+    {
+        GameData* wound = g_addWound(self, lowBlow, area, damage, material,
+                                     attacker, direction, projectile);
+        try
+        {
+            CombatFeedback::Ranged(self->me, attacker, projectile,
+                                   wound != NULL, damage);
+        }
+        catch (...) { Log::Write("Hooks: ranged combat feedback callback failed."); }
+        return wound;
+    }
+
+    void RangedShootHook(GunClass* self, Character* shooter, RootObject* target,
+                         StatsEnumerated stat, const Ogre::Vector3& aimPosition)
+    {
+        try { CombatFeedback::RangedShot(self, shooter, target, aimPosition); }
+        catch (...) { Log::Write("Hooks: ranged shot feedback callback failed."); }
+        g_rangedShoot(self, shooter, target, stat, aimPosition);
     }
 
     void StealthUpdateHook(Character* self, float time)
@@ -116,7 +143,7 @@ namespace
     // RE_Kenshi executable); the return value and arguments are untouched.
     struct EnvironmentLoadScope
     {
-        explicit EnvironmentLoadScope(const char* reason) { StealthAccess::BeginLoad(); JobsAccess::BeginLoad(); RegionMap::BeginLoad(); RegionMenu::Reset(); Explorer::Reset(); DefaultAction::BeginLoad(); ContextAccess::BeginLoad(); Sonar::Reset(); TargetInfo::BeginLoad(); Dismantle::BeginLoad(); BuildAccess::BeginLoad(); MapAccess::BeginLoad(); ResearchAccess::BeginLoad(); SquadAccess::BeginLoad(); HostileWatcher::BeginLoad(); CombatWatcher::BeginLoad(); NeutralWatcher::BeginLoad(); AnimalWatcher::BeginLoad(); AllyWatcher::BeginLoad(); Environment::BeginLoad(reason); }
+        explicit EnvironmentLoadScope(const char* reason) { CombatFeedback::Reset(); StealthAccess::BeginLoad(); JobsAccess::BeginLoad(); RegionMap::BeginLoad(); RegionMenu::Reset(); Explorer::Reset(); DefaultAction::BeginLoad(); ContextAccess::BeginLoad(); Sonar::Reset(); TargetInfo::BeginLoad(); Dismantle::BeginLoad(); BuildAccess::BeginLoad(); MapAccess::BeginLoad(); ResearchAccess::BeginLoad(); SquadAccess::BeginLoad(); HostileWatcher::BeginLoad(); CombatWatcher::BeginLoad(); NeutralWatcher::BeginLoad(); AnimalWatcher::BeginLoad(); AllyWatcher::BeginLoad(); Environment::BeginLoad(reason); }
         ~EnvironmentLoadScope() { Environment::EndLoad(); AllyWatcher::EndLoad(); AnimalWatcher::EndLoad(); NeutralWatcher::EndLoad(); CombatWatcher::EndLoad(); HostileWatcher::EndLoad(); SquadAccess::EndLoad(); ResearchAccess::EndLoad(); MapAccess::EndLoad(); BuildAccess::EndLoad(); Dismantle::EndLoad(); TargetInfo::EndLoad(); ContextAccess::EndLoad(); DefaultAction::EndLoad(); RegionMap::EndLoad(); JobsAccess::EndLoad(); StealthAccess::EndLoad(); }
     };
 
@@ -561,6 +588,10 @@ namespace Hooks
             Add(&SaveManager::loadGame, LoadGameHook, &g_loadGame, "SaveManager::loadGame");
             Add(&GameWorld::resetGame, ResetGameHook, &g_resetGame, "GameWorld::resetGame");
             Add(&CharStats::xpMelee, XpMeleeHook, &g_xpMelee, "CharStats::xpMelee");
+            Add(&MedicalSystem::addWound, AddWoundHook, &g_addWound,
+                "MedicalSystem::addWound");
+            Add(&GunClass::shoot, RangedShootHook, &g_rangedShoot,
+                "GunClass::shoot");
 
             // The lock has to exist before the first line can arrive, and the
             // first line can arrive on another thread the moment the hook is

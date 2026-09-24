@@ -7,7 +7,7 @@ limitan ahora a la planta del observador; el audio cubre también otras plantas.
 Implementado el 10 de septiembre de 2026. Compilado con v100, Release x64,
 `/W4 /WX`, sin errores ni avisos. **Funcionamiento confirmado por el jugador con NVDA en Kenshi; commit autorizado tras revisar el log.** No añade dependencias.
 
-Instalado mediante `tools/dev-install.ps1`: DLL, español y ambos Alert coinciden
+Instalado mediante `tools/dev-install.ps1`: DLL, español y los tres Alert coinciden
 por SHA-256 con los archivos del repositorio. Los 140 archivos protegidos
 comprobados, incluidas partidas, configuración y favoritos, conservan sus hashes.
 Las diez claves nuevas tienen traducción y parámetros coincidentes.
@@ -65,8 +65,9 @@ Cada grupo produce un sonido desde su enemigo válido más cercano al personaje,
 que también decide el nivel de alerta. Así un grupo que cruza el umbral conserva
 la advertencia por su amenaza más cercana:
 
-- **50 metros o menos:** `sounds/sonar/alert3.wav`.
-- **Más de 50 metros:** `sounds/sonar/alert2.wav`.
+- **15 metros o menos:** `sounds/sonar/alert3.wav`.
+- **Más de 15 y hasta 50 metros:** `sounds/sonar/alert2.wav`.
+- **Más de 50 metros:** `sounds/sonar/alert1.wav`.
 
 Reutiliza `MarkerMath::Calculate` y `MarkerAudio`, los mismos de Alt+M: origen en
 el personaje, orientación horizontal de cámara, paneo angular de potencia
@@ -103,13 +104,14 @@ Reiniciar Kenshi después de editarlas. El instalador conserva el CFG existente.
 | `watch_scan_seconds` | `2` | 1..60 segundos enteros |
 | `hostile_watch_radius_metres` | `150` | 1..1000 metros |
 | `hostile_watch_group_metres` | `40` | 1..1000 metros de radio |
-| `hostile_watch_near_metres` | `50` | 1..1000 metros, inclusive |
+| `hostile_watch_near_metres` | `15` | 1..1000 metros, inclusive |
+| `hostile_watch_medium_metres` | `50` | 1..1000 metros, inclusive |
 | `hostile_watch_stagger_ms` | `500` | 1..10000 milisegundos |
 
 `watch_hostile_metres` queda retirado y se registra si aparece en un CFG antiguo.
 `watch_scan_seconds` conserva su valor personalizado. `hostile-watch.cfg` solo
 guarda el interruptor; no es parte de los archivos que copia el instalador.
-Desarrollo y release incluyen los dos WAV existentes, sin regenerarlos.
+Desarrollo y release incluyen los tres WAV Alert, sin regenerarlos.
 
 ## Evidencia y límites
 

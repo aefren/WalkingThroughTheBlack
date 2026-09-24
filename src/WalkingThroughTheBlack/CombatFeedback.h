@@ -6,10 +6,20 @@
 class CharStats;
 class Character;
 class Damages;
+class GunClass;
+class Harpoon;
+class RootObject;
+namespace Ogre { class Vector3; }
 
 namespace CombatFeedback
 {
     void Toggle();
+    void Tick();
+    void Reset();
+    void RangedShot(GunClass* gun, Character* shooter, RootObject* target,
+                    const Ogre::Vector3& aimPosition);
     void Melee(CharStats* stats, int state, Character* target,
                const Damages& damage);
+    void Ranged(Character* victim, RootObject* attacker, Harpoon* projectile,
+                bool wound, const Damages& damage);
 }

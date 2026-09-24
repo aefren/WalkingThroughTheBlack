@@ -650,6 +650,7 @@ namespace Hud
             AllyWatcher::Tick(canExplore);
             Navigation::Tick();
             Watcher::Tick();
+            CombatFeedback::Tick();
             Environment::Tick(mainbar, canExplore);
             Behaviour::Tick(canExplore);
 

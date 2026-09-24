@@ -296,7 +296,8 @@ namespace
                 (waited == longest && nearest < nearestNext)))
             {
                 next = i; longest = waited; nearestNext = nearest; mixNext = mix; targetNext = identity;
-                soundNext = nearest <= static_cast<float>(Config::HostileWatchNearMetres()) ? MarkerAudio::Alert3 : MarkerAudio::Alert2;
+                soundNext = nearest <= static_cast<float>(Config::HostileWatchNearMetres()) ? MarkerAudio::Alert3 :
+                    nearest <= static_cast<float>(Config::HostileWatchMediumMetres()) ? MarkerAudio::Alert2 : MarkerAudio::Alert1;
             }
         }
         if (next == g_groups.size() || (g_started && now - g_lastStarted < Config::HostileWatchStaggerMs())) return;
@@ -310,7 +311,8 @@ namespace
         g_lastStarted = GetTickCount();
         g_started = true;
         Log::Write("Hostile watcher: pulse " + group.centre + "; representative " + targetNext +
-            "; alert" + Text::Number(soundNext == MarkerAudio::Alert3 ? 3 : 2) + "; metres " +
+            "; alert" + Text::Number(soundNext == MarkerAudio::Alert3 ? 3 :
+                soundNext == MarkerAudio::Alert2 ? 2 : 1) + "; metres " +
             Text::Decimal(nearestNext, 3) + "; pan " + Text::Decimal(mixNext.pan, 3) +
             "; pitch " + Text::Decimal(mixNext.pitch, 3) + "; volume " + Text::Decimal(mixNext.volume, 3) +
             "; waited_ms " + Text::Number(longest) +

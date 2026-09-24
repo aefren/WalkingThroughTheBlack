@@ -208,7 +208,8 @@ namespace
     std::string g_keyHostileWatchScan = "alt+w";
     unsigned g_hostileWatchRadiusMetres = 150;
     unsigned g_hostileWatchGroupMetres = 40;
-    unsigned g_hostileWatchNearMetres = 50;
+    unsigned g_hostileWatchNearMetres = 15;
+    unsigned g_hostileWatchMediumMetres = 50;
     unsigned g_hostileWatchStaggerMs = 500;
     unsigned g_watchScanSeconds = 2;
     unsigned g_radarOtherFloorLowPassHz = 100;
@@ -820,6 +821,12 @@ namespace Config
             ReadNumber(values, "hostile_watch_radius_metres", 1, 1000, g_hostileWatchRadiusMetres);
             ReadNumber(values, "hostile_watch_group_metres", 1, 1000, g_hostileWatchGroupMetres);
             ReadNumber(values, "hostile_watch_near_metres", 1, 1000, g_hostileWatchNearMetres);
+            ReadNumber(values, "hostile_watch_medium_metres", 1, 1000, g_hostileWatchMediumMetres);
+            if (g_hostileWatchMediumMetres < g_hostileWatchNearMetres)
+            {
+                Log::Write("Config: hostile_watch_medium_metres raised to hostile_watch_near_metres.");
+                g_hostileWatchMediumMetres = g_hostileWatchNearMetres;
+            }
             ReadNumber(values, "hostile_watch_stagger_ms", 1, 10000, g_hostileWatchStaggerMs);
             if (values.find("watch_hostile_metres") != values.end())
                 Log::Write("Config: watch_hostile_metres retired; use hostile_watch_radius_metres and Alt+Shift+W.");
@@ -1103,6 +1110,7 @@ namespace Config
     unsigned MarkerSelectionOtherFloorLowPassHz() { return g_markerSelectionOtherFloorLowPassHz; }
     unsigned HostileWatchGroupMetres() { return g_hostileWatchGroupMetres; }
     unsigned HostileWatchNearMetres() { return g_hostileWatchNearMetres; }
+    unsigned HostileWatchMediumMetres() { return g_hostileWatchMediumMetres; }
     unsigned HostileWatchStaggerMs() { return g_hostileWatchStaggerMs; }
     unsigned WatchScanSeconds()             { return g_watchScanSeconds; }
     const std::string& WatchBloodPercents() { return g_watchBloodPercents; }

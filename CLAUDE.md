@@ -1,5 +1,25 @@
 # CLAUDE.md
 
+**Combate ranged: tiros, impactos y fallos (24 sep 2026, funcionamiento confirmado).**
+`GunClass::shoot` anuncia cada salida como «Disparo». `MedicalSystem::addWound`
+distingue después «Impacto N» y «Recibes disparo N» cuando hay herida; un tiempo
+de vuelo por distancia y velocidad anuncia «Fallo ranged» si no llega impacto.
+Pausa, velocidad, cambio de selección, carga y Alt+X limpian o conservan el estado
+correspondiente. El aviso genérico posterior se consume para evitar duplicados.
+Release x64 v100 `/W4 /WX` sin errores ni avisos e instalada por dev-install;
+DLL compilada/instalada SHA-256
+`DD4B8200C6E27590C3F6FD2EF2D943B55F37B07C709A16636D7F30C118AF1694`.
+Log 12:50–13:02: nueve disparos, cuatro impactos y cinco fallos; los 18 avisos
+fueron aceptados por Tolk, sin rechazos. El jugador confirma que funciona bastante
+bien y autoriza commit. No se probó impacto recibido. Detalles: docs/combate-ranged.md.
+
+**Alt+W: tres bandas de alerta (24 sep 2026, pendiente NVDA).**
+El radar hostil reproduce alert3 hasta 15 m, alert2 por encima de 15 y hasta 50 m,
+y alert1 por encima de 50 y hasta su radio de 150 m. Añade umbral medio configurable
+y empaqueta alert1 en desarrollo, instalador y release. Release x64 v100 `/W4 /WX`
+sin errores ni avisos e instalada; DLL y alert1 coinciden por SHA-256. Sin prueba
+auditiva específica de las tres fronteras. Detalles: docs/vigia-enemigos.md.
+
 **Radar de animales (24 sep 2026, funcionamiento confirmado).**
 Alt+N consulta solo animales neutrales y Alt+Mayús+N alterna su automático
 persistente. Alt+U excluye ahora animales. Ambos revalidan relación e isAnimal

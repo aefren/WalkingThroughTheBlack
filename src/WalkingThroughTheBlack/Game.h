@@ -110,6 +110,9 @@ class Season;
 #include <kenshi/Item.h>
 #include <kenshi/Gear.h>
 #include <kenshi/CharStats.h>
+#include <kenshi/MedicalSystem.h>
+class GunClassPersonal;
+#include <kenshi/GunClass.h>
 #include <kenshi/CharMovement.h>
 // The SDK defines taskPriority in both Tasker.h and AITaskSystem.h. A reader
 // of body actions needs Tasker; order/navigation readers need AITaskSystem.
