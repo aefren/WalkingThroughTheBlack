@@ -231,6 +231,12 @@ namespace
     unsigned g_neutralWatchGroupMetres = 40;
     unsigned g_neutralWatchStaggerMs = 500;
     unsigned g_neutralWatchScanSeconds = 2;
+    std::string g_keyAnimalWatchToggle = "alt+shift+n";
+    std::string g_keyAnimalWatchScan = "alt+n";
+    unsigned g_animalWatchRadiusMetres = 150;
+    unsigned g_animalWatchGroupMetres = 40;
+    unsigned g_animalWatchStaggerMs = 500;
+    unsigned g_animalWatchScanSeconds = 2;
     std::string g_keyAllyWatchToggle = "alt+shift+a";
     std::string g_keyAllyWatchScan = "alt+a";
     unsigned g_allyWatchRadiusMetres = 150;
@@ -799,6 +805,12 @@ namespace Config
             ReadNumber(values, "neutral_watch_group_metres", 1, 1000, g_neutralWatchGroupMetres);
             ReadNumber(values, "neutral_watch_stagger_ms", 1, 10000, g_neutralWatchStaggerMs);
             ReadNumber(values, "neutral_watch_scan_seconds", 1, 60, g_neutralWatchScanSeconds);
+            ReadText(values, "key_animal_watch_toggle", g_keyAnimalWatchToggle);
+            ReadText(values, "key_animal_watch_scan", g_keyAnimalWatchScan);
+            ReadNumber(values, "animal_watch_radius_metres", 1, 1000, g_animalWatchRadiusMetres);
+            ReadNumber(values, "animal_watch_group_metres", 1, 1000, g_animalWatchGroupMetres);
+            ReadNumber(values, "animal_watch_stagger_ms", 1, 10000, g_animalWatchStaggerMs);
+            ReadNumber(values, "animal_watch_scan_seconds", 1, 60, g_animalWatchScanSeconds);
             ReadText(values, "key_ally_watch_toggle", g_keyAllyWatchToggle);
             ReadText(values, "key_ally_watch_scan", g_keyAllyWatchScan);
             ReadNumber(values, "ally_watch_radius_metres", 1, 1000, g_allyWatchRadiusMetres);
@@ -1074,6 +1086,12 @@ namespace Config
     unsigned NeutralWatchGroupMetres() { return g_neutralWatchGroupMetres; }
     unsigned NeutralWatchStaggerMs() { return g_neutralWatchStaggerMs; }
     unsigned NeutralWatchScanSeconds() { return g_neutralWatchScanSeconds; }
+    const std::string& KeyAnimalWatchToggle() { return g_keyAnimalWatchToggle; }
+    const std::string& KeyAnimalWatchScan() { return g_keyAnimalWatchScan; }
+    unsigned AnimalWatchRadiusMetres() { return g_animalWatchRadiusMetres; }
+    unsigned AnimalWatchGroupMetres() { return g_animalWatchGroupMetres; }
+    unsigned AnimalWatchStaggerMs() { return g_animalWatchStaggerMs; }
+    unsigned AnimalWatchScanSeconds() { return g_animalWatchScanSeconds; }
     const std::string& KeyAllyWatchToggle() { return g_keyAllyWatchToggle; }
     const std::string& KeyAllyWatchScan() { return g_keyAllyWatchScan; }
     unsigned AllyWatchRadiusMetres() { return g_allyWatchRadiusMetres; }

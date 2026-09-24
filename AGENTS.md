@@ -1,5 +1,21 @@
 # AGENTS.md
 
+**Radar de animales (24 sep 2026, funcionamiento confirmado).**
+Alt+N consulta solo animales neutrales y Alt+Mayús+N alterna su automático
+persistente. Alt+U excluye ahora animales. Ambos revalidan relación e isAnimal
+antes de cada pulso. Conserva cámara, radio 150 m, grupos de 40 m, plantas y
+lowpass de 100 Hz; el nuevo propietario reproduce animal1.wav. Pasan por idioma
+31 comprobaciones del radar neutral y 33 del animal, junto con los demás
+radares, y 205 DSP/audio con WAV reales. Release x64 v100 /W4 /WX sin errores
+ni avisos e instalada mediante dev-install; DLL y animal1.wav instalados
+coinciden por SHA-256. DLL: BD1064E95E7392F8A7F1BDB0794F2A470EDCE1FFA77750A218D82FACF14E5104.
+Log 10:14–10:28: 352 escaneos y 147 pulsos animales, con Garru, Gorilo y
+Bestia de Carga; 103 controles de animal1 coinciden con DirectSound. Los 16 IDs
+animales no se solapan con los 130 de Alt+U. Tolk siempre devuelve true y no hay
+excepciones, fallos de audio ni consultas no disponibles. El jugador confirma
+funcionamiento y autoriza commit.
+Detalles: docs/radar-animales.md.
+
 **Sigilo: direcciones breves y luz separada (24 sep 2026, funcionamiento confirmado).**
 Alt+E dice estado y añade horas de flechas del mismo color, sin menú, aliados,
 nombres, distancia ni planta. Alt+L consulta solo la luz, aun sin sigilo. El sonar

@@ -64,6 +64,8 @@ namespace Keys
         CombatFeedbackToggle,
         NeutralWatchToggle,
         NeutralWatchScan,
+        AnimalWatchToggle,
+        AnimalWatchScan,
         AllyWatchToggle,
         AllyWatchScan,
         SonarSettings,

@@ -1,5 +1,11 @@
 # Banco de sonidos del sonar
 
+## Ampliación del 24 sep 2026
+
+animal1.wav, aportado por el jugador, se asigna al radar de animales de Alt+N.
+Es PCM mono de 16 bits a 48.000 Hz y se distribuye sin conversión. Usa un canal
+independiente del radar de neutrales y de los demás radares.
+
 ## Ampliación del 16 sep 2026
 
 Alt+M incluye Focus 6 (PCM mono de 16 bits, 48.000 Hz, 420 ms) y Focus 7

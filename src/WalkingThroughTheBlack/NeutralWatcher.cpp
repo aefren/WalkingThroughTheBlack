@@ -100,7 +100,9 @@ namespace
         Character* character = target.handle.getCharacter();
         if (character == NULL || !character->isValid() || !character->isPhysical() ||
             Base(character) != target.base || character->isDead() || character->isUnconcious() ||
-            ::ou == NULL || ::ou->player == NULL || SonarCategories::CharacterCategory(character, squad) != SonarCategories::FilterNeutrals) return NULL;
+            ::ou == NULL || ::ou->player == NULL ||
+            SonarCategories::CharacterCategory(character, squad) != SonarCategories::FilterNeutrals ||
+            character->isAnimal() != NULL) return NULL;
         return character;
     }
     bool Position(Character* character, const Bearings::View& view, float& x, float& z, float& distance)

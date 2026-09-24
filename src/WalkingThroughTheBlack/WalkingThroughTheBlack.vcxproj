@@ -202,6 +202,7 @@
     <ClCompile Include="CombatWatcher.cpp" />
     <ClCompile Include="CombatFeedback.cpp" />
     <ClCompile Include="NeutralWatcher.cpp" />
+    <ClCompile Include="AnimalWatcher.cpp" />
     <ClCompile Include="AllyWatcher.cpp" />
     <ClCompile Include="Environment.cpp" />
     <ClCompile Include="Widgets.cpp" />
@@ -275,6 +276,7 @@
     <ClInclude Include="CombatWatcher.h" />
     <ClInclude Include="CombatFeedback.h" />
     <ClInclude Include="NeutralWatcher.h" />
+    <ClInclude Include="AnimalWatcher.h" />
     <ClInclude Include="AllyWatcher.h" />
     <ClInclude Include="HostileGroups.h" />
     <ClInclude Include="RadarFloors.h" />

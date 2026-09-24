@@ -27,6 +27,7 @@
 #include "CombatWatcher.h"
 #include "CombatFeedback.h"
 #include "NeutralWatcher.h"
+#include "AnimalWatcher.h"
 #include "AllyWatcher.h"
 #include "Modal.h"
 #include "Navigation.h"
@@ -565,6 +566,7 @@ namespace Hud
             HostileWatcher::Reset();
             CombatWatcher::Reset();
             NeutralWatcher::Reset();
+            AnimalWatcher::Reset();
             AllyWatcher::Reset();
             Environment::Suspend();
             SonarSettings::Reset();
@@ -616,6 +618,7 @@ namespace Hud
                 HostileWatcher::Suspend();
                 CombatWatcher::Suspend();
                 NeutralWatcher::Suspend();
+                AnimalWatcher::Suspend();
                 AllyWatcher::Suspend();
                 Environment::Suspend();
                 return;
@@ -643,6 +646,7 @@ namespace Hud
             HostileWatcher::Tick(canExplore);
             CombatWatcher::Tick(canExplore);
             NeutralWatcher::Tick(canExplore);
+            AnimalWatcher::Tick(canExplore);
             AllyWatcher::Tick(canExplore);
             Navigation::Tick();
             Watcher::Tick();
@@ -923,6 +927,14 @@ namespace Hud
                         {
                             if (action == Keys::NeutralWatchToggle) NeutralWatcher::Toggle();
                             else NeutralWatcher::Scan();
+                        }
+                    }
+                    else if (action == Keys::AnimalWatchToggle || action == Keys::AnimalWatchScan)
+                    {
+                        if (CanExplore(mainbar))
+                        {
+                            if (action == Keys::AnimalWatchToggle) AnimalWatcher::Toggle();
+                            else AnimalWatcher::Scan();
                         }
                     }
                     else if (action == Keys::AllyWatchToggle || action == Keys::AllyWatchScan)

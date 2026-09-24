@@ -14,8 +14,8 @@ Implementación del 13 de septiembre de 2026. Funcionamiento confirmado por el j
 - Alt+Mayús+U activa/desactiva el automático, inicialmente apagado.
   Conserva el interruptor en `neutral-watch.cfg`, dentro del mod.
 - Neutral significa lo mismo que en el sonar: no pertenece a la lista nativa
-  de personajes del jugador y `player->isEnemy` devuelve falso. Incluye
-  animales, comerciantes, habitantes y miembros de facciones amistosas.
+  de personajes del jugador y player->isEnemy devuelve falso. Este radar
+  excluye ahora los animales, que pasan al radar independiente de Alt+N.
 - Como Alt+W, excluye muertos, inconscientes, identidades inválidas y objetos
   sin presencia física. Un enemigo incapacitado no se convierte en neutral.
   Estar en combate o moribundo, por sí solo, no excluye a una unidad consciente:
@@ -28,8 +28,10 @@ Implementación del 13 de septiembre de 2026. Funcionamiento confirmado por el j
 `NeutralWatcher` sigue el ciclo de `HostileWatcher` y reutiliza
 `HostileGroups::Cover`, `MarkerMath` y `MarkerAudio`. `Sonar::FindNeutrals`
 reutiliza `Query` con `FilterNeutrals`, sin cambiar foco ni categoría del sonar.
-La clasificación procede de `SonarCategories::CharacterCategory` y del
-registro de personajes propios, sin inferir relaciones por nombre de facción.
+La clasificación procede de SonarCategories::CharacterCategory y del registro
+de personajes propios, sin inferir relaciones por nombre de facción.
+Character::isAnimal separa los animales tanto al construir la ronda como al
+revalidar cada objetivo antes de reproducirlo.
 
 Mismos parámetros de detección nativa: radio, radio/3, radio/10, cupos del
 sonar y observador excluido. Consulta saturada o recortada se anuncia parcial,

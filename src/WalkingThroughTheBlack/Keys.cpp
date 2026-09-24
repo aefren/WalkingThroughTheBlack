@@ -462,6 +462,10 @@ namespace Keys
             Bind(g_gameplayBindings, Config::KeyNeutralWatchToggle(), NeutralWatchToggle, "key_neutral_watch_toggle", false);
             Bind(g_worldBindings, Config::KeyNeutralWatchScan(), NeutralWatchScan, "key_neutral_watch_scan", false);
             Bind(g_gameplayBindings, Config::KeyNeutralWatchScan(), NeutralWatchScan, "key_neutral_watch_scan", false);
+            Bind(g_worldBindings, Config::KeyAnimalWatchToggle(), AnimalWatchToggle, "key_animal_watch_toggle", false);
+            Bind(g_gameplayBindings, Config::KeyAnimalWatchToggle(), AnimalWatchToggle, "key_animal_watch_toggle", false);
+            Bind(g_worldBindings, Config::KeyAnimalWatchScan(), AnimalWatchScan, "key_animal_watch_scan", false);
+            Bind(g_gameplayBindings, Config::KeyAnimalWatchScan(), AnimalWatchScan, "key_animal_watch_scan", false);
             Bind(g_worldBindings, Config::KeyAllyWatchToggle(), AllyWatchToggle, "key_ally_watch_toggle", false);
             Bind(g_gameplayBindings, Config::KeyAllyWatchToggle(), AllyWatchToggle, "key_ally_watch_toggle", false);
             Bind(g_worldBindings, Config::KeyAllyWatchScan(), AllyWatchScan, "key_ally_watch_scan", false);
@@ -742,6 +746,8 @@ namespace Keys
         case CombatFeedbackToggle: return "combat_feedback_toggle";
         case NeutralWatchToggle: return "neutral_watch_toggle";
         case NeutralWatchScan: return "neutral_watch_scan";
+        case AnimalWatchToggle: return "animal_watch_toggle";
+        case AnimalWatchScan: return "animal_watch_scan";
         case AllyWatchToggle: return "ally_watch_toggle";
         case AllyWatchScan: return "ally_watch_scan";
         case SonarSettings:   return "sonar settings";

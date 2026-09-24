@@ -346,6 +346,12 @@ namespace Config
     unsigned NeutralWatchGroupMetres();
     unsigned NeutralWatchStaggerMs();
     unsigned NeutralWatchScanSeconds();
+    const std::string& KeyAnimalWatchToggle();
+    const std::string& KeyAnimalWatchScan();
+    unsigned AnimalWatchRadiusMetres();
+    unsigned AnimalWatchGroupMetres();
+    unsigned AnimalWatchStaggerMs();
+    unsigned AnimalWatchScanSeconds();
     const std::string& KeyAllyWatchToggle();
     const std::string& KeyAllyWatchScan();
     unsigned AllyWatchRadiusMetres();
