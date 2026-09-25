@@ -433,8 +433,7 @@ namespace Markers
             else if (verb == Keys::SonarActions) Sonar::OpenTargetActions(marker.target, marker.record.name);
             else if (verb == Keys::Describe)
             {
-                const std::string text = Descriptions::Read(object);
-                Say(text.empty() ? L10n::T("sheet.no_description") : text);
+                if (!Descriptions::Open(object)) Say(L10n::T("sheet.no_description"));
             }
         }
         catch (...) { Close(0); Say(L10n::T("markers.failed")); }

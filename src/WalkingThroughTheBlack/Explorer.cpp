@@ -2015,8 +2015,7 @@ namespace Explorer
                 Markers::OpenTarget(item.handle, item.targetName);
             else if (verb == Keys::Describe)
             {
-                const std::string description = Descriptions::Read(object);
-                SayItem(description.empty() ? L10n::T("sheet.no_description") : description);
+                if (!Descriptions::Open(object)) SayItem(L10n::T("sheet.no_description"));
             }
             else if (verb == Keys::SonarOrder || verb == Keys::SonarSteal ||
                      verb == Keys::SonarGoTo)

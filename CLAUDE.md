@@ -1,5 +1,19 @@
 # CLAUDE.md
 
+**D: tooltip de objetos como menú (26 sep 2026, funcionamiento confirmado en inventario).**
+D abre una lista congelada con guía, descripción primero y después cada fila
+nativa de `getTooltipData1/2`. Flechas, Inicio, Fin y F1 recorren una parte;
+Retroceso vuelve al inventario, comercio, saqueo o cursor del mundo propietario.
+No conserva `Item*` ni almacenamiento Ogre y omite separadores decorativos.
+Release x64 v100 `/W4 /WX` sin errores ni avisos e instalada por dev-install;
+DLL/español verificados. DLL SHA-256
+`C9592A749DD1528416A8B9A668498A9C3CD616798BC06570EA7803D4207DFF9E`.
+Log 04:04–04:07: nueve aperturas y 130 anuncios aceptados por Tolk, sin errores;
+incluye munición 30/30 y 4/30, botiquines, kit y arma. La comparación visual de
+cinco tooltips no encuentra texto omitido. El jugador indica que funciona bien
+y autoriza commit. Suelo, comercio y saqueo no tienen prueba específica.
+Detalles: docs/menu-tooltip.md.
+
 **Combate ranged: tiros, impactos y fallos (24 sep 2026, funcionamiento confirmado).**
 `GunClass::shoot` anuncia cada salida como «Disparo». `MedicalSystem::addWound`
 distingue después «Impacto N» y «Recibes disparo N» cuando hay herida; un tiempo

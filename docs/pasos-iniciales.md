@@ -1,5 +1,20 @@
 # Pasos iniciales — mod de accesibilidad para Kenshi
 
+**D: tooltip de objetos como menú (26 sep 2026, funcionamiento confirmado en inventario).**
+D deja de pronunciar el tooltip completo de corrido. Abre una lista congelada
+con guía, descripción y cada pareja nativa de `getTooltipData1/2`; flechas,
+Inicio, Fin y F1 recorren una parte cada vez, y Retroceso vuelve al propietario.
+Comparte el mismo lector entre inventario, comercio, saqueo y objetos del mundo,
+sin retener `Item*` ni almacenamiento Ogre. Los separadores decorativos se
+omiten. Release x64 v100 `/W4 /WX` sin errores ni avisos e instalada mediante
+dev-install; DLL y español verificados por SHA-256. DLL `C9592A749DD1528416A8B9A668498A9C3CD616798BC06570EA7803D4207DFF9E`.
+Log 04:04–04:07: nueve aperturas y 130 anuncios aceptados por Tolk, sin errores.
+Munición 30/30 y 4/30, consumibles y arma se recorren por partes; cinco tooltips
+nativos comparados visualmente no contienen texto ausente de la lectura. El
+jugador confirma el funcionamiento y autoriza commit. Sin prueba específica en
+suelo, comercio ni saqueo.
+Detalles: [Menú navegable del tooltip](menu-tooltip.md).
+
 **Editor al reclutar (23 sep 2026, funcionamiento confirmado).**
 El hook excluía `EDIT_MIDGAME`: tras pagar por Zan el cursor no registraba su
 editor. Ahora comparte el lector del editor inicial. Release x64 v100 `/W4 /WX`

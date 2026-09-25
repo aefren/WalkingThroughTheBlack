@@ -379,8 +379,7 @@ namespace Trade
                 int x = 0, y = 0;
                 Item* item = ResolveRow(row, g_side == 0 ? session.shop :
                     (row.bag ? session.bag : session.own), x, y);
-                const std::string text = Descriptions::Read(item);
-                Say(text.empty() ? L10n::T("trade.no_description") : text);
+                if (!Descriptions::Open(item)) Say(L10n::T("trade.no_description"));
             }
             else if (action == Keys::Activate) Execute(session);
             else if (action == Keys::Increase || action == Keys::Decrease ||

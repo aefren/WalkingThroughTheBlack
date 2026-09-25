@@ -896,6 +896,9 @@ namespace
         { "sheet.described",           "{0}. {1}" },
         { "sheet.no_description",      "No description" },
         { "sheet.no_derived",          "Kenshi is not showing any modifiers" },
+        { "tooltip.guide",             "{0}. Tooltip, {1} parts. {2}" },
+        { "tooltip.controls",          "{0} and {1}: browse. {2}: return" },
+        { "tooltip.closed",            "Tooltip closed" },
 
         // The inventory. Section names are Kenshi's own internal identifiers,
         // so anything not listed here is spoken as the game spells it -- which

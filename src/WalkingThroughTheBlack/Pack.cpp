@@ -348,14 +348,15 @@ namespace
 
     void ReadDescription()
     {
-        std::string text;
+        bool opened = false;
         if (g_index != 0)
         {
             const Row& row = g_sections[g_section].rows[g_index - 1];
-            text = Descriptions::Read(row.target.isValid() ? row.target.getItem() : NULL);
+            opened = Descriptions::Open(row.target.isValid() ? row.target.getItem() : NULL);
         }
-        Speech::Say(text.empty() ? L10n::T("sheet.no_description") : text,
-                    Speech::Interrupt, "pack-description");
+        if (!opened)
+            Speech::Say(L10n::T("sheet.no_description"), Speech::Interrupt,
+                        "pack-description");
     }
 
     void SayResult(const std::string& text)

@@ -315,8 +315,9 @@ Choose the game's goodbye response to leave.
 Choose the merchant's trade response to open the spoken trading list. It starts
 on buying. Left/Right or Page Up/Page Down switch
 between buying and selling; Up/Down browse, Home returns to the guide, and End
-goes to the last item. Each row reads the game's price information. D reads the
-description first, followed by the item's name and statistics.
+goes to the last item. Each row reads the game's price information. D opens the
+item's tooltip as a list, with its description first and every native field
+available separately.
 Enter trades **one unit**, using Kenshi's own payment and inventory checks, then
 reads the result. Shift+T reads both balances on demand. Backspace
 closes the native merchant window and restores the previous pause state.
@@ -818,9 +819,10 @@ states still need specific in-game verification.
   the squad character while the sheet remains open. The character sheet keeps
   the focused stat and reads that stat again
   with the new character's name, for immediate comparison.
-  Press D on a stat to hear its description,
-  or on an item to hear its tooltip. D on the guide or an empty slot says
-  "No description". Tooltip reading has been verified in game with a screen reader.
+  Press D on a stat to hear its description. On an item, D opens its tooltip as
+  a list: the authored description comes first, followed by each native field.
+  Up/Down browse one field at a time; Home/End jump to the ends and Backspace
+  returns to the item. D on the guide or an empty slot says "No description".
   In the inventory, Enter on an item opens its action list: move to the main
   inventory, unequip into it, equip in a compatible slot, move to a carried bag,
   or drop the whole stack. An occupied equipment slot must be emptied first.

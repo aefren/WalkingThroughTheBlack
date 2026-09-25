@@ -697,8 +697,7 @@ namespace Loot
                 const Row row = g_rows[g_side][g_index - 1];
                 int x = 0, y = 0;
                 Item* item = InventoryAccess::ResolveItem(row.item, row.section, Source(session, row), x, y);
-                const std::string text = Descriptions::Read(item);
-                Say(text.empty() ? L10n::T("trade.no_description") : text);
+                if (!Descriptions::Open(item)) Say(L10n::T("trade.no_description"));
                 return;
             }
             if (!Build(session, true)) { End(SessionText("loot.unavailable"), code, true); return; }

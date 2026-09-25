@@ -1349,8 +1349,8 @@ namespace Sonar
             }
             else if (verb == Keys::Describe)
             {
-                const std::string description = Descriptions::Read(TargetOf(g_liveEntry));
-                SpeakLive(description.empty() ? L10n::T("sheet.no_description") : description);
+                if (!Descriptions::Open(TargetOf(g_liveEntry)))
+                    SpeakLive(L10n::T("sheet.no_description"));
             }
             else if (verb == Keys::SonarActions)
             {
@@ -1498,9 +1498,9 @@ namespace Sonar
             {
                 const Entry* entry = CurrentEntry();
                 RootObject* target = entry != NULL ? TargetOf(*entry) : NULL;
-                const std::string text = Descriptions::Read(target);
-                Speech::Say(text.empty() ? L10n::T("sheet.no_description") : text,
-                            Speech::Interrupt, "sonar-description");
+                if (!Descriptions::Open(target))
+                    Speech::Say(L10n::T("sheet.no_description"),
+                                Speech::Interrupt, "sonar-description");
                 return;
             }
             if (action == Keys::Increase || action == Keys::Decrease)

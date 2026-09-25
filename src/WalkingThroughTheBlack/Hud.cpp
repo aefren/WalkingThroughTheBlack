@@ -12,6 +12,7 @@
 #include "Camera.h"
 #include "Listener.h"
 #include "Config.h"
+#include "Descriptions.h"
 #include "Explorer.h"
 #include "RegionMap.h"
 #include "RegionMenu.h"
@@ -587,6 +588,7 @@ namespace Hud
             RegionMap::Reset();
             Navigation::Reset();
             Watcher::Reset();
+            Descriptions::Reset();
             // Last, and on purpose. Each list above hands back what is its
             // own -- such as the sonar's order menu -- and this
             // settles the world and the keyboard whatever state they were left
@@ -653,6 +655,7 @@ namespace Hud
             CombatFeedback::Tick();
             Environment::Tick(mainbar, canExplore);
             Behaviour::Tick(canExplore);
+            Descriptions::Tick(canQuery);
 
             WatchPause();
 
@@ -707,6 +710,13 @@ namespace Hud
                 {
                     if (BuildAccess::IsOpen())
                     {
+                        g_down[code] = down;
+                        continue;
+                    }
+                    if (Descriptions::IsOpen())
+                    {
+                        if (canQuery)
+                            Descriptions::HandleKey(code, shift, control, alt);
                         g_down[code] = down;
                         continue;
                     }

@@ -22,7 +22,9 @@ siempre en comprar. Los saldos se consultan únicamente con Mayús+T.
 - Izquierda/derecha o las páginas cambian entre comprar y vender.
 - Cada fila dice nombre, cantidad, equipo/mochila cuando corresponda y las
   líneas de precio que construye Kenshi, incluida la información de recompra.
-- D lee primero la descripción, seguida del nombre y los datos del tooltip.
+- D abre el tooltip como una lista: descripción primero y después cada fila
+  nativa por separado. Arriba/abajo recorren sus partes y Retroceso vuelve al
+  mismo objeto del comercio.
   Comprar/vender se indica en la guía, sin repetirse en cada objeto.
 - Intro ejecuta una sola unidad. No hay compra masiva ni repetición al mantener
   la tecla. También funcionan los otros enlaces configurados de `Activate`.
