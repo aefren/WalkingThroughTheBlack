@@ -148,6 +148,8 @@ namespace Config
     unsigned MarkerNearMs();
     unsigned MarkerFarMs();
     unsigned MarkerStaggerMs();
+    unsigned RegionPitchDistanceMetres();
+    unsigned RegionFadeMetres();
     unsigned SonarRadiusMetres();
     unsigned SonarMaxResults();
     unsigned SonarMiscMaxResults();

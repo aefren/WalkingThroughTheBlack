@@ -15,6 +15,8 @@ namespace RegionMap
     struct Neighbour
     {
         std::string name, id, direction;
+        float x, z, distance;
+        Neighbour() : x(0), z(0), distance(0) {}
     };
     // UI thread only. Owned text snapshots; no game pointers escape a query.
     Place Read(float x, float y, float z);

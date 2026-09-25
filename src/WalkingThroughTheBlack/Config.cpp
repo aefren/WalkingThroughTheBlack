@@ -110,6 +110,8 @@ namespace
     unsigned g_MarkerNearMs = 1000;
     unsigned g_MarkerFarMs = 2000;
     unsigned g_markerStaggerMs = 500;
+    unsigned g_regionPitchDistanceMetres = 5000;
+    unsigned g_regionFadeMetres = 1000;
     std::string g_keySonar = "alt+shift+e";
     std::string g_keySonarSettings = "alt+shift+l";
     std::string g_keySonarCategoryPrevious = "home";
@@ -676,6 +678,10 @@ namespace Config
             ReadNumber(values, "marker_near_ms", 100, 60000, g_MarkerNearMs);
             ReadNumber(values, "marker_far_ms", 100, 60000, g_MarkerFarMs);
             ReadNumber(values, "marker_stagger_ms", 1, 10000, g_markerStaggerMs);
+            ReadNumber(values, "region_pitch_distance_metres", 1, 100000,
+                       g_regionPitchDistanceMetres);
+            ReadNumber(values, "region_fade_metres", 1, 100000,
+                       g_regionFadeMetres);
             ReadText(values, "key_sonar",            g_keySonar);
             ReadText(values, "key_sonar_settings", g_keySonarSettings);
             if (IsExactBinding(g_keySonar, "alt+l"))
@@ -980,6 +986,8 @@ namespace Config
     unsigned MarkerNearMs() { return g_MarkerNearMs; }
     unsigned MarkerFarMs() { return g_MarkerFarMs; }
     unsigned MarkerStaggerMs() { return g_markerStaggerMs; }
+    unsigned RegionPitchDistanceMetres() { return g_regionPitchDistanceMetres; }
+    unsigned RegionFadeMetres() { return g_regionFadeMetres; }
     unsigned SonarRadiusMetres()            { return g_sonarRadiusMetres; }
     unsigned SonarMaxResults()              { return g_sonarMaxResults; }
     unsigned SonarMiscMaxResults()          { return g_sonarMiscMaxResults; }

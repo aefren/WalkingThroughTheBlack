@@ -1,6 +1,26 @@
 # Z: bioma y región. Mayús+Z: regiones adyacentes
 
-## Estado (15 de septiembre de 2026)
+## Estado (26 de septiembre de 2026)
+
+Mayús+Z anuncia ahora la distancia aproximada en metros hasta la frontera más
+cercana de cada región y reproduce `item1` desde ese mismo punto. El paneo usa
+el giro actual de cámara; pitch y volumen usan escalas regionales configurables
+de 5.000 y 1.000 metros para no saturarse con distancias de mapa. Pasan 72
+comprobaciones regionales por idioma, dos de versión no compatible, nueve de
+configuración personalizada y 48 de audio real regenerado. Release x64 v100
+`/W4 /WX` sin errores ni avisos e instalada mediante dev-install. DLL, español
+e item1 instalados coinciden con sus fuentes; DLL SHA-256
+`35301C65134E21FE8E3F8E2809615667DF68BD51DCB8BC52BFB49A54AB7DC6BB`.
+
+El log 04:44–04:47 recorre las cinco fronteras de Vano. Anuncia Posos a 674 m,
+Llanuras Araña a 4.698 m, Desierto Stenn a 1.158 m, Golfo de Okran a 831 m y
+Zona Fronteriza a 369 m; una segunda posición reduce Posos a 344 m. Los controles
+calculados cubren paneo de -0,843 a 0,973, pitch de 0,628 a 1,122 y volumen de
+0,530 a 0,963. Tolk acepta todos los anuncios y no hay fallos de audio. El
+jugador confirma que funciona bien y autoriza commit y push. Esta confirmación
+no cubre otra región ni el caso de estar exactamente sobre una frontera.
+
+Estado anterior, 15 de septiembre de 2026:
 
 Implementada, compilada e instalada. El jugador confirma el norte de cámara
 con captura y autoriza el commit el 15 de septiembre de 2026.
@@ -48,8 +68,11 @@ Confirmación posterior: el jugador indica que mira al norte y la captura muestr
   En español, `Bioma The Rift. Región Venge`. Un campo ausente se anuncia como
   no disponible, sin sustituirlo por el otro.
 - **Mayús+Z:** abre una lista hablada de regiones que comparten una frontera
-  con la región del cursor. Cada fila usa `{region} at {direction}` en inglés
-  y `{región} al {rumbo}` en español.
+  con la región del cursor. Cada fila dice la región, el rumbo y la distancia
+  aproximada en metros hasta el punto más cercano de la frontera compartida.
+  Un pulso `item1` acompaña la fila, con paneo según el giro actual de cámara y
+  pitch y volumen según esa distancia. Las escalas regionales independientes
+  se configuran con `region_pitch_distance_metres` y `region_fade_metres`.
 - **Arriba/abajo:** recorren cabecera y filas; los extremos se conectan.
   **Inicio/Fin:** cabecera/última fila. **Intro/repetir:** releen la fila.
   **Retroceso o Mayús+Z:** cierran y restauran la pausa anterior.
@@ -106,7 +129,8 @@ consulta informa de lista parcial si encuentra datos ilegibles o una celda
 ausente junto a la región actual. Una región actual desconocida impide abrir
 una lista que pudiera atribuirse a otro lugar.
 
-`RegionMenu` conserva solo nombres, identidades y claves de rumbo. Usa `Modal`
+`RegionMenu` conserva solo nombres, identidades, claves de rumbo, coordenadas de
+frontera y distancias copiadas. Usa `Modal`
 para pausa y teclado; el cierre guarda la tecla hasta que se suelta. Cierra
 ante pérdida de foco, ventanas prioritarias, título, reconstrucción del HUD y
 cargas. Contadores de carga anidada y generación invalidan también consultas

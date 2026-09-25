@@ -5,6 +5,7 @@
 #include "RegionMap.h"
 #include "RegionTopology.h"
 #include "Bearings.h"
+#include "Config.h"
 #define WTTB_GAME_ENVIRONMENT
 #include "Game.h"
 #include "Log.h"
@@ -12,6 +13,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
 #include <float.h>
+#include <cmath>
 #include <cstring>
 #include <map>
 
@@ -199,9 +201,13 @@ namespace RegionMap
             Neighbour row;
             row.id = neighbour.regionId; row.name = neighbour.region;
             row.direction = Bearings::Compass(view);
+            row.x = static_cast<float>(it->second.x);
+            row.z = static_cast<float>(it->second.z);
+            row.distance = static_cast<float>(std::sqrt(it->second.distanceSquared));
             rows.push_back(row);
             Log::Write("Regions: neighbour '" + row.name + "' [" + row.id + "] " + row.direction +
-                "; frontier " + Text::Decimal(it->second.x, 3) + ", " + Text::Decimal(it->second.z, 3));
+                "; frontier " + Text::Decimal(it->second.x, 3) + ", " + Text::Decimal(it->second.z, 3) +
+                "; metres " + Text::Decimal(row.distance / Config::SonarUnitsPerMetre(), 3));
         }
         Log::Write("Regions: cursor " + Text::Decimal(x, 3) + ", " + Text::Decimal(z, 3) +
             "; sector " + Text::Signed(ix) + ", " + Text::Signed(iz) + "; '" + place.region +

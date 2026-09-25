@@ -517,7 +517,7 @@ namespace
         { "regions.biome_unknown",     "Biome unavailable" },
         { "regions.region_unknown",    "Region unavailable" },
         { "regions.guide",             "Regions adjacent to {0} at the explorer cursor. {1} regions. Up and down to browse, {2} to close. Directions point from the cursor towards the nearest shared border" },
-        { "regions.row",               "{0} at {1}" },
+        { "regions.row",               "{0} at {1}, approximately {2}" },
         { "regions.closed",            "Adjacent regions closed" },
         { "regions.empty",             "No adjacent regions found" },
         { "regions.partial",           "Partial list: some regional data is unavailable" },

@@ -1,5 +1,23 @@
 # CLAUDE.md
 
+**Mayús+Z: distancia y audio posicional de regiones (26 sep 2026, funcionamiento confirmado).**
+Cada fila anuncia la distancia aproximada hasta el punto más cercano de la frontera
+compartida y reproduce `item1` desde ese mismo punto. El cursor del explorador es
+el origen; el giro actual de cámara determina el paneo y la componente frontal
+determina el pitch. Escalas regionales configurables de 5.000 m para pitch y
+1.000 m para atenuación evitan saturar el audio a distancias de mapa. La lista
+conserva solo datos copiados y su voz propia se detiene al cambiar de fila,
+volver a la guía, cerrar o invalidarse. Pasan 72 comprobaciones regionales por
+idioma, 2 de versión no compatible, 9 de configuración personalizada y 48 de
+audio regenerado. Release x64 v100 `/W4 /WX` sin errores ni avisos e instalada
+por dev-install; DLL, español e item1 instalados coinciden por SHA-256. DLL
+`35301C65134E21FE8E3F8E2809615667DF68BD51DCB8BC52BFB49A54AB7DC6BB`.
+Log 04:44–04:47: las cinco fronteras de Vano anuncian entre 369 y 4.698 m;
+paneo de -0,843 a 0,973, pitch de 0,628 a 1,122 y volumen de 0,530 a 0,963.
+Tolk acepta todos los anuncios, sin fallos de audio. El jugador confirma que
+funciona bien y autoriza commit y push. No se probó otra región ni una frontera
+a distancia cero. Detalles: docs/regiones.md.
+
 **D: tooltip de objetos como menú (26 sep 2026, funcionamiento confirmado en inventario).**
 D abre una lista congelada con guía, descripción primero y después cada fila
 nativa de `getTooltipData1/2`. Flechas, Inicio, Fin y F1 recorren una parte;

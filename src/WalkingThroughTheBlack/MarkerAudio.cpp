@@ -297,9 +297,9 @@ namespace MarkerAudio
         catch (...) { return false; }
     }
 
-    bool PlaySelection(unsigned id, float pan, float pitch, float volume, unsigned cutoffHz)
+    bool PlaySelection(unsigned id, float pan, float pitch, float volume, unsigned cutoffHz, Owner owner)
     {
-        try { return UpdateVoice(id, pan, pitch, volume, true, SonarSelection, true, cutoffHz); }
+        try { return UpdateVoice(id, pan, pitch, volume, true, owner, true, cutoffHz); }
         catch (...) { return false; }
     }
 
