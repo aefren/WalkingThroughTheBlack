@@ -4,6 +4,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 // Every tunable number in one place, readable from a plain text file next to
 // the DLL: WalkingThroughTheBlack.cfg.
@@ -18,6 +19,32 @@
 // never a failure. Out-of-range numbers are clamped, not rejected.
 namespace Config
 {
+    struct CombatRadarSettings
+    {
+        unsigned radiusMetres, groupMetres, nearMetres, nearMs, farMs, staggerMs, scanSeconds;
+        float panningStrength, pitchScale;
+        unsigned pitchDistanceMetres, fadeMetres, otherFloorLowPassHz;
+    };
+    const CombatRadarSettings& GetCombatRadarSettings(bool fighting);
+
+    struct SettingValue
+    {
+        std::string key;
+        std::string value;
+    };
+
+    struct PositionalAudioSettings
+    {
+        float panningStrength;
+        float pitchScale;
+        unsigned pitchDistanceMetres;
+        unsigned fadeMetres;
+        unsigned nearMetres;
+        unsigned nearMs;
+        unsigned farMs;
+        unsigned staggerMs;
+    };
+
     bool TimeSpeak();
     bool WeatherSpeak();
     unsigned EnvironmentPollMs();
@@ -148,6 +175,11 @@ namespace Config
     unsigned MarkerNearMs();
     unsigned MarkerFarMs();
     unsigned MarkerStaggerMs();
+    PositionalAudioSettings GetPositionalAudioSettings();
+    void ApplyPositionalAudioSettings(const PositionalAudioSettings& settings);
+    bool SavePositionalAudioSettings(const PositionalAudioSettings& settings);
+    bool LoadSettingOverrides(std::vector<SettingValue>& settings);
+    bool SaveSettingValues(const std::vector<SettingValue>& settings);
     unsigned RegionPitchDistanceMetres();
     unsigned RegionFadeMetres();
     unsigned SonarRadiusMetres();

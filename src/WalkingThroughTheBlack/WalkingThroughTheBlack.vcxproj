@@ -196,6 +196,8 @@
     <ClCompile Include="ContextGui.cpp" />
     <ClCompile Include="SonarCategories.cpp" />
     <ClCompile Include="SonarSettings.cpp" />
+    <ClCompile Include="SettingsMenu.cpp" />
+    <ClCompile Include="SettingsCatalog.cpp" />
     <ClCompile Include="Text.cpp" />
     <ClCompile Include="Watcher.cpp" />
     <ClCompile Include="HostileWatcher.cpp" />
@@ -269,6 +271,9 @@
     <ClInclude Include="ContextGui.h" />
     <ClInclude Include="SonarCategories.h" />
     <ClInclude Include="SonarSettings.h" />
+    <ClInclude Include="SettingsMenu.h" />
+    <ClInclude Include="SettingsKeyboard.h" />
+    <ClInclude Include="SettingsCatalog.h" />
     <ClInclude Include="Text.h" />
     <ClInclude Include="Version.h" />
     <ClInclude Include="Watcher.h" />

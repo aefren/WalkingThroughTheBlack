@@ -44,6 +44,7 @@
 #include "Speech.h"
 #include "Sonar.h"
 #include "SonarSettings.h"
+#include "SettingsMenu.h"
 #include "Watcher.h"
 #include "Text.h"
 #include "Widgets.h"
@@ -455,6 +456,7 @@ namespace
             Sonar::Open();
             break;
         case Keys::SonarSettings:   SonarSettings::Open(); break;
+        case Keys::ModSettings:     SettingsMenu::Open(); break;
         case Keys::Journal:         Journal::Open(); break;
         case Keys::Sheet:           Sheet::Open(); break;
         case Keys::Derived:         Sheet::OpenDerived(); break;
@@ -571,6 +573,7 @@ namespace Hud
             AllyWatcher::Reset();
             Environment::Suspend();
             SonarSettings::Reset();
+            SettingsMenu::Reset();
             Journal::Reset();
             Sheet::Reset();
             Pack::Reset();
@@ -627,6 +630,7 @@ namespace Hud
             }
 
             Modal::Tick();
+            SettingsMenu::Tick();
             BuildAccess::Tick();
             const bool canQuery = CanQuery(mainbar);
             JobsAccess::Tick(mainbar, canQuery && !BuildAccess::IsOpen());
@@ -802,6 +806,13 @@ namespace Hud
                                 Handle(Keys::TimeMoney, mainbar);
                             else ResearchAccess::HandleKey(code, shift, control, alt);
                         }
+                        g_down[code] = down;
+                        continue;
+                    }
+
+                    if (SettingsMenu::IsOpen())
+                    {
+                        if (canQuery) SettingsMenu::HandleKey(code, shift, control, alt);
                         g_down[code] = down;
                         continue;
                     }

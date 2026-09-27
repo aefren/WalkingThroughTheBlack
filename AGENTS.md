@@ -1,5 +1,80 @@
 # AGENTS.md
 
+**Alt+C / Alt+F: parámetros independientes (27 sep 2026, funcionamiento confirmado).**
+Ctrl+, ofrece categorías separadas para caídos y personajes peleando, con doce
+controles cada una: detección, agrupación, cadencias y audio. Alt+C conserva
+combat_watch_*; Alt+F usa combat_fighting_*. La primera carga copia y persiste
+solo las claves independientes ausentes desde los valores compartidos anteriores.
+Cada radar usa sus valores en consulta, revalidación, grupos, pulso y escaneo.
+Los logs distinguen Casualty radar y Fighting radar. Catálogo de 125 opciones
+en quince categorías; requieren reinicio. Pasan veinte comprobaciones de Config
+real y catorce del radar actual con frontera simulada. Log 11:41–11:48: Alt+C
+usa agrupación de 60 m y escaneo de 2 s, detecta moribundos y muertos y reproduce
+dead1; Alt+F conserva 40 m y 1 s y no encuentra personajes peleando. El CFG
+instalado persiste ambos juegos de valores. Sin excepciones, fallos de audio ni
+rechazos de Tolk. El jugador confirma el funcionamiento y autoriza commit; esta
+sesión no acredita un pulso combat1 contra un objetivo peleando real.
+Release x64 v100 `/W4 /WX` sin errores ni avisos e instalada mediante dev-install;
+DLL/español verificados y once archivos protegidos conservados. DLL SHA-256
+`234DA71E038548B4E859F6981D680771A7B29F6129B8F72C7C2929B5F5A9609D`.
+La migración del CFG se ejecutó y conservó valores distintos para ambos radares.
+Detalles: docs/ajustes-mod.md y docs/radar-combates.md.
+
+**Ctrl+,: Escape reservado a los ajustes (27 sep 2026, funcionamiento confirmado).**
+Escape cancela el texto provisional y vuelve a la misma fila; fuera de edición
+mantiene los ajustes abiertos. Un receptor OIS temporal consume Escape antes de
+la rama nativa de pausa, comprobada en Steam 1.0.65; no modifica asignaciones.
+Las demás teclas conservan su receptor y eventos originales. Cerrar/restablecer
+retira el filtro; un cambio externo de receptor cierra el menú sin sobrescribirlo.
+Intro confirma con barrera hasta soltar para no reabrir el campo. Pasan 37
+comprobaciones del filtro, FinishEdit y Tick actuales con dispositivo/UI simulados.
+Release x64 v100 `/W4 /WX` sin errores ni avisos e instalada mediante dev-install;
+DLL y español coinciden por SHA-256 y once archivos protegidos conservan sus hashes.
+DLL `705A1050D4BB9A87188E141755A8404847B3820FE64FAFCE01BF7860F99D419C`.
+Log 11:48:34: Escape se consume antes de la entrada de Kenshi, cancela la edición
+de idioma y permite continuar en el menú; no aparece screen.pause después. El
+jugador confirma el funcionamiento. Detalles: docs/ajustes-mod.md.
+
+**Ctrl+,: catálogo completo de ajustes (27 sep 2026, pendiente NVDA).**
+El menú pasa a 14 categorías y cubre exactamente los 108 valores del CFG que no
+son teclas: números, interruptores, idioma y listas de texto. Diez filas visibles
+se desplazan sin perder el índice hablado; Retroceso vuelve a categorías. Cada
+número conserva los límites de Config y D anuncia límite y momento de aplicación.
+Las listas usan un EditBox de MyGUI con selección inicial, lectura al cambiar e
+Intro para terminar. Guardar escribe solo valores modificados, conserva comentarios
+y claves ajenas, valida bandas de vista, umbrales hostiles y zoom, y aplica en vivo
+los ocho valores con preescucha; el resto anuncia reinicio. No incluye `key_*` ni
+`blocked_gameplay_keys`. La cobertura compara las 108 lecturas reales de Config
+con el catálogo sin omisiones. Pasan diez comprobaciones nativas de persistencia.
+Release x64 v100 `/W4 /WX` sin errores ni avisos e instalada por dev-install; DLL
+y español coinciden por SHA-256, con once archivos protegidos conservados. DLL
+`A24BC1141F6B9EE80ED642D46866C9480392D6F4FF822FBE67239B2923EA8B4B`.
+Pendiente navegación, edición de texto, guardado mixto y reinicio con NVDA. Sin commit.
+Detalles: docs/ajustes-mod.md.
+
+**Ctrl+,: corrección del guardado (27 sep 2026, pendiente NVDA).**
+El log 08:08:53 y 08:09:02 confirma dos rechazos al guardar. El lector mantenía
+abierto el CFG durante su reemplazo; ahora lo cierra antes de MoveFileExW y
+registra etapa y error Win32 en caso de fallo. El arnés nativo con Config,
+KeyValues y Text reales reproduce seis fallos anteriores y pasa diez comprobaciones
+corregidas, incluido bloqueo externo, conservación y reintento. Release x64 v100
+`/W4 /WX` sin errores ni avisos e instalada mediante dev-install; DLL y español
+coinciden por SHA-256 y once archivos protegidos conservados, incluido el CFG.
+DLL `407C750CC2D7CC05FC0B31C46D6FCA27A31813E079F3A91F71E6C578A8D01FB1`.
+Pendiente guardar y reabrir en Kenshi con NVDA. Sin commit. Detalles: docs/ajustes-mod.md.
+
+**Ctrl+,: primera página de ajustes del mod (27 sep 2026, pendiente NVDA).**
+Abre dentro de Kenshi una ventana MyGUI para ocho valores compartidos del audio
+posicional, sin edición de teclas. Flechas ajustan una copia provisional; Intro y
+la preescucha continua reproducen `item1` cerca delante-izquierda y lejos
+detrás-derecha con el cálculo real. Guardar reemplaza solo esas claves del CFG de
+forma atómica y las aplica en vivo; Retroceso, Ctrl+, y cerrar descartan. La pausa
+previa se restaura y el audio de prueba tiene propietario independiente. Release
+x64 v100 `/W4 /WX` compila sin errores ni avisos e instalada por dev-install;
+DLL y español instalados coinciden por SHA-256. DLL
+`BF42BBE1CC2B4725309CCFBA7D308FA6F8CACB464E29CEAC598AF981582CE5AC`.
+Pendiente prueba en Kenshi con NVDA. Detalles: docs/ajustes-mod.md.
+
 **Mayús+Z: distancia y audio posicional de regiones (26 sep 2026, funcionamiento confirmado).**
 Cada fila anuncia la distancia aproximada hasta el punto más cercano de la frontera
 compartida y reproduce `item1` desde ese mismo punto. El cursor del explorador es

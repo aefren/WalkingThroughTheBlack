@@ -69,6 +69,7 @@ namespace Keys
         AllyWatchToggle,
         AllyWatchScan,
         SonarSettings,
+        ModSettings,
         SonarCategoryPrevious,
         SonarCategoryNext,
         SonarCategoryNeutrals,

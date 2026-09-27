@@ -183,8 +183,27 @@ audio se anuncian una vez; el escaneo manual permite reintentarlos.
 | `combat_watch_scan_seconds` | 2 | 1..60 segundos reales |
 | `combat_watch_stagger_ms` | 500 | 1..10000 milisegundos |
 
-Los valores ausentes usan los predeterminados, sin sobrescribir el CFG del
-jugador. El interruptor persistente pertenece al mod, no a la partida.
+Desde el 27 sep 2026, esos siete valores `combat_watch_*` controlan únicamente
+Alt+C. Alt+F tiene las mismas siete opciones bajo `combat_fighting_*`. Ambos
+prefijos incluyen además `panning_strength`, `pitch_scale`,
+`pitch_distance_metres`, `fade_metres` y `other_floor_lowpass_hz`, independientes
+del audio general una vez migrados. El menú de Ctrl+, ofrece una categoría por
+radar y los cambios requieren reinicio.
+
+La primera carga conserva el comportamiento anterior copiando los valores
+compartidos a las claves independientes ausentes y guardándolas en el CFG mediante
+reemplazo atómico. No sobrescribe valores existentes. Un fallo de escritura deja
+el CFG intacto y se registra; la copia independiente queda solo en memoria hasta
+que pueda persistirse. Detalles y evidencia: [ajustes del mod](ajustes-mod.md).
+El interruptor persistente pertenece al mod, no a la partida.
+
+La prueba del 27 sep confirma la separación tras reiniciar: Alt+C registra radio
+de agrupación de 60 m y escaneo de 2 s, mientras Alt+F registra 40 m y 1 s. Alt+C
+detecta moribundos y muertos y reproduce dead1; Alt+F no encontró personajes
+peleando, por lo que esta sesión no acredita un pulso combat1 real. El CFG conserva
+los doce valores de cada radar y no hay excepciones, fallos de audio ni rechazos
+de Tolk. El jugador confirma el funcionamiento y autoriza el commit.
+
 Instalación de desarrollo, instalación distribuible y empaquetado incluyen
 `combat1.wav` y `dead1.wav`. No se regeneran ni sustituyen los otros sonidos del
 jugador.

@@ -327,6 +327,11 @@ namespace Keys
                  "key_behaviour", false);
             Bind(g_gameplayBindings, Config::KeySonarSettings(), SonarSettings,
                  "key_sonar_settings", false);
+            // Deliberately fixed for the first settings-menu implementation.
+            // Editing bindings is outside this menu until conflicts with
+            // Kenshi's native commands can be handled and recovered safely.
+            Bind(g_gameplayBindings, "ctrl+comma", ModSettings,
+                 "mod_settings", false);
             Bind(g_gameplayBindings, Config::KeySonar(), Sonar,
                  "key_sonar", false);
             // Exact modified chords belong here rather than in the world map.
@@ -751,6 +756,7 @@ namespace Keys
         case AllyWatchToggle: return "ally_watch_toggle";
         case AllyWatchScan: return "ally_watch_scan";
         case SonarSettings:   return "sonar settings";
+        case ModSettings:     return "mod settings";
         case SonarCategoryPrevious: return "previous sonar category";
         case SonarCategoryNext: return "next sonar category";
         case SonarCategoryNeutrals: return "neutral sonar category";

@@ -61,6 +61,11 @@ namespace
 
     enum ScanKind { Casualties, Fighting };
 
+    const Config::CombatRadarSettings& Settings(ScanKind kind)
+    { return Config::GetCombatRadarSettings(kind == Fighting); }
+    std::string RadarName(ScanKind kind)
+    { return kind == Fighting ? "Fighting radar: " : "Casualty radar: "; }
+
     std::vector<Group>& Groups(ScanKind kind) { return kind == Fighting ? g_fightingGroups : g_groups; }
     bool& Enabled(ScanKind kind) { return kind == Fighting ? g_fightingEnabled : g_enabled; }
     bool& Scanned(ScanKind kind) { return kind == Fighting ? g_fightingScanned : g_scanned; }
@@ -137,7 +142,7 @@ namespace
             Base(character) != target.base || State(character, kind) == NULL) return NULL;
         return character;
     }
-    bool Position(Character* character, const Bearings::View& view, float& x, float& z, float& distance)
+    bool Position(Character* character, const Bearings::View& view, float& x, float& z, float& distance, ScanKind kind)
     {
         const Ogre::Vector3 at = character->getPosition();
         const float units = static_cast<float>(Config::SonarUnitsPerMetre());
@@ -145,7 +150,7 @@ namespace
         z = (at.z - view.z) / units;
         distance = std::sqrt(x * x + z * z);
         return _finite(x) && _finite(z) && _finite(distance) &&
-            distance <= static_cast<float>(Config::CombatWatchRadiusMetres());
+            distance <= static_cast<float>(Settings(kind).radiusMetres);
     }
     struct ByDistance
     {
@@ -179,7 +184,7 @@ namespace
             std::vector<hand> handles;
             bool partial = false;
             if (selected == NULL || !Listener::Read(view) ||
-                !Sonar::FindCharacters(Config::CombatWatchRadiusMetres(), handles, partial))
+                !Sonar::FindCharacters(Settings(kind).radiusMetres, handles, partial))
                 throw 0;
             std::vector<Target> targets;
             std::set<std::string> seen;
@@ -193,7 +198,7 @@ namespace
                 Character* character = target.handle.getCharacter();
                 if (character == NULL || character == selected || !character->isValid()) continue;
                 target.base = Base(character);
-                if (Resolve(target, kind) == NULL || !Position(character, view, target.x, target.z, target.distance)) continue;
+                if (Resolve(target, kind) == NULL || !Position(character, view, target.x, target.z, target.distance, kind)) continue;
                 target.id = target.handle.toString();
                 if (!seen.insert(target.id).second) continue;
                 target.name = character->getName();
@@ -216,7 +221,7 @@ namespace
             std::vector<HostileGroups::Point> points;
             for (size_t i = 0; i < targets.size(); ++i)
                 points.push_back(HostileGroups::Point(targets[i].x, targets[i].z, targets[i].floor));
-            const std::vector<HostileGroups::Group> cover = HostileGroups::Cover(points, Config::CombatWatchGroupMetres());
+            const std::vector<HostileGroups::Group> cover = HostileGroups::Cover(points, Settings(kind).groupMetres);
             std::vector<Group> next;
             std::vector<bool> retained(groups.size(), false);
             for (size_t i = 0; i < cover.size(); ++i)
@@ -252,15 +257,15 @@ namespace
                 if (!retained[i]) MarkerAudio::Remove(groups[i].voice, AudioOwner(kind));
             groups.swap(next);
             QueryFailedFlag(kind) = false;
-            Log::Write("Combat radar: scan " + Text::Number(targets.size()) + " units, " +
-                Text::Number(groups.size()) + " groups; radius " + Text::Number(Config::CombatWatchRadiusMetres()) +
-                ", group radius " + Text::Number(Config::CombatWatchGroupMetres()) + (partial ? "; partial." : "; complete query."));
+            Log::Write(RadarName(kind) + "scan " + Text::Number(targets.size()) + " units, " +
+                Text::Number(groups.size()) + " groups; radius " + Text::Number(Settings(kind).radiusMetres) +
+                ", group radius " + Text::Number(Settings(kind).groupMetres) + (partial ? "; partial." : "; complete query."));
             for (size_t i = 0; i < groups.size(); ++i)
             {
                 std::string members;
                 for (size_t j = 0; j < groups[i].members.size(); ++j)
                     members += " " + groups[i].members[j].id + " (" + groups[i].members[j].state + ")";
-                Log::Write("Combat radar: group centre " + groups[i].centre +
+                Log::Write(RadarName(kind) + "group centre " + groups[i].centre +
                     "; floor " + Text::Signed(groups[i].floor) +
                     "; observer_floor " + Text::Signed(view.floor) + "; members" + members);
             }
@@ -315,7 +320,7 @@ namespace
                 if (character != NULL) target.floor = character->getFloor();
             }
         if (RadarFloors::SplitChanged(groups, NextVoice(kind), AudioOwner(kind)))
-            Log::Write("Combat radar: regrouped cached targets after floor change.");
+            Log::Write(RadarName(kind) + "regrouped cached targets after floor change.");
         const DWORD now = GetTickCount();
         size_t next = groups.size();
         DWORD longest = 0;
@@ -334,7 +339,7 @@ namespace
             {
                 Character* character = Resolve(group.members[j], kind);
                 float dx = 0, dz = 0, distance = 0;
-                if (character == NULL || !Position(character, view, dx, dz, distance)) continue;
+                if (character == NULL || !Position(character, view, dx, dz, distance, kind)) continue;
                 if (!found || distance < nearest)
                 {
                     found = true; nearest = distance; x = dx; z = dz;
@@ -349,11 +354,11 @@ namespace
                 continue;
             }
             const MarkerMath::Mix mix = MarkerMath::Calculate(nearest, x * rightX + z * rightZ,
-                x * view.facingX + z * view.facingZ, Config::MarkerPanningStrength(), Config::MarkerPitchScale(),
-                Config::MarkerPitchDistanceMetres(), Config::MarkerFadeMetres(), Config::CombatWatchNearMetres(),
-                Config::CombatWatchNearMs(), Config::CombatWatchFarMs());
+                x * view.facingX + z * view.facingZ, Settings(kind).panningStrength, Settings(kind).pitchScale,
+                Settings(kind).pitchDistanceMetres, Settings(kind).fadeMetres, Settings(kind).nearMetres,
+                Settings(kind).nearMs, Settings(kind).farMs);
             if (group.sound != 0 && !MarkerAudio::UpdateRadar(group.voice, mix.pan, mix.pitch, mix.volume, false,
-                AudioOwner(kind), group.floor == view.floor ? 0 : Config::RadarOtherFloorLowPassHz()))
+                AudioOwner(kind), group.floor == view.floor ? 0 : Settings(kind).otherFloorLowPassHz))
             { AudioFailed(kind); return; }
             if (!group.pending && Enabled(kind) &&
                 now - group.last >= mix.interval)
@@ -371,25 +376,25 @@ namespace
                     MarkerAudio::Combat1 : MarkerAudio::Dead1;
             }
         }
-        if (next == groups.size() || (Started(kind) && now - LastStarted(kind) < Config::CombatWatchStaggerMs())) return;
+        if (next == groups.size() || (Started(kind) && now - LastStarted(kind) < Settings(kind).staggerMs)) return;
         Group& group = groups[next];
         if (!MarkerAudio::Prepare(group.voice, soundNext, AudioOwner(kind)) ||
             !MarkerAudio::UpdateRadar(group.voice, mixNext.pan, mixNext.pitch, mixNext.volume, true,
-                AudioOwner(kind), group.floor == view.floor ? 0 : Config::RadarOtherFloorLowPassHz()))
+                AudioOwner(kind), group.floor == view.floor ? 0 : Settings(kind).otherFloorLowPassHz))
         { AudioFailed(kind); return; }
         group.sound = soundNext;
         group.pending = false;
         LastStarted(kind) = GetTickCount();
         group.last = LastStarted(kind);
         Started(kind) = true;
-        Log::Write("Combat radar: pulse " + group.centre + "; representative " + targetNext +
+        Log::Write(RadarName(kind) + "pulse " + group.centre + "; representative " + targetNext +
             "; " + (soundNext == MarkerAudio::Combat1 ? "combat1" : "dead1") + "; metres " +
             Text::Decimal(nearestNext, 3) + "; pan " + Text::Decimal(mixNext.pan, 3) +
             "; pitch " + Text::Decimal(mixNext.pitch, 3) + "; volume " + Text::Decimal(mixNext.volume, 3) +
             "; interval_ms " + Text::Number(mixNext.interval) +
             "; waited_ms " + Text::Number(longest) +
             "; floor " + Text::Signed(group.floor) + "; observer_floor " + Text::Signed(view.floor) +
-            "; cutoff_hz " + Text::Number(group.floor == view.floor ? 0 : Config::RadarOtherFloorLowPassHz()));
+            "; cutoff_hz " + Text::Number(group.floor == view.floor ? 0 : Settings(kind).otherFloorLowPassHz));
     }
 }
 
@@ -489,10 +494,10 @@ namespace CombatWatcher
             const std::string observer = Listener::Identity();
             if (observer != g_observer) Suspend();
             g_observer = observer;
-            if (g_enabled && (!g_scanned || GetTickCount() - g_scanAt >= Config::CombatWatchScanSeconds() * 1000u))
+            if (g_enabled && (!g_scanned || GetTickCount() - g_scanAt >= Settings(Casualties).scanSeconds * 1000u))
                 Refresh(false, Casualties);
             if (g_fightingEnabled && (!g_fightingScanned ||
-                GetTickCount() - g_fightingScanAt >= Config::CombatWatchScanSeconds() * 1000u))
+                GetTickCount() - g_fightingScanAt >= Settings(Fighting).scanSeconds * 1000u))
                 Refresh(false, Fighting);
             Bearings::View view;
             if (Listener::Read(view))

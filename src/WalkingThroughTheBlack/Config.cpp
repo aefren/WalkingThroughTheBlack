@@ -7,9 +7,16 @@
 #include "Log.h"
 #include "Text.h"
 
+#define WIN32_LEAN_AND_MEAN
+#include <Windows.h>
+
+#include <algorithm>
 #include <cstdlib>
 #include <float.h>
+#include <fstream>
+#include <iterator>
 #include <locale>
+#include <map>
 #include <sstream>
 
 namespace
@@ -17,6 +24,7 @@ namespace
     const wchar_t* const kFileName = L"\\WalkingThroughTheBlack.cfg";
 
     bool g_ready = false;
+    std::wstring g_folder;
 
     std::string g_language = "en";
     unsigned g_announceDelayMs = 3000;
@@ -228,6 +236,8 @@ namespace
     unsigned g_combatWatchFarMs = 2000;
     unsigned g_combatWatchStaggerMs = 500;
     unsigned g_combatWatchScanSeconds = 2;
+    Config::CombatRadarSettings g_casualtyRadar = {150, 40, 200, 1000, 2000, 500, 2, 1.0f, 1.0f, 100, 20, 100};
+    Config::CombatRadarSettings g_fightingRadar = g_casualtyRadar;
     std::string g_keyNeutralWatchToggle = "alt+shift+u";
     std::string g_keyNeutralWatchScan = "alt+u";
     unsigned g_neutralWatchRadiusMetres = 150;
@@ -572,10 +582,213 @@ namespace
             target = found->second;
         }
     }
+
+    std::string TrimKey(const std::string& text)
+    {
+        size_t first = 0;
+        while (first < text.size() && (text[first] == ' ' || text[first] == '\t')) ++first;
+        size_t last = text.size();
+        while (last > first && (text[last - 1] == ' ' || text[last - 1] == '\t')) --last;
+        return text.substr(first, last - first);
+    }
+
+    Config::PositionalAudioSettings BoundedAudio(
+        const Config::PositionalAudioSettings& source)
+    {
+        Config::PositionalAudioSettings value = source;
+        value.panningStrength = value.panningStrength < 0.0f ? 0.0f :
+            value.panningStrength > 1.0f ? 1.0f : value.panningStrength;
+        value.pitchScale = value.pitchScale < 0.5f ? 0.5f :
+            value.pitchScale > 2.0f ? 2.0f : value.pitchScale;
+        value.pitchDistanceMetres = (std::max)(1u, (std::min)(10000u, value.pitchDistanceMetres));
+        value.fadeMetres = (std::max)(1u, (std::min)(10000u, value.fadeMetres));
+        value.nearMetres = (std::max)(1u, (std::min)(10000u, value.nearMetres));
+        value.nearMs = (std::max)(100u, (std::min)(60000u, value.nearMs));
+        value.farMs = (std::max)(100u, (std::min)(60000u, value.farMs));
+        value.staggerMs = (std::max)(1u, (std::min)(10000u, value.staggerMs));
+        return value;
+    }
+
+    bool WriteSettings(const std::wstring& path,
+                       const std::map<std::string, std::string>& replacements)
+    {
+        std::ifstream input(path.c_str(), std::ios::binary);
+        if (!input.is_open())
+        {
+            Log::Write("Config: positional audio save failed opening the CFG for reading.");
+            return false;
+        }
+        const std::string original((std::istreambuf_iterator<char>(input)),
+                                   std::istreambuf_iterator<char>());
+        if (input.bad())
+        {
+            Log::Write("Config: positional audio save failed reading the CFG.");
+            return false;
+        }
+        // Windows cannot replace a file while our CRT stream holds it open
+        // without delete sharing. Release it before the atomic replacement.
+        input.close();
+        if (input.fail())
+        {
+            Log::Write("Config: positional audio save failed closing the CFG input.");
+            return false;
+        }
+
+        std::map<std::string, bool> found;
+
+        std::string updated;
+        size_t at = 0;
+        while (at < original.size())
+        {
+            const size_t newline = original.find('\n', at);
+            const size_t end = newline == std::string::npos ? original.size() : newline;
+            size_t bodyEnd = end;
+            if (bodyEnd > at && original[bodyEnd - 1] == '\r') --bodyEnd;
+            const std::string line = original.substr(at, bodyEnd - at);
+            std::string replacement = line;
+            size_t first = 0;
+            while (first < line.size() && (line[first] == ' ' || line[first] == '\t')) ++first;
+            if (first < line.size() && line[first] != '#')
+            {
+                const size_t equals = line.find('=', first);
+                if (equals != std::string::npos)
+                {
+                    const std::string key = TrimKey(line.substr(first, equals - first));
+                    const std::map<std::string, std::string>::const_iterator wanted =
+                        replacements.find(key);
+                    if (wanted != replacements.end())
+                    {
+                        replacement = line.substr(0, equals + 1) + " " + wanted->second;
+                        found[key] = true;
+                    }
+                }
+            }
+            updated += replacement;
+            if (bodyEnd != end) updated += '\r';
+            if (newline != std::string::npos) updated += '\n';
+            at = newline == std::string::npos ? original.size() : newline + 1;
+        }
+
+        if (!updated.empty() && updated[updated.size() - 1] != '\n') updated += "\r\n";
+        bool heading = false;
+        for (std::map<std::string, std::string>::const_iterator it = replacements.begin();
+             it != replacements.end(); ++it)
+        {
+            if (found[it->first]) continue;
+            if (!heading)
+            {
+                updated += "\r\n# Saved from the in-game positional audio settings.\r\n";
+                heading = true;
+            }
+            updated += it->first + " = " + it->second + "\r\n";
+        }
+
+        const std::wstring temporary = path + L".tmp";
+        std::ofstream output(temporary.c_str(), std::ios::binary | std::ios::trunc);
+        if (!output.is_open())
+        {
+            Log::Write("Config: positional audio save failed opening the temporary file.");
+            return false;
+        }
+        output.write(updated.data(), static_cast<std::streamsize>(updated.size()));
+        output.close();
+        if (output.fail())
+        {
+            Log::Write("Config: positional audio save failed writing or closing the temporary file.");
+            DeleteFileW(temporary.c_str());
+            return false;
+        }
+        if (MoveFileExW(temporary.c_str(), path.c_str(),
+            MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) == FALSE)
+        {
+            const DWORD error = GetLastError();
+            Log::Write("Config: positional audio save failed replacing the CFG; Win32 error " +
+                       Text::Number(error) + ".");
+            DeleteFileW(temporary.c_str());
+            return false;
+        }
+        return true;
+    }
+}
+
+namespace
+{
+    void RadarValues(std::map<std::string, std::string>& out,
+        const Config::CombatRadarSettings& radar, bool fighting)
+    {
+        const std::string prefix = fighting ? "combat_fighting_" : "combat_watch_";
+        out[prefix + "radius_metres"] = Text::Number(radar.radiusMetres);
+        out[prefix + "group_metres"] = Text::Number(radar.groupMetres);
+        out[prefix + "near_metres"] = Text::Number(radar.nearMetres);
+        out[prefix + "near_ms"] = Text::Number(radar.nearMs);
+        out[prefix + "far_ms"] = Text::Number(radar.farMs);
+        out[prefix + "stagger_ms"] = Text::Number(radar.staggerMs);
+        out[prefix + "scan_seconds"] = Text::Number(radar.scanSeconds);
+        out[prefix + "panning_strength"] = Text::Decimal(radar.panningStrength, 3);
+        out[prefix + "pitch_scale"] = Text::Decimal(radar.pitchScale, 3);
+        out[prefix + "pitch_distance_metres"] = Text::Number(radar.pitchDistanceMetres);
+        out[prefix + "fade_metres"] = Text::Number(radar.fadeMetres);
+        out[prefix + "other_floor_lowpass_hz"] = Text::Number(radar.otherFloorLowPassHz);
+    }
+
+    void LoadSeparateRadars(const KeyValues::Map& values)
+    {
+        // Seed once from the old shared settings, then persist independent keys.
+        // Existing independent entries always win; comments are not overrides.
+        g_casualtyRadar.radiusMetres = g_combatWatchRadiusMetres;
+        g_casualtyRadar.groupMetres = g_combatWatchGroupMetres;
+        g_casualtyRadar.nearMetres = g_combatWatchNearMetres;
+        g_casualtyRadar.nearMs = g_combatWatchNearMs;
+        g_casualtyRadar.farMs = g_combatWatchFarMs;
+        g_casualtyRadar.staggerMs = g_combatWatchStaggerMs;
+        g_casualtyRadar.scanSeconds = g_combatWatchScanSeconds;
+        g_casualtyRadar.panningStrength = g_markerPanningStrength;
+        g_casualtyRadar.pitchScale = g_markerPitchScale;
+        g_casualtyRadar.pitchDistanceMetres = g_markerPitchDistanceMetres;
+        g_casualtyRadar.fadeMetres = g_MarkerFadeMetres;
+        g_casualtyRadar.otherFloorLowPassHz = g_radarOtherFloorLowPassHz;
+        g_fightingRadar = g_casualtyRadar;
+        ReadReal(values, "combat_watch_panning_strength", 0, 1, g_casualtyRadar.panningStrength);
+        ReadReal(values, "combat_watch_pitch_scale", 0.5, 2, g_casualtyRadar.pitchScale);
+        ReadNumber(values, "combat_watch_pitch_distance_metres", 1, 10000, g_casualtyRadar.pitchDistanceMetres);
+        ReadNumber(values, "combat_watch_fade_metres", 1, 10000, g_casualtyRadar.fadeMetres);
+        ReadNumber(values, "combat_watch_other_floor_lowpass_hz", 20, 20000, g_casualtyRadar.otherFloorLowPassHz);
+        ReadNumber(values, "combat_fighting_radius_metres", 1, 1000, g_fightingRadar.radiusMetres);
+        ReadNumber(values, "combat_fighting_group_metres", 1, 1000, g_fightingRadar.groupMetres);
+        ReadNumber(values, "combat_fighting_near_metres", 1, 10000, g_fightingRadar.nearMetres);
+        ReadNumber(values, "combat_fighting_near_ms", 100, 60000, g_fightingRadar.nearMs);
+        ReadNumber(values, "combat_fighting_far_ms", 100, 60000, g_fightingRadar.farMs);
+        ReadNumber(values, "combat_fighting_stagger_ms", 1, 10000, g_fightingRadar.staggerMs);
+        ReadNumber(values, "combat_fighting_scan_seconds", 1, 60, g_fightingRadar.scanSeconds);
+        ReadReal(values, "combat_fighting_panning_strength", 0, 1, g_fightingRadar.panningStrength);
+        ReadReal(values, "combat_fighting_pitch_scale", 0.5, 2, g_fightingRadar.pitchScale);
+        ReadNumber(values, "combat_fighting_pitch_distance_metres", 1, 10000, g_fightingRadar.pitchDistanceMetres);
+        ReadNumber(values, "combat_fighting_fade_metres", 1, 10000, g_fightingRadar.fadeMetres);
+        ReadNumber(values, "combat_fighting_other_floor_lowpass_hz", 20, 20000, g_fightingRadar.otherFloorLowPassHz);
+        std::map<std::string, std::string> snapshot, missing;
+        RadarValues(snapshot, g_casualtyRadar, false);
+        RadarValues(snapshot, g_fightingRadar, true);
+        for (std::map<std::string, std::string>::const_iterator it = snapshot.begin();
+             it != snapshot.end(); ++it)
+            if (values.find(it->first) == values.end()) missing[it->first] = it->second;
+        if (!missing.empty())
+        {
+            if (WriteSettings(g_folder + kFileName, missing))
+                Log::Write("Config: saved independent casualty and fighting radar values.");
+            else
+                Log::Write("Config: could not persist radar separation; independent values apply for this session only.");
+        }
+    }
+
 }
 
 namespace Config
 {
+    const CombatRadarSettings& GetCombatRadarSettings(bool fighting)
+    {
+        return fighting ? g_fightingRadar : g_casualtyRadar;
+    }
+
     void Init(const std::wstring& folder)
     {
         if (g_ready || folder.empty())
@@ -583,6 +796,7 @@ namespace Config
             return;
         }
         g_ready = true;
+        g_folder = folder;
 
         try
         {
@@ -806,6 +1020,7 @@ namespace Config
             ReadNumber(values, "combat_watch_far_ms", 100, 60000, g_combatWatchFarMs);
             ReadNumber(values, "combat_watch_stagger_ms", 1, 10000, g_combatWatchStaggerMs);
             ReadNumber(values, "combat_watch_scan_seconds", 1, 60, g_combatWatchScanSeconds);
+            LoadSeparateRadars(values);
             ReadText(values, "key_neutral_watch_toggle", g_keyNeutralWatchToggle);
             ReadText(values, "key_neutral_watch_scan", g_keyNeutralWatchScan);
             ReadNumber(values, "neutral_watch_radius_metres", 1, 1000, g_neutralWatchRadiusMetres);
@@ -986,6 +1201,116 @@ namespace Config
     unsigned MarkerNearMs() { return g_MarkerNearMs; }
     unsigned MarkerFarMs() { return g_MarkerFarMs; }
     unsigned MarkerStaggerMs() { return g_markerStaggerMs; }
+    PositionalAudioSettings GetPositionalAudioSettings()
+    {
+        PositionalAudioSettings settings;
+        settings.panningStrength = g_markerPanningStrength;
+        settings.pitchScale = g_markerPitchScale;
+        settings.pitchDistanceMetres = g_markerPitchDistanceMetres;
+        settings.fadeMetres = g_MarkerFadeMetres;
+        settings.nearMetres = g_MarkerNearMetres;
+        settings.nearMs = g_MarkerNearMs;
+        settings.farMs = g_MarkerFarMs;
+        settings.staggerMs = g_markerStaggerMs;
+        return settings;
+    }
+    void ApplyPositionalAudioSettings(const PositionalAudioSettings& requested)
+    {
+        const PositionalAudioSettings settings = BoundedAudio(requested);
+        g_markerPanningStrength = settings.panningStrength;
+        g_markerPitchScale = settings.pitchScale;
+        g_markerPitchDistanceMetres = settings.pitchDistanceMetres;
+        g_MarkerFadeMetres = settings.fadeMetres;
+        g_MarkerNearMetres = settings.nearMetres;
+        g_MarkerNearMs = settings.nearMs;
+        g_MarkerFarMs = settings.farMs;
+        g_markerStaggerMs = settings.staggerMs;
+    }
+    bool SavePositionalAudioSettings(const PositionalAudioSettings& requested)
+    {
+        try
+        {
+            if (g_folder.empty()) return false;
+            const PositionalAudioSettings settings = BoundedAudio(requested);
+            std::map<std::string, std::string> values;
+            values["marker_panning_strength"] = Text::Decimal(settings.panningStrength, 3);
+            values["marker_pitch_scale"] = Text::Decimal(settings.pitchScale, 3);
+            values["marker_pitch_distance_metres"] = Text::Number(settings.pitchDistanceMetres);
+            values["marker_fade_metres"] = Text::Number(settings.fadeMetres);
+            values["marker_near_metres"] = Text::Number(settings.nearMetres);
+            values["marker_near_ms"] = Text::Number(settings.nearMs);
+            values["marker_far_ms"] = Text::Number(settings.farMs);
+            values["marker_stagger_ms"] = Text::Number(settings.staggerMs);
+            if (!WriteSettings(g_folder + kFileName, values)) return false;
+            ApplyPositionalAudioSettings(settings);
+            Log::Write("Config: positional audio settings saved and applied.");
+            return true;
+        }
+        catch (...)
+        {
+            Log::Write("Config: failed to save positional audio settings.");
+            return false;
+        }
+    }
+    bool LoadSettingOverrides(std::vector<SettingValue>& settings)
+    {
+        try
+        {
+            if (g_folder.empty()) return false;
+            std::map<std::string, std::string> defaults;
+            std::ifstream input((g_folder + kFileName).c_str(), std::ios::binary);
+            std::string line;
+            while (std::getline(input, line))
+            {
+                if (!line.empty() && line[line.size() - 1] == '\r') line.erase(line.size() - 1);
+                size_t first = line.find_first_not_of(" \t");
+                if (first == std::string::npos || line[first] != '#') continue;
+                first = line.find_first_not_of(" \t", first + 1);
+                if (first == std::string::npos) continue;
+                const size_t equals = line.find('=', first);
+                if (equals == std::string::npos) continue;
+                const std::string key = TrimKey(line.substr(first, equals - first));
+                defaults[key] = TrimKey(line.substr(equals + 1));
+            }
+            KeyValues::Map values;
+            if (!KeyValues::Read(g_folder + kFileName, values)) return false;
+            // Old installed CFGs lack the new comments; use effective values.
+            RadarValues(defaults, g_casualtyRadar, false);
+            RadarValues(defaults, g_fightingRadar, true);
+            for (size_t i = 0; i < settings.size(); ++i)
+            {
+                const std::map<std::string, std::string>::const_iterator fallback =
+                    defaults.find(settings[i].key);
+                if (fallback != defaults.end()) settings[i].value = fallback->second;
+                const KeyValues::Map::const_iterator found = values.find(settings[i].key);
+                if (found != values.end()) settings[i].value = found->second;
+            }
+            return true;
+        }
+        catch (...)
+        {
+            Log::Write("Config: failed to load settings for the in-game menu.");
+            return false;
+        }
+    }
+    bool SaveSettingValues(const std::vector<SettingValue>& settings)
+    {
+        try
+        {
+            if (g_folder.empty() || settings.empty()) return false;
+            std::map<std::string, std::string> values;
+            for (size_t i = 0; i < settings.size(); ++i)
+                values[settings[i].key] = settings[i].value;
+            if (!WriteSettings(g_folder + kFileName, values)) return false;
+            Log::Write("Config: in-game settings saved; restart-required values remain pending.");
+            return true;
+        }
+        catch (...)
+        {
+            Log::Write("Config: failed to save the in-game settings.");
+            return false;
+        }
+    }
     unsigned RegionPitchDistanceMetres() { return g_regionPitchDistanceMetres; }
     unsigned RegionFadeMetres() { return g_regionFadeMetres; }
     unsigned SonarRadiusMetres()            { return g_sonarRadiusMetres; }
