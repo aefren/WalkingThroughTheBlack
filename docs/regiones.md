@@ -1,5 +1,40 @@
 # Z: bioma y región. Mayús+Z: regiones adyacentes
 
+## Intro viaja al asentamiento (27 de septiembre de 2026, funcionamiento confirmado)
+
+Intro sobre una fila de Asentamientos revalida el `hand` copiado, vuelve a leer
+la posición actual del lugar y obtiene la altura mediante
+`UtilityT::getTerrainWithWaterHeight`, igual que el clic derecho del mapa nativo.
+Después llama a `PlayerInterface::addOrderSelectedCharacters` con la misma orden
+`MOVE_CUS_ORDERED` de un clic normal del mapa; Kenshi la distribuye entre todos
+los personajes seleccionados, incluso para zonas descargadas. El menú se cierra,
+restaura la pausa que encontró al abrirse y mantiene capturado Intro hasta que se
+suelta.
+
+La guía nombra la tecla de activación configurada. Sin fila o desde Regiones,
+Intro conserva la lectura actual. Un asentamiento invalidado, un destino no
+finito o la ausencia de personajes del jugador deja el menú abierto y anuncia
+que el viaje no está disponible. El log separa solicitud y despacho, con el
+`hand`, número de seleccionados y punto entregado; la función nativa no devuelve
+un resultado de navegación.
+
+El log 17:15–17:38 registra tres solicitudes y tres despachos: Base Rebelde,
+El Meollob y Aldea Enjambre. Los tres cierran el menú, restauran el teclado,
+entregan a Majjno una Orden de movimiento y obtienen aceptación de Tolk. Base
+Rebelde reaparece a 22 m y El Meollob a 31 m; las posiciones de cámara y los
+objetivos intermedios acreditan el recorrido. No hay excepciones, rechazos ni
+fallos de audio asociados. El jugador confirma que funciona a la perfección y
+autoriza el commit. La sesión usa un personaje seleccionado; no prueba por
+separado una selección múltiple, un destino invalidado ni la ausencia de selección.
+
+Pasan dieciséis comprobaciones del manejador con teclas predeterminadas y otras
+dieciséis con configuración personalizada, incluidas apertura de tooltip,
+retorno, secciones, carga e Intro con cierre. Pasan también las ocho del lector
+de tooltip con MyGUI simulado. Release x64 v100 `/W4 /WX` compila y enlaza sin
+errores ni avisos. La DLL compilada e instalada coincide por SHA-256:
+`F631CBD01DBE311EF0768BAB15461947F1E6706926D2F32BB2D868E68DF47854`.
+El español instalado coincide con la fuente.
+
 ## Asentamientos y tooltips confirmados (27 de septiembre de 2026)
 
 El jugador confirma el funcionamiento tras la corrección del cierre. El log
@@ -50,7 +85,8 @@ DLL: `877ADBF91A94398D4BE72ACA730C1A16143D668516D95D9E5E823B51D49AC591`.
 
 Mayús+Z es ahora un menú de dos secciones. Abre en **Regiones** y Re Pág/Av Pág
 alternan circularmente con **Asentamientos**. Cada sección conserva su fila al
-cambiar. Arriba, abajo, Inicio, Fin e Intro mantienen el recorrido habitual;
+cambiar. Arriba, abajo, Inicio y Fin mantienen el recorrido habitual; Intro sobre
+una fila de asentamiento inicia el viaje y, en los demás casos, repite la lectura;
 Retroceso y Mayús+Z cierran.
 
 Asentamientos copia los lugares que el mapa nativo ya considera descubiertos y

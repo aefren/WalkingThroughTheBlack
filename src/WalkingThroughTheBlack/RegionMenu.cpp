@@ -23,6 +23,11 @@
 #include <cstring>
 #include <float.h>
 
+#pragma warning(push)
+#pragma warning(disable: 4099)
+#include <kenshi/util/UtilityT.h>
+#pragma warning(pop)
+
 namespace
 {
     const char* kOwner = "adjacent regions";
@@ -293,6 +298,67 @@ namespace
         Announce();
     }
 
+    size_t SelectedPlayerCharacters(PlayerInterface* player)
+    {
+        if (player == NULL) return 0;
+        size_t count = 0;
+        const ogre_unordered_set<hand>::type& selected = player->selectedCharacters;
+        for (ogre_unordered_set<hand>::type::const_iterator it = selected.begin();
+             it != selected.end(); ++it)
+        {
+            Character* character = it->isValid() ? it->getCharacter() : NULL;
+            if (character != NULL && character->isPlayerCharacter()) ++count;
+        }
+        return count;
+    }
+
+    void TravelToSettlement(int closingKey)
+    {
+        StopAudio();
+        if (g_section != Settlements || g_settlementIndex == 0)
+        {
+            Announce();
+            return;
+        }
+        const Settlement row = g_settlements[g_settlementIndex - 1];
+        TownBase* town = ResolveSettlement(row);
+        PlayerInterface* player = ::ou != NULL ? ::ou->player : NULL;
+        const size_t selected = SelectedPlayerCharacters(player);
+        Log::Write("Settlement travel requested: " + row.name + "; handle " +
+            row.handle + "; selected " + Text::Number(selected) + ".");
+        if (town == NULL || player == NULL || selected == 0)
+        {
+            Log::Write(town == NULL ? "Settlement travel: town unavailable." :
+                "Settlement travel: no player characters selected.");
+            Speech::Say(L10n::T(town == NULL ? "settlements.travel_unavailable" :
+                "settlements.travel_no_selection"), Speech::Interrupt,
+                "settlement-travel");
+            return;
+        }
+        Ogre::Vector3 destination = town->getPosition();
+        destination.y = UtilityT::getTerrainWithWaterHeight(destination.x, destination.z);
+        if (!_finite(destination.x) || !_finite(destination.y) || !_finite(destination.z))
+        {
+            Log::Write("Settlement travel: native destination unavailable.");
+            Speech::Say(L10n::T("settlements.travel_unavailable"),
+                Speech::Interrupt, "settlement-travel");
+            return;
+        }
+        // MapScreen::mapMouseReleased uses this exact normal-click order in
+        // Steam 1.0.65. Going through playerMove here can select its local-world
+        // branch because our accessible list is open instead of the native map.
+        player->addOrderSelectedCharacters(NULL, MOVE_CUS_ORDERED, NULL,
+                                            false, true, destination);
+        Log::Write("Settlement travel dispatched: " + row.name + "; selected " +
+            Text::Number(selected) + "; destination " +
+            Text::Signed(static_cast<long long>(destination.x)) + "," +
+            Text::Signed(static_cast<long long>(destination.y)) + "," +
+            Text::Signed(static_cast<long long>(destination.z)) + ".");
+        Close(false, closingKey);
+        Speech::Say(L10n::Format("settlements.travel", row.name),
+            Speech::Interrupt, "settlement-travel");
+    }
+
     void OpenTooltip()
     {
         StopAudio();
@@ -348,7 +414,9 @@ namespace RegionMenu
             if (rows.empty()) regionGuide += ". " + L10n::T("regions.empty");
             std::string settlementGuide = settlementsAvailable
                 ? L10n::Format("settlements.guide", Text::Number(settlements.size()),
-                    Config::KeyDescribe(), Keys::KeyFor(Keys::Back)) +
+                    Config::KeyDescribe(), Keys::KeyFor(Keys::Back)) + ". " +
+                    L10n::Format("settlements.travel_guide",
+                        Keys::KeyFor(Keys::Activate)) +
                     ". " + L10n::Format("regions.sections", sectionKeys)
                 : L10n::T("settlements.unavailable");
             if (settlementsAvailable && settlements.empty())
@@ -406,9 +474,11 @@ namespace RegionMenu
                 ChangeSection(action);
             else if (verb == Keys::Describe)
                 OpenTooltip();
+            else if (action == Keys::Activate)
+                TravelToSettlement(code);
             else if ((g_section == Regions && Ring::Move(action, g_regionIndex, g_rows.size())) ||
                      (g_section == Settlements && Ring::Move(action, g_settlementIndex, g_settlements.size())) ||
-                     action == Keys::Activate || action == Keys::Repeat)
+                     action == Keys::Repeat)
                 Announce();
         }
         catch (...)

@@ -614,6 +614,10 @@ namespace
         { "settlements.unavailable",   "Discovered settlements unavailable" },
         { "settlements.tooltip_guide", "Complete tooltip for {0}. {1} rows. Up and down to browse, {2} to return to settlements" },
         { "settlements.tooltip_unavailable", "Settlement tooltip unavailable" },
+        { "settlements.travel_guide",  "{0} to travel" },
+        { "settlements.travel",        "Selected characters set off towards {0}" },
+        { "settlements.travel_no_selection", "No player characters selected" },
+        { "settlements.travel_unavailable", "Settlement travel unavailable" },
         { "sonar.floor",               "Floor {0}" },
         { "sonar.floor_below_ground",  "Basement level {0}" },
         // Only a row says this one. The guide line stays silent at ground

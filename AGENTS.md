@@ -1,5 +1,25 @@
 # AGENTS.md
 
+**Mayús+Z: Intro viaja al asentamiento (27 sep 2026, funcionamiento confirmado).**
+Intro sobre una fila de Asentamientos revalida el lugar, obtiene en sus X/Z la
+altura de terreno con agua y entrega el punto a `addOrderSelectedCharacters`
+como `MOVE_CUS_ORDERED`, la ruta nativa del clic normal del mapa. Kenshi reparte
+la orden entre los personajes seleccionados. El menú cierra, restaura la pausa
+previa y retiene Intro hasta soltarlo; la guía usa la tecla de activación
+configurada. Sin fila,
+en Regiones, sin selección válida o con destino inválido no despacha. El log
+separa solicitud y despacho y registra handle, cantidad y destino. Pasan dieciséis
+comprobaciones del manejador por configuración y ocho del tooltip simulado.
+Release x64 v100 `/W4 /WX` sin errores ni avisos. DLL SHA-256
+`F631CBD01DBE311EF0768BAB15461947F1E6706926D2F32BB2D868E68DF47854`.
+Log 17:15–17:38: tres solicitudes y despachos a Base Rebelde, El Meollob y Aldea
+Enjambre; Majjno recibe Orden de movimiento, el menú cierra, el teclado se restaura
+y Tolk acepta los tres anuncios. Base Rebelde reaparece a 22 m y El Meollob a
+31 m. Sin excepciones, rechazos ni fallos de audio asociados. DLL compilada e
+instalada coinciden; español instalado verificado. El jugador confirma que
+funciona a la perfección y autoriza commit. No se probó selección múltiple,
+destino invalidado ni ausencia de selección. Detalles: docs/regiones.md.
+
 **Mayús+Z: asentamientos y tooltips (27 sep 2026, funcionamiento confirmado).**
 Re/Av Pág alternan Regiones y Asentamientos; la lista descubierta anuncia nombre,
 hora y distancia respecto a la cámara y reproduce `item1` desde el lugar. D abre
