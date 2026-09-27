@@ -1,5 +1,77 @@
 # AGENTS.md
 
+**Mayús+Z: asentamientos y tooltips (27 sep 2026, funcionamiento confirmado).**
+Re/Av Pág alternan Regiones y Asentamientos; la lista descubierta anuncia nombre,
+hora y distancia respecto a la cámara y reproduce `item1` desde el lugar. D abre
+el tooltip nativo completo y Retroceso vuelve a la misma fila. El lector evita el
+`rightBox` que Steam 1.0.65 deja sin inicializar y recorre únicamente los hijos
+MyGUI realmente creados. Log 14:22–14:26: diez asentamientos, posiciones entre la
+1 y las 9, audio con controles coincidentes y tooltips de 9 a 16 filas para Aldea
+Enjambre, Base Rebelde, El Meollob, Pila y Squin; incluye facción, relación,
+población, residentes y escuadrones. Tolk acepta todos los anuncios, el menú cierra
+y restaura el teclado, sin excepciones ni fallos de voz/audio. El jugador confirma
+el funcionamiento y autoriza commit. El aviso al descubrir un lugar nuevo sigue
+sin prueba específica en esta sesión. Pasan ocho comprobaciones del lector y
+treinta de teclado/posición. Release x64 v100 `/W4 /WX` sin errores ni avisos e
+instalada por dev-install; DLL/español verificados y CFG conservado. DLL SHA-256
+`C43341F00A9D9329766FBB1BDACFA9AA4FA17EEDDC1403373697DD9A5DD7FADD`.
+Detalles: docs/regiones.md y docs/descubrimiento-asentamientos.md.
+
+**Mayús+Z: cierre al leer tooltip corregido (27 sep 2026, pendiente NVDA).**
+Log 14:03:22: D solicita Aldea Enjambre. El volcado de 14:03:23 registra
+0xc0000005 en la DLL +0x452af, RegionMenu.cpp:183, al leer rightBox. El constructor
+nativo ToolTipLine, RVA 0x91fa00 de Steam 1.0.65, solo escribe ese campo cuando
+hay texto derecho; sin él queda sin inicializar. El lector recorre ahora los
+hijos reales de content, en orden izquierdo/derecho, sin acceder a rightBox.
+Pasan ocho comprobaciones del lector actual con controles simulados y treinta
+de teclado/posición. El volcado y el desensamblado acreditan la causa; las pruebas
+no ejecutan MyGUI real. Pendiente volver a abrir D con NVDA. Sin commit.
+Release x64 v100 /W4 /WX sin errores ni avisos e instalada por dev-install.
+DLL y español coinciden por SHA-256; el CFG conserva su hash. DLL: C43341F00A9D9329766FBB1BDACFA9AA4FA17EEDDC1403373697DD9A5DD7FADD.
+
+
+**Mayús+Z: corrección de D y posición por reloj (27 sep 2026, pendiente NVDA).**
+El log 13:49–13:50 enumera nueve asentamientos pero omite la tecla en la guía y
+no registra solicitudes de tooltip. D se buscaba en `Keys::Of` aunque pertenece
+al mapa `GameplayOf`. El menú usa ahora ese mapa y `Config::KeyDescribe` para
+la guía; registra solicitud, identidad y resultado del lector nativo. Las filas
+anuncian nombre, hora y distancia sin añadir derecha/izquierda/delante/detrás.
+Treinta comprobaciones del manejador y frase actuales con Keys/Config/Bearings
+reales pasan, incluidas D, Ctrl+K, retorno, secciones, cierre, carga y horas 3/6/9.
+La condición anterior reproduce el fallo de apertura. El productor MyGUI está
+simulado: falta comprobar sus filas dentro de Kenshi con NVDA. Sin commit.
+Release x64 v100 `/W4 /WX` sin errores ni avisos, instalada mediante dev-install.
+DLL y español instalados coinciden por SHA-256; el CFG conserva su hash anterior.
+DLL: `877ADBF91A94398D4BE72ACA730C1A16143D668516D95D9E5E823B51D49AC591`.
+
+**Mayús+Z: asentamientos descubiertos y tooltip nativo (27 sep 2026, pendiente NVDA).**
+Mayús+Z conserva Regiones y añade Asentamientos; Re/Av Pág alternan las dos
+secciones y cada una conserva su fila. La lista copia solo asentamientos que el
+mapa considera descubiertos, excluye nidos y los ordena por distancia al centro
+de cámara. Cada fila anuncia dirección relativa, hora y distancia y reproduce
+`item1` con paneo, pitch y atenuación regionales desde la misma posición. D crea
+un widget temporal, pide al `ToolTip` global de Kenshi que genere las filas del
+`hand` actual y las copia a un submenú; incluye nombre, facción, relación,
+población, residentes y ocupantes hostiles con los textos y estados nativos.
+Retroceso vuelve a la misma fila. No se conservan `TownBase*` ni widgets.
+Release x64 v100 `/W4 /WX` sin errores ni avisos; 13 claves del menú presentes
+en inglés y español. DLL SHA-256
+`43A2CED9A20C4AE5272F671D85A6275EFB186FBEA39D3C2DF50B2896100C5C1F`.
+Pendiente instalación y prueba con NVDA dentro de Kenshi; sin commit.
+Detalles: docs/regiones.md y docs/descubrimiento-asentamientos.md.
+
+**Descubrimiento de asentamientos anunciado (27 sep 2026, pendiente NVDA).**
+`TownList::updateTownsDiscovery` marca por hilo su recorrido nativo y
+`GameWorld::showPlayerAMessage` conserva el aviso visual antes de entregar al
+historial y a la voz el mismo texto localizado que compone Kenshi, por ejemplo
+`Discovered {1}`. Otros avisos del `MessageRoller` quedan fuera. La inspección de
+Steam 1.0.65 confirma la llamada síncrona y el origen del nombre en
+`getUnexploredName`; el log anterior no recogía descubrimientos. Release x64 v100
+`/W4 /WX` sin errores ni avisos. DLL SHA-256
+`44258FED0D91869360F0AAAD7EA6D109971E6B40FE8CAD077145D0DB339B172A`.
+Pendiente instalar y descubrir un asentamiento nuevo con NVDA; sin commit.
+Detalles: docs/descubrimiento-asentamientos.md.
+
 **Alt+C / Alt+F: parámetros independientes (27 sep 2026, funcionamiento confirmado).**
 Ctrl+, ofrece categorías separadas para caídos y personajes peleando, con doce
 controles cada una: detección, agrupación, cadencias y audio. Alt+C conserva

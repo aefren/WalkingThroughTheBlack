@@ -1,5 +1,87 @@
 # Z: bioma y región. Mayús+Z: regiones adyacentes
 
+## Asentamientos y tooltips confirmados (27 de septiembre de 2026)
+
+El jugador confirma el funcionamiento tras la corrección del cierre. El log
+14:22–14:26 enumera diez asentamientos, anuncia posiciones de reloj entre la 1 y
+las 9 y reproduce `item1` con paneo, pitch y volumen coincidentes con DirectSound.
+D abre sin caída los tooltips nativos de Aldea Enjambre, Base Rebelde, El Meollob,
+Pila y Squin, con 9 a 16 filas; se recorren facción, relación, población,
+residentes y escuadrones, y Retroceso restaura la misma fila con su audio. Tolk
+acepta todos los anuncios. El cierre devuelve el teclado al HUD y no se registran
+excepciones, rechazos ni fallos de audio.
+
+Pasan ocho comprobaciones del lector con la frontera MyGUI simulada y treinta del
+manejador y posición. Release x64 v100 `/W4 /WX` sin errores ni avisos, instalada
+por dev-install. DLL y español instalados coinciden; el CFG conserva su hash.
+DLL SHA-256
+`C43341F00A9D9329766FBB1BDACFA9AA4FA17EEDDC1403373697DD9A5DD7FADD`.
+La sesión no descubre un asentamiento nuevo, por lo que no valida específicamente
+el anuncio automático de descubrimiento.
+
+**Mayús+Z: cierre al leer tooltip corregido (27 sep 2026, pendiente NVDA).**
+Log 14:03:22: D solicita Aldea Enjambre. El volcado de 14:03:23 registra
+0xc0000005 en la DLL +0x452af, RegionMenu.cpp:183, al leer rightBox. El constructor
+nativo ToolTipLine, RVA 0x91fa00 de Steam 1.0.65, solo escribe ese campo cuando
+hay texto derecho; sin él queda sin inicializar. El lector recorre ahora los
+hijos reales de content, en orden izquierdo/derecho, sin acceder a rightBox.
+Pasan ocho comprobaciones del lector actual con controles simulados y treinta
+de teclado/posición. El volcado y el desensamblado acreditan la causa; las pruebas
+no ejecutan MyGUI real. Pendiente volver a abrir D con NVDA. Sin commit.
+Release x64 v100 /W4 /WX sin errores ni avisos e instalada por dev-install.
+DLL y español coinciden por SHA-256; el CFG conserva su hash. DLL: C43341F00A9D9329766FBB1BDACFA9AA4FA17EEDDC1403373697DD9A5DD7FADD.
+
+
+## Corrección tras el log de 13:49–13:50 (27 sep 2026)
+
+El log 13:49–13:50 enumera nueve asentamientos pero omite la tecla en la guía y
+no registra solicitudes de tooltip. D se buscaba en `Keys::Of` aunque pertenece
+al mapa `GameplayOf`. El menú usa ahora ese mapa y `Config::KeyDescribe` para
+la guía; registra solicitud, identidad y resultado del lector nativo. Las filas
+anuncian nombre, hora y distancia sin añadir derecha/izquierda/delante/detrás.
+Treinta comprobaciones del manejador y frase actuales con Keys/Config/Bearings
+reales pasan, incluidas D, Ctrl+K, retorno, secciones, cierre, carga y horas 3/6/9.
+La condición anterior reproduce el fallo de apertura. El productor MyGUI está
+simulado: falta comprobar sus filas dentro de Kenshi con NVDA. Sin commit.
+Release x64 v100 `/W4 /WX` sin errores ni avisos, instalada mediante dev-install.
+DLL y español instalados coinciden por SHA-256; el CFG conserva su hash anterior.
+DLL: `877ADBF91A94398D4BE72ACA730C1A16143D668516D95D9E5E823B51D49AC591`.
+## Asentamientos descubiertos (27 de septiembre de 2026)
+
+Mayús+Z es ahora un menú de dos secciones. Abre en **Regiones** y Re Pág/Av Pág
+alternan circularmente con **Asentamientos**. Cada sección conserva su fila al
+cambiar. Arriba, abajo, Inicio, Fin e Intro mantienen el recorrido habitual;
+Retroceso y Mayús+Z cierran.
+
+Asentamientos copia los lugares que el mapa nativo ya considera descubiertos y
+excluye `TOWN_NULL`, nidos y marcadores de nido. Usa `getKnownName`, por lo que
+un lugar descubierto pero todavía no explorado conserva el nombre desconocido
+que muestra Kenshi. Las filas se ordenan por distancia al centro de la cámara al
+abrir el menú. Dicen nombre, dirección relativa, posición de reloj y distancia.
+`item1` sale de las coordenadas del asentamiento, con el mismo origen y rumbo de
+cámara y las escalas regionales de pitch y atenuación.
+
+D sobre una fila abre el tooltip completo como lista. No se reconstruyen sus
+datos: un widget temporal recibe el `hand` vigente mediante `ToolTip::setup` y
+dispara el productor nativo; se copian los textos de `ToolTip::lines` y se oculta
+y destruye el widget antes de devolver el control. Así entran el nombre, facción,
+relación, las filas de población, facciones residentes y pelotones ocupantes,
+incluidos valores especiales como `???` y `Dead`. Retroceso vuelve a la misma
+fila de asentamiento. La relación y la población se consultan al pulsar D, no al
+abrir Mayús+Z.
+
+La lista conserva texto, coordenadas y el `hand` serializado. D reconstruye y
+revalida ese `hand`; no se conserva ningún `TownBase*`, `ToolTipLine*` ni widget.
+Las cargas invalidan el menú mediante la generación regional ya existente.
+
+Release x64 v100, v100 `/W4 /WX`: cero advertencias y cero errores. Las trece
+claves de localización usadas por `RegionMenu` están presentes en el catálogo
+inglés y en `es.lang`. DLL SHA-256
+`43A2CED9A20C4AE5272F671D85A6275EFB186FBEA39D3C2DF50B2896100C5C1F`.
+No se instaló. Pendiente comprobar en Kenshi con NVDA el inventario real de
+asentamientos, el audio, el cambio de sección y todas las filas que produzca un
+tooltip; la compilación no ejecuta el productor nativo.
+
 ## Estado (26 de septiembre de 2026)
 
 Mayús+Z anuncia ahora la distancia aproximada en metros hasta la frontera más

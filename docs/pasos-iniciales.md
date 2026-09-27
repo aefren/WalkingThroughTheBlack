@@ -2266,9 +2266,20 @@ Tres decisiones que conviene no reaprender:
 Verificado de oído el 3 sep 2026, que es lo único que lo da por hecho: el barman se oyó
 al hablar, sin ninguna ventana abierta, y Alt+D lo repitió después.
 
-Lo que **no** es alcanzable hoy es el *message roller*, los avisos que cruzan la
-pantalla: `MessageRoller` está solo declarado en `GameWorld.h`, sin definición en
-KenshiLib. Eso sigue en P2-7 y habrá que llegar a ello por otro lado.
+El *message roller* no expone su clase completa en KenshiLib, pero desde el 27 de
+septiembre de 2026 sí es alcanzable por su embudo público:
+`GameWorld::showPlayerAMessage`. El descubrimiento de asentamientos marca por hilo
+la llamada síncrona a `TownList::updateTownsDiscovery`; solo los avisos producidos
+dentro de esa llamada pasan también a `Journal` y a la voz. El texto sigue siendo
+el que Kenshi ya localizó y mostró. Véase
+[Descubrimiento de asentamientos](descubrimiento-asentamientos.md).
+
+Mayús+Z añade después una sección de **Asentamientos** junto a **Regiones**.
+Re Pág/Av Pág cambian de sección; cada lugar descubierto dice su posición con
+respecto a la cámara y reproduce audio espacial. D no reconstruye el tooltip:
+lo solicita al `ToolTip` de Kenshi y presenta sus filas nativas como submenú,
+incluidas facción, relación, población, residentes y ocupantes. Véase
+[Regiones y asentamientos](regiones.md).
 
 **P2-3c · El explorador del mundo — ESCRITO, verificado en parte de oído
 (3-4 sep 2026).** Lo escrito aquí es el paso original; sigue cambiando después, y

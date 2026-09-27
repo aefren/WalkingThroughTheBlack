@@ -84,6 +84,8 @@ namespace
     void (*g_resetGame)(GameWorld*) = 0;
     void (*g_addMessage)(ManagementScreen*, const std::string&,
                          const std::string&, MessageLogColor) = 0;
+    void (*g_updateTownsDiscovery)(TownList*) = 0;
+    void (*g_showPlayerMessage)(GameWorld*, const std::string&, bool) = 0;
     void (*g_xpMelee)(CharStats*, CharStats::DeadTimeState, Character*, const Damages&) = 0;
     GameData* (*g_addWound)(MedicalSystem*, bool, CutDirection, Damages&, int&,
                             RootObject*, AttackDirection::Enum&, Harpoon*) = 0;
@@ -516,6 +518,44 @@ namespace
         }
     }
 
+    // A settlement discovery uses the screen message roller instead of the
+    // management log. Mark only the synchronous native discovery pass so the
+    // shared message funnel does not speak unrelated notices. The depth is per
+    // thread because other game threads can display messages at the same time.
+    __declspec(thread) unsigned int g_townDiscoveryDepth = 0;
+
+    struct TownDiscoveryScope
+    {
+        TownDiscoveryScope() { ++g_townDiscoveryDepth; }
+        ~TownDiscoveryScope() { --g_townDiscoveryDepth; }
+    };
+
+    void UpdateTownsDiscoveryHook(TownList* self)
+    {
+        TownDiscoveryScope scope;
+        g_updateTownsDiscovery(self);
+    }
+
+    void ShowPlayerMessageHook(GameWorld* self, const std::string& message,
+                               bool queued)
+    {
+        // Preserve the visual notice even if accessibility handling fails.
+        g_showPlayerMessage(self, message, queued);
+        if (g_townDiscoveryDepth == 0)
+        {
+            return;
+        }
+        try
+        {
+            Log::Write("Settlement discovery: " + Text::Clean(message));
+            Journal::Record(std::string(), message, static_cast<int>(ML_SYSTEM));
+        }
+        catch (...)
+        {
+            Log::Write("Hooks: settlement discovery announcement failed.");
+        }
+    }
+
     template <typename Target, typename Hook, typename Original>
     bool Add(const Target& target, const Hook& hook, Original* original, const char* name)
     {
@@ -599,6 +639,15 @@ namespace Hooks
             Journal::Init();
             Add(&ManagementScreen::addMessage, AddMessageHook,
                 &g_addMessage, "ManagementScreen::addMessage");
+
+            const bool messageRoller = Add(
+                &GameWorld::showPlayerAMessage, ShowPlayerMessageHook,
+                &g_showPlayerMessage, "GameWorld::showPlayerAMessage");
+            if (messageRoller)
+            {
+                Add(&TownList::updateTownsDiscovery, UpdateTownsDiscoveryHook,
+                    &g_updateTownsDiscovery, "TownList::updateTownsDiscovery");
+            }
 
             return true;
         }
