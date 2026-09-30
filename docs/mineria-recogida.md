@@ -1,5 +1,10 @@
 # Inventario de recursos y recogida del producto minado
 
+Actualización del 30 sep 2026: los resultados de transferencia conservan voz y
+registro `Loot:`, pero dejan de guardarse en Alt+D. Alt+D contiene solo diálogo
+nativo; las referencias inferiores a ese historial son anteriores al cambio.
+Detalles: [Historial de diálogo accesible](historial-dialogo.md).
+
 Actualización del 19 sep 2026: la sesión de inventario de un edificio permite
 depositar una unidad de un objeto del inventario principal del personaje en el
 edificio. Las secciones equipadas y el contenido de mochilas siguen siendo de

@@ -574,7 +574,6 @@ namespace Hud
             Environment::Suspend();
             SonarSettings::Reset();
             SettingsMenu::Reset();
-            Journal::Reset();
             Sheet::Reset();
             Pack::Reset();
             MapAccess::Reset();

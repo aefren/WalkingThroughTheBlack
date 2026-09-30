@@ -369,6 +369,8 @@ namespace
         }
         if (screen != 0 && screen->profile == Cursor::OptionsMenu)
             Options::Scan(static_cast<OptionsWindow*>(screen->visibilityContext), g_items, g_sections);
+        else if (screen != 0 && screen->profile == Cursor::AdvancedOptionsMenu)
+            Options::Scan(static_cast<NewGameOptionsWindow*>(screen->visibilityContext), g_items, g_sections);
         else if (screen != 0 && screen->profile == Cursor::SaveLoadMenu)
             SaveLoad::Scan(g_root, g_items, g_sections);
         else if (screen != 0 && screen->profile == Cursor::ProspectingMenu)
@@ -470,6 +472,9 @@ namespace
         if (withScreenName && screen != 0 && screen->profile == Cursor::OptionsMenu)
             text += ". " + L10n::Format("options.help",
                 Keys::KeyFor(Keys::SectionPrevious), Keys::KeyFor(Keys::SectionNext),
+                Keys::KeyFor(Keys::Describe));
+        if (withScreenName && screen != 0 && screen->profile == Cursor::AdvancedOptionsMenu)
+            text += ". " + L10n::Format("advanced_options.help",
                 Keys::KeyFor(Keys::Describe));
         if (withScreenName && screen != 0 && screen->profile == Cursor::ProspectingMenu)
             text += ". " + L10n::Format("prospect.guide",
@@ -949,6 +954,22 @@ namespace
                               "options-description");
                         return;
                     }
+                }
+                if (screen->profile == Cursor::AdvancedOptionsMenu &&
+                    Keys::GameplayOf(key.getValue(), shift,
+                        input != 0 && input->isControlPressed(), false) == Keys::Describe)
+                {
+                    Rescan();
+                    const Widgets::Item* item = g_index < g_items.size() ?
+                        &g_items[g_index] : NULL;
+                    const std::string description = item != NULL ?
+                        item->description : std::string();
+                    Log::Write("Advanced options: description requested for '" +
+                        (item != NULL ? item->label : std::string()) + "'; " +
+                        (description.empty() ? "none available." : "native text found."));
+                    Speak(description.empty() ? L10n::T("options.no_description") : description,
+                          "advanced-options-description");
+                    return;
                 }
             }
             if (screen != 0 && screen->keyHandler != 0)

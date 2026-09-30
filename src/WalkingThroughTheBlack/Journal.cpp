@@ -164,30 +164,6 @@ namespace Journal
         }
     }
 
-    void Note(const std::string& line)
-    {
-        try
-        {
-            if (!g_lockReady)
-            {
-                return;
-            }
-            // Cleaned here for the same reason Record cleans: this text is
-            // stored and spoken again later, so markup left in it would sit in
-            // the history for the rest of the session.
-            const std::string text = Text::Clean(line);
-            if (text.empty())
-            {
-                return;
-            }
-            Store(text);
-        }
-        catch (...)
-        {
-            Log::Write("Journal: failed while recording a note.");
-        }
-    }
-
     bool IsOpen()
     {
         return g_open;
@@ -271,13 +247,19 @@ namespace Journal
         }
     }
 
-    void Reset()
+    void Reset(const char* reason)
     {
         Close(false, 0);
+        size_t count = 0;
         if (g_lockReady)
         {
-            Guard guard;
-            g_lines.clear();
+            {
+                Guard guard;
+                count = g_lines.size();
+                g_lines.clear();
+            }
+            Log::Write("Journal: cleared " + Text::Number(count) + " lines (" +
+                       (reason != NULL ? reason : "unspecified") + ").");
         }
     }
 }

@@ -14,7 +14,7 @@
 //
 // This watches the player's own people every frame and records their CHANGES.
 // Only the primary selected character's changes speak, including with several
-// portraits selected. Everyone else remains in Alt+D without spoken summaries.
+// portraits selected. Background changes remain diagnostic log entries only.
 // Their baselines keep updating, so changing selection does not replay history.
 // Four rules decide everything below, and each of them is a failure that the
 // obvious version would have had:
@@ -34,11 +34,11 @@
 //     is reported instantly: it cannot flicker, and it is the one thing that
 //     must never wait.
 //
-//   * Speech has a budget; the record does not. Among the selected character's
+//   * Speech has a budget. Among the selected character's
 //     simultaneous alerts, the most serious speak first and a summary counts
 //     only their remaining alerts. Background characters never use that budget
-//     or count. Journal keeps everyone's changes. Task changes remain outside
-//     the alert budget, but still require the primary selection.
+//     or count. Task changes remain outside the alert budget, but still require
+//     the primary selection. None of these HUD states enters the dialogue log.
 //
 // What it does NOT do, on purpose: it never invents a judgement Kenshi already
 // makes. isInBloodlossTrauma, isReallyHungry, isProbablyDying, isCrippled and

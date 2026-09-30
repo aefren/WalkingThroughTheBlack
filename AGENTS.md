@@ -1,5 +1,33 @@
 # AGENTS.md
 
+**Alt+D: solo diálogo nativo y sin borrado por HUD (30 sep 2026, funcionamiento confirmado).**
+El historial acepta únicamente `ManagementScreen::addMessage`; Watcher, Loot y
+los descubrimientos dejan de insertar estados sintéticos. Por eso «Manejando una
+máquina», «Orden de movimiento» y «Sin objetivo» permanecen como diagnóstico o
+voz, pero no como diálogo. El «sin mensajes» posterior se debía a que
+`Hud::Register` borraba 30 líneas al reconstruir la barra a las 09:17:31. Esa
+reconstrucción conserva ahora el historial; solo un reset de mundo o el título lo
+vacían y registran el motivo. Pasan siete comprobaciones del contrato de entradas
+y ciclo de vida. Release x64 v100 `/W4 /WX` sin errores ni avisos. DLL SHA-256
+`C26E8C7C9B91FB3A4ACD60CB9127A1FBD8F464F6769DDE9211441BCA9D89C599`.
+La DLL instalada coincide. Log 10:46–12:10: Alt+D conserva 1, 21 y 17 líneas
+entre aperturas; las filas recorridas son diálogo nativo. Numerosos cambios de
+objetivo y resultados de Loot quedan solo en sus trazas. Las únicas limpiezas
+registradas son título y reset de mundo. Tolk acepta los anuncios, sin errores
+del historial. El jugador confirma que funciona bien y autoriza el commit. No se
+probó específicamente un descubrimiento de asentamiento. Detalles:
+docs/historial-dialogo.md.
+
+**D: tooltips de opciones avanzadas de inicio (30 sep 2026, pendiente NVDA).**
+La ventana recorre sus nueve filas `DataPanelLine`; deslizadores y campos comparten
+nombre, valor visible y descripción, y las casillas conservan su estado. D, o la
+tecla configurada, lee el `tooltip_text` nativo sin hover ni temporizador. Steam
+1.0.65 asigna descripción a ocho filas; Prospección sencilla responde «Sin
+descripción». El log registra solicitud, fila y presencia del texto. Release x64
+v100 `/W4 /WX` sin errores ni avisos. DLL SHA-256
+`1DAF8C09420CB684799E73994E85739F3D5DDA0F575BA4EE53F520B570BA780C`.
+Pendiente instalar y probar con NVDA; sin commit. Detalles: docs/opciones-inicio.md.
+
 **Mayús+Z: Intro viaja al asentamiento (27 sep 2026, funcionamiento confirmado).**
 Intro sobre una fila de Asentamientos revalida el lugar, obtiene en sus X/Z la
 altura de terreno con agua y entrega el punto a `addOrderSelectedCharacters`

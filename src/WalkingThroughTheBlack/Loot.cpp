@@ -7,7 +7,6 @@
 #include "Descriptions.h"
 #include "Game.h"
 #include "InventoryAccess.h"
-#include "Journal.h"
 #include "Keys.h"
 #include "L10n.h"
 #include "Log.h"
@@ -132,7 +131,6 @@ namespace
     void Event(const std::string& text)
     {
         Log::Write("Loot: " + text);
-        Journal::Note(text);
         Say(text);
     }
 

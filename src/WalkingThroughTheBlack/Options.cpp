@@ -139,6 +139,40 @@ namespace
 
 namespace Options
 {
+    void Scan(NewGameOptionsWindow* window, Widgets::List& items, Widgets::Sections& sections)
+    {
+        Widgets::List next;
+        Widgets::Sections groups;
+        if (window == NULL)
+        {
+            items.swap(next);
+            sections.swap(groups);
+            return;
+        }
+
+        MyGUI::Widget* root = window->mMainWidget;
+        DatapanelGUI* panel = window->optionsPanel;
+        if (panel != NULL)
+        {
+            const int category = panel->getCurrentCategory();
+            const int count = panel->getNumLines(category);
+            for (int i = 0; i < count; ++i)
+                ReadLine(root, panel->getLineByNum(category, i), false, next);
+        }
+        else
+        {
+            Widgets::ScanOptions(root, next, groups);
+        }
+        if (!next.empty() && groups.empty())
+        {
+            Widgets::Section section;
+            section.count = next.size();
+            groups.push_back(section);
+        }
+        items.swap(next);
+        sections.swap(groups);
+    }
+
     void BeginNumericEdit(OptionsWindow* window, MyGUI::Widget* widget)
     {
         FinishNumericEdit(false);

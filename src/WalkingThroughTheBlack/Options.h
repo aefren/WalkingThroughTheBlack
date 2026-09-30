@@ -5,10 +5,12 @@
 
 #include "Widgets.h"
 class OptionsWindow;
+class NewGameOptionsWindow;
 
 namespace Options
 {
     void Scan(OptionsWindow* window, Widgets::List& items, Widgets::Sections& sections);
+    void Scan(NewGameOptionsWindow* window, Widgets::List& items, Widgets::Sections& sections);
     bool IsBinding(OptionsWindow* window, MyGUI::Widget* widget);
     void BeginNumericEdit(OptionsWindow* window, MyGUI::Widget* widget);
     void FinishNumericEdit(bool commit);

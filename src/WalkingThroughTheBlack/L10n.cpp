@@ -205,6 +205,7 @@ namespace
         { "screen.options", "Options" },
         { "pause.not_supported", "{0}. This section is not accessible yet" },
         { "options.help", "{0} and {1} change tabs. Left and right adjust values. {2} reads the description" },
+        { "advanced_options.help", "{0} reads the description" },
         { "options.binding_slot", "{0}, binding {1}" },
         { "options.unbound", "unassigned" },
         { "options.release_key", "Release the key to start rebinding" },
@@ -1172,8 +1173,8 @@ namespace
         // Said after a burst that did not fit in the frame's speech budget.
         // Not politeness: without it, an event held back is indistinguishable
         // from an event that never happened.
-        { "watch.more_one",            "1 more event recorded" },
-        { "watch.more_many",           "{0} more events recorded" }
+        { "watch.more_one",            "1 more alert was not spoken" },
+        { "watch.more_many",           "{0} more alerts were not spoken" }
     };
 
     KeyValues::Map g_overrides;

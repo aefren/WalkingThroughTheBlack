@@ -1,5 +1,10 @@
 # Saqueo accesible
 
+Actualización del 30 sep 2026: los resultados de saqueo siguen anunciándose y
+registrándose bajo `Loot:`, pero ya no entran en Alt+D. Alt+D queda reservado al
+diálogo nativo; las referencias inferiores al diario accesible son históricas.
+Detalles: [Historial de diálogo accesible](historial-dialogo.md).
+
 Actualización del 9 sep 2026: el jugador solicita ampliar el límite compartido de recogida de recursos y personajes caídos a **15 metros espaciales inclusive**. El predeterminado y el CFG distribuido usan ahora `loot_pickup_metres = 15`; se conservan altura, comparación sin redondear y restricciones nativas. Los valores personalizados siguen prevaleciendo. Las referencias a 5 metros y sus pruebas más abajo son históricas. Pendiente de validación del nuevo alcance en Kenshi con NVDA.
 
 Implementado el 8 de septiembre de 2026. Apertura y recogida probadas por el jugador con NVDA; commit autorizado.

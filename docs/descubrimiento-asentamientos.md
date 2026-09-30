@@ -1,5 +1,11 @@
 # Descubrimiento de asentamientos
 
+Actualización del 30 de septiembre de 2026: el aviso de descubrimiento conserva
+su voz cuando `journal_speak` está activo, pero ya no se añade a Alt+D. Alt+D
+queda reservado a la pestaña nativa `DIALOGUE`; la descripción inferior de
+`Journal::Record` documenta el comportamiento anterior. Véase
+[Historial de diálogo accesible](historial-dialogo.md).
+
 Estado: implementado e instalado el 27 de septiembre de 2026. La consulta de
 asentamientos y sus tooltips en Mayús+Z está confirmada con NVDA; queda pendiente
 una prueba específica del aviso al descubrir un asentamiento nuevo.

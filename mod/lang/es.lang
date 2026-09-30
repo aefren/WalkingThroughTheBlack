@@ -109,6 +109,7 @@ saveload.help = Arriba y abajo seleccionan una partida. Intro pasa a los control
 screen.options = Opciones
 pause.not_supported = {0}. Esta sección todavía no es accesible
 options.help = {0} y {1} cambian de pestaña. Izquierda y derecha ajustan valores. {2} lee la descripción
+advanced_options.help = {0} lee la descripción
 options.binding_slot = {0}, asignación {1}
 options.unbound = sin asignar
 options.release_key = Suelta la tecla para empezar la reasignación
@@ -834,8 +835,8 @@ watch.hostile_many = {0} hostiles acercándose
 # Se dice tras una tanda que no cupo en el presupuesto de voz del fotograma.
 # No es cortesía: sin esto, un aviso retenido no se distingue de un aviso que
 # nunca ocurrió.
-watch.more_one = 1 aviso más registrado
-watch.more_many = {0} avisos más registrados
+watch.more_one = 1 aviso más no se ha pronunciado
+watch.more_many = {0} avisos más no se han pronunciado
 
 # Comercio: precios y restricciones salen del juego.
 trade.opened = Comercio con {0}

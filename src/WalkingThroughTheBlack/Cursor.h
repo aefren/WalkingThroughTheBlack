@@ -34,7 +34,8 @@ namespace MyGUI { class Widget; }
 //     is a crash in a game with an unsaved campaign.
 namespace Cursor
 {
-    enum Profile { Generic, PauseMenu, OptionsMenu, SaveLoadMenu, Confirmation, ProspectingMenu };
+    enum Profile { Generic, PauseMenu, OptionsMenu, AdvancedOptionsMenu,
+                   SaveLoadMenu, Confirmation, ProspectingMenu };
     typedef bool (*VisibilityTest)(void* context);
     typedef void (*FrameHandler)(void* context, bool entering);
     typedef void (*KeyHandler)(void* context, int keyCode, bool shift);

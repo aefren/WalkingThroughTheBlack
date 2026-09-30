@@ -5,6 +5,7 @@
 #include "Hooks.h"
 #include "Cursor.h"
 #include "Conversation.h"
+#include "Config.h"
 #include "Game.h"
 #include "Hud.h"
 #include "Environment.h"
@@ -15,6 +16,7 @@
 #include "Journal.h"
 #include "L10n.h"
 #include "Log.h"
+#include "Speech.h"
 #include "Markers.h"
 #include "HostileWatcher.h"
 #include "CombatWatcher.h"
@@ -179,6 +181,8 @@ namespace
         EnvironmentLoadScope environmentLoad("GameWorld::resetGame");
         try { Markers::Reset("GameWorld::resetGame"); }
         catch (...) { Log::Write("Markers: world reset callback failed."); }
+        try { Journal::Reset("world reset"); }
+        catch (...) { Log::Write("Journal: world reset callback failed."); }
         g_resetGame(self);
     }
 
@@ -296,7 +300,7 @@ namespace
         MyGUI::Widget* advancedButton = FindBySuffix(newGameRoot, "AdvancedButton");
         Cursor::Register(advancedRoot, 0, 0, kAdvancedPriority, true,
                          advancedButton, AdvancedOptionsVisible, advanced,
-                         std::string());
+                         std::string(), 0, 0, Cursor::AdvancedOptionsMenu);
     }
 
     TitleScreen* TitleScreenHook(TitleScreen* self)
@@ -314,6 +318,7 @@ namespace
             BuildAccess::Reset();
             Dismantle::Reset();
             Markers::Reset("title screen");
+            Journal::Reset("title screen");
             HostileWatcher::Reset();
             CombatWatcher::Reset();
             NeutralWatcher::Reset();
@@ -548,7 +553,10 @@ namespace
         try
         {
             Log::Write("Settlement discovery: " + Text::Clean(message));
-            Journal::Record(std::string(), message, static_cast<int>(ML_SYSTEM));
+            if (Config::JournalSpeak())
+            {
+                Speech::Say(message, Speech::Queued, "settlement-discovery");
+            }
         }
         catch (...)
         {

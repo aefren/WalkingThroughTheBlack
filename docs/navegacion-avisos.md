@@ -1,5 +1,18 @@
 # Avisos de navegación y cambios de tarea
 
+## 30 sep 2026: los estados del HUD salen de Alt+D
+
+Alt+D queda reservado al diálogo que Kenshi escribe mediante
+`ManagementScreen::addMessage`. Los objetivos y alertas de `Watcher` conservan
+su voz y sus líneas diagnósticas `Watcher:`, pero ya no llaman a `Journal`. Las
+descripciones históricas inferiores de tareas y estados guardados en Alt+D
+documentan el comportamiento anterior y quedan sustituidas por esta decisión.
+Detalles: [Historial de diálogo accesible](historial-dialogo.md).
+
+El jugador confirma el funcionamiento el 30 de septiembre y autoriza el commit.
+El log muestra numerosos cambios de tarea bajo `Watcher:` mientras Alt+D recorre
+solo diálogos nativos; no hay errores del historial ni rechazos de Tolk.
+
 ## 13 sep 2026: voz solo del personaje seleccionado
 
 El jugador tiene cinco personajes y pide que los cambios de estado automáticos

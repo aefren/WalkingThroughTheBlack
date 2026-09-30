@@ -1,5 +1,32 @@
 # Pasos iniciales — mod de accesibilidad para Kenshi
 
+**Alt+D: solo diálogo nativo y sin borrado por HUD (30 sep 2026, funcionamiento confirmado).**
+Alt+D conserva únicamente las líneas de `ManagementScreen::addMessage`. Los
+objetivos del HUD, avisos de Watcher, resultados de Loot y descubrimientos ya no
+se mezclan con la conversación. El historial tampoco se borra al reconstruirse
+la barra principal: solo cambia de mundo o al volver al título. El log de las
+09:17 demuestra que el antiguo `Hud::Register` borró 30 líneas y causó los
+posteriores «sin mensajes». Pasan siete comprobaciones del contrato. Release x64
+v100 `/W4 /WX` sin errores
+ni avisos; DLL SHA-256
+`C26E8C7C9B91FB3A4ACD60CB9127A1FBD8F464F6769DDE9211441BCA9D89C599`.
+La DLL y el español instalados coinciden con el proyecto. Log 10:46–12:10:
+Alt+D conserva 1, 21 y 17 líneas entre aperturas, todas de diálogo; los cambios
+de objetivo y recogidas simultáneos quedan fuera. Las únicas limpiezas son título
+y reset de mundo. Tolk acepta los anuncios. El jugador confirma el funcionamiento
+y autoriza el commit; no se probó un descubrimiento nuevo. Detalles:
+[historial-dialogo.md](historial-dialogo.md).
+
+**D: tooltips de opciones avanzadas de inicio (30 sep 2026, pendiente NVDA).**
+La pantalla usa ahora sus nueve `DataPanelLine` nativas: deslizadores y campos
+comparten nombre, valor visible y descripción; las casillas conservan su estado.
+D, o la tecla de descripción configurada, lee `tooltip_text` sin hover ni espera.
+Steam 1.0.65 asigna tooltip a ocho filas; Prospección sencilla anuncia «Sin
+descripción». Release x64 v100 `/W4 /WX` sin errores ni avisos. DLL SHA-256
+`1DAF8C09420CB684799E73994E85739F3D5DDA0F575BA4EE53F520B570BA780C`.
+Pendiente instalación y prueba con NVDA; sin commit. Detalles:
+[opciones-inicio.md](opciones-inicio.md).
+
 **D: tooltip de objetos como menú (26 sep 2026, funcionamiento confirmado en inventario).**
 D deja de pronunciar el tooltip completo de corrido. Abre una lista congelada
 con guía, descripción y cada pareja nativa de `getTooltipData1/2`; flechas,

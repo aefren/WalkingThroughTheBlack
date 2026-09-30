@@ -6,7 +6,6 @@
 #include "Bearings.h"
 #include "Config.h"
 #include "Game.h"
-#include "Journal.h"
 #include "L10n.h"
 #include "Log.h"
 #include "Navigation.h"
@@ -317,11 +316,9 @@ namespace
                 const std::string text = L10n::Format("watch.goal", character->getName(), goal);
                 Log::Write("Watcher: " + character->getName() + " goal: " +
                            watched->goal + " -> " + goal +
-                           (selected ? " (selected)." : " (history only)."));
-                // Keep every character's changes in history, but only the
-                // primary selection speaks. Keep updating the other baselines
-                // so selecting someone never replays their earlier tasks.
-                Journal::Note(text);
+                           (selected ? " (selected)." : " (background)."));
+                // Task changes are transient HUD state, not dialogue. Keep
+                // every baseline current, but only speak the primary selection.
                 if (selected && Config::WatchSpeak())
                     Speech::Say(text, Speech::Queued, "watch-goal");
             }
@@ -504,15 +501,6 @@ namespace
             return;
         }
 
-        // Everything is recorded, in the order it happened, and it goes into
-        // the SAME history the game's own message log feeds. One list, because
-        // a player who missed something must not have to work out which of two
-        // places to go looking in.
-        for (std::size_t i = 0; i < g_events.size(); ++i)
-        {
-            Journal::Note(g_events[i].text);
-        }
-
         if (!Config::WatchSpeak())
         {
             g_events.clear();
@@ -554,7 +542,7 @@ namespace
                 dropped == 1 ? "watch.more_one" : "watch.more_many",
                 Text::Number(dropped));
             Log::Write("Watcher: " + Text::Number(dropped) +
-                       " events recorded but not spoken.");
+                       " events not spoken because of the speech budget.");
             Speech::Say(text, Speech::Queued, "watch-more");
         }
 
