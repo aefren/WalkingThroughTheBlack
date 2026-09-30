@@ -184,6 +184,7 @@ namespace Config
     unsigned RegionFadeMetres();
     unsigned SonarRadiusMetres();
     unsigned SonarMaxResults();
+    unsigned SonarDoubleTapMs();
     unsigned SonarMiscMaxResults();
     unsigned SonarUnitsPerMetre();
 

@@ -65,6 +65,8 @@ namespace
     std::string ItemLabel(const SettingItem& SettingItem)
     {
         const std::string key=SettingItem.spec->key;
+        if (key == "sonar_double_tap_ms")
+            return L10n::T(("settings." + key).c_str());
         const std::string casualtyPrefix = "combat_watch_", fightingPrefix = "combat_fighting_";
         const size_t prefixLength = key.compare(0, casualtyPrefix.size(), casualtyPrefix) == 0 ?
             casualtyPrefix.size() : key.compare(0, fightingPrefix.size(), fightingPrefix) == 0 ?

@@ -1,5 +1,9 @@
 # Ajustes del mod dentro de Kenshi
 
+Alt+1/2/3 dos veces (confirmación general del jugador el 1 de octubre): Sonar incorpora
+`sonar_double_tap_ms`, intervalo de 100 a 1500 ms, predeterminado 400 ms.
+Requiere reinicio; [detalles del filtro de diálogo](sonar-dialogo.md).
+
 ## Radares separados (27 sep 2026, funcionamiento confirmado)
 
 Alt+C conserva muertos, inconscientes y moribundos; Alt+F conserva únicamente

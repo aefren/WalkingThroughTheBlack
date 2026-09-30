@@ -1,5 +1,42 @@
 # Pasos iniciales — mod de accesibilidad para Kenshi
 
+**Alt+1/2/3 dos veces: funcionamiento confirmado (1 oct 2026).**
+El jugador confirma que las últimas implementaciones de doble toque funcionan
+bien y autoriza el commit: diálogo disponible, unidades caídas y unidades en
+combate; Neutrales excluye caídos y combatientes. La confirmación es general,
+sin validación separada de cada límite de tiempo, reasignación o transición.
+Se conservan las 428 comprobaciones con frontera simulada y la compilación
+Release x64 v100 `/W4 /WX` sin errores ni avisos descritas abajo.
+Detalles: docs/sonar-dialogo.md.
+
+**Alt+3 dos veces: unidades en combate; Alt+1 depurado (1 oct 2026, pendiente NVDA).**
+Alt+3 conserva Recursos con una pulsación y filtra con doble toque personajes y
+animales válidos, vivos y conscientes cuyo `isInCombatMode(true, true)` nativo
+está activo, sin limitar facción. Incluye al personaje seguido por la cámara;
+Re/Av Pág revalida y reproduce item1. Alt+1 y su filtro de diálogo excluyen ahora
+muertos, inconscientes y combatientes. El detector exige repetir el mismo atajo.
+Pasan 428 comprobaciones actuales en dos idiomas y con teclas personalizadas,
+usando mundo, estados y audio simulados. Sin instalar ni commit; pendiente NVDA.
+Release x64 v100 `/W4 /WX` sin errores ni avisos. DLL SHA-256
+`73852D79F6641CF16BB1F6B0CEC0FF9B9C5D371532B56E653C11418D83E9C39D`.
+Detalles: docs/sonar-dialogo.md.
+
+**Alt+2 dos veces: unidades caídas (30 sep 2026, pendiente NVDA).**
+Una pulsación conserva Hostiles; dos dentro del intervalo configurado muestran
+muertos o inconscientes de cualquier facción, incluidos aliados y animales.
+Re/Av Pág recorre resultados actuales con estado, dirección, distancia e item1
+posicional. Alt+1 y Alt+2 no se combinan entre sí para formar doble toque.
+Pasan 320 comprobaciones con frontera nativa simulada. Pendiente instalar y
+probar dentro de Kenshi. Detalles: sonar-dialogo.md.
+
+**Alt+1 dos veces: diálogo disponible (30 sep 2026, pendiente NVDA).**
+Alt+1 mantiene Neutrales; dos pulsaciones dentro de 400 ms filtran los personajes
+con diálogo nativo disponible. Re/Av Pág anuncia cada fila y reproduce ping1
+posicional. Inicio/Fin u otra categoría quitan el filtro. Ctrl+, permite ajustar
+el intervalo. Solo Alt+1 recibe doble toque por ahora. Incluye cualquier neutral
+con conversación, no solo quien llama al jugador. Pasan 212 comprobaciones con
+frontera nativa simulada. Pendiente instalación y prueba; detalles: sonar-dialogo.md.
+
 **Alt+D: solo diálogo nativo y sin borrado por HUD (30 sep 2026, funcionamiento confirmado).**
 Alt+D conserva únicamente las líneas de `ManagementScreen::addMessage`. Los
 objetivos del HUD, avisos de Watcher, resultados de Loot y descubrimientos ya no

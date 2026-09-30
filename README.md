@@ -443,6 +443,28 @@ states still need specific in-game verification.
   `key_sonar_category_resources`, `key_sonar_category_interactables`,
   `key_sonar_category_containers`, `key_sonar_category_items`,
   `key_sonar_category_buildings` and `key_sonar_category_navigation`.
+- Press Alt+1 twice within 400 ms to filter neutrals by native dialogue
+  availability. Page Up/Down reads each matching character and plays spatial
+  `ping1` instead of `item1`. A single press selects eligible neutrals immediately;
+  Home/End or another category clears the filter. Rebinding the neutral shortcut
+  also rebinds its double tap. `sonar_double_tap_ms` (100–1500 ms) is available
+  in the Sonar settings and takes effect after restart. This includes any neutral
+  with dialogue, not only a recent caller. Both the ordinary Alt+1 category and
+  its dialogue filter exclude dead, unconscious and currently fighting units.
+  The player confirmed the latest double-tap implementation on October 1. See
+  [dialogue sonar](docs/sonar-dialogo.md).
+- Press Alt+2 twice within the same interval for dead or unconscious units of
+  any faction, including your own squad and animals. Page Up/Down reads current
+  results with the ordinary spatial selection cue. A single Alt+2 restores
+  Hostiles. A conscious unit lying down does not qualify. The two presses must
+  use the same category shortcut; Alt+1 followed by Alt+2 is not a double tap.
+  Included in the player's October 1 confirmation of the double-tap shortcuts.
+- Press Alt+3 twice for living, conscious units in native melee or ranged combat,
+  regardless of faction or species. Page Up/Down uses the ordinary positional
+  `item1` cue. A single Alt+3 restores Resources. Fallen units do not remain in
+  this filter even if Kenshi temporarily retains their combat flag. Alt+4–0 have
+  no double-tap assignment. The player confirmed the latest implementation on
+  October 1; individual edge cases were not reported separately.
 - Page Up / Page Down: previous / next target in that category, wrapping at
   both ends. Each press refreshes the list, distances, directions and door
   states. The initial category is allies; after changing category, Page Down

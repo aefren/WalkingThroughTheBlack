@@ -40,6 +40,11 @@ namespace Sonar
     // Called below UI/modal ownership, with gameplay available. Returns true
     // only for live sonar navigation or a verb on its most recently read target.
     bool HandleWorldKey(int keyCode, bool shift, bool control, bool alt);
+    // Called only on a physical key-down edge, before other HUD consumers.
+    // Modifier edges are ignored; another key/window cancels the first tap.
+    void ObserveWorldPress(int keyCode, bool shift, bool control, bool alt,
+                           bool worldAvailable);
+    void CancelCategoryTap();
     // Returning to world exploration hands Enter/repeat back to its cursor.
     void ReleaseFocus();
 

@@ -8,7 +8,7 @@
 namespace MarkerAudio
 {
     enum Owner { Favourites, Hostiles, Combat, Fighting, Neutrals, SonarSelection, Construction, Allies, Animals, Regions, SettingsPreview };
-    enum Sound { Focus1 = 1, Focus2, Focus3, Focus4, Focus5, Focus6, Focus7, Alert1, Alert2, Alert3, Combat1, Dead1, Units, Item1, Building1, Building2, Ally1, Animal1, SoundCount };
+    enum Sound { Focus1 = 1, Focus2, Focus3, Focus4, Focus5, Focus6, Focus7, Alert1, Alert2, Alert3, Combat1, Dead1, Units, Item1, Building1, Building2, Ally1, Animal1, Ping1, SoundCount };
     bool Prepare(unsigned voice, unsigned tag, Owner owner = Favourites);
     bool Update(unsigned voice, float pan, float pitch, float volume, bool play, Owner owner = Favourites);
     // Only Hostiles/Allies/Combat/Fighting/Neutrals/Animals. Latches playback frequency and the

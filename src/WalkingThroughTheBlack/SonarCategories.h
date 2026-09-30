@@ -50,6 +50,14 @@ namespace SonarCategories
     Squad ReadSquad();
     bool IsHostile(RootObject* object);
     Filter CharacterCategory(RootObject* object, const Squad& squad);
+    // Uses Character::hasDialogue(), the native accurate conversation check.
+    bool HasAvailableDialogue(RootObject* object);
+    // Valid, alive, conscious and outside native melee/ranged combat.
+    bool IsConsciousNonCombatUnit(RootObject* object);
+    // Exactly dead or unconscious; faction and species do not restrict this.
+    bool IsFallenUnit(RootObject* object);
+    // Native melee or ranged combat, excluding dead and unconscious units.
+    bool IsFightingUnit(RootObject* object);
 
     // Short, current identity for an individual character or animal: name,
     // relationship and at most one state (dead, unconscious, then down).

@@ -140,6 +140,13 @@ namespace
 
     Filter g_liveFilter = FilterAllies;
     bool g_liveActive = false;
+    bool g_liveDialogueOnly = false;
+    bool g_liveFallenOnly = false;
+    bool g_liveFightingOnly = false;
+    bool g_categoryTapArmed = false;
+    bool g_categoryDoubleTap = false;
+    DWORD g_categoryTapAt = 0;
+    Keys::Action g_categoryTapAction = Keys::None;
     bool g_liveHasEntry = false;
     // An action menu opened directly from a world cursor, without g_open.
     // The caller keeps its own target/focus while this session owns input.
@@ -299,7 +306,8 @@ namespace
     void Query(Character* selected, Filter filter, Entries& entries,
                std::string& location, bool audit = true, bool describe = true,
                unsigned radiusMetres = 0, bool* partial = NULL,
-               bool classificationAudit = false)
+               bool classificationAudit = false, bool dialogueOnly = false,
+               bool fallenOnly = false, bool fightingOnly = false)
     {
         entries.clear();
         location.clear();
@@ -327,7 +335,24 @@ namespace
         const int maximum = static_cast<int>(Config::SonarMaxResults());
         std::set<RootObject*> seen;
 
-        switch (filter)
+        if (fightingOnly)
+        {
+            // Fighting can belong to any faction or species. The followed
+            // character remains eligible because this is a state query rather
+            // than the ordinary nearby-neutral/resource category.
+            lektor<RootObject*> found;
+            ::ou->getCharactersWithinSphere(found, origin, radius,
+                                            radius / 3.0f, radius / 10.0f,
+                                            maximum, maximum, NULL);
+            if (partial != NULL && found.size() >= static_cast<size_t>(maximum)) *partial = true;
+            for (size_t i = 0; i < found.size(); ++i)
+            {
+                RootObject* object = found[static_cast<unsigned int>(i)];
+                if (IsFightingUnit(object))
+                    AddObject(object, NULL, from, seen, entries, audit, describe);
+            }
+        }
+        else switch (filter)
         {
         case FilterAllies:
         {
@@ -501,16 +526,22 @@ namespace
         case FilterNeutrals:
         {
             const Squad squad = ReadSquad();
+            // Fallen units can belong to any faction, including the camera's
+            // followed player character. Keep the same spatial query limits.
+            Character* characterExcluded = fallenOnly ? NULL : excluded;
             lektor<RootObject*> found;
             ::ou->getCharactersWithinSphere(found, origin, radius,
                                             radius / 3.0f, radius / 10.0f,
-                                            maximum, maximum, excluded);
+                                            maximum, maximum, characterExcluded);
             if (partial != NULL && found.size() >= static_cast<size_t>(maximum)) *partial = true;
             for (size_t i = 0; i < found.size(); ++i)
             {
                 RootObject* object = found[static_cast<unsigned int>(i)];
-                if (CharacterCategory(object, squad) == filter)
-                    AddObject(object, excluded, from, seen, entries, audit, describe);
+                if (fallenOnly ? IsFallenUnit(object) :
+                    (CharacterCategory(object, squad) == filter &&
+                     (filter != FilterNeutrals || IsConsciousNonCombatUnit(object)) &&
+                     (!dialogueOnly || HasAvailableDialogue(object))))
+                    AddObject(object, characterExcluded, from, seen, entries, audit, describe);
             }
             break;
         }
@@ -643,7 +674,7 @@ namespace
 
     // One immediate cue per world-list key press, independent of repeating
     // favourites/radars. No game pointer or pending playback survives this call.
-    void PlaySelection(const Entry& entry, bool marker = false)
+    void PlaySelection(const Entry& entry, bool marker = false, bool dialogue = false)
     {
         try
         {
@@ -675,14 +706,17 @@ namespace
                 x * view.facingX + z * view.facingZ, Config::MarkerPanningStrength(), Config::MarkerPitchScale(),
                 Config::MarkerPitchDistanceMetres(), Config::MarkerFadeMetres(), Config::MarkerNearMetres(),
                 Config::MarkerNearMs(), Config::MarkerFarMs());
-            if (!MarkerAudio::Prepare(1, MarkerAudio::Item1, MarkerAudio::SonarSelection) ||
-                !MarkerAudio::PlaySelection(1, mix.pan, mix.pitch, mix.volume, cutoff))
+            const unsigned sound = dialogue ? MarkerAudio::Ping1 : MarkerAudio::Item1;
+            if (!MarkerAudio::Prepare(1, sound, MarkerAudio::SonarSelection) ||
+                !(dialogue ? MarkerAudio::Update(1, mix.pan, mix.pitch, mix.volume,
+                                                true, MarkerAudio::SonarSelection) :
+                  MarkerAudio::PlaySelection(1, mix.pan, mix.pitch, mix.volume, cutoff)))
             {
                 MarkerAudio::Remove(1, MarkerAudio::SonarSelection);
-                Log::Write("Sonar selection: item1 audio unavailable.");
+                Log::Write("Sonar selection: audio unavailable.");
                 return;
             }
-            Log::Write("Sonar selection: item1; " + entry.name + "; metres " + Text::Decimal(distance, 3) +
+            Log::Write(std::string("Sonar selection: ") + (dialogue ? "ping1; " : "item1; ") + entry.name + "; metres " + Text::Decimal(distance, 3) +
                 "; pan " + Text::Decimal(mix.pan, 3) + "; pitch " + Text::Decimal(mix.pitch, 3) +
                 "; volume " + Text::Decimal(mix.volume, 3) + "; cutoff_hz " + Text::Number(cutoff));
         }
@@ -851,8 +885,12 @@ namespace
             Log::Write("Sonar live: camera listener changed to " + observer + ".");
         }
         Query(selected, g_liveFilter, entries, location, false, describe, 0,
-              &g_livePartial, classificationAudit);
+              &g_livePartial, classificationAudit, g_liveDialogueOnly,
+              g_liveFallenOnly, g_liveFightingOnly);
         Log::Write(std::string("Sonar live: ") + FilterName(g_liveFilter) +
+                   (g_liveDialogueOnly ? " (dialogue available)" : "") +
+                   (g_liveFallenOnly ? " (fallen units, all factions)" : "") +
+                   (g_liveFightingOnly ? " (fighting units, all factions)" : "") +
                    " found " + Text::Number(entries.size()) + " rows. " + location +
                    (g_livePartial ? "; partial query." : ""));
         return true;
@@ -860,7 +898,11 @@ namespace
 
     std::string LiveCategory(size_t count)
     {
-        const std::string text = L10n::Format(FilterCountKey(g_liveFilter, static_cast<unsigned>(count)),
+        const char* key = g_liveFightingOnly ? "sonar.count.fighting" :
+            g_liveFallenOnly ? "sonar.count.fallen" :
+            g_liveDialogueOnly ? "sonar.count.dialogue" :
+            FilterCountKey(g_liveFilter, static_cast<unsigned>(count));
+        const std::string text = L10n::Format(key,
                             Text::Number(count));
         return g_livePartial ? Append(text, L10n::T("sonar.partial")) : text;
     }
@@ -1139,6 +1181,7 @@ namespace Sonar
     void ReleaseFocus()
     {
         g_liveActive = false;
+        CancelCategoryTap();
     }
 
     void PlayTargetSelection(const hand& target, const std::string& name)
@@ -1205,6 +1248,42 @@ namespace Sonar
         return false;
     }
 
+    void CancelCategoryTap()
+    {
+        g_categoryTapArmed = false;
+        g_categoryDoubleTap = false;
+        g_categoryTapAction = Keys::None;
+    }
+
+    void ObserveWorldPress(int keyCode, bool shift, bool control, bool alt,
+                           bool worldAvailable)
+    {
+        if (!worldAvailable || IsOpen() || Modal::Holder() != NULL)
+        {
+            CancelCategoryTap();
+            return;
+        }
+        // Releasing/repressing Alt between taps is allowed. Modifier presses
+        // are not category presses, and holding a number never calls us twice.
+        if (keyCode == OIS::KC_LMENU || keyCode == OIS::KC_RMENU ||
+            keyCode == OIS::KC_LSHIFT || keyCode == OIS::KC_RSHIFT ||
+            keyCode == OIS::KC_LCONTROL || keyCode == OIS::KC_RCONTROL) return;
+        const Keys::Action action = Keys::GameplayOf(keyCode, shift, control, alt);
+        if (action != Keys::SonarCategoryNeutrals &&
+            action != Keys::SonarCategoryHostiles &&
+            action != Keys::SonarCategoryResources)
+        {
+            CancelCategoryTap();
+            return;
+        }
+        const DWORD now = GetTickCount();
+        g_categoryDoubleTap = g_categoryTapArmed && g_categoryTapAction == action &&
+            now - g_categoryTapAt <= Config::SonarDoubleTapMs();
+        g_categoryTapArmed = !g_categoryDoubleTap;
+        g_categoryTapAt = now;
+        g_categoryTapAction = action;
+    }
+
     bool HandleWorldKey(int keyCode, bool shift, bool control, bool alt)
     {
         const Keys::Action action = Keys::WorldOf(keyCode, shift, control, alt);
@@ -1247,6 +1326,15 @@ namespace Sonar
             std::string location;
             if (directCategory)
             {
+                g_liveDialogueOnly = directFilter == FilterNeutrals && g_categoryDoubleTap;
+                g_liveFallenOnly = directFilter == FilterHostiles && g_categoryDoubleTap;
+                g_liveFightingOnly = directFilter == FilterResources && g_categoryDoubleTap;
+                g_categoryDoubleTap = false;
+                Log::Write(std::string("Sonar shortcut: ") + FilterName(directFilter) +
+                    (g_liveDialogueOnly ? "; double tap; dialogue available." :
+                     g_liveFallenOnly ? "; double tap; fallen units, all factions." :
+                     g_liveFightingOnly ? "; double tap; fighting units, all factions." :
+                     "; base category."));
                 g_liveFilter = directFilter;
                 g_liveHasEntry = false;
                 g_liveIndex = 0;
@@ -1256,6 +1344,9 @@ namespace Sonar
             }
             if (category)
             {
+                g_liveDialogueOnly = false;
+                g_liveFallenOnly = false;
+                g_liveFightingOnly = false;
                 const int step = action == Keys::SonarCategoryNext ? 1 : -1;
                 g_liveHasEntry = false;
                 g_liveIndex = 0;
@@ -1282,6 +1373,9 @@ namespace Sonar
             // boundaries and is intentionally not cut by sonar range.
             if (ally && g_liveFilter != FilterAllies)
             {
+                g_liveDialogueOnly = false;
+                g_liveFallenOnly = false;
+                g_liveFightingOnly = false;
                 g_liveFilter = FilterAllies;
                 g_liveHasEntry = false;
                 g_liveIndex = 0;
@@ -1312,7 +1406,7 @@ namespace Sonar
                     index = next ? slot % count : (slot + count - 1) % count;
                 }
                 SelectLiveEntry(entries, index);
-                PlaySelection(entries[index]);
+                PlaySelection(entries[index], false, g_liveDialogueOnly);
                 const std::string row = Row(entries, g_liveFilter, index, false);
                 SpeakLive(entering ? Append(LiveCategory(count), row) : row);
                 return true;
@@ -1543,7 +1637,10 @@ namespace Sonar
     void Tick(bool canQuery)
     {
         if (!canQuery || Modal::Holder() != NULL)
+        {
+            CancelCategoryTap();
             MarkerAudio::StopAll(MarkerAudio::SonarSelection);
+        }
         if (!g_actionsOpen)
         {
             if (g_liveActions) Close(false, 0);
@@ -1570,6 +1667,10 @@ namespace Sonar
 
     void Reset()
     {
+        CancelCategoryTap();
+        g_liveDialogueOnly = false;
+        g_liveFallenOnly = false;
+        g_liveFightingOnly = false;
         MarkerAudio::Reset(MarkerAudio::SonarSelection);
         CloseActions();
         Close(false, 0);

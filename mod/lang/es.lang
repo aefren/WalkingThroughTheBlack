@@ -289,6 +289,10 @@ sonar.count.hostile = {0} hostil
 sonar.count.hostiles = {0} hostiles
 sonar.count.neutral = {0} neutral
 sonar.count.neutrals = {0} neutrales
+sonar.count.dialogue = Diálogo disponible: {0}
+sonar.count.fallen = Unidades caídas, muertas o inconscientes: {0}
+sonar.count.fighting = Unidades en combate: {0}
+settings.sonar_double_tap_ms = Intervalo de doble toque del sonar
 
 # Donde esta el jugador. Se dice antes de los totales porque todas las
 # posiciones de reloj de la lista se miden desde el rumbo.

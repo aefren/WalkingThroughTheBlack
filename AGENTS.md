@@ -1,5 +1,51 @@
 # AGENTS.md
 
+**Alt+1/2/3 dos veces: funcionamiento confirmado (1 oct 2026).**
+El jugador confirma que las últimas implementaciones de doble toque funcionan
+bien y autoriza el commit: diálogo disponible, unidades caídas y unidades en
+combate; Neutrales excluye caídos y combatientes. La confirmación es general,
+sin validación separada de cada límite de tiempo, reasignación o transición.
+Se conservan las 428 comprobaciones con frontera simulada y la compilación
+Release x64 v100 `/W4 /WX` sin errores ni avisos descritas abajo.
+Detalles: docs/sonar-dialogo.md.
+
+**Alt+3 dos veces: unidades en combate; Alt+1 depurado (1 oct 2026, pendiente NVDA).**
+Alt+3 conserva Recursos con una pulsación y filtra con doble toque personajes y
+animales válidos, vivos y conscientes cuyo `isInCombatMode(true, true)` nativo
+está activo, sin limitar facción. Incluye al personaje seguido por la cámara;
+Re/Av Pág revalida y reproduce item1. Alt+1 y su filtro de diálogo excluyen ahora
+muertos, inconscientes y combatientes. El detector exige repetir el mismo atajo.
+Pasan 428 comprobaciones actuales en dos idiomas y con teclas personalizadas,
+usando mundo, estados y audio simulados. Sin instalar ni commit; pendiente NVDA.
+Release x64 v100 `/W4 /WX` sin errores ni avisos. DLL SHA-256
+`73852D79F6641CF16BB1F6B0CEC0FF9B9C5D371532B56E653C11418D83E9C39D`.
+Detalles: docs/sonar-dialogo.md.
+
+**Alt+2 dos veces: unidades caídas (30 sep 2026, pendiente NVDA).**
+Alt+2 mantiene Hostiles; el doble toque filtra isDead/isUnconcious sin limitar
+facción ni especie, incluyendo al seleccionado seguido por la cámara. Re/Av Pág
+revalida y reproduce item1. Recuperación o pérdida del objetivo lo retiran; otras
+categorías limpian el filtro. El detector distingue el atajo anterior, evitando
+que Alt+1 seguido de Alt+2 forme doble toque. Pasan 320 comprobaciones actuales
+en dos idiomas y con teclas personalizadas, usando frontera nativa simulada.
+Release x64 v100 `/W4 /WX` sin errores ni avisos. DLL SHA-256
+`12E332EE42A269C952DC773A5E34C89BD20BDB3CAE89FB5B0185BE918D0779C0`.
+Sin instalar ni commit; pendiente NVDA. Detalles: docs/sonar-dialogo.md.
+
+**Alt+1 dos veces: filtro de diálogo (30 sep 2026, pendiente NVDA).**
+Una pulsación selecciona Neutrales inmediatamente; dos dentro de 400 ms filtran
+personajes vivos y conscientes con Character::hasDialogue nativo. Re/Av Pág
+revalida resultados y reproduce ping1 posicional al leerlos. Inicio/Fin y otros
+atajos restauran categorías normales. El doble toque respeta reasignaciones;
+HUD lo observa solo en flancos de pulsación, con cancelación por otras teclas,
+ventanas, pérdida de foco y reset. Ctrl+, añade sonar_double_tap_ms (100–1500).
+Solo Alt+1 recibe función nueva. No identifica exclusivamente al emisor de una
+llamada: incluye cualquier neutral con diálogo. Pasan 212 comprobaciones de
+código actual con mundo/audio/UI simulados, en dos idiomas y con Ctrl+K.
+Release x64 v100 /W4 /WX sin errores ni avisos. DLL SHA-256
+`18C60E7C32D4A983B28463C54DD56013D5533AC0FD351F3AF279A8E355340072`.
+Sin instalar ni commit; pendiente NVDA. Detalles: docs/sonar-dialogo.md.
+
 **Alt+D: solo diálogo nativo y sin borrado por HUD (30 sep 2026, funcionamiento confirmado).**
 El historial acepta únicamente `ManagementScreen::addMessage`; Watcher, Loot y
 los descubrimientos dejan de insertar estados sintéticos. Por eso «Manejando una

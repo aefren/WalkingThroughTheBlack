@@ -393,6 +393,7 @@ namespace
 
     unsigned g_sonarRadiusMetres = 80;
     unsigned g_sonarMaxResults = 200;
+    unsigned g_sonarDoubleTapMs = 400;
     unsigned g_sonarMiscMaxResults = 500;
     std::string g_sonarMisc;
     // TEN, measured, where this said a hundred for four months.
@@ -821,6 +822,7 @@ namespace Config
             ReadNumber(values, "section_panel_percent", 1, 100, g_sectionPanelPercent);
             ReadNumber(values, "sonar_radius_metres", 1, 1000, g_sonarRadiusMetres);
             ReadNumber(values, "sonar_max_results", 1, 1000, g_sonarMaxResults);
+            ReadNumber(values, "sonar_double_tap_ms", 100, 1500, g_sonarDoubleTapMs);
             ReadNumber(values, "sonar_misc_max_results", 1, 500, g_sonarMiscMaxResults);
             ReadText(values, "sonar_misc", g_sonarMisc);
             ReadNumber(values, "sonar_units_per_metre", 1, 1000,
@@ -1277,6 +1279,7 @@ namespace Config
             // Old installed CFGs lack the new comments; use effective values.
             RadarValues(defaults, g_casualtyRadar, false);
             RadarValues(defaults, g_fightingRadar, true);
+            defaults["sonar_double_tap_ms"] = Text::Number(g_sonarDoubleTapMs);
             for (size_t i = 0; i < settings.size(); ++i)
             {
                 const std::map<std::string, std::string>::const_iterator fallback =
@@ -1315,6 +1318,7 @@ namespace Config
     unsigned RegionFadeMetres() { return g_regionFadeMetres; }
     unsigned SonarRadiusMetres()            { return g_sonarRadiusMetres; }
     unsigned SonarMaxResults()              { return g_sonarMaxResults; }
+    unsigned SonarDoubleTapMs()             { return g_sonarDoubleTapMs; }
     unsigned SonarMiscMaxResults()          { return g_sonarMiscMaxResults; }
     const std::string& SonarMisc()          { return g_sonarMisc; }
     unsigned SonarUnitsPerMetre()           { return g_sonarUnitsPerMetre; }

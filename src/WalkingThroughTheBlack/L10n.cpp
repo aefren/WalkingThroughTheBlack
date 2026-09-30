@@ -591,6 +591,10 @@ namespace
         { "sonar.count.hostiles",      "{0} hostiles" },
         { "sonar.count.neutral",       "{0} neutral" },
         { "sonar.count.neutrals",      "{0} neutrals" },
+        { "sonar.count.dialogue",      "Dialogue available: {0}" },
+        { "sonar.count.fallen",        "Fallen units, dead or unconscious: {0}" },
+        { "sonar.count.fighting",      "Units in combat: {0}" },
+        { "settings.sonar_double_tap_ms", "Sonar double-tap interval" },
 
         // Where the player is. Said before the totals, because every clock
         // position on the list is measured from the heading and there is no

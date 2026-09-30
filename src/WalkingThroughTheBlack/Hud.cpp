@@ -705,12 +705,14 @@ namespace Hud
             const bool alt =
                 ::key->keyboard->isKeyDown(OIS::KC_LMENU) ||
                 ::key->keyboard->isKeyDown(OIS::KC_RMENU);
+            if (!CanExplore(mainbar)) Sonar::CancelCategoryTap();
             for (int code = 0; code < 256; ++code)
             {
                 const bool down = ::key->keyboard->isKeyDown(
                     static_cast<OIS::KeyCode>(code));
                 if (down && !g_down[code])
                 {
+                    Sonar::ObserveWorldPress(code, shift, control, alt, CanExplore(mainbar));
                     if (BuildAccess::IsOpen())
                     {
                         g_down[code] = down;

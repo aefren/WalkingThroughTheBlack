@@ -26,6 +26,7 @@ namespace
 
         I("sonar_radius_metres", "sonar", Metres, 1, 1000, 5),
         I("sonar_max_results", "sonar", Entries, 1, 1000, 10),
+        I("sonar_double_tap_ms", "sonar", Milliseconds, 100, 1500, 50),
         I("sonar_misc_max_results", "sonar", Entries, 1, 500, 10),
         I("sonar_units_per_metre", "sonar", Plain, 1, 1000, 1),
         I("sonar_north_offset_degrees", "sonar", Degrees, 0, 359, 1),

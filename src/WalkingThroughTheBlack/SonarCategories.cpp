@@ -141,6 +141,36 @@ namespace SonarCategories
         return IsHostile(object) ? FilterHostiles : FilterNeutrals;
     }
 
+    bool HasAvailableDialogue(RootObject* object)
+    {
+        Character* character = dynamic_cast<Character*>(object);
+        return IsConsciousNonCombatUnit(object) && character->dialogue != NULL &&
+            character->hasDialogue();
+    }
+
+    bool IsConsciousNonCombatUnit(RootObject* object)
+    {
+        Character* character = dynamic_cast<Character*>(object);
+        return character != NULL && character->isValid() &&
+            !character->isDead() && !character->isUnconcious() &&
+            !character->isInCombatMode(true, true);
+    }
+
+    bool IsFallenUnit(RootObject* object)
+    {
+        Character* character = dynamic_cast<Character*>(object);
+        return character != NULL && character->isValid() &&
+            (character->isDead() || character->isUnconcious());
+    }
+
+    bool IsFightingUnit(RootObject* object)
+    {
+        Character* character = dynamic_cast<Character*>(object);
+        return character != NULL && character->isValid() &&
+            !character->isDead() && !character->isUnconcious() &&
+            character->isInCombatMode(true, true);
+    }
+
     std::string DescribeCharacter(RootObject* object, const Squad& squad, bool withState)
     {
         const Filter category = CharacterCategory(object, squad);
