@@ -368,6 +368,8 @@ namespace Keys
                  "key_sonar_actions", false);
             Bind(g_gameplayBindings, Config::KeyJournal(), Journal,
                  "key_journal", false);
+            Bind(g_gameplayBindings, Config::KeyNotices(), Notices,
+                 "key_notices", false);
             // Kenshi's own key for the same thing, taken off it in
             // blocked_gameplay_keys: the window it opens is a grid of panels
             // laid out for the eye, and having both would leave one of them
@@ -778,6 +780,7 @@ namespace Keys
         case ExplorerItemPrevious: return "previous cursor object";
         case ExplorerItemNext: return "next cursor object";
         case Journal:         return "message log";
+        case Notices:         return "notice history";
         case Sheet:           return "character sheet";
         case Derived:         return "derived statistics";
         case TargetStats:     return "target statistics";

@@ -96,6 +96,7 @@ namespace Keys
         AdjacentRegions, // regional neighbours at the retained world cursor
 
         Journal,        // open the game's own message log, and close it again
+        Notices,        // screen notices and crime warnings, separate from dialogue
 
         // The character sheet: attributes and skills, read from the game's
         // own numbers rather than from the window C would have opened.

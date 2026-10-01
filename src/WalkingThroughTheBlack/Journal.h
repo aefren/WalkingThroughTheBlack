@@ -34,7 +34,9 @@ namespace Journal
     // `color` is a MessageLogColor; the enum stays in the game's headers and
     // crosses this boundary as a number so nothing that only wants to say a
     // sentence has to include them.
-    void Record(const std::string& owner, const std::string& message, int color);
+    // A screen notice with a native dialogue copy is spoken by Notices once.
+    void Record(const std::string& owner, const std::string& message, int color,
+                bool speak = true);
 
     // The review list over what Record has remembered, newest first.
     bool IsOpen();

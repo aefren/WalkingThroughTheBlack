@@ -147,6 +147,11 @@ namespace
     // so the modified pair are the two things Alt does in this mod: look
     // around you, and hear what you missed.
     std::string g_keyJournal = "alt+d";
+    std::string g_keyNotices = "alt+h";
+    bool g_noticesSpeak = true;
+    unsigned g_noticesHistory = 100;
+    unsigned g_noticesRepeatMs = 4000;
+    unsigned g_noticesPingVolume = 100;
     std::string g_keySheet = "c";
     std::string g_keyDerived = "v";
     std::string g_keyTargetStats = "shift+v";
@@ -944,6 +949,7 @@ namespace Config
             ReadText(values, "key_sonar_actions",    g_keySonarActions);
             ReadFlag(values, "sonar_probe_all_orders", g_sonarProbeAllOrders);
             ReadText(values, "key_journal",          g_keyJournal);
+            ReadText(values, "key_notices",          g_keyNotices);
             ReadText(values, "key_sheet",            g_keySheet);
             ReadText(values, "key_derived",          g_keyDerived);
             ReadText(values, "key_target_stats",     g_keyTargetStats);
@@ -989,6 +995,10 @@ namespace Config
             ReadFlag(values, "sheet_show_window", g_sheetShowWindow);
             ReadFlag(values, "journal_speak", g_journalSpeak);
             ReadNumber(values, "journal_history", 1, 1000, g_journalHistory);
+            ReadFlag(values, "notices_speak", g_noticesSpeak);
+            ReadNumber(values, "notices_history", 1, 1000, g_noticesHistory);
+            ReadNumber(values, "notices_repeat_ms", 0, 60000, g_noticesRepeatMs);
+            ReadNumber(values, "notices_ping_volume", 0, 100, g_noticesPingVolume);
 
             ReadFlag(values, "watch_speak", g_watchSpeak);
             ReadFlag(values, "time_speak", g_timeSpeak);
@@ -1279,7 +1289,11 @@ namespace Config
             // Old installed CFGs lack the new comments; use effective values.
             RadarValues(defaults, g_casualtyRadar, false);
             RadarValues(defaults, g_fightingRadar, true);
+            defaults["notices_speak"] = g_noticesSpeak ? "true" : "false";
+            defaults["notices_history"] = Text::Number(g_noticesHistory);
+            defaults["notices_repeat_ms"] = Text::Number(g_noticesRepeatMs);
             defaults["sonar_double_tap_ms"] = Text::Number(g_sonarDoubleTapMs);
+            defaults["notices_ping_volume"] = Text::Number(g_noticesPingVolume);
             for (size_t i = 0; i < settings.size(); ++i)
             {
                 const std::map<std::string, std::string>::const_iterator fallback =
@@ -1358,6 +1372,11 @@ namespace Config
     const std::string& KeySonarActions()     { return g_keySonarActions; }
     bool SonarProbeAllOrders()              { return g_sonarProbeAllOrders; }
     const std::string& KeyJournal()          { return g_keyJournal; }
+    const std::string& KeyNotices()          { return g_keyNotices; }
+    bool NoticesSpeak()                     { return g_noticesSpeak; }
+    unsigned NoticesHistory()               { return g_noticesHistory; }
+    unsigned NoticesRepeatMs()              { return g_noticesRepeatMs; }
+    unsigned NoticesPingVolume()            { return g_noticesPingVolume; }
     const std::string& KeySheet()            { return g_keySheet; }
     const std::string& KeyDerived()          { return g_keyDerived; }
     const std::string& KeyTargetStats()      { return g_keyTargetStats; }

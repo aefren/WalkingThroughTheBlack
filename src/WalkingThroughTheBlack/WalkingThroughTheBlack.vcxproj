@@ -162,6 +162,8 @@
     <ClCompile Include="Hooks.cpp" />
     <ClCompile Include="Hud.cpp" />
     <ClCompile Include="Journal.cpp" />
+    <ClCompile Include="Notices.cpp" />
+    <ClCompile Include="CrimeNotice.cpp" />
     <ClCompile Include="KeyValues.cpp" />
     <ClCompile Include="Keys.cpp" />
     <ClCompile Include="L10n.cpp" />
@@ -235,6 +237,8 @@
     <ClInclude Include="Hooks.h" />
     <ClInclude Include="Hud.h" />
     <ClInclude Include="Journal.h" />
+    <ClInclude Include="Notices.h" />
+    <ClInclude Include="CrimeNotice.h" />
     <ClInclude Include="KeyValues.h" />
     <ClInclude Include="Keys.h" />
     <ClInclude Include="L10n.h" />

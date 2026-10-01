@@ -951,6 +951,14 @@ namespace
         { "journal.empty",             "The message log is empty" },
         { "journal.closed",            "Message log closed" },
         { "journal.unavailable",       "The message log is unavailable" },
+        { "notices.guide",             "Notice history, {0} messages. Newest first. Up and down browse, Home returns to this guide, End goes to the oldest message. Backspace or {1} closes" },
+        { "notices.empty",             "The notice history is empty" },
+        { "notices.closed",            "Notice history closed" },
+        { "notices.unavailable",       "The notice history is unavailable" },
+        { "settings.notices_speak",    "Speak new screen and crime notices" },
+        { "settings.notices_history",  "Notice history size" },
+        { "settings.notices_repeat_ms", "Repeated screen notice interval" },
+        { "settings.notices_ping_volume", "Notice ping volume" },
 
         // The character sheet. "append" is the same joiner the other lists
         // use, so a row, a count and a position are punctuated identically

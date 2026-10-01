@@ -1,5 +1,16 @@
 # Descubrimiento de asentamientos
 
+Actualización del 1 de octubre de 2026: funcionamiento confirmado. El log registra
+«Descubierto Minas Sagradas» y «Descubierto Base Militar Sagrada» en Alt+H, cada
+uno con `ping1`, voz en cola aceptada por Tolk y el texto localizado de Kenshi.
+
+Actualización del 30 de septiembre de 2026, pendiente NVDA: el descubrimiento se
+integra en el [historial general de avisos de Alt+H](historial-avisos.md), con
+`ping1.wav` y voz regida por `notices_speak`. Ya no se exige una guarda de
+`TownList::updateTownsDiscovery`: se capturan todas las solicitudes de aviso
+de `showPlayerAMessage` y su variante con log. Los detalles inferiores describen
+la implementación anterior.
+
 Actualización del 30 de septiembre de 2026: el aviso de descubrimiento conserva
 su voz cuando `journal_speak` está activo, pero ya no se añade a Alt+D. Alt+D
 queda reservado a la pestaña nativa `DIALOGUE`; la descripción inferior de

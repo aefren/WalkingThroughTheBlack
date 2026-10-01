@@ -1,5 +1,13 @@
 # Pasos iniciales — mod de accesibilidad para Kenshi
 
+**Alt+H, crimen y avisos generales: funcionamiento confirmado (1 oct 2026).**
+El jugador confirma los cambios pendientes y autoriza el commit. La DLL instalada
+coincide con el build `73852D79...`. El log confirma avisos generales con voz y
+ping, navegación y cierre de Alt+H, mensaje con copia en diálogo, allanamiento con
+voz interruptora y los descubrimientos Minas Sagradas y Base Militar Sagrada.
+Tolk acepta las lecturas y el reset de mundo vacía el historial. La confirmación
+general no detalla cada ajuste ni escenario límite. Detalles: historial-avisos.md.
+
 **Alt+1/2/3 dos veces: funcionamiento confirmado (1 oct 2026).**
 El jugador confirma que las últimas implementaciones de doble toque funcionan
 bien y autoriza el commit: diálogo disponible, unidades caídas y unidades en
@@ -29,6 +37,13 @@ posicional. Alt+1 y Alt+2 no se combinan entre sí para formar doble toque.
 Pasan 320 comprobaciones con frontera nativa simulada. Pendiente instalar y
 probar dentro de Kenshi. Detalles: sonar-dialogo.md.
 
+**Crimen: corrección de lectura del color (30 sep 2026, pendiente NVDA).**
+El aviso visible «¡Cometiendo un Crimen! (20)» llegaba con una etiqueta de color
+que el detector rechazaba. Ahora se retira antes de validar el contador para
+permitir su envío a Alt+H, voz interruptora y ping. El log de las 16:39 demuestra
+la omisión; el arnés reproduce el fallo y pasa 474 comprobaciones corregidas.
+Pendiente instalar y volver a probar. Detalles: historial-avisos.md.
+
 **Alt+1 dos veces: diálogo disponible (30 sep 2026, pendiente NVDA).**
 Alt+1 mantiene Neutrales; dos pulsaciones dentro de 400 ms filtran los personajes
 con diálogo nativo disponible. Re/Av Pág anuncia cada fila y reproduce ping1
@@ -36,6 +51,16 @@ posicional. Inicio/Fin u otra categoría quitan el filtro. Ctrl+, permite ajusta
 el intervalo. Solo Alt+1 recibe doble toque por ahora. Incluye cualquier neutral
 con conversación, no solo quien llama al jugador. Pasan 212 comprobaciones con
 frontera nativa simulada. Pendiente instalación y prueba; detalles: sonar-dialogo.md.
+
+**Alt+H: historial de avisos (30 sep 2026, pendiente instalar y probar).**
+Abre los avisos generales y del panel de crimen, del más reciente al más antiguo.
+Flechas recorren la lista, Inicio lee la guía, Fin va al más antiguo y Retroceso
+o Alt+H cierran. Los avisos nuevos reproducen ping1.wav además de la voz; crimen
+interrumpe la lectura. El sonido es independiente de NVDA. Guarda 100 entradas
+por defecto, separadas de Alt+D, hasta volver al título o cambiar de mundo.
+Ctrl+, ofrece voz automática, capacidad, filtro de repeticiones y volumen del
+ping. Release x64 v100 sin errores ni avisos; 434 comprobaciones con frontera
+nativa simulada. Pendiente NVDA dentro de Kenshi. Detalles: historial-avisos.md.
 
 **Alt+D: solo diálogo nativo y sin borrado por HUD (30 sep 2026, funcionamiento confirmado).**
 Alt+D conserva únicamente las líneas de `ManagementScreen::addMessage`. Los

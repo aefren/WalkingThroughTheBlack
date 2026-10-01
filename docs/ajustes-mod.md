@@ -4,6 +4,11 @@ Alt+1/2/3 dos veces (confirmación general del jugador el 1 de octubre): Sonar i
 `sonar_double_tap_ms`, intervalo de 100 a 1500 ms, predeterminado 400 ms.
 Requiere reinicio; [detalles del filtro de diálogo](sonar-dialogo.md).
 
+Actualización del 30 de septiembre de 2026, pendiente NVDA: el catálogo añade
+`notices_speak`, `notices_history`, `notices_repeat_ms` y `notices_ping_volume`
+en Voz, registro y entorno. Requieren reinicio y los CFG antiguos conservan
+valores de respaldo válidos en el menú. Véase [Historial de avisos](historial-avisos.md).
+
 ## Radares separados (27 sep 2026, funcionamiento confirmado)
 
 Alt+C conserva muertos, inconscientes y moribundos; Alt+F conserva únicamente

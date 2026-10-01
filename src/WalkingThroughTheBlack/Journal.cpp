@@ -128,7 +128,7 @@ namespace Journal
         g_lockReady = true;
     }
 
-    void Record(const std::string& owner, const std::string& message, int color)
+    void Record(const std::string& owner, const std::string& message, int color, bool speak)
     {
         try
         {
@@ -153,7 +153,7 @@ namespace Journal
             // the player asked for. The world is paused while that list is
             // open, so this drops next to nothing -- and what it does drop is
             // in the history the player is reading at that moment.
-            if (Config::JournalSpeak() && !g_open)
+            if (speak && Config::JournalSpeak() && !g_open)
             {
                 Speech::Say(text, Speech::Queued, "journal");
             }

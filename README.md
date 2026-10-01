@@ -923,6 +923,17 @@ states still need specific in-game verification.
   you load. `journal_speak`, `journal_history` and `key_journal` in the
   settings file change all of this.
 
+- Alt+H: open the separate notice history, newest first. It stores screen
+  notifications and the selected player's native crime warnings. Arrows browse,
+  Home returns to the guide, End reaches the oldest notice, and Backspace or
+  Alt+H closes and restores the previous pause state. New notices play `ping1`
+  independently of speech, so interrupting NVDA does not stop the cue. Crime
+  warnings interrupt speech; ordinary notices queue. The changing crime timer
+  does not repeat the announcement. `key_notices` changes the shortcut; the
+  `notices_*` options control voice, history size, repetition and ping volume.
+  Confirmed by the player in game on October 1. The log records general notices,
+  history browsing, a trespassing crime and two settlement discoveries.
+
 Q, W, E, A, S and D are removed from Kenshi's camera controls while the in-game
 HUD is active, because this accessibility scheme reserves them for keyboard
 commands. H is also removed from its original editor-gizmo command. This only

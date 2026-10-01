@@ -1,5 +1,18 @@
 # AGENTS.md
 
+**Alt+H, crimen y avisos generales: funcionamiento confirmado (1 oct 2026).**
+El jugador confirma que todos los cambios pendientes funcionan y autoriza el
+commit. La DLL instalada coincide con el build final, SHA-256
+`73852D79F6641CF16BB1F6B0CEC0FF9B9C5D371532B56E653C11418D83E9C39D`.
+Log 08:51–09:05: avisos de guardado y destrucción usan voz en cola y ping1;
+Alt+H abre tres filas, recorre y cierra; «Alarma elevada» entra por
+screen-with-log; Allanamiento se conserva con personaje, recompensa y explicación,
+ping y voz interruptora; Descubierto Minas Sagradas y Base Militar Sagrada se
+guardan y anuncian. Tolk acepta todas las lecturas observadas y el reset de mundo
+limpia cinco filas. La confirmación general no detalla por separado repetición,
+capacidad, cambio de selección, contador estable ni todos los ajustes.
+Detalles: docs/historial-avisos.md.
+
 **Alt+1/2/3 dos veces: funcionamiento confirmado (1 oct 2026).**
 El jugador confirma que las últimas implementaciones de doble toque funcionan
 bien y autoriza el commit: diálogo disponible, unidades caídas y unidades en
@@ -32,6 +45,18 @@ Release x64 v100 `/W4 /WX` sin errores ni avisos. DLL SHA-256
 `12E332EE42A269C952DC773A5E34C89BD20BDB3CAE89FB5B0185BE918D0779C0`.
 Sin instalar ni commit; pendiente NVDA. Detalles: docs/sonar-dialogo.md.
 
+**Crimen: contador coloreado rechazado (30 sep 2026, pendiente NVDA).**
+La DLL instalada 18C60E7C coincide con el último build. Log 16:39:02: el panel
+entrega #492620(3), después #492620(20), con tooltip nativo «Robo». La captura
+muestra el aviso, pero el detector exigía '(' inicial y descartaba el color.
+Por eso Alt+H solo retenía guardados y faltaban voz/ping de crimen. CrimeCountdown
+aplica ahora Text::Clean antes de validar. El arnés reproduce el fallo anterior
+y pasa 474 comprobaciones con frontera nativa simulada. Pendiente prueba real;
+sin instalar ni commit de la corrección. Release x64 v100 /W4 /WX sin errores
+ni avisos. DLL SHA-256
+`F760A01916755C9E9D658BB18F804827085DD2187DFFD553F905E07584212143`.
+Detalles: docs/historial-avisos.md.
+
 **Alt+1 dos veces: filtro de diálogo (30 sep 2026, pendiente NVDA).**
 Una pulsación selecciona Neutrales inmediatamente; dos dentro de 400 ms filtran
 personajes vivos y conscientes con Character::hasDialogue nativo. Re/Av Pág
@@ -45,6 +70,19 @@ código actual con mundo/audio/UI simulados, en dos idiomas y con Ctrl+K.
 Release x64 v100 /W4 /WX sin errores ni avisos. DLL SHA-256
 `18C60E7C32D4A983B28463C54DD56013D5533AC0FD351F3AF279A8E355340072`.
 Sin instalar ni commit; pendiente NVDA. Detalles: docs/sonar-dialogo.md.
+
+**Alt+H: historial de avisos, crimen y ping (30 sep 2026, pendiente NVDA).**
+Alt+H conserva por separado los avisos de las dos entradas nativas del
+MessageRoller y las transiciones del panel de crimen del personaje seleccionado.
+Crimen usa voz interruptora; los avisos generales usan cola. Cada tanda reproduce
+ping1.wav en un canal independiente de NVDA. Historial de 100 entradas, copia
+estable al abrir y cuatro ajustes en Ctrl+,. Alt+D conserva solo diálogo nativo;
+la variante withLog mantiene su entrada sin duplicar la voz. Pasan 217
+comprobaciones por idioma con frontera nativa simulada. Release x64 v100 /W4 /WX
+sin errores ni avisos. DLL SHA-256
+`F724C4D28FD728A618E063B38ADA29EA478684A1C7729F1D6B43EDCE53DDCF77`.
+Sin instalar ni commit; pendiente prueba real con NVDA. Detalles:
+docs/historial-avisos.md.
 
 **Alt+D: solo diálogo nativo y sin borrado por HUD (30 sep 2026, funcionamiento confirmado).**
 El historial acepta únicamente `ManagementScreen::addMessage`; Watcher, Loot y

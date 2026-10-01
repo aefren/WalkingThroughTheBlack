@@ -19,6 +19,7 @@
 #include "StealthAccess.h"
 #include "Game.h"
 #include "Journal.h"
+#include "Notices.h"
 #include "Keys.h"
 #include "L10n.h"
 #include "Log.h"
@@ -458,6 +459,7 @@ namespace
         case Keys::SonarSettings:   SonarSettings::Open(); break;
         case Keys::ModSettings:     SettingsMenu::Open(); break;
         case Keys::Journal:         Journal::Open(); break;
+        case Keys::Notices:         Notices::Open(); break;
         case Keys::Sheet:           Sheet::Open(); break;
         case Keys::Derived:         Sheet::OpenDerived(); break;
         case Keys::Pack:            Pack::Open(); break;
@@ -850,6 +852,12 @@ namespace Hud
                     // The message log owns the keyboard the same way, and for
                     // the same reason: while it is up the arrows walk it and
                     // nothing else may answer them.
+                    if (Notices::IsOpen())
+                    {
+                        if (canQuery) Notices::HandleKey(code, shift, control, alt);
+                        g_down[code] = down;
+                        continue;
+                    }
                     if (Journal::IsOpen())
                     {
                         if (canQuery) Journal::HandleKey(code, shift, control, alt);

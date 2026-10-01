@@ -14,6 +14,8 @@
 #include "StealthAccess.h"
 #include "Explorer.h"
 #include "Journal.h"
+#include "Notices.h"
+#include "CrimeNotice.h"
 #include "L10n.h"
 #include "Log.h"
 #include "Speech.h"
@@ -86,8 +88,9 @@ namespace
     void (*g_resetGame)(GameWorld*) = 0;
     void (*g_addMessage)(ManagementScreen*, const std::string&,
                          const std::string&, MessageLogColor) = 0;
-    void (*g_updateTownsDiscovery)(TownList*) = 0;
     void (*g_showPlayerMessage)(GameWorld*, const std::string&, bool) = 0;
+    void (*g_showPlayerMessageWithLog)(GameWorld*, const std::string&, bool) = 0;
+    __declspec(thread) const std::string* g_screenMessageWithLog = NULL;
     void (*g_xpMelee)(CharStats*, CharStats::DeadTimeState, Character*, const Damages&) = 0;
     GameData* (*g_addWound)(MedicalSystem*, bool, CutDirection, Damages&, int&,
                             RootObject*, AttackDirection::Enum&, Harpoon*) = 0;
@@ -183,6 +186,8 @@ namespace
         catch (...) { Log::Write("Markers: world reset callback failed."); }
         try { Journal::Reset("world reset"); }
         catch (...) { Log::Write("Journal: world reset callback failed."); }
+        try { Notices::Reset("world reset"); CrimeNotice::Reset(); }
+        catch (...) { Log::Write("Notices: world reset callback failed."); }
         g_resetGame(self);
     }
 
@@ -319,6 +324,8 @@ namespace
             Dismantle::Reset();
             Markers::Reset("title screen");
             Journal::Reset("title screen");
+            Notices::Reset("title screen");
+            CrimeNotice::Reset();
             HostileWatcher::Reset();
             CombatWatcher::Reset();
             NeutralWatcher::Reset();
@@ -497,6 +504,8 @@ namespace
     {
         g_mainBarUpdate(self);
         Hud::Update(self);
+        CrimeNotice::Tick(self);
+        Notices::Tick();
     }
 
     // Kenshi's message log has exactly one door, and this is it: every line
@@ -516,29 +525,31 @@ namespace
         g_addMessage(self, owner, message, color);
         try
         {
-            Journal::Record(owner, message, static_cast<int>(color));
+            const bool screenCopy = g_screenMessageWithLog != NULL && owner.empty() &&
+                message == *g_screenMessageWithLog;
+            Journal::Record(owner, message, static_cast<int>(color), !screenCopy);
         }
         catch (...)
         {
         }
     }
 
-    // A settlement discovery uses the screen message roller instead of the
-    // management log. Mark only the synchronous native discovery pass so the
-    // shared message funnel does not speak unrelated notices. The depth is per
-    // thread because other game threads can display messages at the same time.
-    __declspec(thread) unsigned int g_townDiscoveryDepth = 0;
-
-    struct TownDiscoveryScope
+    // withLog calls MessageRoller directly, then addMessage synchronously.
+    // Keep the native dialogue copy, but let Notices own its one announcement
+    // and ping. Match the exact message on this thread, not all nested dialogue.
+    struct ScreenMessageScope
     {
-        TownDiscoveryScope() { ++g_townDiscoveryDepth; }
-        ~TownDiscoveryScope() { --g_townDiscoveryDepth; }
+        const std::string* previous;
+        explicit ScreenMessageScope(const std::string& message)
+            : previous(g_screenMessageWithLog) { g_screenMessageWithLog = &message; }
+        ~ScreenMessageScope() { g_screenMessageWithLog = previous; }
     };
 
-    void UpdateTownsDiscoveryHook(TownList* self)
+    void ShowPlayerMessageWithLogHook(GameWorld* self, const std::string& message, bool queued)
     {
-        TownDiscoveryScope scope;
-        g_updateTownsDiscovery(self);
+        ScreenMessageScope scope(message);
+        g_showPlayerMessageWithLog(self, message, queued);
+        Notices::Record(message, false, "screen-with-log");
     }
 
     void ShowPlayerMessageHook(GameWorld* self, const std::string& message,
@@ -546,22 +557,8 @@ namespace
     {
         // Preserve the visual notice even if accessibility handling fails.
         g_showPlayerMessage(self, message, queued);
-        if (g_townDiscoveryDepth == 0)
-        {
-            return;
-        }
-        try
-        {
-            Log::Write("Settlement discovery: " + Text::Clean(message));
-            if (Config::JournalSpeak())
-            {
-                Speech::Say(message, Speech::Queued, "settlement-discovery");
-            }
-        }
-        catch (...)
-        {
-            Log::Write("Hooks: settlement discovery announcement failed.");
-        }
+        if (g_screenMessageWithLog == NULL || *g_screenMessageWithLog != message)
+            Notices::Record(message, false, "screen");
     }
 
     template <typename Target, typename Hook, typename Original>
@@ -648,14 +645,11 @@ namespace Hooks
             Add(&ManagementScreen::addMessage, AddMessageHook,
                 &g_addMessage, "ManagementScreen::addMessage");
 
-            const bool messageRoller = Add(
+            Add(
                 &GameWorld::showPlayerAMessage, ShowPlayerMessageHook,
                 &g_showPlayerMessage, "GameWorld::showPlayerAMessage");
-            if (messageRoller)
-            {
-                Add(&TownList::updateTownsDiscovery, UpdateTownsDiscoveryHook,
-                    &g_updateTownsDiscovery, "TownList::updateTownsDiscovery");
-            }
+            Add(&GameWorld::showPlayerAMessage_withLog, ShowPlayerMessageWithLogHook,
+                &g_showPlayerMessageWithLog, "GameWorld::showPlayerAMessage_withLog");
 
             return true;
         }

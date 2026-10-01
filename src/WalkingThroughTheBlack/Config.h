@@ -278,6 +278,11 @@ namespace Config
 
     // Opens the review list over that history, and closes it again.
     const std::string& KeyJournal();
+    const std::string& KeyNotices();
+    bool NoticesSpeak();
+    unsigned NoticesHistory();
+    unsigned NoticesRepeatMs();
+    unsigned NoticesPingVolume();
 
     // Kenshi's own key for its stats window. The mod takes it over and the
     // window stays shut: see blocked_gameplay_keys.

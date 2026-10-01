@@ -621,6 +621,14 @@ journal.count_many = Registro de mensajes, {0} mensajes
 journal.empty = El registro de mensajes está vacío
 journal.closed = Registro de mensajes cerrado
 journal.unavailable = El registro de mensajes no está disponible
+notices.guide = Historial de avisos, {0} mensajes. Más recientes primero. Arriba y abajo recorren, Inicio vuelve a esta guía, Fin va al más antiguo. Retroceso o {1} cierran
+notices.empty = El historial de avisos está vacío
+notices.closed = Historial de avisos cerrado
+notices.unavailable = El historial de avisos no está disponible
+settings.notices_speak = Leer avisos nuevos de pantalla y crimen
+settings.notices_history = Tamaño del historial de avisos
+settings.notices_repeat_ms = Intervalo de avisos de pantalla repetidos
+settings.notices_ping_volume = Volumen del ping de avisos
 
 # La hoja de personaje. Los nombres de las estadísticas solo se usan si Kenshi
 # no las nombra por su cuenta; cuando las nombra, llegan ya en el idioma en que

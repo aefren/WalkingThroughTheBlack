@@ -9,6 +9,7 @@
 #include "Keys.h"
 #include "L10n.h"
 #include "Log.h"
+#include "Notices.h"
 #include "Options.h"
 #include "SaveLoad.h"
 #include "Speech.h"
@@ -1287,6 +1288,12 @@ namespace
 
     void OnFrame(float /*seconds*/)
     {
+        // The title/editor can emit screen notices without a MainBarGUI.
+        // Deliver them on the UI thread after this frame's focus announcements.
+        struct DeliverNotices
+        {
+            ~DeliverNotices() { if (GameInForeground()) Notices::Tick(); }
+        } deliverNotices;
         try
         {
             // Alt+Tab leaves MyGUI holding a key it will never see released,

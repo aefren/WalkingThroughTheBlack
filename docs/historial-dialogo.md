@@ -1,5 +1,16 @@
 # Historial de diálogo accesible
 
+Actualización del 1 de octubre de 2026: el jugador confirma el funcionamiento de
+los cambios pendientes. El log acredita un aviso `screen-with-log` («Alarma
+elevada») entregado por Alt+H con voz y ping; su ruta conserva la copia nativa de
+diálogo sin una segunda lectura automática.
+
+Actualización del 30 de septiembre de 2026, pendiente NVDA: Alt+H añade un
+[historial de avisos](historial-avisos.md) independiente. Las líneas que Kenshi
+envía a `showPlayerAMessage_withLog` conservan su copia nativa en Alt+D, pero
+su única lectura automática y su ping corresponden ahora al historial de avisos.
+Los descubrimientos y demás avisos sin copia nativa siguen fuera de Alt+D.
+
 Estado del 30 de septiembre de 2026: funcionamiento confirmado por el jugador
 con NVDA. Alt+D conserva únicamente las líneas que Kenshi envía a la pestaña
 `DIALOGUE` mediante `ManagementScreen::addMessage`.
