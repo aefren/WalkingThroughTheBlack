@@ -1,5 +1,12 @@
 # AGENTS.md
 
+**Inventario de estados nativos del SDK (1 oct 2026, investigación).**
+Se documentan candidatos no implementados: interior por handle con isIndoors,
+azotea/muralla, acceso público y publicDaytime, comerciantes/ley, combate fino,
+salud, producción, energía, inventario robado y legalidad. Las firmas del SDK no
+acreditan semántica; el posible vínculo entre horario público y Allanamiento queda
+como hipótesis para inspección nativa y log. Detalles: docs/estados-nativos-sdk.md.
+
 **Alt+H, crimen y avisos generales: funcionamiento confirmado (1 oct 2026).**
 El jugador confirma que todos los cambios pendientes funcionan y autoriza el
 commit. La DLL instalada coincide con el build final, SHA-256

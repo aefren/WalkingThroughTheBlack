@@ -1,5 +1,12 @@
 # Pasos iniciales — mod de accesibilidad para Kenshi
 
+**Inventario de estados nativos del SDK (1 oct 2026, investigación).**
+Queda una referencia para futuras sesiones sobre interiores, edificios públicos,
+personajes, salud, máquinas, asentamientos, inventario y legalidad. `isIndoors()`
+devuelve el handle del edificio; la relación entre `isPublic()`, `publicDaytime`,
+la hora y Allanamiento sigue siendo una hipótesis que requiere inspección y log.
+Detalles: estados-nativos-sdk.md.
+
 **Alt+H, crimen y avisos generales: funcionamiento confirmado (1 oct 2026).**
 El jugador confirma los cambios pendientes y autoriza el commit. La DLL instalada
 coincide con el build `73852D79...`. El log confirma avisos generales con voz y
