@@ -16,6 +16,8 @@
 #include "Journal.h"
 #include "Notices.h"
 #include "CrimeNotice.h"
+#include "Navigation.h"
+#include "NavigationGuard.h"
 #include "L10n.h"
 #include "Log.h"
 #include "Speech.h"
@@ -150,7 +152,7 @@ namespace
     // RE_Kenshi executable); the return value and arguments are untouched.
     struct EnvironmentLoadScope
     {
-        explicit EnvironmentLoadScope(const char* reason) { CombatFeedback::Reset(); StealthAccess::BeginLoad(); JobsAccess::BeginLoad(); RegionMap::BeginLoad(); RegionMenu::Reset(); Explorer::Reset(); DefaultAction::BeginLoad(); ContextAccess::BeginLoad(); Sonar::Reset(); TargetInfo::BeginLoad(); Dismantle::BeginLoad(); BuildAccess::BeginLoad(); MapAccess::BeginLoad(); ResearchAccess::BeginLoad(); SquadAccess::BeginLoad(); HostileWatcher::BeginLoad(); CombatWatcher::BeginLoad(); NeutralWatcher::BeginLoad(); AnimalWatcher::BeginLoad(); AllyWatcher::BeginLoad(); Environment::BeginLoad(reason); }
+        explicit EnvironmentLoadScope(const char* reason) { CombatFeedback::Reset(); Navigation::Reset(); StealthAccess::BeginLoad(); JobsAccess::BeginLoad(); RegionMap::BeginLoad(); RegionMenu::Reset(); Explorer::Reset(); DefaultAction::BeginLoad(); ContextAccess::BeginLoad(); Sonar::Reset(); TargetInfo::BeginLoad(); Dismantle::BeginLoad(); BuildAccess::BeginLoad(); MapAccess::BeginLoad(); ResearchAccess::BeginLoad(); SquadAccess::BeginLoad(); HostileWatcher::BeginLoad(); CombatWatcher::BeginLoad(); NeutralWatcher::BeginLoad(); AnimalWatcher::BeginLoad(); AllyWatcher::BeginLoad(); Environment::BeginLoad(reason); }
         ~EnvironmentLoadScope() { Environment::EndLoad(); AllyWatcher::EndLoad(); AnimalWatcher::EndLoad(); NeutralWatcher::EndLoad(); CombatWatcher::EndLoad(); HostileWatcher::EndLoad(); SquadAccess::EndLoad(); ResearchAccess::EndLoad(); MapAccess::EndLoad(); BuildAccess::EndLoad(); Dismantle::EndLoad(); TargetInfo::EndLoad(); ContextAccess::EndLoad(); DefaultAction::EndLoad(); RegionMap::EndLoad(); JobsAccess::EndLoad(); StealthAccess::EndLoad(); }
     };
 
@@ -336,6 +338,7 @@ namespace
             StealthAccess::Reset();
             RegionMap::Reset();
             Explorer::Reset();
+            Navigation::Reset();
             RegisterTitleFlow(screen);
         }
         catch (...)
@@ -627,6 +630,7 @@ namespace Hooks
             build = Add(&PreviewBuilding::_NV_placeFinalPreviewBuilding, BuildPlacedHook, &g_buildPlaced, "PreviewBuilding provisional placement") && build;
             BuildAccess::Ready(build);
             Dismantle::Install();
+            NavigationGuard::Install();
             ContextAccess::Install();
             DefaultAction::Install();
             Add(&SaveManager::saveGame, SaveGameHook, &g_saveGame, "SaveManager::saveGame");

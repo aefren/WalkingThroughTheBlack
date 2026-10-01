@@ -960,6 +960,9 @@ namespace
         { "stealth.at",                "at {0}" },
         { "movement.blocked",          "{0}'s route to {1} is blocked" },
         { "movement.cancelled",        "Movement cancelled" },
+        { "movement.locked_access",    "Movement cancelled. {0} cannot reach {1}: every entrance to {2} is locked" },
+        { "movement.forced_door_stopped", "{0} stopped moving to {1}: continuing would force a locked door" },
+        { "movement.unknown_actor",     "Character" },
 
         // Kenshi's own message log, said as it arrives and read back on
         // request. The speaker goes first because in a crowd it is the thing

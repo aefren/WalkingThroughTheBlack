@@ -632,6 +632,9 @@ stealth.light_unknown = Luz sin datos
 stealth.at = a las {0}
 movement.blocked = La ruta de {0} hasta {1} está bloqueada
 movement.cancelled = Movimiento cancelado
+movement.locked_access = Movimiento cancelado. {0} no puede llegar a {1}: todas las entradas de {2} están cerradas con llave
+movement.forced_door_stopped = {0} dejó de avanzar hacia {1}: continuar obligaría a forzar una puerta cerrada con llave
+movement.unknown_actor = Personaje
 
 # El registro de mensajes del juego, dicho según llega y repasable después.
 journal.line = {0}: {1}

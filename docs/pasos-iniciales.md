@@ -1,5 +1,20 @@
 # Pasos iniciales — mod de accesibilidad para Kenshi
 
+**Navegación: puertas cerradas con llave (1 oct 2026, funcionamiento confirmado).**
+Antes de emitir una orden accesible a un interior, Navegación comprueba todas las
+puertas del edificio y la ubicación de cada personaje seleccionado. Si alguno
+está fuera y todas las entradas están cerradas con llave, cancela y explica el
+edificio. Las órdenes aceptadas protegen a cada destinatario: el inicio nativo de
+ganzuar, golpear o cortar una puerta se rechaza antes de ejecutar la acción y el
+HUD cancela solo la orden de ese personaje. Una orden explícita distinta conserva
+la capacidad normal de forzar puertas. Estados desconocidos se dejan al juego y
+quedan cubiertos por la segunda barrera. Release x64 v100 `/W4 /WX` sin errores
+ni avisos; DLL SHA-256
+`76DC69ED45B4C64089BFEF0366F3FDF0EE3337010C9E6C2A3F2FFB315C4C8EB3`.
+El jugador confirma el funcionamiento y autoriza el commit, sin desglosar las dos
+barreras, selección múltiple, cierre durante el trayecto ni forzado explícito. El
+hash instalado no se comprobó en esta sesión. Detalles: estados-nativos-sdk.md.
+
 **[ / ] y Ctrl+Re/Av Pág: ubicación y acceso (1 oct 2026, funcionamiento confirmado).**
 Al recorrer Focus o elegir individualmente un objeto del cursor, los personajes
 añaden ahora exterior/interior/azotea/muralla, acceso y puertas con el mismo lector

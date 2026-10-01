@@ -1,5 +1,22 @@
 # AGENTS.md
 
+**Navegación: puertas cerradas con llave (1 oct 2026, funcionamiento confirmado).**
+Las órdenes accesibles hacia personajes, objetos o puntos interiores se cancelan
+antes de llegar a Kenshi cuando algún seleccionado está fuera y todas las puertas
+resolubles del edificio están cerradas, con cerradura y bloqueadas. Una puerta
+abierta, abriéndose, cerrándose, rota, sin llave o no resoluble deja decidir al
+planificador nativo. Cada destinatario de una orden aceptada queda protegido en
+su handle: `CharBody::_NV_setCurrentAction(Tasker*)` rechaza ganzuado, golpeo y
+corte de puertas antes de `startAction`; el HUD detiene el movimiento, limpia la
+orden y termina la acción. Una orden explícita distinta retira la protección.
+Selección múltiple, carga, título, cancelación y reemplazo limpian su estado.
+Release x64 v100 `/W4 /WX` sin errores ni avisos. DLL SHA-256
+`76DC69ED45B4C64089BFEF0366F3FDF0EE3337010C9E6C2A3F2FFB315C4C8EB3`.
+El jugador confirma que funciona y autoriza el commit. La confirmación es general:
+no desglosa barrera previa, puerta cerrada durante el trayecto, selección múltiple
+ni forzado explícito. No se comprobó el hash instalado en esta sesión. Detalles:
+docs/estados-nativos-sdk.md.
+
 **[ / ] y Ctrl+Re/Av Pág: ubicación y acceso (1 oct 2026, funcionamiento confirmado).**
 La navegación de Focus y la selección individual de objetos del explorador
 revalidan el objetivo y, cuando es personaje, añaden exterior, muralla, azotea o

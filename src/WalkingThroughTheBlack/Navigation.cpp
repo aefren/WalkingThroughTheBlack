@@ -3,6 +3,7 @@
 // Licensed under the GNU General Public License v3.0 or later. See LICENSE.
 
 #include "Navigation.h"
+#include "NavigationGuard.h"
 #include "Config.h"
 #include "Game.h"
 #include "L10n.h"
@@ -20,6 +21,7 @@
 
 #include <cmath>
 #include <float.h>
+#include <vector>
 
 namespace
 {
@@ -132,6 +134,116 @@ namespace
         Speech::Say(text, Speech::Interrupt, "movement-unreachable");
     }
 
+    void SelectedCharacters(Character* fallback, std::vector<Character*>& selected)
+    {
+        selected.clear();
+        if (::ou != NULL && ::ou->player != NULL)
+        {
+            const ogre_unordered_set<hand>::type& handles =
+                ::ou->player->selectedCharacters;
+            for (ogre_unordered_set<hand>::type::const_iterator it = handles.begin();
+                 it != handles.end(); ++it)
+            {
+                Character* actor = it->isValid() ? it->getCharacter() : NULL;
+                if (actor != NULL && actor->isPlayerCharacter())
+                    selected.push_back(actor);
+            }
+        }
+        if (selected.empty() && fallback != NULL) selected.push_back(fallback);
+    }
+
+    bool SameBuilding(const hand& indoors, Building* building)
+    {
+        return building != NULL && indoors.isValid() &&
+            indoors.toString() == building->getHandle().toString();
+    }
+
+    bool AllEntrancesLocked(Building* building)
+    {
+        if (building == NULL || !building->isValid() || building->isBroken() ||
+            building->isDestroyed() || building->doors.size() == 0) return false;
+        for (size_t i = 0; i < building->doors.size(); ++i)
+        {
+            Building* entry = building->doors[static_cast<unsigned int>(i)];
+            DoorStuff* door = entry != NULL && entry->isValid()
+                ? entry->doorStuff() : NULL;
+            // An unresolved entrance is not proof that every route is locked.
+            if (door == NULL || !door->isValid() || door->isBroken() ||
+                door->getDoorState() != DOORSTATE_CLOSED ||
+                !door->hasDoorLock() || !door->isLocked()) return false;
+        }
+        return true;
+    }
+
+    bool CheckLockedAccess(Character* primary, Building* indoors,
+                           const std::string& destination,
+                           std::vector<Character*>& selected)
+    {
+        SelectedCharacters(primary, selected);
+        if (!AllEntrancesLocked(indoors)) return true;
+        Character* blocked = NULL;
+        for (size_t i = 0; i < selected.size(); ++i)
+        {
+            if (!SameBuilding(selected[i]->isIndoors(), indoors))
+            {
+                blocked = selected[i];
+                break;
+            }
+        }
+        if (blocked == NULL) return true;
+
+        const std::string buildingName = indoors->getName();
+        const std::string text = L10n::Format("movement.locked_access",
+            blocked->getName(), destination, buildingName);
+        Log::Write("Navigation: locked access rejected for actor=" +
+            blocked->getHandle().toString() + "; destination=\"" +
+            Text::Clean(destination) + "\"; building=" +
+            indoors->getHandle().toString() + "; doors=" +
+            Text::Number(indoors->doors.size()) + ".");
+        Speech::Say(text, Speech::Interrupt, "movement-locked-access");
+        return false;
+    }
+
+    bool MoveStillActive(Character* actor)
+    {
+        if (actor == NULL) return false;
+        OrdersReceiver* receiver = actor->getOrdersReciever();
+        if (receiver == NULL) return false;
+        if (receiver->hasPlayerOrder(MOVE_CUS_ORDERED)) return true;
+        const TaskMatch& goal = receiver->getCurrentGoal();
+        return goal && goal.key() == MOVE_CUS_ORDERED;
+    }
+
+    void StopBlockedDoorActions()
+    {
+        std::vector<NavigationGuard::Blocked> blocked;
+        NavigationGuard::Drain(blocked);
+        for (size_t i = 0; i < blocked.size(); ++i)
+        {
+            hand handle;
+            handle.fromString(blocked[i].actorHandle);
+            Character* actor = handle.isValid() ? handle.getCharacter() : NULL;
+            if (actor != NULL)
+            {
+                CharMovement* movement = actor->getMovement();
+                if (movement != NULL) movement->halt();
+                OrdersReceiver* receiver = actor->getOrdersReciever();
+                if (receiver != NULL) receiver->clearOrders();
+                NavigationGuard::EndAction(actor);
+            }
+            const std::string actorName = !blocked[i].actorName.empty()
+                ? blocked[i].actorName : L10n::T("movement.unknown_actor");
+            const std::string text = L10n::Format("movement.forced_door_stopped",
+                actorName, blocked[i].destination);
+            Log::Write("Navigation guard: stopped actor=" + blocked[i].actorHandle +
+                "; task=" + Text::Signed(blocked[i].task) + "; door=\"" +
+                Text::Clean(blocked[i].doorName) + "\"; destination=\"" +
+                Text::Clean(blocked[i].destination) + "\".");
+            Speech::Say(text, i == 0 ? Speech::Interrupt : Speech::Queued,
+                        "movement-forced-door-stopped");
+        }
+    }
+
     bool Issue(Character* character, const hand& subject,
                Building* indoors, const Ogre::Vector3& destination,
                const std::string& name, const std::string& spoken)
@@ -140,6 +252,14 @@ namespace
         {
             return false;
         }
+        std::vector<Character*> selected;
+        if (!CheckLockedAccess(character, indoors, name, selected)) return false;
+        if (!Validate(character, destination, indoors, name))
+        {
+            Unreachable(name);
+            return false;
+        }
+        NavigationGuard::Reset();
         // Configurable shortcuts can include Shift. Movement is a one-shot
         // order, even when a physical modifier is still held during dispatch.
         struct Modifiers
@@ -160,6 +280,8 @@ namespace
             ::ou->player->newPlayerTaskSelectedCharacters(
                 MOVE_CUS_ORDERED, subject, indoors, destination, false);
         }
+        for (size_t i = 0; i < selected.size(); ++i)
+            NavigationGuard::Protect(selected[i]->getHandle(), name);
         Remember(character, destination, name);
         Log::Write("Navigation: ordered " + character->getName() + " to " +
                    name + " at " + PointText(destination) + ".");
@@ -238,12 +360,6 @@ namespace Navigation
         {
             indoors = UtilityT::isIndoors_forWaypoint(destination);
         }
-        if (!Validate(character, destination, indoors, name))
-        {
-            Unreachable(name);
-            return false;
-        }
-
         // A loose item's physical position can be on a table or inside its
         // collision shape. MOVE only needs the reachable approach point; a
         // subject would make the task chase the item's raw position again.
@@ -270,11 +386,6 @@ namespace Navigation
             return false;
         }
         Building* indoors = UtilityT::isIndoors_forWaypoint(destination);
-        if (!Validate(character, destination, indoors, where))
-        {
-            Unreachable(where);
-            return false;
-        }
         hand nowhere;
         return Issue(character, nowhere, indoors, destination, where,
                      L10n::Format("explorer.order_point",
@@ -303,6 +414,7 @@ namespace Navigation
         }
         ::ou->player->stopCharactersMovement();
         Forget();
+        NavigationGuard::Reset();
         const std::string text = L10n::T("movement.cancelled");
         Log::Write("Navigation: movement cancelled by the player.");
         Speech::Say(text, Speech::Interrupt, "movement-cancelled");
@@ -310,6 +422,8 @@ namespace Navigation
 
     void Tick()
     {
+        StopBlockedDoorActions();
+        NavigationGuard::RetireInactive(MoveStillActive);
         if (!g_tracking || ::ou == NULL)
         {
             return;
@@ -421,5 +535,6 @@ namespace Navigation
     void Reset()
     {
         Forget();
+        NavigationGuard::Reset();
     }
 }

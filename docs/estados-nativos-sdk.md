@@ -7,6 +7,38 @@ actualización ni seguridad en todos los estados del juego. Antes de anunciar un
 resultado nuevo hay que contrastarlo con el ejecutable Steam 1.0.65 y con un log
 dentro de Kenshi.
 
+## Protección de navegación ante puertas cerradas con llave
+
+La orden compartida de `Navigation` aplica dos barreras a personajes, objetos y
+puntos interiores. Antes del despacho enumera la selección viva. Si al menos un
+destinatario no está ya dentro del edificio y todas sus puertas son resolubles,
+no están rotas, están en `DOORSTATE_CLOSED`, tienen cerradura y `isLocked()` es
+verdadero, no llama a `newPlayerTaskSelectedCharacters` y anuncia el personaje,
+el destino y el edificio. Cualquier entrada abierta, abriéndose, cerrándose,
+rota, sin cerradura, desbloqueada o no resoluble impide afirmar que todas están
+bloqueadas y conserva la orden nativa.
+
+La segunda barrera guarda el handle de cada destinatario de una orden accesible
+`MOVE_CUS_ORDERED`. Un hook sobre el alias no virtual
+`CharBody::_NV_setCurrentAction(Tasker*)` comprueba la tarea antes de que la
+implementación llame a `Tasker::startAction`. Rechaza `PICK_LOCK`,
+`PICK_LOCK_CURSOR`, `BASH_DOOR`, `BASH_DOOR_PLAYER_ORDER`, `BASH_DOOR_HERE` y
+`CUT_LOCK` solo cuando el sujeto o subobjetivo resuelve un `DoorStuff`. En el
+siguiente HUD se reproduce por personaje la secuencia nativa de parada observada
+en Steam 1.0.65: `CharMovement::halt`, `OrdersReceiver::clearOrders` y
+`CharBody::endAction`, seguida del anuncio. La identidad se copia; no se conserva
+ningún `Tasker*`, `Character*` ni `DoorStuff*` entre fotogramas.
+
+`Character::addOrder` retira primero la protección ante cualquier orden distinta
+de `MOVE_CUS_ORDERED`, por lo que una acción explícita de ganzuar o derribar sigue
+disponible. También se retira cuando ya no existe la orden o meta de movimiento,
+al sustituir la navegación accesible, cancelar, cargar partida o volver al título.
+El jugador confirma el 1 de octubre que la protección funciona y autoriza el
+commit. La confirmación es general y no indica qué barrera actuó ni desglosa una
+puerta inicialmente cerrada, otra que se cierre durante el trayecto, selección
+múltiple o forzado explícito. El orden nativo de callbacks tampoco queda aislado
+por esa confirmación y el hash de la DLL instalada no se comprobó en esta sesión.
+
 ## Focus y objetos del cursor: ubicación y acceso
 
 Los corchetes y Ctrl+Re/Av Pág comparten ahora el lector nativo que ya usa el
