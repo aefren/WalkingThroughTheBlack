@@ -18,6 +18,11 @@ namespace Explorer
     // False for an unrelated key. The cursor follows the actual camera centre;
     // an arrow ends native tracking. Never starts a mode or changes pause.
     bool HandleKey(int keyCode, bool shift, bool control, bool alt);
+    // Physical key-down observer for the configurable double-Z gesture.
+    // Other non-modifier keys and unavailable world input cancel the first tap.
+    void ObserveWorldPress(int keyCode, bool shift, bool control, bool alt,
+                           bool worldAvailable);
+    void CancelLocationTap();
 
     // The last cursor reading's objects. Cycling selects a retained identity;
     // Enter/repeat then belong to it until another world cursor takes focus.

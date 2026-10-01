@@ -1,5 +1,54 @@
 # CLAUDE.md
 
+**[ / ] y Ctrl+Re/Av Pág: ubicación y acceso (1 oct 2026, funcionamiento confirmado).**
+La navegación de Focus y la selección individual de objetos del explorador
+revalidan el objetivo y, cuando es personaje, añaden exterior, muralla, azotea o
+interior, acceso público y estado conjunto de puertas. Objetos no personajes y
+escaleras conservan su lectura. Las tres rutas respetan `sonar_location_before`;
+repetir el Focus o el objeto vuelve a consultar el estado vivo. El audio item1,
+orden, posición y foco no cambian. Pasan las 448 regresiones actuales del sonar y
+doble toque; las dos rutas nuevas están compiladas en Release x64 v100 `/W4 /WX`
+sin errores ni avisos, pero su frontera nativa no está simulada. DLL SHA-256
+`473C0994D823FD5073B1C2796CE426973902540ACE1AD3530E7358CAD363A038`.
+Instalada mediante dev-install; DLL y español instalados coinciden con el build y
+el CFG conserva su hash anterior. El jugador confirma que ambas navegaciones
+funcionan bien y autoriza el commit; la confirmación general no detalla por
+separado exterior, interior, azotea, muralla, acceso, puertas, repetición, orden
+de frase ni objetivos no personajes. Detalles: docs/estados-nativos-sdk.md.
+
+**Z dos veces: ubicación del personaje seleccionado (1 oct 2026, pendiente NVDA).**
+Z conserva con una pulsación el asentamiento, bioma y región del cursor del
+explorador. Dos pulsaciones dentro de `sonar_double_tap_ms` consultan al personaje
+seleccionado y anuncian su nombre, exterior/interior/azotea/muralla y asentamiento.
+El asentamiento se obtiene en la posición viva del personaje mediante
+`getNearestWithinItsRadius(..., false)` y `withinBordersRange(..., 1.0)`: usa el
+100 % del radio propio de Kenshi, no el 25 % configurable del cursor ni un radio
+fijo de 300 m. El log guarda posición, radio, distancia y resultado. Otro toque
+no modificador, pérdida del mundo y reconstrucción del HUD cancelan la secuencia.
+El lector de ubicación se comparte con Re/Av Pág, pero Z doble omite acceso y
+puertas. Pasan 448 comprobaciones del detector y sonar en inglés/español y con
+teclas personalizadas; la frontera nativa de asentamientos sigue pendiente de
+prueba real. Release x64 v100 `/W4 /WX` sin errores ni avisos. DLL SHA-256
+`A98495588BA68D023D4C6F23866CA5F62BF1BA0511782A656A5EBE5DF8167932`.
+Instalada mediante dev-install; DLL y español instalados coinciden con el build y
+el CFG conserva su hash anterior. Sin commit; pendiente prueba con NVDA. Detalles:
+docs/estados-nativos-sdk.md.
+
+**Re/Av Pág: ubicación y acceso de personajes (1 oct 2026, pendiente NVDA).**
+El sonar añade exterior, muralla, azotea o «Dentro de edificio» al personaje
+revalidado. En interiores/azoteas añade `isPublic()` y el resumen comprobado de
+todas las puertas: abierta, cerrada o cerrada con llave. Azotea y muralla tienen
+prioridad sobre el handle interior. Un handle nulo es exterior;
+uno no resoluble se anuncia como interior desconocido. Ctrl+, Sonar incorpora
+`sonar_location_before`, casilla desmarcada por defecto que coloca el bloque antes
+o después y se aplica al guardar. Las observaciones diurnas/nocturnas distinguen
+Trono público, tienda cerrada, bares públicos, barracones privados con puerta
+abierta y vivienda privada cerrada. Release x64 v100 `/W4 /WX` y diez pruebas
+reales de persistencia pasan sin errores ni avisos. Build SHA-256
+`8D88383CE3814C8960F2D62DC0DCCF81A0F24385FC279ABB51436AB5A2B32C88`.
+La DLL y el español instalados coinciden con el build; el CFG conserva su hash
+anterior. Pendiente probar con NVDA. Detalles: docs/estados-nativos-sdk.md.
+
 **Inventario de estados nativos del SDK (1 oct 2026, investigación).**
 Se documentan candidatos no implementados: interior por handle con isIndoors,
 azotea/muralla, acceso público y publicDaytime, comerciantes/ley, combate fino,

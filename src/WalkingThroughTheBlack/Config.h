@@ -185,6 +185,8 @@ namespace Config
     unsigned SonarRadiusMetres();
     unsigned SonarMaxResults();
     unsigned SonarDoubleTapMs();
+    bool SonarLocationBefore();
+    void ApplySonarLocationBefore(bool before);
     unsigned SonarMiscMaxResults();
     unsigned SonarUnitsPerMetre();
 

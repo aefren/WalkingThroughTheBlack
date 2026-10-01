@@ -672,6 +672,229 @@ namespace
         return entry.handle.getRootObject();
     }
 
+    const char* ProbeFlag(bool value)
+    {
+        return value ? "yes" : "no";
+    }
+
+    const char* BuildingDesignationName(BuildingDesignation designation)
+    {
+        switch (designation)
+        {
+        case BD_NONE:              return "none";
+        case BD_SHOP:              return "shop";
+        case BD_BARRACKS:          return "barracks";
+        case BD_BAR:               return "bar";
+        case BD_HOSPITAL:          return "hospital";
+        case BD_ARMOURY:           return "armoury";
+        case BD_TREASURE:          return "treasure";
+        case BD_PRISON:            return "prison";
+        case BD_HQ:                return "hq";
+        case BD_RESIDENTIAL:       return "residential";
+        case BD_SLAVE_STORAGE:     return "slave storage";
+        case BD_RESIDENTIAL_SMALL: return "residential small";
+        default:                   return "unknown";
+        }
+    }
+
+    const char* DoorStateName(DoorState state)
+    {
+        switch (state)
+        {
+        case DOORSTATE_CLOSED:  return "closed";
+        case DOORSTATE_OPEN:    return "open";
+        case DOORSTATE_OPENING: return "opening";
+        case DOORSTATE_CLOSING: return "closing";
+        default:                return "unknown";
+        }
+    }
+
+    // Resolves native location for one explicit key press. Page Up/Page Down
+    // also asks for access and doors; double Z only needs physical location.
+    // No Character, Building or DoorStuff pointer survives the call.
+    std::string CharacterLocationAnnouncement(Character* character,
+                                              const hand& characterHandle,
+                                              const std::string& characterName,
+                                              bool includeAccess)
+    {
+        try
+        {
+            if (character == NULL || !character->isValid())
+            {
+                Log::Write("Sonar indoors: target=\"" + characterName +
+                           "\"; target_handle=" + characterHandle.toString() +
+                           "; character=no; probe=not applicable.");
+                return std::string();
+            }
+
+            const hand indoors = character->isIndoors();
+            const hand standing = character->isStandingOnBuilding();
+            Building* building = !indoors.isNull() && indoors.isValid()
+                ? indoors.getBuilding() : NULL;
+            Building* standingBuilding = !standing.isNull() && standing.isValid()
+                ? standing.getBuilding() : NULL;
+            const bool onRoof = character->isOnARoof();
+            const bool onWall = character->isOnAWall();
+            Building* locationBuilding = building != NULL ? building : standingBuilding;
+            Building* accessBuilding = onWall ? NULL : locationBuilding;
+
+            std::string spoken;
+            const std::string locationName = locationBuilding != NULL
+                ? Text::Clean(locationBuilding->getName()) : std::string();
+            if (onRoof)
+                spoken = locationName.empty() ? L10n::T("sonar.location.roof_unknown")
+                    : L10n::Format("sonar.location.roof", locationName);
+            else if (onWall)
+                spoken = locationName.empty() ? L10n::T("sonar.location.wall_unknown")
+                    : L10n::Format("sonar.location.wall", locationName);
+            else if (building != NULL)
+                spoken = locationName.empty() ? L10n::T("sonar.location.inside_unknown")
+                    : L10n::Format("sonar.location.inside", locationName);
+            else if (indoors.isNull())
+                spoken = L10n::T("sonar.location.outside");
+            else
+                spoken = L10n::T("sonar.location.inside_unknown");
+
+            std::string text = "Sonar indoors: character=\"" +
+                Text::Clean(character->getName()) + "\"; character_handle=" +
+                characterHandle.toString() + "; indoor_handle=" + indoors.toString() +
+                "; indoor_null=" + ProbeFlag(indoors.isNull()) +
+                "; indoor_valid=" + ProbeFlag(indoors.isValid()) +
+                "; indoor_resolved=" + ProbeFlag(building != NULL) +
+                "; on_roof=" + ProbeFlag(onRoof) +
+                "; on_wall=" + ProbeFlag(onWall) +
+                "; indoors_ragdoll=" + ProbeFlag(character->isIndoorsRagdoll()) +
+                "; standing_handle=" + standing.toString() +
+                "; standing_valid=" + ProbeFlag(standing.isValid()) +
+                "; standing_building=\"" +
+                (standingBuilding != NULL
+                    ? Text::Clean(standingBuilding->getName())
+                    : std::string()) + "\"";
+
+            if (::ou != NULL)
+            {
+                const TimeOfDay gameTime = ::ou->getTimeStamp_inGameHours();
+                double hour = std::fmod(gameTime.getTotalHours(), 24.0);
+                if (hour < 0.0) hour += 24.0;
+                text += "; game_hours=" + Text::Decimal(gameTime.getTotalHours(), 3) +
+                        "; hour_of_day=" + Text::Decimal(hour, 3);
+            }
+
+            if (building == NULL)
+            {
+                Log::Write(text + "; building=unavailable.");
+                return spoken;
+            }
+
+            const BuildingDesignation designation = building->getBuildingDesignation();
+            TownBase* town = building->getTown();
+            Faction* owner = building->getFaction();
+            text += "; building_handle=" + building->getHandle().toString() +
+                    "; building=\"" + Text::Clean(building->getName()) + "\"" +
+                    "; town=\"" + (town != NULL && town->isValid()
+                        ? Text::Clean(town->getKnownName()) : std::string()) + "\"" +
+                    "; owner=\"" + (owner != NULL
+                        ? Text::Clean(owner->getName()) : std::string()) + "\"" +
+                    "; designation=" + BuildingDesignationName(designation) +
+                    "(" + Text::Signed(static_cast<long long>(designation)) + ")" +
+                    "; public_now=" + ProbeFlag(building->isPublic()) +
+                    "; public_daytime=" + ProbeFlag(building->publicDaytime) +
+                    "; is_shop_now=" + ProbeFlag(building->isAShop()) +
+                    "; has_interior=" + ProbeFlag(building->hasInterior()) +
+                    "; has_open_door=" + ProbeFlag(building->hasAnOpenDoor()) +
+                    "; has_door_lock=" + ProbeFlag(building->hasDoorLock()) +
+                    "; broken=" + ProbeFlag(building->isBroken()) +
+                    "; destroyed=" + ProbeFlag(building->isDestroyed()) +
+                    "; door_count=" + Text::Number(building->doors.size()) + ".";
+            Log::Write(text);
+
+            if (!includeAccess) return spoken;
+
+            size_t resolvedDoors = 0;
+            size_t openDoors = 0;
+            size_t openingDoors = 0;
+            size_t closingDoors = 0;
+            size_t closedDoors = 0;
+            size_t lockedClosedDoors = 0;
+            for (size_t i = 0; i < building->doors.size(); ++i)
+            {
+                Building* doorBuilding = building->doors[static_cast<unsigned int>(i)];
+                DoorStuff* door = doorBuilding != NULL && doorBuilding->isValid()
+                    ? doorBuilding->doorStuff() : NULL;
+                if (door == NULL || !door->isValid())
+                {
+                    Log::Write("Sonar indoors door: character_handle=" +
+                        characterHandle.toString() + "; building_handle=" +
+                        building->getHandle().toString() + "; index=" +
+                        Text::Number(i) + "; resolved=no.");
+                    continue;
+                }
+                ++resolvedDoors;
+                const bool hasLock = door->hasDoorLock();
+                const DoorState state = door->getDoorState();
+                const bool locked = hasLock && door->isLocked();
+                if (state == DOORSTATE_OPEN) ++openDoors;
+                else if (state == DOORSTATE_OPENING) ++openingDoors;
+                else if (state == DOORSTATE_CLOSING) ++closingDoors;
+                else if (state == DOORSTATE_CLOSED)
+                {
+                    ++closedDoors;
+                    if (locked) ++lockedClosedDoors;
+                }
+                Log::Write("Sonar indoors door: character_handle=" +
+                    characterHandle.toString() + "; building_handle=" +
+                    building->getHandle().toString() + "; index=" +
+                    Text::Number(i) + "; door_handle=" +
+                    door->getHandle().toString() + "; name=\"" +
+                    Text::Clean(door->getName()) + "\"; state=" +
+                    DoorStateName(state) + "(" +
+                    Text::Signed(static_cast<long long>(state)) +
+                    "); open_amount=" + Text::Decimal(door->getDoorOpenAmount(), 3) +
+                    "; has_lock=" + ProbeFlag(hasLock) +
+                    "; locked=" + ProbeFlag(locked) +
+                    "; broken=" + ProbeFlag(door->isBroken()) + ".");
+            }
+
+            if (accessBuilding != NULL)
+            {
+                spoken = Append(spoken, L10n::T(accessBuilding->isPublic()
+                    ? "sonar.access.public" : "sonar.access.private"));
+                const bool allResolved = resolvedDoors != 0 &&
+                    resolvedDoors == building->doors.size();
+                if (allResolved)
+                {
+                    if (openDoors != 0 || openingDoors != 0)
+                        spoken = Append(spoken, L10n::T(resolvedDoors == 1
+                            ? "sonar.door.open" : "sonar.doors.open"));
+                    else if (closedDoors == resolvedDoors && lockedClosedDoors == resolvedDoors)
+                        spoken = Append(spoken, L10n::T(resolvedDoors == 1
+                            ? "sonar.door.locked" : "sonar.doors.locked"));
+                    else if (closedDoors == resolvedDoors)
+                        spoken = Append(spoken, L10n::T(resolvedDoors == 1
+                            ? "sonar.door.closed" : "sonar.doors.closed"));
+                    else if (closingDoors != 0)
+                        spoken = Append(spoken, L10n::T(resolvedDoors == 1
+                            ? "sonar.door.closing" : "sonar.doors.closing"));
+                }
+            }
+            return spoken;
+        }
+        catch (...)
+        {
+            Log::Write("Sonar indoors: probe failed for target=\"" + characterName +
+                       "\"; target_handle=" + characterHandle.toString() + ".");
+            return std::string();
+        }
+    }
+
+    std::string IndoorsAnnouncement(const Entry& entry)
+    {
+        RootObject* object = TargetOf(entry);
+        Character* character = object != NULL && object->isValid()
+            ? dynamic_cast<Character*>(object) : NULL;
+        return CharacterLocationAnnouncement(character, entry.handle, entry.name, true);
+    }
+
     // One immediate cue per world-list key press, independent of repeating
     // favourites/radars. No game pointer or pending playback survives this call.
     void PlaySelection(const Entry& entry, bool marker = false, bool dialogue = false)
@@ -1005,6 +1228,14 @@ namespace
 
 namespace Sonar
 {
+    std::string DescribeCharacterLocation(Character* character, bool includeAccess)
+    {
+        if (character == NULL) return std::string();
+        return CharacterLocationAnnouncement(character, character->getHandle(),
+                                             Text::Clean(character->getName()),
+                                             includeAccess);
+    }
+
     bool FindNearbyBuildings(float x, float y, float z, const Bearings::View& from,
                              unsigned radiusMetres, unsigned maximum,
                              std::vector<NearbyBuilding>& buildings, bool& partial)
@@ -1406,8 +1637,13 @@ namespace Sonar
                     index = next ? slot % count : (slot + count - 1) % count;
                 }
                 SelectLiveEntry(entries, index);
+                const std::string location = item
+                    ? IndoorsAnnouncement(entries[index]) : std::string();
                 PlaySelection(entries[index], false, g_liveDialogueOnly);
-                const std::string row = Row(entries, g_liveFilter, index, false);
+                std::string row = Row(entries, g_liveFilter, index, false);
+                if (!location.empty())
+                    row = Config::SonarLocationBefore()
+                        ? Append(location, row) : Append(row, location);
                 SpeakLive(entering ? Append(LiveCategory(count), row) : row);
                 return true;
             }

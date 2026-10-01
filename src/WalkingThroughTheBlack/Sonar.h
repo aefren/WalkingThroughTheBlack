@@ -9,6 +9,7 @@
 #include <vector>
 
 class hand;
+class Character;
 
 // Phase 2's cursor over the world.
 //
@@ -52,6 +53,12 @@ namespace Sonar
     // The caller stops SonarSelection before cycling, including empty/missing
     // targets. Playback is synchronous to request, never to wait for completion.
     void PlayTargetSelection(const hand& target, const std::string& name);
+
+    // Current native interior/roof/wall state for a live character. This is
+    // the same reader used by Page Up/Down, but omits access and door details
+    // when includeAccess is false. No game pointer survives the call.
+    std::string DescribeCharacterLocation(Character* character,
+                                          bool includeAccess = false);
 
     // Fresh membership in each target's current category, including native
     // detection and the sorted result cap. Does not change either sonar's

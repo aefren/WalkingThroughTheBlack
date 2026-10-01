@@ -233,6 +233,12 @@ namespace
                 Bearings::Clock(view, at.x, at.z), metres, object->getFloor() - view.floor);
             text = Bearings::Append(text, Bearings::Height(at.y - view.y));
             text = Bearings::Append(text, SonarCategories::DescribeCharacterDetails(object));
+            const std::string location = Sonar::DescribeCharacterLocation(
+                dynamic_cast<Character*>(object), true);
+            if (!location.empty())
+                text = Config::SonarLocationBefore()
+                    ? Bearings::Append(location, text)
+                    : Bearings::Append(text, location);
         }
         text = Bearings::Append(text, Tag(marker.record.tag));
         Say(Bearings::Append(text, L10n::Format("ui.position",

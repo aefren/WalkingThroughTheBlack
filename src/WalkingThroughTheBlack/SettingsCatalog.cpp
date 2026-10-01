@@ -8,6 +8,7 @@ namespace
 {
     using namespace SettingsCatalog;
 #define B(key, cat) { key, cat, Boolean, Plain, 0, 1, 1, false }
+#define BL(key, cat) { key, cat, Boolean, Plain, 0, 1, 1, true }
 #define I(key, cat, unit, low, high, step) { key, cat, Integer, unit, low, high, step, false }
 #define R(key, cat, unit, low, high, step, live) { key, cat, Decimal, unit, low, high, step, live }
 #define T(key, cat) { key, cat, Text, Plain, 0, 0, 0, false }
@@ -27,6 +28,7 @@ namespace
         I("sonar_radius_metres", "sonar", Metres, 1, 1000, 5),
         I("sonar_max_results", "sonar", Entries, 1, 1000, 10),
         I("sonar_double_tap_ms", "sonar", Milliseconds, 100, 1500, 50),
+        BL("sonar_location_before", "sonar"),
         I("sonar_misc_max_results", "sonar", Entries, 1, 500, 10),
         I("sonar_units_per_metre", "sonar", Plain, 1, 1000, 1),
         I("sonar_north_offset_degrees", "sonar", Degrees, 0, 359, 1),
@@ -157,6 +159,7 @@ namespace
     };
 
 #undef B
+#undef BL
 #undef I
 #undef R
 #undef T

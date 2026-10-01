@@ -1,5 +1,26 @@
 # Pasos iniciales — mod de accesibilidad para Kenshi
 
+**[ / ] y Ctrl+Re/Av Pág: ubicación y acceso (1 oct 2026, funcionamiento confirmado).**
+Al recorrer Focus o elegir individualmente un objeto del cursor, los personajes
+añaden ahora exterior/interior/azotea/muralla, acceso y puertas con el mismo lector
+del sonar. Se revalida en cada lectura y repetición; otros objetos no cambian.
+`sonar_location_before` decide el orden. Release x64 v100 `/W4 /WX` sin errores
+ni avisos; pasan 448 regresiones del sonar y doble toque. El jugador confirma
+ambas navegaciones y autoriza el commit; no desglosa cada estado, repetición,
+orden de frase ni objetivo no personaje. Build `473C0994...`. Detalles:
+estados-nativos-sdk.md.
+
+**Re/Av Pág: ubicación y acceso de personajes (1 oct 2026, pendiente NVDA).**
+Cada fila revalida y añade exterior, muralla, azotea o el nombre del interior;
+cuando corresponde dice acceso público y resume todas las puertas resolubles.
+Ctrl+, Sonar permite poner el bloque antes o después mediante
+`sonar_location_before`, desmarcada por defecto y aplicada al guardar. Los logs
+diurno y nocturno respaldan las reglas; `publicDaytime` e `isAShop()` permanecen
+solo en diagnóstico. Release x64 v100 `/W4 /WX` y diez pruebas de persistencia
+pasan; DLL y español instalados coinciden con el build `8D88383C...`, y el CFG
+conserva su hash anterior. Pendiente probar con NVDA. Detalles:
+estados-nativos-sdk.md.
+
 **Inventario de estados nativos del SDK (1 oct 2026, investigación).**
 Queda una referencia para futuras sesiones sobre interiores, edificios públicos,
 personajes, salud, máquinas, asentamientos, inventario y legalidad. `isIndoors()`

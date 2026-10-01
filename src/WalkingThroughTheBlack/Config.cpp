@@ -141,6 +141,7 @@ namespace
     std::string g_keySonarGoTo = "g";
     std::string g_keySonarActions = "ctrl+return, ctrl+numpadenter";
     bool g_sonarProbeAllOrders = false;
+    bool g_sonarLocationBefore = false;
 
     // Alt+D for the dialogue log, next to Alt+L for the nearby-object list.
     // Plain D is a camera key and is already taken out of Kenshi's command map,
@@ -828,6 +829,7 @@ namespace Config
             ReadNumber(values, "sonar_radius_metres", 1, 1000, g_sonarRadiusMetres);
             ReadNumber(values, "sonar_max_results", 1, 1000, g_sonarMaxResults);
             ReadNumber(values, "sonar_double_tap_ms", 100, 1500, g_sonarDoubleTapMs);
+            ReadFlag(values, "sonar_location_before", g_sonarLocationBefore);
             ReadNumber(values, "sonar_misc_max_results", 1, 500, g_sonarMiscMaxResults);
             ReadText(values, "sonar_misc", g_sonarMisc);
             ReadNumber(values, "sonar_units_per_metre", 1, 1000,
@@ -1293,6 +1295,7 @@ namespace Config
             defaults["notices_history"] = Text::Number(g_noticesHistory);
             defaults["notices_repeat_ms"] = Text::Number(g_noticesRepeatMs);
             defaults["sonar_double_tap_ms"] = Text::Number(g_sonarDoubleTapMs);
+            defaults["sonar_location_before"] = g_sonarLocationBefore ? "true" : "false";
             defaults["notices_ping_volume"] = Text::Number(g_noticesPingVolume);
             for (size_t i = 0; i < settings.size(); ++i)
             {
@@ -1333,6 +1336,8 @@ namespace Config
     unsigned SonarRadiusMetres()            { return g_sonarRadiusMetres; }
     unsigned SonarMaxResults()              { return g_sonarMaxResults; }
     unsigned SonarDoubleTapMs()             { return g_sonarDoubleTapMs; }
+    bool SonarLocationBefore()              { return g_sonarLocationBefore; }
+    void ApplySonarLocationBefore(bool before) { g_sonarLocationBefore = before; }
     unsigned SonarMiscMaxResults()          { return g_sonarMiscMaxResults; }
     const std::string& SonarMisc()          { return g_sonarMisc; }
     unsigned SonarUnitsPerMetre()           { return g_sonarUnitsPerMetre; }

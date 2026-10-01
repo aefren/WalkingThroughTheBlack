@@ -114,6 +114,9 @@ namespace
     size_t g_viewNext = 0;
     std::string g_viewAudit;
     bool g_explainFocusIssue = false;
+    bool g_locationTapArmed = false;
+    bool g_locationDoubleTap = false;
+    DWORD g_locationTapAt = 0;
 
     void CancelViewSpeech()
     {
@@ -1094,6 +1097,12 @@ namespace
             // Only an individually selected item asks for these extra facts.
             // Never store them in item.name: arrows reuse its concise form.
             text = Bearings::Append(text, SonarCategories::DescribeCharacterDetails(object));
+            const std::string location = Sonar::DescribeCharacterLocation(
+                dynamic_cast<Character*>(object), true);
+            if (!location.empty())
+                text = Config::SonarLocationBefore()
+                    ? Bearings::Append(location, text)
+                    : Bearings::Append(text, location);
         }
         text = Bearings::Append(text, L10n::Format("ui.position",
             Text::Number(g_itemIndex + 1), Text::Number(g_cursorItems.size())));
@@ -1752,6 +1761,57 @@ namespace
         Speech::Say(text, Speech::Interrupt, "explorer-location");
     }
 
+    void SpeakSelectedLocation()
+    {
+        CancelViewSpeech();
+        Character* character = SelectedCharacter();
+        if (character == NULL || !character->isValid())
+        {
+            Speech::Say(L10n::T("hud.no_character"), Speech::Interrupt,
+                        "explorer-character-location");
+            return;
+        }
+
+        const Ogre::Vector3 at = character->getPosition();
+        bool townAsked = ::shou != NULL && ::shou->townList != NULL;
+        TownBase* town = townAsked
+            ? ::shou->townList->getNearestWithinItsRadius(at, false) : NULL;
+        if (town != NULL && town == ::shou->townList->getNullTown()) town = NULL;
+
+        bool insideTown = false;
+        float radius = 0.0f;
+        float distance = 0.0f;
+        std::string townName;
+        if (town != NULL)
+        {
+            radius = town->getRadius();
+            distance = town->distanceTo(at);
+            insideTown = town->withinBordersRange(at, 1.0f);
+            if (insideTown) townName = Text::Clean(town->getKnownName());
+        }
+
+        std::string text = Text::Clean(character->getName());
+        text = Bearings::Append(text, Sonar::DescribeCharacterLocation(character));
+        if (!townName.empty())
+            text = Bearings::Append(text, L10n::Format("sonar.in_town", townName));
+        else
+            text = Bearings::Append(text, L10n::T(townAsked
+                ? "explorer.character_no_town" : "explorer.character_town_unavailable"));
+
+        Log::Write("Explorer: selected character location; character=\"" +
+                   Text::Clean(character->getName()) + "\"; handle=" +
+                   character->getHandle().toString() + "; position=" +
+                   Text::Decimal(at.x, 3) + ", " + Text::Decimal(at.y, 3) + ", " +
+                   Text::Decimal(at.z, 3) + "; town_query=" +
+                   (townAsked ? "available" : "unavailable") + "; town=\"" +
+                   townName + "\"; radius=" + Text::Decimal(radius, 3) +
+                   " units (" + Text::Number(Bearings::Metres(radius)) +
+                   " m); distance=" + Text::Decimal(distance, 3) + " units (" +
+                   Text::Number(Bearings::Metres(distance)) +
+                   " m); inside_native_radius=" + (insideTown ? "yes" : "no") + ".");
+        Speech::Say(text, Speech::Interrupt, "explorer-character-location");
+    }
+
     void MoveCursor(int right, int forward, bool longStep)
     {
         const unsigned metres = longStep ? Config::ExplorerLongStepMetres()
@@ -1927,6 +1987,36 @@ namespace
 
 namespace Explorer
 {
+    void CancelLocationTap()
+    {
+        g_locationTapArmed = false;
+        g_locationDoubleTap = false;
+    }
+
+    void ObserveWorldPress(int keyCode, bool shift, bool control, bool alt,
+                           bool worldAvailable)
+    {
+        if (!worldAvailable)
+        {
+            CancelLocationTap();
+            return;
+        }
+        if (keyCode == OIS::KC_LMENU || keyCode == OIS::KC_RMENU ||
+            keyCode == OIS::KC_LSHIFT || keyCode == OIS::KC_RSHIFT ||
+            keyCode == OIS::KC_LCONTROL || keyCode == OIS::KC_RCONTROL) return;
+        const Keys::Action action = Keys::GameplayOf(keyCode, shift, control, alt);
+        if (action != Keys::LocationReport)
+        {
+            CancelLocationTap();
+            return;
+        }
+        const DWORD now = GetTickCount();
+        g_locationDoubleTap = g_locationTapArmed &&
+            now - g_locationTapAt <= Config::SonarDoubleTapMs();
+        g_locationTapArmed = !g_locationDoubleTap;
+        g_locationTapAt = now;
+    }
+
     bool ProjectWorld(float x, float y, float z, float& screenX, float& screenY)
     {
         // UtilityT::mouseTrace reads InputHandler::mPos and passes it directly
@@ -2053,7 +2143,14 @@ namespace Explorer
                 Order();
                 return true;
             }
-            if (verb == Keys::LocationReport) { SpeakLocation(); return true; }
+            if (verb == Keys::LocationReport)
+            {
+                const bool selectedLocation = g_locationDoubleTap;
+                g_locationDoubleTap = false;
+                if (selectedLocation) SpeakSelectedLocation();
+                else SpeakLocation();
+                return true;
+            }
             if (verb == Keys::AdjacentRegions) { RegionMenu::Open(g_x, g_z); return true; }
             switch (action)
             {
@@ -2146,5 +2243,6 @@ namespace Explorer
         g_townHere.clear();
         g_townKnown = false;
         g_sayLocation = false;
+        CancelLocationTap();
     }
 }
