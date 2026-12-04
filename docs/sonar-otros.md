@@ -4,7 +4,7 @@
 
 ## Motivo y alcance
 
-La revisión del commit `521c4ca` encontró que el filtro genérico seguía ocultando
+La revisión del commit `eff62b4` encontró que el filtro genérico seguía ocultando
 edificios físicos sin uso, interior o tienda, y todos los carteles. La lista
 «Cerca» del explorador no usaba la clasificación completa del sonar y excluía
 expresamente los yacimientos. Las escaleras dependían de trece modelos exactos.

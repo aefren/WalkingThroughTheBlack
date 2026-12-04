@@ -6,7 +6,7 @@ Por decisión del jugador, el desmontaje instantáneo queda fuera del trabajo:
 necesitará otro sistema de combinaciones de teclas para acciones de interfaz.
 
 Se revisaron el historial reciente, el commit de construcción
-`d9bf0f0b7c44c3cf1a11a7652eb17c796385ac00`,
+`3645735787fa4d0651160589af70341dbd600f1a`,
 `docs/construccion-accesibilidad.md`, el menú de acciones de Sonar, sus entradas
 desde Explorer y Markers, las confirmaciones de Cursor/Hooks y las cabeceras
 locales de KenshiLib. La construcción de Torch Post consta como confirmada por
