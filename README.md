@@ -1052,6 +1052,9 @@ Bundled third-party components, redistributed unmodified:
 
 - **RE_Kenshi** and **KenshiLib** by BFrizzleFoShizzle. GPLv3; its own licence
   files, and those of everything it bundles, are in `rekenshi\Licenses\`.
-- **Tolk** by Davy Kager, and **nvdaControllerClient64** by NV Access, in
-  `mod\`. Both are free software under their upstream projects' terms; see
+- **Tolk** by Davy Kager (LGPL-3.0), and **nvdaControllerClient64** by NV
+  Access (LGPL-2.1), in `mod\`. Source code:
   <https://github.com/dkager/tolk> and <https://github.com/nvaccess/nvda>.
+
+Details of every third-party component are in `THIRD-PARTY-NOTICES.md`, and
+the LGPL texts in `plugin\licenses\`, both in the source repository.
